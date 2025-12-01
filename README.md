@@ -1,0 +1,349 @@
+# King David Consulting LLC Website
+
+Modern AI & Software Consulting website built with **React**, **TypeScript**, and **Vite**, deployed on **Azure Static Web Apps** using **Azure Developer CLI** and **Bicep** infrastructure as code.
+
+## 🚀 Tech Stack
+
+- **Frontend**: React 19 + TypeScript + Vite
+- **Contact Form**: Microsoft Forms (embedded)
+- **Analytics**: Microsoft Clarity
+- **Hosting**: Azure Static Web Apps
+- **Infrastructure**: Bicep + Azure Developer CLI
+- **CI/CD**: GitHub Actions
+- **Styling**: CSS3 with custom properties
+
+## 📁 Project Structure
+
+```
+kingdavidconsulting.com/
+├── app/                        # React frontend
+│   ├── src/
+│   │   ├── components/         # React components
+│   │   │   ├── Navbar.tsx
+│   │   │   ├── Hero.tsx
+│   │   │   ├── Services.tsx
+│   │   │   ├── Projects.tsx
+│   │   │   ├── About.tsx
+│   │   │   ├── Contact.tsx
+│   │   │   └── Footer.tsx
+│   │   ├── App.tsx            # Main app component
+│   │   ├── App.css            # Component styles
+│   │   ├── main.tsx           # Entry point
+│   │   └── index.css          # Global reset
+│   ├── public/
+│   │   └── images/            # Static assets & logos
+│   ├── index.html
+│   ├── vite.config.ts
+│   └── package.json
+├── infra/                      # Bicep infrastructure
+│   ├── main.bicep             # Resource group-scoped deployment
+│   └── abbreviations.json     # Resource naming conventions
+├── .github/workflows/
+│   └── azure-static-web-apps.yml
+├── azure.yaml                  # Azure Developer CLI config
+├── dev-start.sh               # Local dev script
+├── staticwebapp.config.json
+└── swa-cli.config.json
+```
+
+## 🛠️ Quick Start - Local Development
+
+### Prerequisites
+
+- Node.js 18+ and npm
+- Azure CLI
+- Azure Developer CLI (`azd`)
+
+### 1. Install Dependencies
+
+```bash
+# Install root dependencies
+npm install
+
+# Frontend dependencies (auto-installed by dev-start.sh)
+cd app && npm install
+cd ..
+```
+
+### 2. Start Development Server
+
+```bash
+chmod +x dev-start.sh
+./dev-start.sh
+```
+
+This will:
+
+- Install dependencies
+- Start Vite dev server on <http://localhost:5173>
+
+### Individual Commands
+
+```bash
+# Frontend (Vite dev server)
+cd app && npm run dev
+
+# Build frontend for production
+cd app && npm run build
+```
+
+## ☁️ Azure Deployment with Azure Developer CLI
+
+> **Note**: Azure Static Web Apps requires specific regions. Use `eastus2`, `westus2`, `centralus`, `westeurope`, or `eastasia`.
+
+### Initial Setup
+
+```bash
+# Install Azure Developer CLI
+curl -fsSL https://aka.ms/install-azd.sh | bash
+
+# Login to Azure
+azd auth login
+
+# Initialize project (first time only)
+azd init
+```
+
+### Deploy Infrastructure & Application
+
+```bash
+# Provision Azure resources and deploy
+azd up
+
+# This will:
+# 1. Create Azure Resource Group
+# 2. Deploy Bicep infrastructure (Static Web App, Storage Account)
+# 3. Build the React app
+# 4. Deploy to Azure Static Web Apps
+```
+
+### Manage Environments
+
+```bash
+# Create new environment
+azd env new <environment-name>
+
+# Switch environments
+azd env select <environment-name>
+
+# View environment values
+azd env get-values
+
+# Set specific values (use eastus2 for Static Web Apps support)
+azd env set AZURE_LOCATION eastus2
+```
+
+### Infrastructure Only
+
+```bash
+# Provision infrastructure without deploying code
+azd provision
+
+# Deploy code only (infrastructure must exist)
+azd deploy
+```
+
+## 🔧 Manual Azure Setup (Alternative)
+
+### Method 1: Azure Portal
+
+1. **Create Resource Group**
+
+   ```bash
+   az group create --name rg-kingdavidconsulting --location eastus2
+   ```
+
+2. **Deploy Bicep Template**
+
+   ```bash
+   az deployment group create \
+     --resource-group rg-kingdavidconsulting \
+     --template-file infra/main.bicep \
+     --parameters environmentName=prod location=eastus2
+   ```
+
+3. **Get Deployment Token**
+
+   ```bash
+   az staticwebapp secrets list \
+     --name swa-kingdavidconsulting \
+     --resource-group rg-kingdavidconsulting
+   ```
+
+4. **Add GitHub Secret**
+   - Go to GitHub repo → Settings → Secrets and variables → Actions
+   - Add `AZURE_STATIC_WEB_APPS_API_TOKEN` with the deployment token
+
+### Method 2: GitHub Actions (Automatic)
+
+Push to main branch triggers automatic deployment:
+
+```bash
+git add .
+git commit -m "Update website"
+git push origin main
+```
+
+## 📊 Contact Form (Microsoft Forms)
+
+### Configure Microsoft Forms
+
+1. Create a Microsoft Form for contact submissions.
+2. In Microsoft Forms, click Share → Embed → copy the iframe `src` URL (it looks like `https://forms.office.com/Pages/ResponsePage.aspx?...&embed=true`).
+3. Set the URL in the frontend environment:
+
+```bash
+# app/.env.local
+VITE_MS_FORMS_EMBED_URL="https://forms.office.com/Pages/ResponsePage.aspx?...&embed=true"
+```
+
+The Contact page embeds this form via an iframe. No backend or storage configuration is required.
+
+### Content Security Policy
+
+`staticwebapp.config.json` includes a CSP that allows Microsoft Forms embedding:
+
+```text
+frame-src https: forms.office.com *.office.com *.microsoft.com;
+```
+
+If your organization uses additional Microsoft domains, add them to `frame-src`.
+
+### Creating Your Form
+
+Create a new Microsoft Form with fields appropriate for your contact needs (e.g., Name, Email, Company, Message, etc.).
+
+## 🎨 Customization
+
+### Colors & Branding
+
+Edit CSS variables in [app/src/App.css](app/src/App.css):
+
+```css
+:root {
+  --primary-color: #3c2f2a;   /* Deep brown */
+  --secondary-color: #6e5b51; /* Lighter brown */
+  --accent-color: #c7a66a;    /* Warm gold */
+  --bg-light: #fbf1d7;        /* Cream background */
+}
+```
+
+### Content Updates
+
+- **Hero Section**: [app/src/components/Hero.tsx](app/src/components/Hero.tsx)
+- **Services**: [app/src/components/Services.tsx](app/src/components/Services.tsx)
+- **Projects**: [app/src/components/Projects.tsx](app/src/components/Projects.tsx)
+- **About**: [app/src/components/About.tsx](app/src/components/About.tsx)
+- **Contact Form**: [app/src/components/Contact.tsx](app/src/components/Contact.tsx)
+
+### Logos & Images
+
+Place files in `app/public/images/`:
+
+- `logos/site-logo-small.png` - Navbar & footer
+- `logos/site-logo-large.png` - Hero section
+- `logos/icon*.png` - Favicons
+- `jerusalem-bg.jpg` - Hero background
+
+## 🔐 Security & Configuration
+
+### GitHub Secrets Required
+
+- `AZURE_STATIC_WEB_APPS_API_TOKEN` - Deployment token
+- `AZURE_CLIENT_ID` - Service principal (optional, for advanced auth)
+- `AZURE_TENANT_ID` - Tenant ID (optional)
+- `AZURE_SUBSCRIPTION_ID` - Subscription ID (optional)
+
+### Environment Variables
+
+Frontend (Vite) variables must start with `VITE_`.
+
+- `VITE_MS_FORMS_EMBED_URL`: Microsoft Forms iframe URL (required for contact form)
+
+## 📈 Monitoring & Analytics
+
+### Enable Application Insights
+
+```bash
+azd monitor --overview
+```
+
+Or in Azure Portal:
+
+1. Navigate to Static Web App
+2. Application Insights → Enable
+3. View metrics, logs, and performance
+
+### View Logs
+
+```bash
+# Azure logs
+az monitor app-insights query \
+  --app <app-insights-name> \
+  --analytics-query "traces | where message contains 'Contact'"
+```
+
+## 💰 Cost Estimate
+
+- **Static Web App**: Free tier (sufficient for small business)
+- **Storage Account**: ~$0.01-0.10/month (minimal usage)
+- **Total**: Essentially free for typical website traffic
+
+## 🐛 Troubleshooting
+
+### Port Already in Use
+
+```bash
+# Kill process
+lsof -ti:5173 | xargs kill -9
+```
+
+### File Watcher Limit (Linux)
+
+```bash
+# Increase inotify limits
+sudo sysctl fs.inotify.max_user_watches=524288
+sudo sysctl fs.inotify.max_user_instances=1024
+
+# Make permanent
+echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.conf
+```
+
+### Contact Form Not Showing
+
+1. Ensure `VITE_MS_FORMS_EMBED_URL` is set (see above).
+2. Verify the URL works directly in a browser.
+3. Confirm CSP `frame-src` includes `forms.office.com`.
+
+### Legacy API Path (If Previously Configured)
+
+If you previously used the Azure Function + Blob Storage flow, the API and storage resources can remain but are no longer required for contact. You may remove them later if desired.
+
+## 🚀 Deployment Checklist
+
+- [ ] Test locally with `./dev-start.sh`
+- [ ] Set `VITE_MS_FORMS_EMBED_URL` in `app/.env.local`
+- [ ] Update content and branding
+- [ ] Set up `azd` environment
+- [ ] Run `azd up` to deploy
+- [ ] Configure custom domain (optional)
+- [ ] Enable Application Insights
+- [ ] Test contact form in production
+- [ ] Set up monitoring alerts
+- [ ] Configure backup/retention policies
+
+## 📚 Resources
+
+- [Azure Developer CLI Docs](https://learn.microsoft.com/azure/developer/azure-developer-cli/)
+- [Azure Static Web Apps Docs](https://docs.microsoft.com/azure/static-web-apps/)
+- [Bicep Documentation](https://learn.microsoft.com/azure/azure-resource-manager/bicep/)
+- [Vite Documentation](https://vitejs.dev/)
+- [React Documentation](https://react.dev/)
+
+## 📝 License
+
+MIT © King David Consulting LLC
+
+---
+
+Built with 💙 using Azure Developer CLI, React, and TypeScript.

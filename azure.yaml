@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+name: kingdavidconsulting
+metadata:
+  template: kingdavidconsulting-website
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+services:
+  web:
+    project: ./app
+    dist: dist
+    language: js
+    host: staticwebapp
+    hooks:
+      prebuild:
+        shell: sh
+        run: npm install
+        interactive: false
+        continueOnError: false
+      prepackage:
+        shell: sh
+        run: npm run build
+        interactive: false
+        continueOnError: false
+
+hooks:
+  postprovision:
+    shell: sh
+    run: |
+      echo "Azure resources provisioned successfully"
+    interactive: false
+    continueOnError: false
