@@ -347,3 +347,25 @@ MIT © King David Consulting LLC
 ---
 
 Built with 💙 using Azure Developer CLI, React, and TypeScript.
+
+## Permanent Redirects
+
+- Edit `staticwebapp.config.json` (root) and `app/staticwebapp.config.json`.
+- Add 301 redirect entries under `routes` for legacy URLs.
+
+Example:
+
+```json
+{
+  "route": "/blog/discovering-moses-session-2",
+  "redirect": "https://moedim.dev/posts/discovering-moses-session-2/",
+  "statusCode": 301
+}
+```
+
+ Tips:
+
+ - Use full destination URL (https) and include trailing slash when applicable.
+ - Add one object per legacy path you want to redirect.
+ - Test locally with `./dev-start.sh` and visit the legacy path to confirm the 301.
+

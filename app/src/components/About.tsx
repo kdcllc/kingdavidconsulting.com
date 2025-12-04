@@ -11,6 +11,9 @@ const About = () => {
         <h2 className="section-title">About Us</h2>
         <div className="about-content">
           <p>
+            King David Consulting LLC was started as a small-business by a committed couple in the summer of 2014. It is a relatively young company but able to bring value and direction to many non-profit and for profit organizations by giving them technical advice and providing them with technical solutions that best fit their needs.
+          </p>
+          <p>
             King David Consulting LLC specializes in building enterprise-grade Agentic AI applications that transform how businesses operate. We architect autonomous AI systems using cutting-edge frameworks like LangGraph, AutoGen, Semantic Kernel, and Azure AI services to create intelligent agents that reason, plan, and execute complex tasks.
           </p>
           <p>
