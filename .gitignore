@@ -16,8 +16,9 @@ output/
 .env.production
 
 # Azure Developer CLI
-.azure/**/config.json
-.azure/**/.env
+#.azure/**/config.json
+#.azure/**/.env
+@.azure/
 
 # Logs
 *.log
