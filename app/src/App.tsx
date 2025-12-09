@@ -12,6 +12,50 @@ function App() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
+    // Add JSON-LD structured data for SEO
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'King David Consulting LLC',
+      url: 'https://kingdavidconsulting.com',
+      logo: 'https://kingdavidconsulting.com/images/logos/site-logo-small.png',
+      description: 'Expert AI & Software Consulting Services. Transform your business with cutting-edge AI solutions, cloud architecture, and custom software development.',
+      sameAs: [
+        'https://tech.kingdavidconsulting.com',
+        'https://github.com/kdcllc'
+      ],
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'US'
+      },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'Customer Service',
+        url: 'https://kingdavidconsulting.com/#contact'
+      },
+      knowsAbout: [
+        'AI Agents',
+        'Agentic AI',
+        'Artificial Intelligence',
+        'Machine Learning',
+        'Cloud Computing',
+        'Azure',
+        'Software Development',
+        'Business Transformation'
+      ]
+    };
+
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+
+    return () => {
+      document.head.removeChild(script);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 100);
     };
