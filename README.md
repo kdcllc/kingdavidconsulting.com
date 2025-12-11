@@ -2,6 +2,8 @@
 
 Modern AI & Software Consulting website built with **React**, **TypeScript**, and **Vite**, deployed on **Azure Static Web Apps** using **Azure Developer CLI** and **Bicep** infrastructure as code.
 
+This app is a Progressive Web App (PWA) with offline support using `vite-plugin-pwa`.
+
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
@@ -11,6 +13,7 @@ Modern AI & Software Consulting website built with **React**, **TypeScript**, an
 - **Infrastructure**: Bicep + Azure Developer CLI
 - **CI/CD**: GitHub Actions
 - **Styling**: CSS3 with custom properties
+- **PWA**: Offline caching via Workbox, installable app manifest
 
 ## 📁 Project Structure
 
@@ -76,6 +79,23 @@ This will:
 
 - Install dependencies
 - Start Vite dev server on <http://localhost:5173>
+- Enable PWA in dev (service worker runs in module mode)
+
+### 3. PWA Testing & Preview
+
+```bash
+# Build production assets (generates sw.js and manifest)
+cd app && npm run build
+
+# Preview locally with service worker
+cd app && npm run preview
+```
+
+In Chrome DevTools → Application → Service Workers:
+
+- Toggle "Offline" and reload to verify offline behavior
+- You should see "App ready to work offline" in the console
+- When a new version is available, you’ll be prompted to reload
 
 ### Individual Commands
 
@@ -243,6 +263,7 @@ Place files in `app/public/images/`:
 - `logos/site-logo-small.png` - Navbar & footer
 - `logos/site-logo-large.png` - Hero section
 - `logos/icon*.png` - Favicons
+- `logos/icon192x192.png`, `logos/icon512x512.png` - PWA install icons
 - `jerusalem-bg.jpg` - Hero background
 
 ## 🔐 Security & Configuration
@@ -326,6 +347,8 @@ If you previously used the Azure Function + Blob Storage flow, the API and stora
 - [ ] Update content and branding
 - [ ] Set up `azd` environment
 - [ ] Run `azd up` to deploy
+- [ ] Verify PWA installability (browser install prompt)
+- [ ] Confirm offline functionality (DevTools → Application → Offline)
 - [ ] Configure custom domain (optional)
 - [ ] Enable Application Insights
 - [ ] Test contact form in production
@@ -339,6 +362,7 @@ If you previously used the Azure Function + Blob Storage flow, the API and stora
 - [Bicep Documentation](https://learn.microsoft.com/azure/azure-resource-manager/bicep/)
 - [Vite Documentation](https://vitejs.dev/)
 - [React Documentation](https://react.dev/)
+- [vite-plugin-pwa](https://vite-pwa-org.netlify.app/)
 
 ## 📝 License
 
@@ -363,9 +387,9 @@ Example:
 }
 ```
 
- Tips:
+Tips:
 
- - Use full destination URL (https) and include trailing slash when applicable.
- - Add one object per legacy path you want to redirect.
- - Test locally with `./dev-start.sh` and visit the legacy path to confirm the 301.
+- Use full destination URL (https) and include trailing slash when applicable.
+- Add one object per legacy path you want to redirect.
+- Test locally with `./dev-start.sh` and visit the legacy path to confirm the 301.
 
