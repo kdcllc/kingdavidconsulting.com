@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -32,7 +33,7 @@ function App() {
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'Customer Service',
-        url: 'https://kingdavidconsulting.com/#contact'
+        url: 'https://kingdavidconsulting.com/contact'
       },
       knowsAbout: [
         'AI Agents',
@@ -68,14 +69,71 @@ function App() {
   return (
     <div className="App">
       <Navbar scrolled={scrolled} />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/clients" element={<ClientsPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+      </Routes>
+      <Footer />
+    </div>
+  );
+}
+
+function HomePage() {
+  return (
+    <>
       <Hero />
       <Services />
       <Projects />
       <Clients />
       <About />
       <Contact />
-      <Footer />
-    </div>
+    </>
+  );
+}
+
+function ServicesPage() {
+  return (
+    <>
+      <Services />
+      <Contact />
+    </>
+  );
+}
+
+function ProjectsPage() {
+  return (
+    <>
+      <Projects />
+      <Contact />
+    </>
+  );
+}
+
+function ClientsPage() {
+  return (
+    <>
+      <Clients />
+      <Contact />
+    </>
+  );
+}
+
+function AboutPage() {
+  return (
+    <>
+      <About />
+      <Contact />
+    </>
+  );
+}
+
+function ContactPage() {
+  return (
+    <Contact />
   );
 }
 

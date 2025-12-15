@@ -1,14 +1,7 @@
+import { useNavigate } from 'react-router-dom';
+
 const Hero = () => {
-  const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      const offsetTop = element.offsetTop - 70;
-      window.scrollTo({
-        top: offsetTop,
-        behavior: 'smooth'
-      });
-    }
-  };
+  const navigate = useNavigate();
 
   return (
     <section id="home" className="hero">
@@ -29,7 +22,7 @@ const Hero = () => {
           <p className="hero-subtitle">Expert consulting in autonomous AI agents, multi-agent systems, and enterprise-grade AI solutions that drive real business value</p>
           <button 
             className="cta-button" 
-            onClick={() => scrollToSection('contact')}
+            onClick={() => navigate('/contact')}
           >
             Get Started
           </button>
