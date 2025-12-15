@@ -35,6 +35,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
           <li><a href="#home" onClick={(e) => { e.preventDefault(); scrollToSection('home'); }}>Home</a></li>
           <li><a href="#services" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }}>Services</a></li>
           <li><a href="#projects" onClick={(e) => { e.preventDefault(); scrollToSection('projects'); }}>Projects</a></li>
+          <li><a href="#clients" onClick={(e) => { e.preventDefault(); scrollToSection('clients'); }}>Clients</a></li>
           <li><a href="#about" onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>About</a></li>
           <li><a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">Blog</a></li>
           <li><a href="https://buymeacoffee.com/vyve0og" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-color)' }}>Support ☕</a></li>

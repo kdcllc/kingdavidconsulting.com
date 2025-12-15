@@ -1,0 +1,50 @@
+[
+  {
+    "name": "amerisourcebergen",
+    "alt": "Amerisourcebergen logo",
+    "src": "/images/clients-logos/amerisourcebergen.webp",
+    "width": 200,
+    "height": 60,
+    "aspect": 3.3333333333333335
+  },
+  {
+    "name": "ametek",
+    "alt": "Ametek logo",
+    "src": "/images/clients-logos/ametek.webp",
+    "width": 200,
+    "height": 60,
+    "aspect": 3.3333333333333335
+  },
+  {
+    "name": "cocacola",
+    "alt": "Cocacola logo",
+    "src": "/images/clients-logos/cocacola.webp",
+    "width": 200,
+    "height": 60,
+    "aspect": 3.3333333333333335
+  },
+  {
+    "name": "emporos",
+    "alt": "Emporos logo",
+    "src": "/images/clients-logos/emporos.webp",
+    "width": 200,
+    "height": 60,
+    "aspect": 3.3333333333333335
+  },
+  {
+    "name": "fox-entertainment",
+    "alt": "Fox Entertainment logo",
+    "src": "/images/clients-logos/fox-entertainment.webp",
+    "width": 200,
+    "height": 60,
+    "aspect": 3.3333333333333335
+  },
+  {
+    "name": "microsoft",
+    "alt": "Microsoft logo",
+    "src": "/images/clients-logos/microsoft.webp",
+    "width": 200,
+    "height": 60,
+    "aspect": 3.3333333333333335
+  }
+]

@@ -40,3 +40,28 @@ npm run preview
 ## Environment
 
 - Frontend env vars must start with `VITE_`. See root README for details.
+
+## Clients Logos
+
+To display client logos consistently, the site includes a `Clients` section that loads logos from `public/images/clients-logos`.
+
+### Add or Update Logos
+
+1. Add logo files (webp format recommended) to `public/images/clients-logos`
+2. Update `public/images/clients-logos/logos.json` with the new logo metadata:
+
+```json
+{
+  "name": "company-name",
+  "alt": "Company Name logo",
+  "src": "/images/clients-logos/company-name.webp",
+  "width": 200,
+  "height": 60,
+  "aspect": 3.33
+}
+```
+
+Notes:
+- Logos are rendered in a consistent rail height (60px) with grayscale-to-color hover effect.
+- Use transparent backgrounds for best results.
+- Recommended dimensions: 200x60px (or maintain 3.33 aspect ratio).

@@ -4,6 +4,7 @@ package-lock.json
 
 # SWA CLI
 .swa/
+*dev-dist/
 
 # Build outputs
 dist/
