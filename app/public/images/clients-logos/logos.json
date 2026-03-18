@@ -8,14 +8,6 @@
     "aspect": 3.3333333333333335
   },
   {
-    "name": "ametek",
-    "alt": "Ametek logo",
-    "src": "/images/clients-logos/ametek.webp",
-    "width": 200,
-    "height": 60,
-    "aspect": 3.3333333333333335
-  },
-  {
     "name": "cocacola",
     "alt": "Cocacola logo",
     "src": "/images/clients-logos/cocacola.webp",
