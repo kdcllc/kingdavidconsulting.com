@@ -27,6 +27,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
         <ul className="nav-menu">
           <li><Link to="/">Home</Link></li>
           <li><Link to="/services">Services</Link></li>
+          <li><Link to="/case-studies">Case Studies</Link></li>
           <li><Link to="/projects">Projects</Link></li>
           <li><Link to="/clients">Clients</Link></li>
           <li><Link to="/about">About</Link></li>

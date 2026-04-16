@@ -4,6 +4,7 @@ import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Services from './components/Services';
+import CaseStudies from './components/CaseStudies';
 import Projects from './components/Projects';
 import Clients from './components/Clients';
 import About from './components/About';
@@ -72,6 +73,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServicesPage />} />
+        <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -87,6 +89,7 @@ function HomePage() {
     <>
       <Hero />
       <Services />
+      <CaseStudies />
       <Projects />
       <Clients />
       <About />
@@ -108,6 +111,15 @@ function ProjectsPage() {
   return (
     <>
       <Projects />
+      <Contact />
+    </>
+  );
+}
+
+function CaseStudiesPage() {
+  return (
+    <>
+      <CaseStudies />
       <Contact />
     </>
   );
