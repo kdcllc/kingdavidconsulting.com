@@ -32,7 +32,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
           <li><Link to="/clients">Clients</Link></li>
           <li><Link to="/about">About</Link></li>
           <li><a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">Blog</a></li>
-          <li><a href="https://buymeacoffee.com/vyve0og" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-color)' }}>Support ☕</a></li>
+          <li><a href="https://buymeacoffee.com/vyve0og" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-color)' }}>Support</a></li>
           <li><Link to="/contact">Contact</Link></li>
         </ul>
       </div>

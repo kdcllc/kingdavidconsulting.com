@@ -9,15 +9,51 @@ interface Project {
 const Projects = () => {
   const projects: Project[] = [
     {
+      name: 'CronScheduler.AspNetCore',
+      description: 'A flexible cron job scheduler for ASP.NET Core and .NET applications, designed for self-hosted background task orchestration.',
+      technologies: ['C#', '.NET', 'ASP.NET Core', 'Cron', 'Background Jobs'],
+      githubUrl: 'https://github.com/kdcllc/CronScheduler.AspNetCore',
+      highlights: [
+        'Supports cron-based recurring jobs for .NET services',
+        'Works with ASP.NET Core hosting and dependency injection',
+        'Suitable for self-hosted scheduling scenarios',
+        'Built for production-oriented task orchestration'
+      ]
+    },
+    {
       name: 'Moedim.Edgar',
-      description: 'Modern .NET class library for accessing the Security Exchange Commission\'s EDGAR database with Model Context Protocol (MCP) support.',
+      description: 'A modern .NET library for accessing SEC EDGAR data with support for Model Context Protocol workflows.',
       technologies: ['C#', '.NET', 'MCP', 'SEC EDGAR API', 'Azure'],
       githubUrl: 'https://github.com/kdcllc/Moedim.Edgar',
       highlights: [
-        'Full MCP (Model Context Protocol) integration for AI agents',
-        'Type-safe access to SEC financial filings and company data',
-        'Async/await patterns for enterprise-grade performance',
-        'Comprehensive documentation and examples'
+        'Provides typed access to SEC filings and company data',
+        'Enables MCP-driven integrations for AI agent scenarios',
+        'Uses async-friendly patterns for high-throughput calls',
+        'Includes practical examples for quick adoption'
+      ]
+    },
+    {
+      name: 'Moedim.Mcp.Fabric',
+      description: 'An MCP server that exposes Microsoft Fabric Semantic Models as tools for AI agents through REST APIs and DAX queries.',
+      technologies: ['C#', '.NET', 'MCP', 'Microsoft Fabric', 'DAX'],
+      githubUrl: 'https://github.com/kdcllc/Moedim.Mcp.Fabric',
+      highlights: [
+        'Exposes Fabric semantic model operations as MCP tools',
+        'Supports AI agent workflows via standardized MCP interfaces',
+        'Integrates REST-driven execution paths for model queries',
+        'Enables DAX-powered analytics access from agent tooling'
+      ]
+    },
+    {
+      name: 'ollama-model-manager',
+      description: 'A TypeScript-based local model manager for working with Ollama model inventories, workflows, and development tooling.',
+      technologies: ['TypeScript', 'Node.js', 'Ollama', 'CLI', 'Local AI'],
+      githubUrl: 'https://github.com/kdcllc/ollama-model-manager',
+      highlights: [
+        'Helps organize and manage local Ollama model catalogs',
+        'Supports practical workflows for local AI experimentation',
+        'Built with TypeScript for maintainable developer ergonomics',
+        'Fits lightweight, developer-first model operations'
       ]
     }
   ];
@@ -25,10 +61,10 @@ const Projects = () => {
   return (
     <section id="projects" className="projects">
       <div className="container">
-        <h2 className="section-title">Featured Open Source Project</h2>
+        <h2 className="section-title">Featured Open Source Projects</h2>
         <div className="projects-grid">
-          {projects.map((project, index) => (
-            <div key={index} className="project-card">
+          {projects.map((project) => (
+            <div key={project.githubUrl} className="project-card">
               <div className="project-header">
                 <h3>{project.name}</h3>
                 <a 
@@ -49,14 +85,14 @@ const Projects = () => {
                 <h4>Key Features:</h4>
                 <ul>
                   {project.highlights.map((highlight, idx) => (
-                    <li key={idx}>{highlight}</li>
+                    <li key={`${project.name}-${idx}`}>{highlight}</li>
                   ))}
                 </ul>
               </div>
 
               <div className="project-technologies">
                 {project.technologies.map((tech, idx) => (
-                  <span key={idx} className="tech-badge">{tech}</span>
+                  <span key={`${project.name}-${tech}-${idx}`} className="tech-badge">{tech}</span>
                 ))}
               </div>
             </div>
