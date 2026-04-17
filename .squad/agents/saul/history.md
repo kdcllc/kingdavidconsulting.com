@@ -29,3 +29,14 @@ Repo proof selection delivered. CaseStudies.tsx and Projects.tsx updated with 7 
 
 ### From Yen (QA/Review)
 Repo proof review complete. Updates materially strengthen Agentic AI + Azure positioning. No UX/content regression. Copy more specific and trust-building. Approved for merge.
+
+### Saul Work — README Squad Guidance Restoration (2026-04-17)
+**Issue:** Squad development guidance was lost from README.md.
+**Fix:** Restored and improved Squad section with:
+- Clear explanation of how Squad fits into development (agent team, specialized expertise)
+- Squad team roster with member roles (Saul, Livingston, Basher, Yen, Rusty)
+- Practical workflow steps (describe work → Squad proposes → agents work independently → validate → push)
+- Squad command reference showing how to access team.md, decisions.md, agent history files
+- Integration with local dev validation: linting, type checks, dev server, decisions review, agent history
+- Links to Brady Gaster's Squad repo for further context
+**Result:** README now clearly connects Squad workflow with repo-specific validation steps. Build ✅, lint ✅.

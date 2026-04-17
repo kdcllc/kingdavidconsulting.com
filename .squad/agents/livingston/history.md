@@ -14,6 +14,7 @@
 - For contact UX, the resilient pattern is a two-column section with intake guidance, a direct-open fallback link, and the Microsoft Forms embed in `app/src/components/Contact.tsx`.
 - Validation for frontend changes should be run from `app/` with `npm run build` and `npm run lint`.
 - Updated the contact section to include a privacy note and a cleaned direct-link fallback for Microsoft Forms, with responsive embed sizing set via `clamp()` in `app/src/App.css`.
+- Onboarding clarity for contributors: keep it unmistakably clear that Squad CLI is optional and that contributors can work on the repo without any Squad tooling. The repo's `.squad/` context is self-contained for team knowledge, but not a blocker for contribution.
 
 ## Team Updates (2026-04-17)
 

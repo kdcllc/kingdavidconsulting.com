@@ -29,3 +29,20 @@ Repo proof selection delivered. 7 repos identified and prioritized. CaseStudies.
 
 ### From Basher (Technical)
 Repo proof delivered. CaseStudies.tsx and Projects.tsx updated. Case studies: Moedim.Mcp.Fabric, hosted-agent-with-skills, Moedim.AzureVault, Bet.Extensions.Legacy. Projects grid: same plus Moedim.ACA.Sessions, AppAuthentication. Build ✅, lint ✅, production-ready.
+
+## Learnings (2026-04-17, continued)
+
+### README Squad Guidance Gap Review (Yen)
+**Finding:** Current README omits all Squad team coordination and workflow. New contributors cannot discover the AI team structure, decision-tracking, or collaboration patterns from documentation alone.
+
+**Concrete gaps identified:**
+1. No Squad overview or link to `.squad/team.md`
+2. No team-member onboarding guidance (decisions.md, agent charters, inbox pattern)
+3. No Squad CLI guidance (`@bradygaster/squad-cli watch` not documented)
+4. No collaboration workflow (issue routing, approval gates, skill capture)
+
+**Decision written to:** `.squad/decisions/inbox/yen-readme-review.md`
+
+**Recommendation:** Add "🤖 Collaborative Development with Squad" section after Quick Start to cover: roster link, CLI usage, decision-tracking, collaboration pattern, reusable skills.
+
+**Business risk:** Onboarding friction for new team members; Squad workflow invisible to contributors unfamiliar with repo.

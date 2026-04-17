@@ -9,6 +9,7 @@
 
 - The site sells Agentic AI and Azure migration services.
 - The priority is a clearer, more credible, higher-converting business website.
+- **Onboarding Gap (2026-04-17):** README must point contributors directly to `.squad/team.md`, `.squad/decisions.md`, and `.squad/agents/{member}/history.md` at the top of contribution instructions. Vague references ("team context is built in") bury discovery. Direct pointers at decision points convert onboarding friction into clarity. Yen was right to flag this before merge.
 
 ## Team Updates (2026-04-17)
 

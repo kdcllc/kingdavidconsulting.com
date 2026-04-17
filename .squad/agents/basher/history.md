@@ -9,6 +9,7 @@
 
 - Azure migration services need specific, credible framing to convert enterprise buyers.
 - Technical details should reinforce trust without overwhelming the page.
+- **2026-04-17 (README Fix):** Dev instructions must be accurate or the entire setup loses credibility. Broken npm install at repo root is a hard blocker for contributors. Upstream documentation (Squad CLI, copilot CLI) must align with team guidance to reduce friction and support autonomy.
 
 ## Team Updates (2026-04-17)
 
