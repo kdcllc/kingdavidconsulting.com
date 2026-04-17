@@ -1,27 +1,34 @@
+import { Link } from 'react-router-dom';
+
 const Footer = () => {
   return (
     <footer className="footer">
-      <div className="container">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '12px' }}>
-          <div style={{
-            background: 'rgba(255, 255, 255, 0.1)',
-            borderRadius: '8px',
-            padding: '8px 16px',
-            backdropFilter: 'blur(5px)'
-          }}>
-            <img src="/images/logos/site-logo-small.png" alt="King David Consulting LLC" style={{ height: '32px', width: 'auto', display: 'block' }} />
+      <div className="container footer-layout">
+        <div className="footer-brand">
+          <div className="footer-logo-wrap">
+            <img src="/images/logos/site-logo-small.png" alt="King David Consulting LLC" className="footer-logo" />
+          </div>
+          <div>
+            <h2>King David Consulting LLC</h2>
+            <p>Agentic AI, Azure migration, and practical modernization work for teams that need a clearer next step.</p>
           </div>
         </div>
-        <p>&copy; 2025 King David Consulting LLC. All rights reserved.</p>
-        <p style={{ marginTop: '8px', fontSize: '0.9rem', display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-color)', textDecoration: 'none' }}>
+
+        <div className="footer-links">
+          <Link to="/services">Services</Link>
+          <Link to="/case-studies">Case Studies</Link>
+          <Link to="/projects">Projects</Link>
+          <Link to="/contact">Contact</Link>
+          <a href="https://github.com/kdcllc" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">
             Tech Blog
           </a>
-          <span style={{ color: 'var(--secondary-color)' }}>•</span>
-          <a href="https://buymeacoffee.com/vyve0og" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-color)', textDecoration: 'none' }}>
-            ☕ Support Us
-          </a>
-        </p>
+        </div>
+      </div>
+      <div className="container footer-bottom">
+        <p>&copy; 2026 King David Consulting LLC. All rights reserved.</p>
       </div>
     </footer>
   );

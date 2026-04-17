@@ -1,86 +1,86 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 interface CaseStudy {
   icon: string;
   title: string;
-  problem: string;
+  challenge: string;
   outcome: string;
-  cta: string;
+  fit: string;
   basedOn: string;
   basedOnUrl?: string;
   tags: string[];
 }
 
+const caseStudies: CaseStudy[] = [
+  {
+    icon: '📊',
+    title: 'Governed AI over Microsoft Fabric data',
+    challenge:
+      'Teams want AI answers from business data without bypassing the governance, reporting structure, and security controls already living inside Microsoft Fabric.',
+    outcome:
+      'A reusable integration pattern that lets AI agents work against Fabric semantic models through a controlled interface instead of ad-hoc data access.',
+    fit: 'Useful when leadership wants AI access to trusted reporting data without breaking the rules that already protect it.',
+    basedOn: 'Moedim.Mcp.Fabric',
+    basedOnUrl: 'https://github.com/kdcllc/Moedim.Mcp.Fabric',
+    tags: ['Microsoft Fabric', 'AI Agents', 'MCP', 'Data Governance', '.NET'],
+  },
+  {
+    icon: '🤖',
+    title: 'Azure-ready agent foundations',
+    challenge:
+      'Internal AI pilots often burn time on agent scaffolding, tooling decisions, and infrastructure setup before a real business use case is even validated.',
+    outcome:
+      'Starter patterns that help teams stand up agents with skills, tools, and deployment structure faster, so the discussion can move to workflow fit and adoption.',
+    fit: 'Best for teams that want to prototype AI agents without paying the setup tax from scratch every time.',
+    basedOn: 'hosted-agent-with-skills · copilot-sdk-agents · agentic-ai-accelerator',
+    tags: ['AI Agents', 'Azure', 'Semantic Kernel', '.NET', 'Rapid Prototyping'],
+  },
+  {
+    icon: '⚙️',
+    title: 'Reusable AI development accelerators',
+    challenge:
+      'New AI workstreams stall when every team starts with inconsistent templates, mismatched environments, and no shared delivery baseline.',
+    outcome:
+      'Shared foundations for Python and .NET AI projects that reduce setup friction and make future modernization or Azure-hosted delivery easier to standardize.',
+    fit: 'A strong fit when multiple teams need a repeatable starting point instead of one more one-off prototype.',
+    basedOn: 'AI-Driven-FastApi-Template · AI-Driven-AspNetCore-Template · AI-Driven-Dev-Env',
+    tags: ['Python', '.NET', 'FastAPI', 'Azure', 'Templates'],
+  },
+];
+
 const CaseStudies = () => {
-  const navigate = useNavigate();
-
-  const caseStudies: CaseStudy[] = [
-    {
-      icon: '📊',
-      title: 'AI Connected to Governed Business Data',
-      problem:
-        'Teams want to ask questions of their business data using AI, but ad-hoc integrations bypass governance, trusted reporting, and security controls built into Microsoft Fabric.',
-      outcome:
-        'A reusable integration pattern that lets AI agents query Fabric semantic models through a controlled interface — delivering analytics copilot experiences aligned with existing reporting structures.',
-      cta: 'Ideal for teams exploring AI over governed business data in Microsoft environments.',
-      basedOn: 'Moedim.Mcp.Fabric',
-      basedOnUrl: 'https://github.com/kdcllc/Moedim.Mcp.Fabric',
-      tags: ['Microsoft Fabric', 'AI Agents', 'MCP', 'Data Governance', '.NET'],
-    },
-    {
-      icon: '🤖',
-      title: 'AI Agent Starter Patterns',
-      problem:
-        'Teams lose weeks on agent architecture and infrastructure setup before they can validate a single business use case — slowing pilots and increasing the cost of experimentation.',
-      outcome:
-        'Production-ready patterns for building and configuring AI agents with skills, tools, and deployment-ready structure, cutting time-to-prototype for internal AI workflows.',
-      cta: 'Built for teams that want to pilot AI agents without constructing every foundation piece from scratch.',
-      basedOn: 'hosted-agent-with-skills · copilot-sdk-agents · agentic-ai-accelerator',
-      tags: ['AI Agents', 'Semantic Kernel', 'Azure', '.NET', 'Rapid Prototyping'],
-    },
-    {
-      icon: '⚡',
-      title: 'AI-Enabled Development Accelerators',
-      problem:
-        'AI initiatives start with inconsistent scaffolding, mismatched tooling, and too much setup friction — making it harder to deliver consistent, repeatable prototypes.',
-      outcome:
-        'Templates and environment accelerators for Python and .NET that establish a shared foundation, reduce setup time, and help teams reach usable prototypes faster with better consistency.',
-      cta: 'Designed for teams launching new AI initiatives who need a proven starting point, not a blank slate.',
-      basedOn: 'AI-Driven-FastApi-Template · AI-Driven-AspNetCore-Template · AI-Driven-Dev-Env',
-      tags: ['Python', '.NET', 'FastAPI', 'Azure', 'Templates'],
-    },
-  ];
-
   return (
     <section id="case-studies" className="case-studies">
       <div className="container">
-        <h2 className="section-title">Proof in Practice</h2>
-        <p className="case-studies-intro">
-          Real patterns built from production experience — translated into business value for
-          Microsoft and .NET teams.
-        </p>
+        <div className="section-header section-header--center">
+          <span className="section-kicker">Working proof</span>
+          <h2 className="section-title">Public examples that support the delivery story</h2>
+          <p className="section-description">
+            These are grounded in projects and patterns already visible in the open, so the proof stays factual while still showing how the work translates into client delivery.
+          </p>
+        </div>
         <div className="case-studies-grid">
-          {caseStudies.map((study, index) => (
-            <div key={index} className="case-study-card">
+          {caseStudies.map((study) => (
+            <article key={study.title} className="case-study-card">
               <div className="case-study-icon">{study.icon}</div>
               <h3 className="case-study-title">{study.title}</h3>
 
               <div className="case-study-block">
                 <span className="case-study-label">Challenge</span>
-                <p>{study.problem}</p>
+                <p>{study.challenge}</p>
               </div>
 
               <div className="case-study-block case-study-outcome">
-                <span className="case-study-label">Outcome</span>
+                <span className="case-study-label">What this enables</span>
                 <p>{study.outcome}</p>
               </div>
 
-              <p className="case-study-cta">{study.cta}</p>
+              <p className="case-study-cta">{study.fit}</p>
 
               <div className="case-study-footer">
                 <div className="case-study-tags">
-                  {study.tags.map((tag, idx) => (
-                    <span key={idx} className="case-study-tag">
+                  {study.tags.map((tag) => (
+                    <span key={tag} className="case-study-tag">
                       {tag}
                     </span>
                   ))}
@@ -99,17 +99,14 @@ const CaseStudies = () => {
                     {study.basedOn}
                   </a>
                 ) : (
-                  <span className="case-study-based-on">{study.basedOn}</span>
+                  <span className="case-study-based-on">Based on public work: {study.basedOn}</span>
                 )}
               </div>
 
-              <button
-                className="case-study-cta-button"
-                onClick={() => navigate('/contact')}
-              >
-                Discuss This Approach
-              </button>
-            </div>
+              <Link className="case-study-cta-button" to="/contact">
+                Discuss this approach
+              </Link>
+            </article>
           ))}
         </div>
       </div>

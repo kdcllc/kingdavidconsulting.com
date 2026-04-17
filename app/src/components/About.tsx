@@ -1,32 +1,34 @@
-const About = () => {
-  const stats = [
-    { number: '50+', label: 'Projects Completed' },
-    { number: '100%', label: 'Client Satisfaction' },
-    { number: '10+', label: 'Years Experience' }
-  ];
+const trustPoints = [
+  'Founded in 2014 and built as a small business focused on practical technical help.',
+  'The current site and deployment stack already run in the Microsoft ecosystem with Azure Static Web Apps, Microsoft Forms, and Clarity.',
+  'Public work in GitHub shows hands-on patterns across .NET, Microsoft Fabric, MCP, and AI tooling.',
+  'The delivery style favors readable architecture, reusable foundations, and a clear next step over bloated scope.',
+];
 
+const About = () => {
   return (
     <section id="about" className="about">
       <div className="container">
-        <h2 className="section-title">About Us</h2>
-        <div className="about-content">
-          <p>
-            King David Consulting LLC was started as a small-business by a committed couple in the summer of 2014. It is a relatively young company but able to bring value and direction to many non-profit and for profit organizations by giving them technical advice and providing them with technical solutions that best fit their needs.
-          </p>
-          <p>
-            King David Consulting LLC specializes in building enterprise-grade Agentic AI applications that transform how businesses operate. We architect autonomous AI systems using cutting-edge frameworks like LangGraph, AutoGen, Semantic Kernel, and Azure AI services to create intelligent agents that reason, plan, and execute complex tasks.
-          </p>
-          <p>
-            Our expertise spans the full stack of modern AI development: from multi-agent orchestration and RAG pipelines to production deployment on Azure with comprehensive observability, security, and governance. We help enterprises move from AI experimentation to production-ready solutions that deliver measurable business impact.
-          </p>
-        </div>
-        <div className="stats">
-          {stats.map((stat, index) => (
-            <div key={index} className="stat">
-              <h3>{stat.number}</h3>
-              <p>{stat.label}</p>
-            </div>
-          ))}
+        <div className="about-layout">
+          <div className="about-copy">
+            <span className="section-kicker">About the practice</span>
+            <h2 className="section-title section-title--left">Small enough to stay practical. Technical enough to ship serious work.</h2>
+            <p>
+              King David Consulting LLC started in the summer of 2014 as a small business created by a committed couple. The through-line is still the same: help organizations make better technical decisions and build solutions that fit the real need.
+            </p>
+            <p>
+              Today the focus is sharper around agentic AI, Azure migration and modernization, and Microsoft-aligned implementation. The goal is not to overwhelm buyers with every possible capability—it is to help them see a believable path from current state to working delivery.
+            </p>
+          </div>
+
+          <div className="about-trust-panel">
+            <h3>What supports the story</h3>
+            <ul className="about-points">
+              {trustPoints.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>
