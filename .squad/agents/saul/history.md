@@ -23,3 +23,9 @@ Technical credibility path: 60→82/100. Critical gaps: security/compliance cert
 
 ### From Yen (QA)
 Comprehensive QA validation complete. All critical issues resolved. Mobile nav, contact form, CTA hierarchy, tablet responsiveness, form validation, success feedback, accessibility verified. Production-ready.
+
+### From Basher (Technical)
+Repo proof selection delivered. CaseStudies.tsx and Projects.tsx updated with 7 named public repos (Moedim.Mcp.Fabric, copilot-sdk-agents, hosted-agent-with-skills, Moedim.ACA.Sessions, Moedim.AzureVault, AppAuthentication, Bet.Extensions.Legacy). All claims grounded in visible repo capabilities. Build ✅, lint ✅, approved for production.
+
+### From Yen (QA/Review)
+Repo proof review complete. Updates materially strengthen Agentic AI + Azure positioning. No UX/content regression. Copy more specific and trust-building. Approved for merge.

@@ -2,6 +2,13 @@
 
 ## Active Decisions
 
+### 2026-04-17: Repo proof selection (COMPLETED)
+**By:** Saul, Basher, Yen
+**What:** Shift kingdavidconsulting.com proof away from generic bundled references toward 7 named public repos with direct Microsoft, Azure, MCP, and modernization credibility.
+**Key Repos:** Moedim.Mcp.Fabric, copilot-sdk-agents, hosted-agent-with-skills, Moedim.ACA.Sessions, Moedim.AzureVault, AppAuthentication, Bet.Extensions.Legacy
+**Rationale:** These repos best support Agentic AI and Azure work without inventing outcomes; they show deployable Azure agent patterns, governed Fabric integration, Key Vault detail, secure code execution, and practical .NET modernization paths.
+**Decision:** Updated CaseStudies.tsx and Projects.tsx; claims stay grounded in visible repo evidence; build ✅, lint ✅, approved for production.
+
 ### 2026-04-17: Service-site focus
 **By:** Squad Coordinator
 **What:** Optimize the site as a business-development surface first: clear offers, fast trust signals, strong calls to action, and supporting proof for Agentic AI and Azure migration services.

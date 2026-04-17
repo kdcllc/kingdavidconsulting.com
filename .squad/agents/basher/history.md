@@ -23,3 +23,9 @@ Site upgrade complete. Reusable components (PageHero, CtaSection, DeliveryProces
 
 ### From Yen (QA)
 QA validation approved for production. All critical issues resolved: mobile nav (40% traffic recovered), contact form UX, CTA hierarchy, tablet responsiveness, form validation, accessibility (WCAG AA). Production-ready.
+
+### From Saul (Content)
+Repo selection complete. 7 prioritized public repos identified: Moedim.Mcp.Fabric (Fabric MCP), copilot-sdk-agents (Copilot SDK, A2A), hosted-agent-with-skills (Foundry agents, ACA), Moedim.ACA.Sessions (sessions, secure execution), Moedim.AzureVault (Key Vault), AppAuthentication (managed identity), Bet.Extensions.Legacy (ASP.NET modernization). Lead with business consequences, not technical novelty. Remove ollama-model-manager from featured projects.
+
+### From Yen (QA/Review)
+Repo proof updates approved. CaseStudies.tsx and Projects.tsx now reflect 7 repos with stronger Agentic AI + Azure positioning. No regression. Build ✅, lint ✅. Production-ready.

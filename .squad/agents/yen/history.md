@@ -23,3 +23,9 @@ Site upgrade delivered and approved for production. PageHero, CtaSection, Delive
 
 ### From Basher (Technical)
 Technical credibility audit: 60/100 current, 82/100 target. Critical gaps: security/compliance certifications, delivery methodology, case study credentials, reference architecture, technology stack transparency. 4-phase roadmap: weeks 1-2 (delivery+compliance), 2-4 (architecture+stack), 4-8 (SEO+clients), ongoing (blog+thought leadership).
+
+### From Saul (Content)
+Repo proof selection delivered. 7 repos identified and prioritized. CaseStudies.tsx and Projects.tsx updated. Claims tied to visible public repo evidence: Fabric MCP (Moedim.Mcp.Fabric), Copilot SDK A2A (copilot-sdk-agents), Foundry scaffolding (hosted-agent-with-skills), ACA sessions (Moedim.ACA.Sessions), Key Vault (Moedim.AzureVault), managed identity (AppAuthentication), ASP.NET modernization (Bet.Extensions.Legacy).
+
+### From Basher (Technical)
+Repo proof delivered. CaseStudies.tsx and Projects.tsx updated. Case studies: Moedim.Mcp.Fabric, hosted-agent-with-skills, Moedim.AzureVault, Bet.Extensions.Legacy. Projects grid: same plus Moedim.ACA.Sessions, AppAuthentication. Build ✅, lint ✅, production-ready.
