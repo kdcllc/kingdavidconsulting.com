@@ -49,6 +49,65 @@ kingdavidconsulting.com/
 └── swa-cli.config.json
 ```
 
+## 🎯 Before You Contribute
+
+**New to this repo?** Start here to understand team decisions and context:
+
+- **`.squad/team.md`** — Agent charters, roles, and who owns what
+- **`.squad/decisions.md`** — Active decisions and rationale (business + technical)
+- **`.squad/agents/{member}/history.md`** — Learnings and work completed by each agent (e.g., `rusty/`, `saul/`, `livingston/`)
+
+Team context is built into the repo so contributors (human or AI) understand choices that came before.
+
+## 🚀 Basic Contribution (No Squad Needed)
+
+You do not need Squad CLI to work on this repo:
+
+```bash
+cd app && npm install     # install dependencies
+npm run dev              # start dev server (http://localhost:5173)
+git add . && git commit -m "your message" && git push  # push changes
+```
+
+The site deploys automatically to production via GitHub Actions when you push to `main`.
+
+## 🤖 AI-Assisted Development with Squad (Optional)
+
+If you're using GitHub Copilot and want specialized help routing to the right agent, start a Squad session:
+
+```bash
+# GitHub Copilot CLI
+copilot --agent squad
+# Or in VS Code Copilot Chat, select "Squad" from the agent dropdown
+```
+
+Then describe what you need—for example: *"Update the hero section to emphasize Azure ROI"*. Squad will:
+
+1. Route your request to the right specialist (Livingston for UI, Saul for messaging, etc.)
+2. Each agent reviews only what they own in `.squad/agents/{member}/history.md`
+3. Log decisions in `.squad/decisions.md` so decisions stay visible
+
+### Team Members
+
+- **Saul** — Content strategy, messaging, SEO
+- **Livingston** — Frontend UX, React components
+- **Basher** — Azure, technical architecture, deployment
+- **Yen** — QA, testing, validation
+- **Rusty** — Strategy, prioritization, code review
+
+### Squad CLI (Advanced Users Only)
+
+If you want to author new Squad agents or integrate Squad into another project, you can install the CLI:
+
+```bash
+npm install -g @bradygaster/squad-cli
+squad init
+```
+
+**This is not required for contributing to this repo.** Squad CLI is only useful if you are extending or creating Squad instances elsewhere.
+
+---
+
 ## 🛠️ Quick Start - Local Development
 
 ### Prerequisites
@@ -60,13 +119,11 @@ kingdavidconsulting.com/
 ### 1. Install Dependencies
 
 ```bash
-# Install root dependencies
-npm install
-
-# Frontend dependencies (auto-installed by dev-start.sh)
+# Frontend dependencies (auto-installed by dev-start.sh, but you can install manually)
 cd app && npm install
-cd ..
 ```
+
+**Note:** There is no root `package.json` — all dependencies are in `app/`. The `dev-start.sh` script handles installation automatically.
 
 ### 2. Start Development Server
 
@@ -106,6 +163,32 @@ cd app && npm run dev
 # Build frontend for production
 cd app && npm run build
 ```
+
+### Validation with Squad Changes
+
+After Squad members make changes or recommendations:
+
+1. **Run linting and type checks** to catch issues early
+   ```bash
+   cd app && npm run lint
+   cd app && npm run build  # TypeScript via tsc -b
+   ```
+
+2. **Start the dev server** and verify locally
+   ```bash
+   ./dev-start.sh
+   ```
+
+3. **Review Squad decisions** before pushing
+   ```bash
+   cat .squad/decisions.md  # See what choices were made and why
+   ```
+
+4. **Check agent learnings** to understand context
+   ```bash
+   cat .squad/agents/saul/history.md       # Content/messaging decisions
+   cat .squad/agents/livingston/history.md # Frontend/UX changes
+   ```
 
 ## ☁️ Azure Deployment with Azure Developer CLI
 
