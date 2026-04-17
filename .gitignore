@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
 package-lock.json
+!app/package-lock.json
 
 # SWA CLI
 .swa/
@@ -41,3 +42,10 @@ Thumbs.db
 # Temporary files
 *.tmp
 .cache/
+# Squad: ignore runtime state (logs, inbox, sessions)
+.squad/orchestration-log/
+.squad/log/
+.squad/decisions/inbox/
+.squad/sessions/
+# Squad: SubSquad activation file (local to this machine)
+.squad-workstream
