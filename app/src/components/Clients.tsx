@@ -56,9 +56,9 @@ const Clients = () => {
       <div className="container">
         <div className="section-header section-header--center">
           <span className="section-kicker">Trust signals</span>
-          <h2 className="section-title">Client and ecosystem visibility already present on the site</h2>
+          <h2 className="section-title">Client and ecosystem alignment</h2>
           <p className="section-description">
-            This logo rail is grounded in the assets already shipped with the site. It works best as a supporting signal alongside the delivery narrative and public implementation proof.
+            Logos sit alongside public GitHub work and case studies to reinforce where the team is already building: Microsoft ecosystems, Azure delivery, and production-ready software.
           </p>
         </div>
         {error && <p className="clients-error">{error}</p>}

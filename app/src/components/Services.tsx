@@ -42,9 +42,9 @@ const Services = () => {
       <div className="container">
         <div className="section-header section-header--center">
           <span className="section-kicker">What we help with</span>
-          <h2 className="section-title">Services designed to get buyers to a confident next step</h2>
+          <h2 className="section-title">Services designed to get teams to a confident next step</h2>
           <p className="section-description">
-            The offers are intentionally tight: agentic AI work, Azure migration and modernization, and the architecture foundations that make both credible.
+            The offers are intentionally focused: agentic AI delivery, Azure migration and modernization, and the architecture foundations that make both credible.
           </p>
         </div>
         <div className="services-grid">

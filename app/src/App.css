@@ -722,7 +722,7 @@ section {
 }
 
 .forms-shell {
-  min-height: 860px;
+  min-height: clamp(520px, 70vh, 860px);
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--border-soft);
@@ -731,8 +731,14 @@ section {
 
 .forms-embed {
   width: 100%;
-  min-height: 860px;
+  min-height: clamp(520px, 70vh, 860px);
   border: 0;
+}
+
+.contact-privacy {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.7;
 }
 
 .footer {

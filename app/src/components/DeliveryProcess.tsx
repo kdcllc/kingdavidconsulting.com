@@ -1,44 +1,49 @@
-const steps = [
-  {
-    title: 'Clarify the business problem',
-    description:
-      'Start with the workflow, system constraints, and buyer urgency so the solution is tied to a real decision—not generic AI enthusiasm.',
-  },
-  {
-    title: 'Shape the Azure and AI architecture',
-    description:
-      'Map the target state, data flow, hosting choices, and integration points before build work starts, especially when modernization or migration is involved.',
-  },
-  {
-    title: 'Build with reusable foundations',
-    description:
-      'Use practical accelerators, open-source patterns, and clear delivery slices to move from prototype to production-ready implementation faster.',
-  },
-  {
-    title: 'Handoff with a path forward',
-    description:
-      'Leave the team with working software, deployment structure, and a clearer roadmap for the next phase instead of a dead-end pilot.',
-  },
-];
-
 const DeliveryProcess = () => {
+  const steps = [
+    {
+      title: 'Discovery & Readiness',
+      description:
+        'Align on business goals, inventory systems, and identify where agentic AI or Azure modernization delivers the fastest lift.'
+    },
+    {
+      title: 'Architecture & Migration Plan',
+      description:
+        'Define target-state architecture, data boundaries, and a phased roadmap for migration, modernization, and AI enablement.'
+    },
+    {
+      title: 'Build & Integrate',
+      description:
+        'Deliver agentic workflows, cloud-native services, and integrations with secure, observable, and testable patterns.'
+    },
+    {
+      title: 'Deploy & Operationalize',
+      description:
+        'Ship to Azure with infrastructure-as-code, monitoring, governance, and handoff-ready runbooks.'
+    },
+    {
+      title: 'Enable & Iterate',
+      description:
+        'Coach teams, document the system, and iterate on performance, safety, and business outcomes.'
+    }
+  ];
+
   return (
     <section className="process">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">How delivery works</span>
-          <h2 className="section-title">A practical path from idea to implementation</h2>
+          <span className="section-kicker">Delivery process</span>
+          <h2 className="section-title">A practical engagement flow from discovery to handoff</h2>
           <p className="section-description">
-            The emphasis is simple: reduce ambiguity early, make the architecture credible, and keep momentum toward a working result.
+            A consulting-led workflow that blends agentic AI delivery with Azure migration and modernization.
           </p>
         </div>
         <div className="process-grid">
           {steps.map((step, index) => (
-            <article key={step.title} className="process-step">
-              <span className="process-step-number">0{index + 1}</span>
+            <div key={step.title} className="process-step">
+              <div className="process-step-number">{`0${index + 1}`}</div>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
-            </article>
+            </div>
           ))}
         </div>
       </div>

@@ -26,6 +26,15 @@ const Contact = () => {
     return `${rawFormsUrl}${joiner}embed=true`;
   }, [rawFormsUrl]);
 
+  const directFormsUrl = useMemo(() => {
+    if (!rawFormsUrl) {
+      return '';
+    }
+
+    const cleaned = rawFormsUrl.replace(/([?&])embed=true(&?)/, (_match, prefix, suffix) => (suffix ? prefix : ''));
+    return cleaned.replace(/[?&]$/, '');
+  }, [rawFormsUrl]);
+
   return (
     <section id="contact" className="contact">
       <div className="container">
@@ -53,8 +62,8 @@ const Contact = () => {
               </p>
             </div>
 
-            {rawFormsUrl && (
-              <a href={rawFormsUrl} className="secondary-button contact-direct-link" target="_blank" rel="noopener noreferrer">
+            {directFormsUrl && (
+              <a href={directFormsUrl} className="secondary-button contact-direct-link" target="_blank" rel="noopener noreferrer">
                 Open the form in a new tab
               </a>
             )}
@@ -79,6 +88,14 @@ const Contact = () => {
                   Set <code>VITE_MS_FORMS_EMBED_URL</code> in the app environment to enable the Microsoft Forms intake experience.
                 </p>
               </div>
+            )}
+            <p className="contact-privacy">
+              Your details are used only to respond to this inquiry. We do not sell or share contact information.
+            </p>
+            {directFormsUrl && (
+              <p className="contact-privacy">
+                If the embed does not load, use the direct form link above to complete the intake in a separate tab.
+              </p>
             )}
           </div>
         </div>

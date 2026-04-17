@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 interface NavbarProps {
   scrolled: boolean;
@@ -16,12 +16,7 @@ const menuItems = [
 ];
 
 const Navbar = ({ scrolled }: NavbarProps) => {
-  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
@@ -31,11 +26,13 @@ const Navbar = ({ scrolled }: NavbarProps) => {
     };
   }, [menuOpen]);
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
     <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
       <div className="container navbar-shell">
         <div className="nav-brand">
-          <Link to="/" className="nav-brand-link" aria-label="King David Consulting LLC home">
+          <Link to="/" className="nav-brand-link" aria-label="King David Consulting LLC home" onClick={closeMenu}>
             <div className="nav-logo-wrap">
               <img src="/images/logos/site-logo-small.png" alt="King David Consulting LLC" className="nav-logo" />
             </div>
@@ -83,16 +80,18 @@ const Navbar = ({ scrolled }: NavbarProps) => {
           <ul className="mobile-menu-links">
             {menuItems.map((item) => (
               <li key={item.href}>
-                <Link to={item.href}>{item.label}</Link>
+                <Link to={item.href} onClick={closeMenu}>
+                  {item.label}
+                </Link>
               </li>
             ))}
             <li>
-              <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">
+              <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
                 Blog
               </a>
             </li>
           </ul>
-          <Link to="/contact" className="nav-cta nav-cta--mobile">
+          <Link to="/contact" className="nav-cta nav-cta--mobile" onClick={closeMenu}>
             Book intro call
           </Link>
         </div>

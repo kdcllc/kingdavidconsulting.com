@@ -16,35 +16,49 @@ const caseStudies: CaseStudy[] = [
     icon: '📊',
     title: 'Governed AI over Microsoft Fabric data',
     challenge:
-      'Teams want AI answers from business data without bypassing the governance, reporting structure, and security controls already living inside Microsoft Fabric.',
+      'Teams want AI answers from business data, but opening raw warehouse access or ad-hoc SQL paths can bypass the governance already built into Microsoft Fabric semantic models.',
     outcome:
-      'A reusable integration pattern that lets AI agents work against Fabric semantic models through a controlled interface instead of ad-hoc data access.',
-    fit: 'Useful when leadership wants AI access to trusted reporting data without breaking the rules that already protect it.',
+      'A public MCP server pattern that exposes semantic models, schema, dataset details, refresh history, and DAX queries as explicit tools. It proves agents can work through governed Fabric interfaces instead of direct database access.',
+    fit: 'Supports the sales story for agentic AI over trusted reporting data when buyers need governed access, not another demo that ignores controls.',
     basedOn: 'Moedim.Mcp.Fabric',
     basedOnUrl: 'https://github.com/kdcllc/Moedim.Mcp.Fabric',
     tags: ['Microsoft Fabric', 'AI Agents', 'MCP', 'Data Governance', '.NET'],
   },
   {
     icon: '🤖',
-    title: 'Azure-ready agent foundations',
+    title: 'Azure-hosted agent delivery on Microsoft AI Foundry',
     challenge:
-      'Internal AI pilots often burn time on agent scaffolding, tooling decisions, and infrastructure setup before a real business use case is even validated.',
+      'Many teams can demo an agent locally, but the harder part is packaging skills, containerizing the runtime, and deploying it repeatably into Azure.',
     outcome:
-      'Starter patterns that help teams stand up agents with skills, tools, and deployment structure faster, so the discussion can move to workflow fit and adoption.',
-    fit: 'Best for teams that want to prototype AI agents without paying the setup tax from scratch every time.',
-    basedOn: 'hosted-agent-with-skills · copilot-sdk-agents · agentic-ai-accelerator',
-    tags: ['AI Agents', 'Azure', 'Semantic Kernel', '.NET', 'Rapid Prototyping'],
+      'A Foundry-ready scaffold with agent manifest, built-in skill assets, Docker packaging, Azure Container Registry build flow, and azd/SDK deployment scripts. It shows a credible path from prototype to hosted Azure agent.',
+    fit: 'Useful when buyers want a deployable Azure agent pattern with implementation mechanics an engineering team can actually operate.',
+    basedOn: 'hosted-agent-with-skills',
+    basedOnUrl: 'https://github.com/kdcllc/hosted-agent-with-skills',
+    tags: ['Microsoft AI Foundry', 'Azure', 'Hosted Agents', 'Docker', 'Python'],
+  },
+  {
+    icon: '🔐',
+    title: 'Key Vault-backed configuration for Azure apps',
+    challenge:
+      'Azure applications need environment-specific secrets without hardcoded values, copy-paste config drift, or manual configuration cleanup during deployments.',
+    outcome:
+      'A reusable .NET Key Vault pattern for loading prefixed secrets such as dev/prod values, validating configuration, and supporting reload behavior. It proves practical secret handling for multi-environment Azure services.',
+    fit: 'Supports the Azure app story by showing real implementation support for secure configuration, not just security language on a slide.',
+    basedOn: 'Moedim.AzureVault',
+    basedOnUrl: 'https://github.com/kdcllc/Moedim.AzureVault',
+    tags: ['Azure Key Vault', '.NET', 'NuGet', 'Configuration', 'Microservices'],
   },
   {
     icon: '⚙️',
-    title: 'Reusable AI development accelerators',
+    title: 'Incremental modernization for older .NET estates',
     challenge:
-      'New AI workstreams stall when every team starts with inconsistent templates, mismatched environments, and no shared delivery baseline.',
+      'Legacy ASP.NET applications rarely get a clean-slate rewrite budget, but they still need modern dependency injection, configuration, and feature controls to move forward.',
     outcome:
-      'Shared foundations for Python and .NET AI projects that reduce setup friction and make future modernization or Azure-hosted delivery easier to standardize.',
-    fit: 'A strong fit when multiple teams need a repeatable starting point instead of one more one-off prototype.',
-    basedOn: 'AI-Driven-FastApi-Template · AI-Driven-AspNetCore-Template · AI-Driven-Dev-Env',
-    tags: ['Python', '.NET', 'FastAPI', 'Azure', 'Templates'],
+      'NuGet packages that bring Microsoft.Extensions hosting, options, Azure App Configuration, and feature management into WebForms, MVC, and WebApi2 applications. That supports a staged strangler-style modernization path.',
+    fit: 'Helps buyers believe the modernization story because it points to concrete migration tooling instead of rewrite rhetoric.',
+    basedOn: 'Bet.Extensions.Legacy',
+    basedOnUrl: 'https://github.com/kdcllc/Bet.Extensions.Legacy',
+    tags: ['Azure Modernization', '.NET Framework', 'Strangler Pattern', 'Azure App Configuration', 'Feature Flags'],
   },
 ];
 

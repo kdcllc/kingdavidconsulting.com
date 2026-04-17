@@ -91,7 +91,7 @@ function HomePage() {
       <Services />
       <CtaSection
         title="Need a plan before you commit to a larger build?"
-        description="Start with a focused conversation around your AI use case, Azure migration blockers, or modernization architecture so the next move is obvious."
+        description="Start with a focused conversation around your agentic AI use case, Azure migration blockers, or modernization architecture so the next move is obvious."
         primaryAction={{ label: 'Talk through the project', href: '/contact' }}
         secondaryAction={{ label: 'See working proof', href: '/case-studies', variant: 'secondary' }}
       />
@@ -101,7 +101,7 @@ function HomePage() {
       <Projects />
       <CtaSection
         title="Want the technical proof behind the pitch?"
-        description="Review the public repos, then use the contact form to talk through how those patterns could support your own AI or Azure modernization work."
+        description="Review the public repos, then use the contact form to talk through how those patterns could support your own agentic AI or Azure modernization work."
         primaryAction={{ label: 'Start with contact', href: '/contact' }}
         secondaryAction={{ label: 'Browse projects', href: '/projects', variant: 'secondary' }}
         variant="light"
@@ -117,8 +117,8 @@ function ServicesPage() {
     <>
       <PageHero
         eyebrow="Services"
-        title="Agentic AI and Azure modernization services built for clarity, not fluff."
-        description="The services page should make it easy to understand what kind of help is available, where Azure migration fits, and how the engagement can move toward real implementation."
+        title="Agentic AI and Azure modernization services built for real delivery."
+        description="Understand the full scope of help available, where Azure migration fits, and how engagement moves from planning to implementation."
         primaryAction={{ label: 'Book an intro call', href: '/contact' }}
         secondaryAction={{ label: 'See public proof', href: '/projects', variant: 'secondary' }}
       />
@@ -140,14 +140,14 @@ function ProjectsPage() {
       <PageHero
         eyebrow="Projects"
         title="Open-source work that makes the delivery story easier to trust."
-        description="These public repositories help show how the practice thinks about .NET, AI agents, Microsoft Fabric, and maintainable architecture."
+        description="These public repositories show how the practice thinks about .NET, agentic AI, Microsoft Fabric, and maintainable architecture."
         primaryAction={{ label: 'Discuss your project', href: '/contact' }}
         secondaryAction={{ label: 'Read case studies', href: '/case-studies', variant: 'secondary' }}
       />
       <Projects />
       <CtaSection
         title="Need similar thinking applied to your environment?"
-        description="Bring the current stack and the business constraint. The conversation can start from architecture, migration planning, or an AI use case that needs structure."
+        description="Bring the current stack and the business constraint. The conversation can start from architecture, migration planning, or an agentic AI use case that needs structure."
         primaryAction={{ label: 'Contact King David Consulting', href: '/contact' }}
       />
       <Contact />
@@ -160,8 +160,8 @@ function CaseStudiesPage() {
     <>
       <PageHero
         eyebrow="Case studies"
-        title="Examples that stay grounded in public work instead of inflated claims."
-        description="The goal here is to show believable solution patterns for agentic AI and Azure-aligned delivery without inventing outcomes that are not in the repo."
+        title="Patterns grounded in public work, not inflated claims."
+        description="Solution patterns for agentic AI and Azure-aligned delivery without inventing outcomes that are not in the repo."
         primaryAction={{ label: 'Talk through your use case', href: '/contact' }}
         secondaryAction={{ label: 'View projects', href: '/projects', variant: 'secondary' }}
       />
@@ -177,8 +177,8 @@ function ClientsPage() {
     <>
       <PageHero
         eyebrow="Clients and ecosystem"
-        title="Trust signals supported by the assets already on the site."
-        description="The logos here work best alongside the delivery process, public projects, and Microsoft ecosystem alignment already visible across the rest of the site."
+        title="Trust signals backed by public work and Microsoft alignment."
+        description="Client logos live alongside delivery process, open-source projects, and the Azure focus visible across the site."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See services', href: '/services', variant: 'secondary' }}
       />
@@ -194,8 +194,8 @@ function AboutPage() {
     <>
       <PageHero
         eyebrow="About"
-        title="A small practice with a practical point of view on modern delivery."
-        description="The positioning is straightforward: help organizations navigate agentic AI, Azure migration, and modernization work with clearer architecture and fewer empty claims."
+        title="A focused practice with a practical point of view on modern delivery."
+        description="Helping organizations navigate agentic AI, Azure migration, and modernization work with clearer architecture and fewer empty claims."
         primaryAction={{ label: 'Get in touch', href: '/contact' }}
         secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
       />

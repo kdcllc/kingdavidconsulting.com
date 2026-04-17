@@ -8,51 +8,75 @@ interface Project {
 
 const projects: Project[] = [
   {
-    name: 'CronScheduler.AspNetCore',
-    description: 'A flexible cron job scheduler for ASP.NET Core and .NET applications, designed for self-hosted background task orchestration.',
-    technologies: ['C#', '.NET', 'ASP.NET Core', 'Cron', 'Background Jobs'],
-    githubUrl: 'https://github.com/kdcllc/CronScheduler.AspNetCore',
-    highlights: [
-      'Supports cron-based recurring jobs for .NET services',
-      'Works with ASP.NET Core hosting and dependency injection',
-      'Suitable for self-hosted scheduling scenarios',
-      'Built for production-oriented task orchestration',
-    ],
-  },
-  {
-    name: 'Moedim.Edgar',
-    description: 'A modern .NET library for accessing SEC EDGAR data with support for Model Context Protocol workflows.',
-    technologies: ['C#', '.NET', 'MCP', 'SEC EDGAR API', 'Azure'],
-    githubUrl: 'https://github.com/kdcllc/Moedim.Edgar',
-    highlights: [
-      'Provides typed access to SEC filings and company data',
-      'Enables MCP-driven integrations for AI agent scenarios',
-      'Uses async-friendly patterns for high-throughput calls',
-      'Includes practical examples for quick adoption',
-    ],
-  },
-  {
     name: 'Moedim.Mcp.Fabric',
-    description: 'An MCP server that exposes Microsoft Fabric Semantic Models as tools for AI agents through REST APIs and DAX queries.',
+    description: 'A published .NET MCP server that exposes Microsoft Fabric semantic models, dataset metadata, and DAX query execution to AI assistants.',
     technologies: ['C#', '.NET', 'MCP', 'Microsoft Fabric', 'DAX'],
     githubUrl: 'https://github.com/kdcllc/Moedim.Mcp.Fabric',
     highlights: [
-      'Exposes Fabric semantic model operations as MCP tools',
-      'Supports AI agent workflows via standardized MCP interfaces',
-      'Integrates REST-driven execution paths for model queries',
-      'Enables DAX-powered analytics access from agent tooling',
+      'Proves a governed AI pattern over Fabric semantic models instead of raw database access',
+      'Exposes schema, dataset details, refresh history, and DAX execution as explicit tools',
+      'Supports both stdio and HTTP transport modes for local and deployed MCP usage',
+      'Useful sales proof for agentic AI tied to Microsoft data platforms',
     ],
   },
   {
-    name: 'ollama-model-manager',
-    description: 'A TypeScript-based local model manager for working with Ollama model inventories, workflows, and development tooling.',
-    technologies: ['TypeScript', 'Node.js', 'Ollama', 'CLI', 'Local AI'],
-    githubUrl: 'https://github.com/kdcllc/ollama-model-manager',
+    name: 'hosted-agent-with-skills',
+    description: 'A Python scaffold for Microsoft AI Foundry hosted agents with skill packaging, Docker containerization, and Azure deployment scripts.',
+    technologies: ['Python', 'Microsoft AI Foundry', 'Azure', 'Docker', 'azd'],
+    githubUrl: 'https://github.com/kdcllc/hosted-agent-with-skills',
     highlights: [
-      'Helps organize and manage local Ollama model catalogs',
-      'Supports practical workflows for local AI experimentation',
-      'Built with TypeScript for maintainable developer ergonomics',
-      'Fits lightweight, developer-first model operations',
+      'Shows the mechanics required to move from local agent work to hosted Azure delivery',
+      'Includes agent manifest, skill assets, Dockerfile, and CLI-first deployment helpers',
+      'Uses Azure Container Registry build flow and azd for repeatable deployment',
+      'Useful proof when buyers ask how an Azure-hosted agent would actually be shipped',
+    ],
+  },
+  {
+    name: 'Moedim.ACA.Sessions',
+    description: 'A C# library for Azure Container Apps dynamic sessions, aimed at secure and isolated code execution inside agent workflows.',
+    technologies: ['C#', '.NET', 'Azure Container Apps', 'Agentic AI', 'RBAC'],
+    githubUrl: 'https://github.com/kdcllc/Moedim.ACA.Sessions',
+    highlights: [
+      'Wraps Azure Container Apps code interpreter sessions for .NET applications',
+      'Supports isolated Python execution, file handling, and session persistence',
+      'Documents the Azure roles and token scopes needed for secure access',
+      'Useful proof for controlled sandbox execution instead of risky in-process agent code',
+    ],
+  },
+  {
+    name: 'Moedim.AzureVault',
+    description: 'A published NuGet package for loading Azure Key Vault secrets into .NET apps using environment-aware prefixes and configuration binding.',
+    technologies: ['C#', '.NET', 'Azure Key Vault', 'NuGet', 'Configuration'],
+    githubUrl: 'https://github.com/kdcllc/Moedim.AzureVault',
+    highlights: [
+      'Shows a concrete Key Vault integration pattern for Azure-hosted applications',
+      'Supports prefixed secret naming such as dev and prod variants',
+      'Demonstrates reload-aware configuration and validation for .NET services',
+      'Useful proof for secure configuration management in Azure migration work',
+    ],
+  },
+  {
+    name: 'Bet.Extensions.Legacy',
+    description: 'A set of NuGet packages that brings modern Microsoft.Extensions patterns into ASP.NET WebForms, MVC4, and WebApi2 applications.',
+    technologies: ['C#', '.NET Framework', '.NET', 'Azure App Configuration', 'Feature Management'],
+    githubUrl: 'https://github.com/kdcllc/Bet.Extensions.Legacy',
+    highlights: [
+      'Supports gradual modernization instead of forcing a big-bang rewrite',
+      'Adds hosting, dependency injection, options, feature flags, and Azure App Configuration support',
+      'Grounded in strangler-pattern migration guidance for legacy estates',
+      'Useful proof for modernization engagements where business continuity matters',
+    ],
+  },
+  {
+    name: 'AppAuthentication',
+    description: 'A dotnet global tool that simulates Azure Managed Identity-style environment variables for local Docker containers that need Azure resource access.',
+    technologies: ['C#', '.NET', 'Azure Managed Identity', 'Docker', 'CLI Tool'],
+    githubUrl: 'https://github.com/kdcllc/AppAuthentication',
+    highlights: [
+      'Helps local containers authenticate against Azure resources during development',
+      'Targets practical workflows for Key Vault, Blob Storage, and database access',
+      'Bridges the gap between local developer experience and Azure identity patterns',
+      'Useful proof for implementation support beyond high-level architecture talk',
     ],
   },
 ];
@@ -65,7 +89,7 @@ const Projects = () => {
           <span className="section-kicker">Open-source proof</span>
           <h2 className="section-title">Public repos that reinforce implementation credibility</h2>
           <p className="section-description">
-            The site should not rely on empty claims. These repositories show real work across .NET, Azure-adjacent tooling, AI agent patterns, and Microsoft Fabric integration.
+            The site should not rely on empty claims. These repositories show shipped NuGet packages, Azure deployment scaffolds, agent infrastructure, and modernization patterns that map to the services being sold.
           </p>
         </div>
         <div className="projects-grid">
