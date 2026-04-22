@@ -58,7 +58,8 @@ const Clients = () => {
           <span className="section-kicker">Trust signals</span>
           <h2 className="section-title">Client and ecosystem alignment</h2>
           <p className="section-description">
-            Logos sit alongside public GitHub work and case studies to reinforce where the team is already building: Microsoft ecosystems, Azure delivery, and production-ready software.
+            Logos sit alongside public GitHub work and proof patterns to reinforce where the team is already building:
+            Microsoft ecosystems, Azure delivery, and production-ready software.
           </p>
         </div>
         {error && <p className="clients-error">{error}</p>}

@@ -88,22 +88,22 @@ function HomePage() {
   return (
     <>
       <Hero />
+      <DeliveryProcess />
       <Services />
       <CtaSection
-        title="Need a plan before you commit to a larger build?"
-        description="Start with a focused conversation around your agentic AI use case, Azure migration blockers, or modernization architecture so the next move is obvious."
-        primaryAction={{ label: 'Talk through the project', href: '/contact' }}
-        secondaryAction={{ label: 'See working proof', href: '/case-studies', variant: 'secondary' }}
+        title="Not sure what the next step should be yet?"
+        description="Start with the readiness conversation. Use the intake note to outline the workflow, blocker, and whether the immediate need feels like assessment, prioritization, or a controlled pilot."
+        primaryAction={{ label: 'Start the readiness conversation', href: '/contact' }}
+        secondaryAction={{ label: 'Browse the proof library', href: '/case-studies', variant: 'secondary' }}
       />
-      <DeliveryProcess />
       <CaseStudies />
       <Clients />
       <Projects />
       <CtaSection
-        title="Want the technical proof behind the pitch?"
-        description="Review the public repos, then use the contact form to talk through how those patterns could support your own agentic AI or Azure modernization work."
+        title="Want repo-backed proof that matches the step you are in?"
+        description="Review the public repos and working proof, then use the intake form to describe what you are assessing, prioritizing, or testing."
         primaryAction={{ label: 'Start with contact', href: '/contact' }}
-        secondaryAction={{ label: 'Browse projects', href: '/projects', variant: 'secondary' }}
+        secondaryAction={{ label: 'Browse projects by step', href: '/projects', variant: 'secondary' }}
         variant="light"
       />
       <About />
@@ -117,17 +117,17 @@ function ServicesPage() {
     <>
       <PageHero
         eyebrow="Services"
-        title="Agentic AI and Azure modernization services built for real delivery."
-        description="Understand the full scope of help available, where Azure migration fits, and how engagement moves from planning to implementation."
-        primaryAction={{ label: 'Book an intro call', href: '/contact' }}
-        secondaryAction={{ label: 'See public proof', href: '/projects', variant: 'secondary' }}
+        title="A 3-step AI readiness journey for teams that need the next move to be obvious."
+        description="Assess maturity first, prioritize the use case second, and test in a sandbox or pilot third so the service story matches the real buying path."
+        primaryAction={{ label: 'Start with the intake form', href: '/contact' }}
+        secondaryAction={{ label: 'See repo-backed proof', href: '/projects', variant: 'secondary' }}
       />
-      <Services />
       <DeliveryProcess />
+      <Services />
       <CtaSection
-        title="If the business case is clear, the next step should be too."
-        description="Use the contact page to outline the workflow, current system, and modernization pressure so the first discussion starts in the right place."
-        primaryAction={{ label: 'Start the intake', href: '/contact' }}
+        title="If the next decision is still fuzzy, start with step clarity."
+        description="Use the contact page to share the current workflow, the Microsoft stack in play, and the next decision you need to make across the three readiness steps."
+        primaryAction={{ label: 'Start the conversation', href: '/contact' }}
       />
       <Contact />
     </>
@@ -139,15 +139,15 @@ function ProjectsPage() {
     <>
       <PageHero
         eyebrow="Projects"
-        title="Open-source work that makes the delivery story easier to trust."
-        description="These public repositories show how the practice thinks about .NET, agentic AI, Microsoft Fabric, and maintainable architecture."
-        primaryAction={{ label: 'Discuss your project', href: '/contact' }}
-        secondaryAction={{ label: 'Read case studies', href: '/case-studies', variant: 'secondary' }}
+        title="Public repos mapped to the 3-step readiness journey."
+        description="See how open-source work supports readiness diagnostics, use-case prioritization, and controlled pilots across Azure, .NET, Microsoft Fabric, and agent workflows."
+        primaryAction={{ label: 'Share your context in an intake message', href: '/contact' }}
+        secondaryAction={{ label: 'Browse proof patterns', href: '/case-studies', variant: 'secondary' }}
       />
       <Projects />
       <CtaSection
         title="Need similar thinking applied to your environment?"
-        description="Bring the current stack and the business constraint. The conversation can start from architecture, migration planning, or an agentic AI use case that needs structure."
+        description="Bring the current stack and the business constraint. The conversation can start from readiness, use-case framing, or a pilot that needs structure."
         primaryAction={{ label: 'Contact King David Consulting', href: '/contact' }}
       />
       <Contact />
@@ -159,11 +159,11 @@ function CaseStudiesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Case studies"
-        title="Patterns grounded in public work, not inflated claims."
-        description="Solution patterns for agentic AI and Azure-aligned delivery without inventing outcomes that are not in the repo."
-        primaryAction={{ label: 'Talk through your use case', href: '/contact' }}
-        secondaryAction={{ label: 'View projects', href: '/projects', variant: 'secondary' }}
+        eyebrow="Proof library"
+        title="Use-case templates and working proof organized by journey stage."
+        description="This page replaces generic case-study framing with repo-backed patterns that show what can be assessed, prioritized, and tested without inventing outcomes."
+        primaryAction={{ label: 'Start the intake process', href: '/contact' }}
+        secondaryAction={{ label: 'View projects by step', href: '/projects', variant: 'secondary' }}
       />
       <CaseStudies />
       <Projects />
@@ -178,7 +178,7 @@ function ClientsPage() {
       <PageHero
         eyebrow="Clients and ecosystem"
         title="Trust signals backed by public work and Microsoft alignment."
-        description="Client logos live alongside delivery process, open-source projects, and the Azure focus visible across the site."
+        description="Client logos live alongside the 3-step readiness framework, public repos, and working proof patterns visible across the site."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See services', href: '/services', variant: 'secondary' }}
       />
@@ -195,7 +195,7 @@ function AboutPage() {
       <PageHero
         eyebrow="About"
         title="A focused practice with a practical point of view on modern delivery."
-        description="Helping organizations navigate agentic AI, Azure migration, and modernization work with clearer architecture and fewer empty claims."
+        description="Helping organizations navigate agentic AI, Azure migration, and modernization work with clearer architecture, stronger proof, and fewer empty claims."
         primaryAction={{ label: 'Get in touch', href: '/contact' }}
         secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
       />
@@ -211,8 +211,8 @@ function ContactPage() {
     <>
       <PageHero
         eyebrow="Contact"
-        title="Use the intake form to start with the real problem."
-        description="Whether the immediate need is agentic AI delivery, Azure migration planning, or modernization architecture, the goal is to make the first step easy."
+        title="Start the intake with your current workflow and next decision."
+        description="Whether you need maturity assessment, use-case prioritization, or a sandbox or pilot, use the 3-step framework to give the message enough context for a useful first call."
       />
       <Contact />
     </>

@@ -10,6 +10,8 @@
 - Azure migration services need specific, credible framing to convert enterprise buyers.
 - Technical details should reinforce trust without overwhelming the page.
 - **2026-04-17 (README Fix):** Dev instructions must be accurate or the entire setup loses credibility. Broken npm install at repo root is a hard blocker for contributors. Upstream documentation (Squad CLI, copilot CLI) must align with team guidance to reduce friction and support autonomy.
+- **2026-04-22 (Contact truth fix):** Keep the 3-step readiness framework visible, but do not imply the Microsoft Forms intake captures a structured step unless the live form actually has that field. In this repo, the credible pattern is to use the step cards as framing guidance and tell visitors to put stage context into the existing help-message field. Key paths: `app/src/components/Contact.tsx`, `app/src/App.tsx`, `app/.env`.
+- **2026-04-22 (Yen Rejection & Handoff to Basher):** ACTIVE TASK — Contact page copy promises step-selection capability that the Microsoft Form schema does not support. Yen rejected the 3-step readiness implementation due to schema mismatch. Saul's messaging fix passed (removed implementation transparency), but the underlying form capability gap remains. **Your job:** Assess Microsoft Forms schema; identify feasible structured-input paths (hidden fields, URL params, pre-fill, alternative service, JavaScript logic). Do NOT assume the form field exists. Deliver revised implementation that closes the trust gap without creating false promises. Reviewer lockout: Livingston & Saul cannot re-review this cycle. Yen will conduct final QA validation.
 
 ## Team Updates (2026-04-17)
 
@@ -30,3 +32,25 @@ Repo selection complete. 7 prioritized public repos identified: Moedim.Mcp.Fabri
 
 ### From Yen (QA/Review)
 Repo proof updates approved. CaseStudies.tsx and Projects.tsx now reflect 7 repos with stronger Agentic AI + Azure positioning. No regression. Build ✅, lint ✅. Production-ready.
+
+## Team Updates (2026-04-22)
+
+### Re-Selected 3 AI-Agent-Focused Repos
+**Task:** kdcllc requested re-selection of featured repos with stronger agentic AI focus.
+**New Slate Rationale:**
+- Step 1: agent-framework (agentic foundations, architecture patterns, orchestration, dual SDKs)
+- Step 2: Moedim.Mcp.Fabric (governed tool integration for agents; unchanged from prior)
+- Step 3: azure-trust-agents (multi-agent orchestration, MCP integration, OpenTelemetry observability, compliance workflow)
+
+**Replaced:** Bet.Extensions.Legacy (Step 1 legacy modernization) → agent-framework; hosted-agent-with-skills (Step 3 scaffolding) → azure-trust-agents
+
+**Impact on buyer journey:** "How do agents work?" → "How do I safely integrate tools?" → "Can you deliver production multi-agent systems?"
+
+**Validation:** Lint ✅, build ✅, Projects.tsx updated, CaseStudies.tsx updated, proof patterns reframed around agentic AI.
+
+### From Livingston (Frontend)
+Implementation: Aligned Projects.tsx and CaseStudies.tsx to canonical 3-repo trio; demoted secondary repos to supporting detail. Both surfaces now show one primary repo per readiness step. Buyer-facing proof story now consistent.
+
+### From Yen (QA/Closer)
+**Initial review:** Rejected; Projects.tsx and CaseStudies.tsx alignment defects (secondary repos co-equal, stale references).
+**Final review:** Approved for production. Both proof surfaces now lock to 3-repo canonical slate. Lint ✅, build ✅. Buyer-facing surfaces authoritative for future edits.

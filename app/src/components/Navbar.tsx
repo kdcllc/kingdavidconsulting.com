@@ -8,7 +8,7 @@ interface NavbarProps {
 const menuItems = [
   { label: 'Home', href: '/' },
   { label: 'Services', href: '/services' },
-  { label: 'Case Studies', href: '/case-studies' },
+  { label: 'Proof Library', href: '/case-studies' },
   { label: 'Projects', href: '/projects' },
   { label: 'Clients', href: '/clients' },
   { label: 'About', href: '/about' },
@@ -57,7 +57,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta">
-            Book intro call
+            Start with the intake form
           </Link>
         </div>
 
@@ -92,7 +92,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta nav-cta--mobile" onClick={closeMenu}>
-            Book intro call
+            Start with the intake form
           </Link>
         </div>
       </div>

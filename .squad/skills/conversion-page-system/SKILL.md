@@ -17,3 +17,8 @@ This gives every page a clear narrative arc: understand the offer, trust the del
 - `app/src/components/DeliveryProcess.tsx`
 - `app/src/components/Contact.tsx`
 - `app/src/App.tsx`
+
+## Guardrails
+- On contact surfaces, keep copy focused on the buyer's next step and reassurance. Do not explain embed mechanics, vendor choices, or other implementation details unless failure recovery requires it.
+- If a staged framework matters for qualification, capture it with a simple explicit prompt or selection pattern. Avoid making visitors translate the stage into ad hoc free text.
+- If the contact page promises a structured choice like "select your step," verify the embedded or linked form actually has that field. Do not promise structured capture in site copy when the external form only offers a generic free-text box.

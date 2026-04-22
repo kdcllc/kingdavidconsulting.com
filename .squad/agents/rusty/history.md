@@ -10,6 +10,7 @@
 - The site sells Agentic AI and Azure migration services.
 - The priority is a clearer, more credible, higher-converting business website.
 - **Onboarding Gap (2026-04-17):** README must point contributors directly to `.squad/team.md`, `.squad/decisions.md`, and `.squad/agents/{member}/history.md` at the top of contribution instructions. Vague references ("team context is built in") bury discovery. Direct pointers at decision points convert onboarding friction into clarity. Yen was right to flag this before merge.
+- **3-Step Framework (2026-04-17):** Microsoft's "AI Made Simple" kit offers a buyer-journey structure (Assess → Identify → Test Run) that maps perfectly to our services positioning. This replaces vague CTA sequences with a diagnostic narrative. No case studies required—repos + methodology + Azure alignment build credibility faster.
 
 ## Team Updates (2026-04-17)
 

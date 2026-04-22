@@ -16,7 +16,7 @@ const Footer = () => {
 
         <div className="footer-links">
           <Link to="/services">Services</Link>
-          <Link to="/case-studies">Case Studies</Link>
+          <Link to="/case-studies">Proof Library</Link>
           <Link to="/projects">Projects</Link>
           <Link to="/contact">Contact</Link>
           <a href="https://github.com/kdcllc" target="_blank" rel="noopener noreferrer">

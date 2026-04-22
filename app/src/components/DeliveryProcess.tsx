@@ -1,49 +1,49 @@
 const DeliveryProcess = () => {
   const steps = [
     {
-      title: 'Discovery & Readiness',
+      title: 'Assess AI maturity',
       description:
-        'Align on business goals, inventory systems, and identify where agentic AI or Azure modernization delivers the fastest lift.'
+        'Review workflows, systems, data boundaries, governance, and Azure posture so the current state is explicit before anyone picks a tool.',
+      outcomes: ['Current-state readout', 'Readiness blockers and dependencies', 'Clearer definition of what is actually feasible now'],
     },
     {
-      title: 'Architecture & Migration Plan',
+      title: 'Identify and prioritize use cases',
       description:
-        'Define target-state architecture, data boundaries, and a phased roadmap for migration, modernization, and AI enablement.'
+        'Compare candidate use cases against business pressure, Microsoft stack fit, implementation complexity, and proof potential.',
+      outcomes: ['Prioritized shortlist', 'Use-case templates matched to current systems', 'A recommended path into pilot scope'],
     },
     {
-      title: 'Build & Integrate',
+      title: 'Test in sandbox or pilot',
       description:
-        'Deliver agentic workflows, cloud-native services, and integrations with secure, observable, and testable patterns.'
+        'Build controlled working proof with repo-backed patterns for hosted agents, governed access, secure config, and isolated execution where needed.',
+      outcomes: ['Pilot or sandbox definition', 'Technical proof tied to public implementation patterns', 'Decision signal for next investment'],
     },
-    {
-      title: 'Deploy & Operationalize',
-      description:
-        'Ship to Azure with infrastructure-as-code, monitoring, governance, and handoff-ready runbooks.'
-    },
-    {
-      title: 'Enable & Iterate',
-      description:
-        'Coach teams, document the system, and iterate on performance, safety, and business outcomes.'
-    }
   ];
 
   return (
     <section className="process">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Delivery process</span>
-          <h2 className="section-title">A practical engagement flow from discovery to handoff</h2>
+          <span className="section-kicker">3-step readiness journey</span>
+          <h2 className="section-title">A scannable path from AI interest to working proof</h2>
           <p className="section-description">
-            A consulting-led workflow that blends agentic AI delivery with Azure migration and modernization.
+            The journey is intentionally simple: diagnose first, narrow the use case second, then prove it in a controlled
+            environment.
           </p>
         </div>
         <div className="process-grid">
           {steps.map((step, index) => (
-            <div key={step.title} className="process-step">
+            <article key={step.title} className="process-step">
               <div className="process-step-number">{`0${index + 1}`}</div>
+              <span className="process-step-tag">{`Step ${index + 1}`}</span>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
-            </div>
+              <ul className="process-step-points">
+                {step.outcomes.map((outcome) => (
+                  <li key={outcome}>{outcome}</li>
+                ))}
+              </ul>
+            </article>
           ))}
         </div>
       </div>

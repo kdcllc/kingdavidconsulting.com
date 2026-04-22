@@ -16,6 +16,13 @@
 - Updated the contact section to include a privacy note and a cleaned direct-link fallback for Microsoft Forms, with responsive embed sizing set via `clamp()` in `app/src/App.css`.
 - Onboarding clarity for contributors: keep it unmistakably clear that Squad CLI is optional and that contributors can work on the repo without any Squad tooling. The repo's `.squad/` context is self-contained for team knowledge, but not a blocker for contribution.
 
+- The home/services flow now works best when the 3-step readiness journey appears before detailed service cards, using `app/src/components/DeliveryProcess.tsx` as the explicit scannable framework section.
+- Repo-backed trust now reads stronger when proof is organized by buyer stage instead of generic examples: `app/src/components/Projects.tsx` maps public repos to Steps 1-3 and `app/src/components/CaseStudies.tsx` acts as a proof library rather than case-study storytelling.
+- Contact conversion improves when the UI prompts visitors to self-identify their current step before entering the external Microsoft Form; this pattern now lives in `app/src/components/Contact.tsx` with step cards plus a suggested first-line prompt.
+- The current featured proof slate is a strict 3-repo journey: `agent-framework` for Step 1, `Moedim.Mcp.Fabric` for Step 2, and `azure-trust-agents` for Step 3; front-facing proof sections should not mix in older supporting repos.
+- Keep `app/src/components/Projects.tsx` to exactly one primary repo card per readiness step, and mirror that same trio in `app/src/components/CaseStudies.tsx` so buyers do not see conflicting proof stories.
+- For Step 1 proof, `agent-framework` should be framed as readiness and architecture evidence—workflow patterns, Python/.NET support, migration guidance, and observability—not as a shipped client outcome.
+
 ## Team Updates (2026-04-17)
 
 ### From Rusty (Strategy)
@@ -29,3 +36,19 @@ Technical credibility 60→82/100 path. Critical: missing security/compliance ce
 
 ### From Yen (QA)
 All critical UX issues resolved and approved for production. Mobile nav (40% traffic recovered), contact form, CTA hierarchy, tablet responsiveness fixed. Build ✅, lint ✅, comprehensive device testing ✅.
+
+## Team Updates (2026-04-22)
+
+### From Basher (Technical)
+Re-selected 3 AI-agent-focused repos: agent-framework (Step 1 agentic foundations), Moedim.Mcp.Fabric (Step 2 governed tools), azure-trust-agents (Step 3 multi-agent orchestration). Replaces legacy-focused slate with agentic AI narrative. Lint ✅, build ✅.
+
+### From Yen (QA)
+**Initial review:** Rejected due to Projects.tsx/CaseStudies.tsx alignment defects; secondary repos shown co-equal to primaries. Named Livingston to fix.
+**Final review:** Approved after Livingston's implementation. Both proof surfaces now lock to canonical 3-repo trio. Lint ✅, build ✅, buyer-facing proof consistent.
+
+### Canonical Proof Slate (Locked)
+1. Step 1 — agent-framework
+2. Step 2 — Moedim.Mcp.Fabric
+3. Step 3 — azure-trust-agents
+
+**Implementation:** Aligned Projects.tsx and CaseStudies.tsx to show one primary repo per step; demoted secondary repos to supporting detail. Treat buyer-facing surfaces as source of truth for future edits.
