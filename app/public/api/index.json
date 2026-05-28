@@ -1,0 +1,22 @@
+{
+  "service": "kingdavidconsulting.com",
+  "type": "static-api",
+  "version": "2026-05-28",
+  "description": "Static API namespace for discovery and machine-readable status.",
+  "endpoints": [
+    {
+      "path": "/api/index.json",
+      "method": "GET",
+      "description": "API namespace index"
+    },
+    {
+      "path": "/api/status.json",
+      "method": "GET",
+      "description": "Static site status and metadata"
+    }
+  ],
+  "notes": [
+    "This namespace is static and read-only.",
+    "No POST, PUT, PATCH, or DELETE operations are implemented."
+  ]
+}

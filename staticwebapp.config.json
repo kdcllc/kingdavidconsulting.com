@@ -1,6 +1,10 @@
 {
   "routes": [
     {
+      "route": "/api",
+      "rewrite": "/api/index.json"
+    },
+    {
       "route": "/blog/discovering-moses-burning-bush",
       "redirect": "https://moedim.dev/posts/discovering-moses-burning-bush/",
       "statusCode": 301
