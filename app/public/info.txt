@@ -1,0 +1,83 @@
+KING DAVID CONSULTING LLC
+Expert AI & Software Consulting Services
+From Complexity to Clarity
+
+Transform your business with cutting-edge AI solutions, cloud architecture, and custom software development.
+
+================================================================================
+ABOUT US
+================================================================================
+
+King David Consulting LLC is a professional services firm specializing in AI and software consulting. Since 2020, we have partnered with organizations to navigate complex technology challenges and unlock business value through intelligent solutions.
+
+================================================================================
+SERVICES
+================================================================================
+
+AI & MACHINE LEARNING SOLUTIONS
+Design and implement intelligent systems that drive business value, from strategy to production deployment.
+
+CLOUD ARCHITECTURE & MIGRATION
+Plan, architect, and migrate workloads to Azure and other cloud platforms with proven methodologies.
+
+CUSTOM SOFTWARE DEVELOPMENT
+Build scalable, maintainable applications tailored to your business needs using modern technologies.
+
+TECHNICAL STRATEGY & ADVISORY
+Navigate technology decisions with expert guidance on architecture, tools, and organizational alignment.
+
+================================================================================
+EXPERTISE AREAS
+================================================================================
+
+• Artificial Intelligence & Machine Learning
+• Azure Cloud Platform
+• Kubernetes & Container Orchestration
+• Data Engineering & Analytics
+• DevOps & Infrastructure as Code
+• Software Architecture
+• Technical Leadership & Strategy
+
+================================================================================
+DELIVERY METHODOLOGY
+================================================================================
+
+We follow a structured readiness approach:
+
+1. ASSESSMENT
+   Evaluate current state, identify opportunities and blockers
+
+2. STRATEGY
+   Define clear objectives, technical requirements, and success metrics
+
+3. IMPLEMENTATION
+   Execute with proven methodologies, maintaining quality and timeline discipline
+
+4. OPTIMIZATION
+   Refine operations, measure outcomes, and plan for continuous improvement
+
+================================================================================
+GETTING STARTED
+================================================================================
+
+Ready to start your transformation?
+
+• Explore case studies at: kingdavidconsulting.com/case-studies
+• Review projects at: kingdavidconsulting.com/projects
+• Schedule a readiness conversation: kingdavidconsulting.com/contact
+
+================================================================================
+CONTACT
+================================================================================
+
+Email: info@kingdavidconsulting.com
+
+Available Formats:
+  JSON: /info.json
+  Markdown: /info.md
+  Plain Text: /info.txt
+
+API Endpoints:
+  API Discovery: /api
+  Site Status: /api/status.json
+  Site Map: /sitemap.json
