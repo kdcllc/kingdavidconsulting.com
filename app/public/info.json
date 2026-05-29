@@ -1,0 +1,81 @@
+{
+  "site": "King David Consulting LLC",
+  "domain": "kingdavidconsulting.com",
+  "type": "Professional Services - AI & Software Consulting",
+  "description": "Expert AI & Software Consulting Services. Transform your business with cutting-edge AI solutions, cloud architecture, and custom software development.",
+  "tagline": "From Complexity to Clarity",
+  "established": 2020,
+  "services": [
+    {
+      "name": "AI & Machine Learning Solutions",
+      "description": "Design and implement intelligent systems that drive business value, from strategy to production deployment"
+    },
+    {
+      "name": "Cloud Architecture & Migration",
+      "description": "Plan, architect, and migrate workloads to Azure and other cloud platforms with proven methodologies"
+    },
+    {
+      "name": "Custom Software Development",
+      "description": "Build scalable, maintainable applications tailored to your business needs using modern technologies"
+    },
+    {
+      "name": "Technical Strategy & Advisory",
+      "description": "Navigate technology decisions with expert guidance on architecture, tools, and organizational alignment"
+    }
+  ],
+  "expertise_areas": [
+    "Artificial Intelligence & Machine Learning",
+    "Azure Cloud Platform",
+    "Kubernetes & Container Orchestration",
+    "Data Engineering & Analytics",
+    "DevOps & Infrastructure as Code",
+    "Software Architecture",
+    "Technical Leadership & Strategy"
+  ],
+  "delivery_methodology": {
+    "name": "Structured Readiness Approach",
+    "steps": [
+      {
+        "phase": "Assessment",
+        "description": "Evaluate current state, identify opportunities and blockers"
+      },
+      {
+        "phase": "Strategy",
+        "description": "Define clear objectives, technical requirements, and success metrics"
+      },
+      {
+        "phase": "Implementation",
+        "description": "Execute with proven methodologies, maintaining quality and timeline discipline"
+      },
+      {
+        "phase": "Optimization",
+        "description": "Refine operations, measure outcomes, and plan for continuous improvement"
+      }
+    ]
+  },
+  "contact": {
+    "email": "info@kingdavidconsulting.com",
+    "cta": "Ready to start your transformation? Schedule a readiness conversation."
+  },
+  "available_formats": [
+    {
+      "type": "application/json",
+      "path": "/info.json"
+    },
+    {
+      "type": "text/markdown",
+      "path": "/info.md"
+    },
+    {
+      "type": "text/plain",
+      "path": "/info.txt"
+    }
+  ],
+  "site_map": {
+    "path": "/sitemap.json"
+  },
+  "api_endpoints": {
+    "discovery": "/api",
+    "status": "/api/status.json"
+  }
+}

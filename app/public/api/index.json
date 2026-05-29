@@ -1,0 +1,70 @@
+{
+  "service": "kingdavidconsulting.com",
+  "type": "static-api",
+  "version": "2026-05-28",
+  "description": "Static API namespace for discovery and machine-readable status.",
+  "formats": [
+    "application/json",
+    "text/markdown",
+    "text/plain"
+  ],
+  "endpoints": {
+    "discovery": {
+      "path": "/api",
+      "method": "GET",
+      "description": "API namespace index and discovery (you are here)"
+    },
+    "status": {
+      "path": "/api/status.json",
+      "method": "GET",
+      "description": "Static site status and metadata",
+      "format": "application/json"
+    },
+    "site_info_json": {
+      "path": "/info.json",
+      "method": "GET",
+      "description": "Site overview and metadata",
+      "format": "application/json"
+    },
+    "site_info_markdown": {
+      "path": "/info.md",
+      "method": "GET",
+      "description": "Site overview and metadata",
+      "format": "text/markdown"
+    },
+    "site_info_text": {
+      "path": "/info.txt",
+      "method": "GET",
+      "description": "Site overview and metadata",
+      "format": "text/plain"
+    },
+    "sitemap": {
+      "path": "/sitemap.json",
+      "method": "GET",
+      "description": "Structured site map for navigation and discovery",
+      "format": "application/json"
+    }
+  },
+  "content_negotiation": {
+    "description": "Site supports content negotiation. Use explicit format endpoints or Accept headers.",
+    "advice": "Request specific format endpoints for guaranteed content type. Agents can discover available formats from this endpoint."
+  },
+  "site_metadata": {
+    "name": "King David Consulting LLC",
+    "tagline": "From Complexity to Clarity",
+    "description": "Expert AI & Software Consulting Services",
+    "services": [
+      "AI & Machine Learning Solutions",
+      "Cloud Architecture & Migration",
+      "Custom Software Development",
+      "Technical Strategy & Advisory"
+    ]
+  },
+  "notes": [
+    "This namespace is static and read-only.",
+    "No POST, PUT, PATCH, or DELETE operations are implemented.",
+    "All endpoints support GET requests.",
+    "Use explicit format endpoints (/info.json, /info.md, /info.txt) for guaranteed content type.",
+    "The /sitemap.json endpoint provides structured discovery of all site resources."
+  ]
+}

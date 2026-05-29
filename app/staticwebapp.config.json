@@ -1,6 +1,18 @@
 {
   "routes": [
     {
+      "route": "/api",
+      "rewrite": "/api/index.json"
+    },
+    {
+      "route": "/sitemap",
+      "rewrite": "/sitemap.json"
+    },
+    {
+      "route": "/info",
+      "rewrite": "/info.json"
+    },
+    {
       "route": "/blog/discovering-moses-burning-bush",
       "redirect": "https://moedim.dev/posts/discovering-moses-burning-bush/",
       "statusCode": 301
@@ -147,13 +159,17 @@
     }
   },
   "globalHeaders": {
-    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https:; font-src 'self' data: https:; frame-src https: forms.office.com *.office.com *.microsoft.com;"
+    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https:; font-src 'self' data: https:; frame-src https: forms.office.com *.office.com *.microsoft.com;",
+    "Vary": "Accept,Accept-Encoding",
+    "Cache-Control": "public, max-age=3600"
   },
   "mimeTypes": {
     ".json": "application/json",
     ".css": "text/css",
     ".js": "text/javascript",
     ".mjs": "text/javascript",
-    ".html": "text/html"
+    ".html": "text/html",
+    ".md": "text/markdown",
+    ".txt": "text/plain"
   }
 }

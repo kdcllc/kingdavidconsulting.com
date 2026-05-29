@@ -18,47 +18,6 @@ function App() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const schema = {
-      '@context': 'https://schema.org',
-      '@type': 'ProfessionalService',
-      name: 'King David Consulting LLC',
-      url: 'https://kingdavidconsulting.com',
-      logo: 'https://kingdavidconsulting.com/images/logos/site-logo-small.png',
-      description:
-        'Agentic AI consulting and Azure migration services for teams that need practical modernization, Microsoft-aligned architecture, and delivery-ready software.',
-      sameAs: ['https://tech.kingdavidconsulting.com', 'https://github.com/kdcllc'],
-      address: {
-        '@type': 'PostalAddress',
-        addressCountry: 'US',
-      },
-      contactPoint: {
-        '@type': 'ContactPoint',
-        contactType: 'sales',
-        url: 'https://kingdavidconsulting.com/contact',
-      },
-      knowsAbout: [
-        'AI Agents',
-        'Agentic AI',
-        'Azure Migration',
-        'Azure Modernization',
-        'Microsoft Fabric',
-        'Cloud Computing',
-        'Software Development',
-        'Business Transformation',
-      ],
-    };
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.textContent = JSON.stringify(schema);
-    document.head.appendChild(script);
-
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, []);
-
-  useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 80);
     };

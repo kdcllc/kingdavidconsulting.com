@@ -1,0 +1,161 @@
+{
+  "site": "kingdavidconsulting.com",
+  "sitemap_version": "2026-05-28",
+  "description": "Structured site map for discovery and navigation",
+  "pages": [
+    {
+      "title": "Home",
+      "path": "/",
+      "description": "Hero section with value proposition, delivery methodology, services overview, case studies showcase, and client gallery",
+      "sections": [
+        "hero",
+        "delivery_process",
+        "services",
+        "case_studies",
+        "clients",
+        "projects"
+      ]
+    },
+    {
+      "title": "Services",
+      "path": "/services",
+      "description": "Detailed overview of AI & Software Consulting services, including AI/ML solutions, cloud architecture, custom development, and technical strategy"
+    },
+    {
+      "title": "Case Studies",
+      "path": "/case-studies",
+      "description": "In-depth case studies showcasing successful project engagements and business outcomes"
+    },
+    {
+      "title": "Projects",
+      "path": "/projects",
+      "description": "Portfolio of completed and ongoing projects demonstrating technical capabilities"
+    },
+    {
+      "title": "Clients",
+      "path": "/clients",
+      "description": "Client gallery and testimonials"
+    },
+    {
+      "title": "About",
+      "path": "/about",
+      "description": "Company information, team background, mission, and organizational values"
+    },
+    {
+      "title": "Contact",
+      "path": "/contact",
+      "description": "Contact form and information for scheduling readiness conversations"
+    }
+  ],
+  "resources": [
+    {
+      "title": "API Namespace Index",
+      "path": "/api",
+      "description": "Machine-readable API discovery endpoint",
+      "format": "application/json"
+    },
+    {
+      "title": "Site Status",
+      "path": "/api/status.json",
+      "description": "Static site operational status and metadata",
+      "format": "application/json"
+    },
+    {
+      "title": "Site Information",
+      "path": "/info.json",
+      "description": "Site overview and metadata in JSON format",
+      "format": "application/json"
+    },
+    {
+      "title": "Site Information",
+      "path": "/info.md",
+      "description": "Site overview and metadata in Markdown format",
+      "format": "text/markdown"
+    },
+    {
+      "title": "Site Information",
+      "path": "/info.txt",
+      "description": "Site overview and metadata in plain text format",
+      "format": "text/plain"
+    },
+    {
+      "title": "Robots",
+      "path": "/robots.txt",
+      "description": "Search engine crawling directives",
+      "format": "text/plain"
+    },
+    {
+      "title": "XML Sitemap",
+      "path": "/sitemap.xml",
+      "description": "XML sitemap for search engines",
+      "format": "application/xml"
+    }
+  ],
+  "content_formats": {
+    "description": "Site content is available in multiple formats for different consumers",
+    "formats": [
+      {
+        "type": "application/json",
+        "description": "Machine-readable JSON format for APIs and programmatic access",
+        "endpoints": [
+          "/info.json",
+          "/api",
+          "/api/status.json",
+          "/sitemap.json"
+        ]
+      },
+      {
+        "type": "text/markdown",
+        "description": "Markdown format for documentation and agent consumption",
+        "endpoints": [
+          "/info.md"
+        ]
+      },
+      {
+        "type": "text/plain",
+        "description": "Plain text format for simple, universal readability",
+        "endpoints": [
+          "/info.txt"
+        ]
+      },
+      {
+        "type": "text/html",
+        "description": "HTML format for browser rendering (main site content)",
+        "endpoints": [
+          "/"
+        ]
+      }
+    ]
+  },
+  "navigation_tree": {
+    "root": {
+      "name": "kingdavidconsulting.com",
+      "children": [
+        {
+          "name": "Services",
+          "path": "/services"
+        },
+        {
+          "name": "Case Studies",
+          "path": "/case-studies"
+        },
+        {
+          "name": "Projects",
+          "path": "/projects"
+        },
+        {
+          "name": "Clients",
+          "path": "/clients"
+        },
+        {
+          "name": "About",
+          "path": "/about"
+        },
+        {
+          "name": "Contact",
+          "path": "/contact"
+        }
+      ]
+    }
+  }
+}
