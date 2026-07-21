@@ -51,3 +51,4 @@ Thumbs.db
 .squad-workstream
 
 .playwright-mcp/
+.squad/.cache/
