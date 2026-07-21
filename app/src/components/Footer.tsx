@@ -10,18 +10,16 @@ const Footer = () => {
           </div>
           <div>
             <h2>King David Consulting LLC</h2>
-            <p>Agentic AI, Azure migration, and practical modernization work for teams that need a clearer next step.</p>
+            <p>AI strategy, data readiness, and practical modernization work for teams that need a clearer next step.</p>
           </div>
         </div>
 
         <div className="footer-links">
           <Link to="/services">Services</Link>
-          <Link to="/case-studies">Proof Library</Link>
-          <Link to="/projects">Projects</Link>
+          <Link to="/case-studies">Proof</Link>
+          <Link to="/projects">Work</Link>
+          <Link to="/about">About</Link>
           <Link to="/contact">Contact</Link>
-          <a href="https://github.com/kdcllc" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
           <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">
             Tech Blog
           </a>

@@ -9,31 +9,31 @@ interface ServiceCard {
 
 const services: ServiceCard[] = [
   {
-    step: 'Step 1',
+    step: 'Theme 1',
     icon: '🧭',
-    title: 'Assess AI maturity',
+    title: 'Business strategy',
     description:
-      'Start with a practical diagnostic of workflows, systems, governance, data access, and Azure readiness so the buying decision is based on operating reality.',
-    points: ['Current-state review', 'Readiness gaps and blockers', 'Delivery constraints worth solving first'],
-    proof: 'Best when the team knows AI matters but needs a sharper read on what is truly ready.',
+      'Translate AI interest into a specific business objective, decision, and success measure so the roadmap starts with value.',
+    points: ['One measurable use case', 'Clear business outcome', 'Success criteria the team can agree on'],
+    proof: 'Best when the organization needs direction before it starts comparing tools or vendors.',
   },
   {
-    step: 'Step 2',
+    step: 'Theme 2',
     icon: '🎯',
-    title: 'Identify and prioritize use cases',
+    title: 'Technology and data strategy',
     description:
-      'Turn broad interest into a tighter shortlist by comparing use-case fit, implementation effort, Microsoft stack alignment, and what can be proven safely.',
-    points: ['Use-case library and shortlist', 'Prioritization based on stack and risk', 'A clearer recommendation for the next build'],
-    proof: 'Best when there are too many AI ideas and not enough confidence about which one deserves a pilot.',
+      'Treat data readiness, integration boundaries, governance, and platform fit as the critical path for delivery.',
+    points: ['Data access and quality', 'Governed context and integration', 'Platform fit across the stack'],
+    proof: 'Best when the biggest risk is building on data that is not ready for trust or scale.',
   },
   {
-    step: 'Step 3',
+    step: 'Theme 3',
     icon: '🧪',
-    title: 'Test in sandbox or pilot',
+    title: 'AI strategy, experience, and adoption',
     description:
-      'Build controlled working proof with Azure-hosted agents, governed data access, secure configuration, and isolated execution patterns already visible in public repos.',
-    points: ['Sandbox or pilot scope', 'Repo-backed implementation patterns', 'Decision-ready proof instead of slideware'],
-    proof: 'Best when the next move should produce a real signal without pretending the pilot is already a full program.',
+      'Design the human workflow, the guardrails, and the adoption path so the experience helps people do real work.',
+    points: ['Human-in-the-loop design', 'Responsible rollout', 'Role-based enablement and skilling'],
+    proof: 'Best when success depends on people changing how they work, not just the model changing what it outputs.',
   },
 ];
 
@@ -42,11 +42,11 @@ const Services = () => {
     <section id="services" className="services">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Services aligned to the journey</span>
-          <h2 className="section-title">The offer follows one readiness path, not disconnected service cards</h2>
+          <span className="section-kicker">Strategy themes</span>
+          <h2 className="section-title">The offer follows a clear transformation path, not disconnected service cards</h2>
           <p className="section-description">
-            Each engagement is framed around the decision in front of the buyer: understand readiness, choose the right
-            use case, then test with working proof.
+            Each engagement is framed around the decisions that matter most: what business outcome you want, what data
+            must be ready, and how people will adopt the change.
           </p>
         </div>
         <div className="services-grid">

@@ -2,22 +2,19 @@ import { Link } from 'react-router-dom';
 
 const readinessSteps = [
   {
-    step: 'Step 1',
-    title: 'Assess AI maturity',
-    description:
-      'Clarify workflows, data access, governance, and Azure constraints before anyone overcommits to tooling.',
+    step: 'Theme 1',
+    title: 'Business strategy first',
+    description: 'AI works best when it is tied to a measurable business outcome instead of a pile of disconnected experiments.',
   },
   {
-    step: 'Step 2',
-    title: 'Identify and prioritize use cases',
-    description:
-      'Focus on the use cases that fit the current stack, team readiness, and business pressure instead of chasing every AI idea at once.',
+    step: 'Theme 2',
+    title: 'Data readiness is the critical path',
+    description: 'The fastest route to value starts with clean access, governed context, and a realistic view of the data you can trust.',
   },
   {
-    step: 'Step 3',
-    title: 'Test in sandbox or pilot',
-    description:
-      'Move into a controlled proof with Microsoft-aligned delivery patterns, repo-backed implementation detail, and a clear next decision.',
+    step: 'Theme 3',
+    title: 'Scale with trust and skilling',
+    description: 'Adoption lasts when humans stay in the loop, governance is explicit, and teams learn the new operating model together.',
   },
 ];
 
@@ -30,29 +27,25 @@ const Hero = () => {
             <div className="hero-logo-panel">
               <img src="/images/logos/site-logo-large.png" alt="King David Consulting LLC" className="hero-logo" />
             </div>
-            <span className="hero-eyebrow">3-Step AI Readiness Framework</span>
-            <h1 className="hero-title">From AI curious to confident in 3 steps.</h1>
+            <span className="hero-eyebrow">AI strategy & delivery</span>
+            <h1 className="hero-title">Move from AI interest to enterprise-ready transformation.</h1>
             <p className="hero-subtitle">
-              King David Consulting LLC helps teams assess AI maturity, prioritize the right use cases, and test safely in
-              a sandbox or pilot using Azure and Microsoft-aligned delivery patterns.
+              King David Consulting LLC helps organizations turn AI interest into practical progress: one measurable use case,
+              data readiness, responsible rollout, and an adoption plan that can actually scale.
             </p>
             <div className="hero-actions">
               <Link to="/contact" className="cta-button">
-                Start the readiness conversation
+                Start the strategy conversation
               </Link>
               <Link to="/services" className="secondary-button">
-                See the 3-step framework
+                See the offer
               </Link>
             </div>
-            <p className="hero-supporting-note">
-              Proof stays grounded in public repos, Azure architecture patterns, and the current Microsoft stack — not
-              invented client outcomes.
-            </p>
             <div className="hero-chip-row" aria-label="Focus areas">
-              <span className="hero-chip">AI maturity diagnostics</span>
-              <span className="hero-chip">Use-case prioritization</span>
-              <span className="hero-chip">Sandbox pilots</span>
-              <span className="hero-chip">Repo-backed proof</span>
+              <span className="hero-chip">Business strategy</span>
+              <span className="hero-chip">Data readiness</span>
+              <span className="hero-chip">Responsible adoption</span>
+              <span className="hero-chip">Role-based skilling</span>
             </div>
           </div>
 

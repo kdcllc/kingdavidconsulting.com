@@ -17,10 +17,18 @@ interface PageHeroProps {
 
 const renderAction = (action: Action) => {
   const className = action.variant === 'secondary' ? 'secondary-button' : 'cta-button';
+  const isMailto = action.href.startsWith('mailto:');
+  const isExternal = action.external || /^https?:\/\//.test(action.href);
 
-  if (action.external) {
+  if (isMailto || isExternal) {
     return (
-      <a key={action.label} href={action.href} className={className} target="_blank" rel="noopener noreferrer">
+      <a
+        key={action.label}
+        href={action.href}
+        className={className}
+        target={isMailto ? undefined : '_blank'}
+        rel={isMailto ? undefined : 'noopener noreferrer'}
+      >
         {action.label}
       </a>
     );

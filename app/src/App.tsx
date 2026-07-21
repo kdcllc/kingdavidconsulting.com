@@ -13,6 +13,75 @@ import About from './components/About';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import PageHero from './components/PageHero';
+import { buildContactEmailLink } from './utils/contactEmail';
+
+const strategyEmail = buildContactEmailLink(
+  'Business strategy inquiry',
+  [
+    'Hi King David Consulting,',
+    '',
+    'I would like to discuss business strategy for AI adoption.',
+    '',
+    'Business outcome:',
+    'Current challenge:',
+    'Decision needed:',
+    'Timeline:',
+    '',
+    'Thanks,',
+    '[Your name]',
+  ].join('\n'),
+);
+
+const dataEmail = buildContactEmailLink(
+  'Data strategy inquiry',
+  [
+    'Hi King David Consulting,',
+    '',
+    'I would like to discuss data readiness and governance.',
+    '',
+    'Data sources involved:',
+    'Governance or access concerns:',
+    'Integration boundaries:',
+    'Timeline:',
+    '',
+    'Thanks,',
+    '[Your name]',
+  ].join('\n'),
+);
+
+const adoptionEmail = buildContactEmailLink(
+  'Adoption and skilling inquiry',
+  [
+    'Hi King David Consulting,',
+    '',
+    'I would like to discuss adoption, rollout, and skilling.',
+    '',
+    'Who will use it:',
+    'Trust or guardrail concerns:',
+    'Training needed:',
+    'Timeline:',
+    '',
+    'Thanks,',
+    '[Your name]',
+  ].join('\n'),
+);
+
+const generalEmail = buildContactEmailLink(
+  'General inquiry',
+  [
+    'Hi King David Consulting,',
+    '',
+    'I would like to discuss an AI strategy or modernization project.',
+    '',
+    'Best fit area:',
+    'Business outcome:',
+    'Current constraints:',
+    'Timeline:',
+    '',
+    'Thanks,',
+    '[Your name]',
+  ].join('\n'),
+);
 
 function App() {
   const [scrolled, setScrolled] = useState(false);
@@ -29,15 +98,17 @@ function App() {
   return (
     <div className="App">
       <Navbar scrolled={scrolled} />
+      <main id="main-content">
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServicesPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
       </Routes>
+      </main>
       <Footer />
     </div>
   );
@@ -51,18 +122,18 @@ function HomePage() {
       <Services />
       <CtaSection
         title="Not sure what the next step should be yet?"
-        description="Start with the readiness conversation. Use the intake note to outline the workflow, blocker, and whether the immediate need feels like assessment, prioritization, or a controlled pilot."
-        primaryAction={{ label: 'Start the readiness conversation', href: '/contact' }}
-        secondaryAction={{ label: 'Browse the proof library', href: '/case-studies', variant: 'secondary' }}
+        description="Open a prefilled email about business strategy, then outline the outcome, the blockers, and the next decision."
+        primaryAction={{ label: 'Email about strategy', href: strategyEmail }}
+        secondaryAction={{ label: 'Email about data', href: dataEmail, variant: 'secondary' }}
       />
       <CaseStudies />
       <Clients />
       <Projects />
       <CtaSection
-        title="Want repo-backed proof that matches the step you are in?"
-        description="Review the public repos and working proof, then use the intake form to describe what you are assessing, prioritizing, or testing."
-        primaryAction={{ label: 'Start with contact', href: '/contact' }}
-        secondaryAction={{ label: 'Browse projects by step', href: '/projects', variant: 'secondary' }}
+        title="Want proof that matches the offer?"
+        description="Open the proof email, then describe the business outcome, data path, or adoption challenge you need help with."
+        primaryAction={{ label: 'Email about proof', href: generalEmail }}
+        secondaryAction={{ label: 'Email about adoption', href: adoptionEmail, variant: 'secondary' }}
         variant="light"
       />
       <About />
@@ -76,17 +147,17 @@ function ServicesPage() {
     <>
       <PageHero
         eyebrow="Services"
-        title="A 3-step AI readiness journey for teams that need the next move to be obvious."
-        description="Assess maturity first, prioritize the use case second, and test in a sandbox or pilot third so the service story matches the real buying path."
-        primaryAction={{ label: 'Start with the intake form', href: '/contact' }}
-        secondaryAction={{ label: 'See repo-backed proof', href: '/projects', variant: 'secondary' }}
+        title="A strategy journey for teams that need the next move to be obvious."
+        description="Define the business outcome first, make data readiness explicit second, and design adoption third."
+        primaryAction={{ label: 'Email about business strategy', href: strategyEmail }}
+        secondaryAction={{ label: 'Email about data strategy', href: dataEmail, variant: 'secondary' }}
       />
       <DeliveryProcess />
       <Services />
       <CtaSection
-        title="If the next decision is still fuzzy, start with step clarity."
-        description="Use the contact page to share the current workflow, the Microsoft stack in play, and the next decision you need to make across the three readiness steps."
-        primaryAction={{ label: 'Start the conversation', href: '/contact' }}
+        title="If the next decision is still fuzzy, start with theme clarity."
+        description="Use email to share the current workflow, the systems in play, and the strategy decision you need to make across the three themes."
+        primaryAction={{ label: 'Email about strategy', href: strategyEmail }}
       />
       <Contact />
     </>
@@ -97,17 +168,17 @@ function ProjectsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Projects"
-        title="Public repos mapped to the 3-step readiness journey."
-        description="See how open-source work supports readiness diagnostics, use-case prioritization, and controlled pilots across Azure, .NET, Microsoft Fabric, and agent workflows."
-        primaryAction={{ label: 'Share your context in an intake message', href: '/contact' }}
-        secondaryAction={{ label: 'Browse proof patterns', href: '/case-studies', variant: 'secondary' }}
+        eyebrow="Work"
+        title="Real work that makes the offer tangible."
+        description="See how the work connects to business strategy, data readiness, and adoption planning."
+        primaryAction={{ label: 'Email about work', href: generalEmail }}
+        secondaryAction={{ label: 'Email about adoption', href: adoptionEmail, variant: 'secondary' }}
       />
       <Projects />
       <CtaSection
         title="Need similar thinking applied to your environment?"
-        description="Bring the current stack and the business constraint. The conversation can start from readiness, use-case framing, or a pilot that needs structure."
-        primaryAction={{ label: 'Contact King David Consulting', href: '/contact' }}
+        description="Bring the current stack and the business constraint, then open the email draft that matches the work best."
+        primaryAction={{ label: 'Email about work', href: generalEmail }}
       />
       <Contact />
     </>
@@ -118,11 +189,11 @@ function CaseStudiesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Proof library"
-        title="Use-case templates and working proof organized by journey stage."
-        description="This page replaces generic case-study framing with repo-backed patterns that show what can be assessed, prioritized, and tested without inventing outcomes."
-        primaryAction={{ label: 'Start the intake process', href: '/contact' }}
-        secondaryAction={{ label: 'View projects by step', href: '/projects', variant: 'secondary' }}
+        eyebrow="Proof"
+        title="Proof organized by what clients need."
+        description="This page surfaces proof that shows how the offer translates into clear priorities, data readiness, and adoption planning."
+        primaryAction={{ label: 'Email about proof', href: generalEmail }}
+        secondaryAction={{ label: 'Email about strategy', href: strategyEmail, variant: 'secondary' }}
       />
       <CaseStudies />
       <Projects />
@@ -135,11 +206,11 @@ function ClientsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Clients and ecosystem"
-        title="Trust signals backed by public work and Microsoft alignment."
-        description="Client logos live alongside the 3-step readiness framework, public repos, and working proof patterns visible across the site."
-        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
-        secondaryAction={{ label: 'See services', href: '/services', variant: 'secondary' }}
+        eyebrow="Clients"
+        title="Organizations that have trusted the work."
+        description="Microsoft-friendly delivery, Azure readiness, and practical implementation patterns that support enterprise adoption."
+        primaryAction={{ label: 'Email about client fit', href: generalEmail }}
+        secondaryAction={{ label: 'Email about services', href: strategyEmail, variant: 'secondary' }}
       />
       <Clients />
       <About />
@@ -153,10 +224,10 @@ function AboutPage() {
     <>
       <PageHero
         eyebrow="About"
-        title="A focused practice with a practical point of view on modern delivery."
-        description="Helping organizations navigate agentic AI, Azure migration, and modernization work with clearer architecture, stronger proof, and fewer empty claims."
-        primaryAction={{ label: 'Get in touch', href: '/contact' }}
-        secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
+        title="A focused practice with a practical point of view on modern transformation."
+        description="Helping organizations navigate AI strategy, data readiness, and modernization work with clearer architecture and stronger results."
+        primaryAction={{ label: 'Email about the practice', href: generalEmail }}
+        secondaryAction={{ label: 'Email about strategy', href: strategyEmail, variant: 'secondary' }}
       />
       <About />
       <DeliveryProcess />
@@ -170,8 +241,8 @@ function ContactPage() {
     <>
       <PageHero
         eyebrow="Contact"
-        title="Start the intake with your current workflow and next decision."
-        description="Whether you need maturity assessment, use-case prioritization, or a sandbox or pilot, use the 3-step framework to give the message enough context for a useful first call."
+        title="Start the intake with your business goal and next decision."
+        description="Choose the email that fits your need, and your email client will open with the right subject and message draft."
       />
       <Contact />
     </>

@@ -1,22 +1,22 @@
 const DeliveryProcess = () => {
   const steps = [
     {
-      title: 'Assess AI maturity',
+      title: 'Start with a measurable use case',
       description:
-        'Review workflows, systems, data boundaries, governance, and Azure posture so the current state is explicit before anyone picks a tool.',
-      outcomes: ['Current-state readout', 'Readiness blockers and dependencies', 'Clearer definition of what is actually feasible now'],
+        'The roadmap begins with one outcome the business can measure, not a broad wish list of AI ideas.',
+      outcomes: ['Defined business goal', 'Success metric', 'A realistic first win'],
     },
     {
-      title: 'Identify and prioritize use cases',
+      title: 'Treat data readiness as the gate',
       description:
-        'Compare candidate use cases against business pressure, Microsoft stack fit, implementation complexity, and proof potential.',
-      outcomes: ['Prioritized shortlist', 'Use-case templates matched to current systems', 'A recommended path into pilot scope'],
+        'Data quality, access, governance, and context shape what AI can safely and usefully do.',
+      outcomes: ['Data and integration review', 'Governance and access boundaries', 'Readiness gaps made explicit'],
     },
     {
-      title: 'Test in sandbox or pilot',
+      title: 'Scale through trust and skilling',
       description:
-        'Build controlled working proof with repo-backed patterns for hosted agents, governed access, secure config, and isolated execution where needed.',
-      outcomes: ['Pilot or sandbox definition', 'Technical proof tied to public implementation patterns', 'Decision signal for next investment'],
+        'Adoption lasts when the experience is trustworthy, humans stay involved, and the team knows how to operate the new model.',
+      outcomes: ['Human-in-the-loop operating model', 'Role-based skilling plan', 'Path to broader adoption'],
     },
   ];
 
@@ -24,18 +24,18 @@ const DeliveryProcess = () => {
     <section className="process">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">3-step readiness journey</span>
-          <h2 className="section-title">A scannable path from AI interest to working proof</h2>
+          <span className="section-kicker">Roadmap</span>
+          <h2 className="section-title">A scannable path from AI interest to enterprise transformation</h2>
           <p className="section-description">
-            The journey is intentionally simple: diagnose first, narrow the use case second, then prove it in a controlled
-            environment.
+            The journey is intentionally simple: choose a measurable outcome, make the data path explicit, then scale
+            the change with trust and skilling.
           </p>
         </div>
         <div className="process-grid">
           {steps.map((step, index) => (
             <article key={step.title} className="process-step">
               <div className="process-step-number">{`0${index + 1}`}</div>
-              <span className="process-step-tag">{`Step ${index + 1}`}</span>
+              <span className="process-step-tag">{step.title}</span>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
               <ul className="process-step-points">

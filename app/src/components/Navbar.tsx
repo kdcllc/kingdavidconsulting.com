@@ -8,11 +8,11 @@ interface NavbarProps {
 const menuItems = [
   { label: 'Home', href: '/' },
   { label: 'Services', href: '/services' },
-  { label: 'Proof Library', href: '/case-studies' },
-  { label: 'Projects', href: '/projects' },
-  { label: 'Clients', href: '/clients' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
+  { label: 'Proof', href: '/case-studies' },
+  { label: 'Work', href: '/projects' },
+  { label: 'Clients', href: '/clients' },
 ];
 
 const Navbar = ({ scrolled }: NavbarProps) => {
@@ -38,7 +38,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </div>
             <div>
               <span className="nav-brand-title">King David Consulting LLC</span>
-              <span className="nav-brand-subtitle">Agentic AI • Azure modernization</span>
+              <span className="nav-brand-subtitle">AI strategy • Azure modernization</span>
             </div>
           </Link>
         </div>
@@ -57,7 +57,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta">
-            Start with the intake form
+            Start the strategy conversation
           </Link>
         </div>
 
@@ -92,7 +92,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta nav-cta--mobile" onClick={closeMenu}>
-            Start with the intake form
+            Start the strategy conversation
           </Link>
         </div>
       </div>
