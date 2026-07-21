@@ -14,6 +14,12 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import PageHero from './components/PageHero';
 import { buildContactEmailLink } from './utils/contactEmail';
+import { AzureConsultingNorthCarolinaPage } from './pages/AzureConsultingNorthCarolinaPage';
+import { MicrosoftCopilotConsultingPage } from './pages/MicrosoftCopilotConsultingPage';
+import { AIAgentDevelopmentAzurePage } from './pages/AIAgentDevelopmentAzurePage';
+import { DotnetModernizationPage } from './pages/DotnetModernizationPage';
+import { ForMinistriesPage } from './pages/ForMinistriesPage';
+import { AzureCostOptimizationPage } from './pages/AzureCostOptimizationPage';
 
 const strategyEmail = buildContactEmailLink(
   'Business strategy inquiry',
@@ -107,6 +113,12 @@ function App() {
         <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
+        <Route path="/azure-consulting-north-carolina" element={<AzureConsultingNorthCarolinaPage />} />
+        <Route path="/microsoft-copilot-consulting" element={<MicrosoftCopilotConsultingPage />} />
+        <Route path="/ai-agent-development-azure" element={<AIAgentDevelopmentAzurePage />} />
+        <Route path="/dotnet-modernization" element={<DotnetModernizationPage />} />
+        <Route path="/for-ministries" element={<ForMinistriesPage />} />
+        <Route path="/azure-cost-optimization" element={<AzureCostOptimizationPage />} />
       </Routes>
       </main>
       <Footer />

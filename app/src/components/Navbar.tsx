@@ -5,18 +5,25 @@ interface NavbarProps {
   scrolled: boolean;
 }
 
-const menuItems = [
+const coreMenuItems = [
   { label: 'Home', href: '/' },
   { label: 'Services', href: '/services' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
-  { label: 'Proof', href: '/case-studies' },
-  { label: 'Work', href: '/projects' },
-  { label: 'Clients', href: '/clients' },
+];
+
+const solutionMenuItems = [
+  { label: 'Azure Consulting NC', href: '/azure-consulting-north-carolina' },
+  { label: 'Copilot Consulting', href: '/microsoft-copilot-consulting' },
+  { label: 'AI Agent Development', href: '/ai-agent-development-azure' },
+  { label: '.NET Modernization', href: '/dotnet-modernization' },
+  { label: 'Technology for Ministries', href: '/for-ministries' },
+  { label: 'Azure Cost Optimization', href: '/azure-cost-optimization' },
 ];
 
 const Navbar = ({ scrolled }: NavbarProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [solutionsOpen, setSolutionsOpen] = useState(false);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
@@ -26,7 +33,10 @@ const Navbar = ({ scrolled }: NavbarProps) => {
     };
   }, [menuOpen]);
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setSolutionsOpen(false);
+  };
 
   return (
     <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
@@ -45,11 +55,29 @@ const Navbar = ({ scrolled }: NavbarProps) => {
 
         <div className="nav-desktop">
           <ul className="nav-menu">
-            {menuItems.map((item) => (
+            {coreMenuItems.map((item) => (
               <li key={item.href}>
                 <Link to={item.href}>{item.label}</Link>
               </li>
             ))}
+            <li className="nav-menu-dropdown">
+              <button
+                type="button"
+                className="nav-menu-dropdown-trigger"
+                aria-expanded={solutionsOpen}
+                aria-controls="solutions-menu"
+                onClick={() => setSolutionsOpen((open) => !open)}
+              >
+                Solutions
+              </button>
+              <div className={`nav-menu-dropdown-panel ${solutionsOpen ? 'open' : ''}`} id="solutions-menu">
+                {solutionMenuItems.map((item) => (
+                  <Link key={item.href} to={item.href} onClick={closeMenu}>
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </li>
             <li>
               <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">
                 Blog
@@ -78,13 +106,31 @@ const Navbar = ({ scrolled }: NavbarProps) => {
       <div className={`mobile-menu-panel ${menuOpen ? 'open' : ''}`} id="mobile-menu">
         <div className="container mobile-menu-inner">
           <ul className="mobile-menu-links">
-            {menuItems.map((item) => (
+            {coreMenuItems.map((item) => (
               <li key={item.href}>
                 <Link to={item.href} onClick={closeMenu}>
                   {item.label}
                 </Link>
               </li>
             ))}
+            <li className="mobile-menu-section">
+              <button
+                type="button"
+                className="mobile-menu-section-trigger"
+                aria-expanded={solutionsOpen}
+                aria-controls="mobile-solutions-menu"
+                onClick={() => setSolutionsOpen((open) => !open)}
+              >
+                Solutions
+              </button>
+              <div className={`mobile-menu-submenu ${solutionsOpen ? 'open' : ''}`} id="mobile-solutions-menu">
+                {solutionMenuItems.map((item) => (
+                  <Link key={item.href} to={item.href} onClick={closeMenu}>
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </li>
             <li>
               <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
                 Blog

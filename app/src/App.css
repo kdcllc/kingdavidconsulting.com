@@ -226,6 +226,66 @@ section {
   font-weight: 600;
 }
 
+.nav-menu-dropdown {
+  position: relative;
+}
+
+.nav-menu-dropdown-trigger,
+.mobile-menu-section-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav-menu-dropdown-trigger::after,
+.mobile-menu-section-trigger::after {
+  content: '▾';
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+.nav-menu-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  left: 0;
+  min-width: 280px;
+  display: none;
+  padding: 0.7rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(255, 250, 240, 0.98);
+  box-shadow: var(--shadow-lg);
+  z-index: 5;
+}
+
+.nav-menu-dropdown-panel.open {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.nav-menu-dropdown-panel a,
+.mobile-menu-submenu a {
+  display: block;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  color: var(--text-dark);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.nav-menu-dropdown-panel a:hover,
+.nav-menu-dropdown-panel a:focus-visible,
+.mobile-menu-submenu a:hover,
+.mobile-menu-submenu a:focus-visible {
+  background: rgba(199, 166, 106, 0.16);
+}
+
 .mobile-menu-button {
   display: none;
   width: 48px;
@@ -251,6 +311,35 @@ section {
 
 .mobile-menu-panel {
   display: none;
+}
+
+.mobile-menu-links {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.mobile-menu-links a,
+.mobile-menu-section-trigger {
+  width: 100%;
+  padding: 0.95rem 0;
+  text-align: left;
+  border-bottom: 1px solid rgba(60, 47, 42, 0.08);
+}
+
+.mobile-menu-section {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.mobile-menu-submenu {
+  display: none;
+  padding-left: 0.5rem;
+}
+
+.mobile-menu-submenu.open {
+  display: grid;
+  gap: 0.25rem;
 }
 
 .hero {
@@ -759,6 +848,58 @@ section {
   background: linear-gradient(180deg, rgba(255, 245, 223, 0.9) 0%, rgba(255, 250, 240, 1) 100%);
 }
 
+.nav-menu a:focus-visible,
+.nav-menu-dropdown-trigger:focus-visible,
+.mobile-menu-button:focus-visible,
+.mobile-menu-links a:focus-visible,
+.nav-cta:focus-visible,
+.footer-links a:focus-visible,
+.footer-links a:focus-visible,
+.secondary-button:focus-visible,
+.cta-button:focus-visible {
+  outline: 3px solid rgba(199, 166, 106, 0.5);
+  outline-offset: 3px;
+}
+
+.nav-menu a:hover,
+.nav-menu-dropdown-trigger:hover,
+.mobile-menu-links a:hover,
+.footer-links a:hover {
+  color: var(--secondary-color);
+}
+
+@media (max-width: 960px) {
+  .nav-desktop {
+    display: none;
+  }
+
+  .mobile-menu-button {
+    display: inline-block;
+  }
+
+  .mobile-menu-panel {
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+    border-top: 1px solid transparent;
+    transition: max-height 0.25s ease, border-color 0.25s ease;
+  }
+
+  .mobile-menu-panel.open {
+    max-height: 80vh;
+    border-top-color: rgba(60, 47, 42, 0.08);
+  }
+
+  .mobile-menu-inner {
+    padding: 1rem 0 1.25rem;
+  }
+
+  .mobile-menu-links a,
+  .mobile-menu-section-trigger {
+    color: var(--text-dark);
+  }
+}
+
 .cta-band-shell {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -774,6 +915,130 @@ section {
   display: flex;
   flex-wrap: wrap;
   gap: 0.9rem;
+}
+
+.pillar-section {
+  padding: 5rem 0;
+}
+
+.pillar-section:nth-of-type(even) {
+  background: linear-gradient(180deg, rgba(255, 245, 223, 0.58) 0%, rgba(255, 250, 240, 0.98) 100%);
+}
+
+.pillar-section-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 2rem;
+}
+
+.pillar-grid,
+.pillar-two-col,
+.pillar-faq-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.pillar-grid {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.pillar-two-col {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.pillar-card,
+.pillar-faq-item,
+.pillar-cta-card {
+  background: var(--bg-white);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+
+.pillar-card {
+  padding: 1.5rem;
+}
+
+.pillar-card h3 {
+  margin-bottom: 0.7rem;
+  color: var(--primary-color);
+}
+
+.pillar-list {
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pillar-list li {
+  position: relative;
+  padding-left: 1.3rem;
+  color: var(--text-muted);
+}
+
+.pillar-list li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--accent-color);
+  font-weight: 800;
+}
+
+.pillar-faq-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.pillar-faq-item {
+  padding: 1.25rem 1.4rem;
+}
+
+.pillar-faq-item summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.pillar-faq-item p {
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pillar-cta {
+  padding: 1rem 0 5rem;
+}
+
+.pillar-cta-card {
+  display: grid;
+  gap: 1.5rem;
+  padding: 2rem;
+  background: linear-gradient(135deg, rgba(60, 47, 42, 0.96) 0%, rgba(110, 91, 81, 0.95) 100%);
+  color: var(--text-light);
+}
+
+.pillar-cta-title,
+.pillar-cta-description {
+  color: var(--text-light);
+}
+
+.pillar-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.pillar-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  margin-bottom: 1rem;
+  background: rgba(199, 166, 106, 0.16);
+  color: var(--primary-color);
+  font-weight: 800;
 }
 
 .contact-panel {
@@ -850,7 +1115,7 @@ section {
 }
 
 .footer-layout {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   margin-bottom: 1.5rem;
 }
@@ -876,11 +1141,6 @@ section {
   color: rgba(255, 255, 255, 0.72);
 }
 
-.footer-links a {
-  color: var(--accent-color);
-  font-weight: 600;
-}
-
 .footer-bottom {
   padding-top: 1.2rem;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
@@ -890,8 +1150,7 @@ section {
   .hero-shell,
   .about-layout,
   .contact-grid,
-  .cta-band-shell,
-  .footer-layout {
+  .cta-band-shell {
     grid-template-columns: 1fr;
   }
 
