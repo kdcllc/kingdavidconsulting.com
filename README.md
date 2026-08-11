@@ -215,7 +215,7 @@ azd up
 
 # This will:
 # 1. Create Azure Resource Group
-# 2. Deploy Bicep infrastructure (Static Web App, Storage Account)
+# 2. Deploy Bicep infrastructure (Static Web App)
 # 3. Build the React app
 # 4. Deploy to Azure Static Web Apps
 ```
@@ -390,7 +390,6 @@ az monitor app-insights query \
 ## 💰 Cost Estimate
 
 - **Static Web App**: Free tier (sufficient for small business)
-- **Storage Account**: ~$0.01-0.10/month (minimal usage)
 - **Total**: Essentially free for typical website traffic
 
 ## 🐛 Troubleshooting
@@ -418,10 +417,6 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 1. Ensure `VITE_MS_FORMS_EMBED_URL` is set (see above).
 2. Verify the URL works directly in a browser.
 3. Confirm CSP `frame-src` includes `forms.office.com`.
-
-### Legacy API Path (If Previously Configured)
-
-If you previously used the Azure Function + Blob Storage flow, the API and storage resources can remain but are no longer required for contact. You may remove them later if desired.
 
 ## 🚀 Deployment Checklist
 
