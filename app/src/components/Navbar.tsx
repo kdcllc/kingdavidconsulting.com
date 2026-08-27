@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 interface NavbarProps {
   scrolled: boolean;
@@ -24,6 +24,11 @@ const solutionMenuItems = [
 const Navbar = ({ scrolled }: NavbarProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
+  const location = useLocation();
+  const solutionsRef = useRef<HTMLLIElement>(null);
+
+  const isCurrentPath = (href: string) => location.pathname === href;
+  const isSolutionPath = solutionMenuItems.some((item) => isCurrentPath(item.href));
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
@@ -32,6 +37,28 @@ const Navbar = ({ scrolled }: NavbarProps) => {
       document.body.style.overflow = '';
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSolutionsOpen(false);
+        setMenuOpen(false);
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (solutionsRef.current && !solutionsRef.current.contains(event.target as Node)) {
+        setSolutionsOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, []);
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -57,22 +84,23 @@ const Navbar = ({ scrolled }: NavbarProps) => {
           <ul className="nav-menu">
             {coreMenuItems.map((item) => (
               <li key={item.href}>
-                <Link to={item.href}>{item.label}</Link>
+                <Link to={item.href} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>{item.label}</Link>
               </li>
             ))}
-            <li className="nav-menu-dropdown">
+            <li className={`nav-menu-dropdown ${isSolutionPath ? 'current' : ''}`} ref={solutionsRef}>
               <button
                 type="button"
                 className="nav-menu-dropdown-trigger"
                 aria-expanded={solutionsOpen}
                 aria-controls="solutions-menu"
+                aria-current={isSolutionPath ? 'page' : undefined}
                 onClick={() => setSolutionsOpen((open) => !open)}
               >
                 Solutions
               </button>
               <div className={`nav-menu-dropdown-panel ${solutionsOpen ? 'open' : ''}`} id="solutions-menu">
                 {solutionMenuItems.map((item) => (
-                  <Link key={item.href} to={item.href} onClick={closeMenu}>
+                  <Link key={item.href} to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
                     {item.label}
                   </Link>
                 ))}
@@ -108,7 +136,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
           <ul className="mobile-menu-links">
             {coreMenuItems.map((item) => (
               <li key={item.href}>
-                <Link to={item.href} onClick={closeMenu}>
+                <Link to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
                   {item.label}
                 </Link>
               </li>
@@ -119,13 +147,14 @@ const Navbar = ({ scrolled }: NavbarProps) => {
                 className="mobile-menu-section-trigger"
                 aria-expanded={solutionsOpen}
                 aria-controls="mobile-solutions-menu"
+                aria-current={isSolutionPath ? 'page' : undefined}
                 onClick={() => setSolutionsOpen((open) => !open)}
               >
                 Solutions
               </button>
               <div className={`mobile-menu-submenu ${solutionsOpen ? 'open' : ''}`} id="mobile-solutions-menu">
                 {solutionMenuItems.map((item) => (
-                  <Link key={item.href} to={item.href} onClick={closeMenu}>
+                  <Link key={item.href} to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
                     {item.label}
                   </Link>
                 ))}

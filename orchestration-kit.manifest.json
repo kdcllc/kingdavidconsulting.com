@@ -1,0 +1,36 @@
+{
+  "kit": "ai-orchestration",
+  "kitVersion": "0.23.0",
+  "installedAt": "2026-08-27T09:56:27-04:00",
+  "harnesses": ["copilot"],
+  "options": {
+    "research": true,
+    "loop": false,
+    "greenfield": false,
+    "forge": "github"
+  },
+  "files": {
+    "ORCHESTRATION.md": "1b197555d5246b8a96b93e8dafd1d71b07a81c8e0ff5b86ad51d0d23e20a9376",
+    ".github/copilot-instructions.md": "90ec68abcac3e5de8c1e0d117cbdcf540a8fe8f2b58ed424463e9ec6071f70d4",
+    ".github/agents/diagnostician.agent.md": "4a087776d805cf4e57abbc833478777cf27a72d377f4bc2a357836b7f847613b",
+    ".github/agents/evaluator.agent.md": "90653fb6bff612b393eb02119f4d782eca80d079f6b66ace91d1b56f4e48212c",
+    ".github/agents/feature.agent.md": "79053ec3daab22af95044b214c17653e38f63dbbcde0e0ec32a857a2acc84240",
+    ".github/agents/implementer.agent.md": "71cf67eaca3855326a4118fb1bf4dd932c4f42a4ad3942c2d0db8a4caa66520b",
+    ".github/agents/qa-evaluator.agent.md": "6e11d4d0b41a989823522d974ac7b76ba9c36a4c633681548220a0a0ed15f280",
+    ".github/agents/terminal.agent.md": "c0d2cbbb28e2c082af1ef00a53fd8e57a9cf03306fcfeb9f9c0341a631cd7f0c",
+    ".github/agents/test-writer.agent.md": "4bb43824583a319b4b66aa546a1f4e547e84e4de70484ecd338b15ae402e5b08",
+    ".github/skills/align-docs/SKILL.md": "4221dccce565e461aeceff34b683bf588eaa6920e4c94cfa3a37b607002f5982",
+    ".github/skills/feature/reference/continuation-ladder.md": "471ec82bcfdaa9613b40434181adc2b4ae6332b077030413a263132e9e412b11",
+    ".github/skills/feature/templates/goal.md": "e8f4f91646a95f1c55a40053703937dacec0ea9d9a4ee2c166a232b3a139f3d3",
+    ".github/skills/feature/templates/task.md": "e1f72becd97dc635a5fa9e06c01b092b6f0ed664b4097db4552c999908e639ff",
+    ".github/skills/goal-criteria/SKILL.md": "fd27d4b2ef3ede68aa06648c0a65bb5cb2c77143cf5559f75af1c65ad1a92b0d",
+    ".github/skills/qa-criteria/SKILL.md": "732f7adb1361743bb318bb3299684219fc27d00b142de8e463794b2d4259bc98",
+    ".github/skills/research/SKILL.md": "4f9f099e3aeeae1aa845a90d49d3bfa13870157cdd43eee6386c17939dd560f3",
+    ".github/skills/research/templates/research-prompt.md": "5650e00cd7674eb36b84836a1920e7be870e3589ac4fd6846b703f6abc8ddcd9",
+    ".github/skills/research/templates/research-report.md": "a3d3a52762ea7d21e1572e166f6dc5b6baca62b56d2b037cbd9973c91be3c1cd",
+    ".github/skills/ship-pr/SKILL.md": "4bba8632337c4d8a0cb146d6d9e530ebadd09fb3841a74b641e9b3544b4d42ee",
+    ".github/skills/task-criteria/SKILL.md": "8b1ff817f209960212782ac4866b6b722336556e10b02d2eeae5aa3f3785a388",
+    ".github/skills/test-ladder/SKILL.md": "ff7afecaed3c7cf16d8deb14110994079ed57f5881987d9bf72da8b4dad7c74e"
+  },
+  "seedFiles": []
+}

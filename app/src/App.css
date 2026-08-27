@@ -43,6 +43,23 @@ img {
   margin: 0 auto;
 }
 
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1100;
+  padding: 0.7rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--primary-color);
+  color: var(--text-light);
+  transform: translateY(-180%);
+  transition: transform 0.2s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
 .App {
   background: var(--bg-white);
 }
@@ -224,6 +241,20 @@ section {
   color: var(--text-dark);
   text-decoration: none;
   font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.nav-menu a:hover,
+.nav-menu a.current,
+.nav-menu-dropdown-trigger[aria-current='page'] {
+  color: var(--secondary-color);
+}
+
+.nav-menu a.current {
+  text-decoration: underline;
+  text-decoration-color: var(--accent-color);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35rem;
 }
 
 .nav-menu-dropdown {
@@ -241,6 +272,7 @@ section {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  padding-block: 0.45rem;
 }
 
 .nav-menu-dropdown-trigger::after,
@@ -286,6 +318,11 @@ section {
   background: rgba(199, 166, 106, 0.16);
 }
 
+.nav-menu-dropdown-panel a.current {
+  background: rgba(199, 166, 106, 0.16);
+  color: var(--secondary-color);
+}
+
 .mobile-menu-button {
   display: none;
   width: 48px;
@@ -325,6 +362,12 @@ section {
   padding: 0.95rem 0;
   text-align: left;
   border-bottom: 1px solid rgba(60, 47, 42, 0.08);
+}
+
+.mobile-menu-links a.current,
+.mobile-menu-submenu a.current {
+  color: var(--secondary-color);
+  font-weight: 800;
 }
 
 .mobile-menu-section {
@@ -861,6 +904,12 @@ section {
   outline-offset: 3px;
 }
 
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 .nav-menu a:hover,
 .nav-menu-dropdown-trigger:hover,
 .mobile-menu-links a:hover,
@@ -1139,6 +1188,21 @@ section {
 .footer-brand p,
 .footer-bottom p {
   color: rgba(255, 255, 255, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .footer-bottom {

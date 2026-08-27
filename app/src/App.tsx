@@ -103,6 +103,7 @@ function App() {
 
   return (
     <div className="App">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Navbar scrolled={scrolled} />
       <main id="main-content">
       <Routes>
