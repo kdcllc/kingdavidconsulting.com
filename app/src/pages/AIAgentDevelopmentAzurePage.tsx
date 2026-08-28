@@ -60,6 +60,6 @@ export const AIAgentDevelopmentAzurePage = () => (
     <PageSection kicker="FAQ" title="Frequently asked questions" description="Questions about Azure AI agent development, orchestration, and practical delivery.">
       <FAQList items={faqs} />
     </PageSection>
-    <PillarCTA title="Discuss an AI Agent Pilot" description="If you want to explore agentic AI on Azure, start with one focused use case and a delivery plan that can be validated before scale." primaryAction={{ label: 'Discuss an AI Agent Pilot', href: contactDrafts.aiAgentDevelopment }} secondaryAction={{ label: 'See Azure consulting', href: '/azure-consulting-north-carolina' }} />
+    <PillarCTA title="Discuss an AI Agent Pilot" description="If you want to explore agentic AI on Azure, start with one focused use case and a delivery plan that can be validated before scale." primaryAction={{ label: 'Discuss an AI Agent Pilot', href: contactDrafts.aiAgentDevelopment }} secondaryAction={{ label: 'See Azure migration services', href: '/azure-migration-modernization' }} />
   </>
 );

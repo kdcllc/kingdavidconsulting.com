@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -14,7 +14,7 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import PageHero from './components/PageHero';
 import { buildContactEmailLink } from './utils/contactEmail';
-import { AzureConsultingNorthCarolinaPage } from './pages/AzureConsultingNorthCarolinaPage';
+import { AzureMigrationModernizationPage } from './pages/AzureMigrationModernizationPage';
 import { MicrosoftCopilotConsultingPage } from './pages/MicrosoftCopilotConsultingPage';
 import { AIAgentDevelopmentAzurePage } from './pages/AIAgentDevelopmentAzurePage';
 import { DotnetModernizationPage } from './pages/DotnetModernizationPage';
@@ -114,7 +114,8 @@ function App() {
         <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
-        <Route path="/azure-consulting-north-carolina" element={<AzureConsultingNorthCarolinaPage />} />
+        <Route path="/azure-migration-modernization" element={<AzureMigrationModernizationPage />} />
+        <Route path="/azure-consulting-north-carolina" element={<Navigate to="/azure-migration-modernization" replace />} />
         <Route path="/microsoft-copilot-consulting" element={<MicrosoftCopilotConsultingPage />} />
         <Route path="/ai-agent-development-azure" element={<AIAgentDevelopmentAzurePage />} />
         <Route path="/dotnet-modernization" element={<DotnetModernizationPage />} />
@@ -134,18 +135,18 @@ function HomePage() {
       <DeliveryProcess />
       <Services />
       <CtaSection
-        title="Not sure what the next step should be yet?"
-        description="Open a prefilled email about business strategy, then outline the outcome, the blockers, and the next decision."
-        primaryAction={{ label: 'Email about strategy', href: strategyEmail }}
-        secondaryAction={{ label: 'Email about data', href: dataEmail, variant: 'secondary' }}
+        title="Start with the decision in front of you."
+        description="Tell us the outcome you want, the constraints you see, and the next decision you need to make."
+        primaryAction={{ label: 'Start a use-case review', href: '/contact' }}
+        secondaryAction={{ label: 'Explore Azure modernization', href: '/azure-migration-modernization', variant: 'secondary' }}
       />
       <CaseStudies />
       <Clients />
       <Projects />
       <CtaSection
-        title="Want proof that matches the offer?"
-        description="Open the proof email, then describe the business outcome, data path, or adoption challenge you need help with."
-        primaryAction={{ label: 'Email about proof', href: generalEmail }}
+        title="Ready to pressure-test a real use case?"
+        description="Start with your business outcome, data path, or adoption constraint. The site creates an email draft that you review before sending."
+        primaryAction={{ label: 'Start a use-case review', href: '/contact' }}
         secondaryAction={{ label: 'Email about adoption', href: adoptionEmail, variant: 'secondary' }}
         variant="light"
       />
@@ -254,8 +255,8 @@ function ContactPage() {
     <>
       <PageHero
         eyebrow="Contact"
-        title="Start the intake with your business goal and next decision."
-        description="Choose the email that fits your need, and your email client will open with the right subject and message draft."
+        title="Start a use-case review with the decision in front of you."
+        description="Share the outcome you want to move, then review and send the email draft your browser prepares."
       />
       <Contact />
     </>

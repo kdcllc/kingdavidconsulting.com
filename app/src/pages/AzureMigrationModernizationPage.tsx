@@ -5,9 +5,9 @@ import { FAQList, PageSection, PillarCTA, TwoColumnList } from './PageComponents
 
 const faqs = [
   {
-    question: 'Do you work with businesses outside Charlotte and Raleigh?',
+    question: 'What does an Azure modernization engagement include?',
     answer:
-      'Yes. King David Consulting LLC works with organizations across North Carolina, including Sparta NC, Winston-Salem, Greensboro, and remote teams that want practical Azure guidance.',
+      'Engagements begin with the current environment, business priorities, and delivery constraints. The work can then cover modernization sequencing, architecture, governance, cost control, security, and the data foundation for AI.',
   },
   {
     question: 'What is included in an Azure consulting engagement?',
@@ -28,34 +28,34 @@ const faqs = [
 
 const jsonLd = [
   buildServiceJsonLd(
-    'Azure Consulting North Carolina',
-    'Microsoft Azure consulting for North Carolina organizations needing architecture, migration, security, cost optimization, and AI integration support.',
-    '/azure-consulting-north-carolina',
+    'Azure Migration and Modernization',
+    'Microsoft Azure migration and modernization consulting for organizations that need architecture, governance, cost optimization, security, and AI-ready foundations.',
+    '/azure-migration-modernization',
   ),
-  buildFaqJsonLd('Azure Consulting North Carolina', faqs),
+  buildFaqJsonLd('Azure Migration and Modernization', faqs),
 ];
 
-export const AzureConsultingNorthCarolinaPage = () => (
+export const AzureMigrationModernizationPage = () => (
   <>
     <SeoHead
-      title="Azure Consulting North Carolina"
-      description="Azure consulting for North Carolina businesses that need cloud architecture, migration, security, cost optimization, modernization, and responsible Azure AI integration."
-      canonicalPath="/azure-consulting-north-carolina"
-      openGraphTitle="Azure Consulting North Carolina"
-      openGraphDescription="Microsoft Azure consulting for North Carolina businesses across Sparta NC, Charlotte, Winston-Salem, Greensboro, and Raleigh."
+      title="Azure Migration and Modernization"
+      description="Azure migration and modernization consulting for organizations that need cloud architecture, security, cost optimization, governance, and an AI-ready foundation."
+      canonicalPath="/azure-migration-modernization"
+      openGraphTitle="Azure Migration and Modernization"
+      openGraphDescription="Practical Azure migration, modernization, governance, cost optimization, and AI-ready architecture planning."
       jsonLd={jsonLd}
     />
     <PageHero
-      eyebrow="North Carolina Azure Consulting"
-      title="Azure consulting that helps North Carolina businesses move with clarity, not guesswork."
-      description="King David Consulting LLC helps SMBs, software companies, healthcare organizations, professional services firms, and nonprofits design, migrate, secure, and improve Azure environments with practical guidance that fits real operational constraints."
-      primaryAction={{ label: 'Book an Azure Strategy Call', href: contactDrafts.azureConsulting }}
-      secondaryAction={{ label: 'Contact page fallback', href: '/contact', variant: 'secondary' }}
+      eyebrow="Azure migration and modernization"
+      title="Build an Azure foundation that supports modernization, governance, and responsible AI."
+      description="King David Consulting LLC helps teams sequence migration, clarify architecture and operating-model decisions, and prepare their Azure environment for reliable delivery."
+      primaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting }}
+      secondaryAction={{ label: 'Start an inquiry', href: '/contact', variant: 'secondary' }}
     />
     <PageSection
-      kicker="Local context"
-      title="Azure challenges facing North Carolina businesses"
-      description="Companies in Sparta NC, Charlotte, Winston-Salem, Greensboro, and Raleigh are often balancing growth, limited internal cloud capacity, and rising expectations for secure digital services."
+      kicker="Start with the decision"
+      title="Azure modernization starts with the constraints that matter most"
+      description="Strong modernization work makes the current estate, business priorities, delivery risks, and operating ownership explicit before teams commit to a migration path."
     >
       <TwoColumnList
         leftTitle="Common pressure points"
@@ -78,7 +78,7 @@ export const AzureConsultingNorthCarolinaPage = () => (
       <div className="pillar-grid">
         {[
           'Azure architecture services for new builds and modernization work',
-          'Azure migration North Carolina planning and execution support',
+          'Azure migration planning and execution support',
           'Landing zone and governance design for scaling teams',
           'Security reviews, identity guidance, and access model planning',
         ].map((item) => (
@@ -143,19 +143,19 @@ export const AzureConsultingNorthCarolinaPage = () => (
           'Experience across Azure architecture, modernization, and AI strategy',
           'A delivery style that values clarity over hype',
           'Support for decision-makers who need a roadmap they can defend',
-          'Local awareness for North Carolina teams and remote delivery where needed',
+          'A delivery approach that connects cloud decisions to measurable business outcomes',
         ].map((item) => (
           <article key={item} className="pillar-card"><p>{item}</p></article>
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="FAQ" title="Frequently asked questions" description="A few common questions from North Carolina organizations exploring Azure consulting.">
+    <PageSection kicker="FAQ" title="Frequently asked questions" description="Common questions from organizations exploring Azure migration and modernization.">
       <FAQList items={faqs} />
     </PageSection>
     <PillarCTA
-      title="Book an Azure Strategy Call"
-      description="If you need a practical Azure consultant in NC, start with a focused conversation about your current environment, priorities, and next decision."
-      primaryAction={{ label: 'Book an Azure Strategy Call', href: contactDrafts.azureConsulting }}
+      title="Start with the Azure decision in front of you"
+      description="Share your current environment, priorities, and next decision. The inquiry creates a prepared email draft you control before sending."
+      primaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting }}
       secondaryAction={{ label: 'Review services', href: '/services' }}
     />
   </>

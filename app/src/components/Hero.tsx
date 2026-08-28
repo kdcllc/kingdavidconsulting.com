@@ -28,18 +28,16 @@ const Hero = () => {
               <img src="/images/logos/site-logo-large.png" alt="King David Consulting LLC" className="hero-logo" />
             </div>
             <span className="hero-eyebrow">AI strategy & delivery</span>
-            <h1 className="hero-title">Move from AI interest to enterprise-ready transformation.</h1>
+            <h1 className="hero-title">Turn AI interest into working systems on Azure.</h1>
             <p className="hero-subtitle">
-              King David Consulting LLC helps organizations turn AI interest into practical progress: one measurable use case,
-              data readiness, responsible rollout, and an adoption plan that can actually scale.
+              Start with one measurable use case, prepare the data and governance it needs, then plan a responsible rollout that people can use.
             </p>
+            <p className="hero-supporting-note">Built for Microsoft-, Azure-, and .NET-oriented teams that need a practical path from AI interest to delivery.</p>
             <div className="hero-actions">
               <Link to="/contact" className="cta-button">
-                Start the strategy conversation
+                Start a use-case review
               </Link>
-              <Link to="/services" className="secondary-button">
-                See the offer
-              </Link>
+              <a href="#approach" className="secondary-button">See how we work</a>
             </div>
             <div className="hero-chip-row" aria-label="Focus areas">
               <span className="hero-chip">Business strategy</span>

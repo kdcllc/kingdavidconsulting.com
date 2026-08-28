@@ -56,9 +56,9 @@ const Projects = () => {
     <section id="projects" className="projects">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Work</span>
-          <h2 className="section-title">Real work that makes the offer tangible</h2>
-          <p className="section-description">Short proof points that show the kind of work clients can expect.</p>
+          <span className="section-kicker">Public delivery examples</span>
+          <h2 className="section-title">Examples that make the delivery approach tangible</h2>
+          <p className="section-description">Public projects and working patterns that show the technical and operational concerns the practice brings to client work.</p>
         </div>
         <div className="projects-grid">
           {projects.map((project) => (

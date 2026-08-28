@@ -7,7 +7,7 @@ This app is a Progressive Web App (PWA) with offline support using `vite-plugin-
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact Form**: Microsoft Forms (embedded)
+- **Contact Form**: Static email-draft inquiry form with local validation and `mailto:`; no website-side storage
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
 - **Infrastructure**: Bicep + Azure Developer CLI
@@ -229,34 +229,11 @@ git commit -m "Update website"
 git push origin main
 ```
 
-## 📊 Contact Form (Microsoft Forms)
+## 📊 Contact Form
 
-### Configure Microsoft Forms
+The contact form performs browser validation locally before it opens a prefilled `mailto:` email draft addressed to `info@kingdavidconsulting.com`. Review and send the draft from your own email client.
 
-1. Create a Microsoft Form for contact submissions.
-2. In Microsoft Forms, click Share → Embed → copy the iframe `src` URL (it looks like `https://forms.office.com/Pages/ResponsePage.aspx?...&embed=true`).
-3. Set the URL in the frontend environment:
-
-```bash
-# app/.env.local
-VITE_MS_FORMS_EMBED_URL="https://forms.office.com/Pages/ResponsePage.aspx?...&embed=true"
-```
-
-The Contact page embeds this form via an iframe. No backend or storage configuration is required.
-
-### Content Security Policy
-
-`staticwebapp.config.json` includes a CSP that allows Microsoft Forms embedding:
-
-```text
-frame-src https: forms.office.com *.office.com *.microsoft.com;
-```
-
-If your organization uses additional Microsoft domains, add them to `frame-src`.
-
-### Creating Your Form
-
-Create a new Microsoft Form with fields appropriate for your contact needs (e.g., Name, Email, Company, Message, etc.).
+The website does not submit the form or store inquiry details.
 
 ## 🎨 Customization
 
@@ -299,12 +276,6 @@ Place files in `app/public/images/`:
 - `AZURE_CLIENT_ID` - Service principal (optional, for advanced auth)
 - `AZURE_TENANT_ID` - Tenant ID (optional)
 - `AZURE_SUBSCRIPTION_ID` - Subscription ID (optional)
-
-### Environment Variables
-
-Frontend (Vite) variables must start with `VITE_`.
-
-- `VITE_MS_FORMS_EMBED_URL`: Microsoft Forms iframe URL (required for contact form)
 
 ## 📈 Monitoring & Analytics
 
@@ -354,16 +325,14 @@ sudo sysctl fs.inotify.max_user_instances=1024
 echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.conf
 ```
 
-### Contact Form Not Showing
+### Contact Email Draft Does Not Open
 
-1. Ensure `VITE_MS_FORMS_EMBED_URL` is set (see above).
-2. Verify the URL works directly in a browser.
-3. Confirm CSP `frame-src` includes `forms.office.com`.
+1. Complete all required inquiry fields so local browser validation can pass.
+2. Check that your browser and email client support opening `mailto:` links.
 
 ## 🚀 Deployment Checklist
 
 - [ ] Test locally with `./dev-start.sh`
-- [ ] Set `VITE_MS_FORMS_EMBED_URL` in `app/.env.local`
 - [ ] Update content and branding
 - [ ] Set up `azd` environment
 - [ ] Run `azd up` to deploy

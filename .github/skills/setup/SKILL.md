@@ -134,13 +134,13 @@ deleted, so Step 6's grep for `{{` stays at zero hits.
 
 | Token | User supplied a value | User has none |
 |-------|----------------------|---------------|
-| `(not configured)` | replace **every** occurrence under `templates/` (today 5 sites: `ORCHESTRATION.md` code block, `agents/implementer.md`, `agents/test-writer.md`, `skills/test-ladder/SKILL.template.md`, `skills/task-criteria/SKILL.template.md` — **none** is a table row) | there is no token-only table row for this token; replace every occurrence with the literal `(not configured)` |
-| `(not configured)` | replace **every** occurrence (today 9 sites; the only token-only table row among these four tokens is the `templates/ORCHESTRATION.md` Quality-checks / rung-3 row, plus 8 prose/code-block sites) | delete that table row if its cell is only this token; replace every remaining occurrence with `(not configured)` |
-| `not configured` | replace the occurrence (`agents/test-writer.md` prose) | replace with `not configured` |
-| `npm install` | replace the occurrence (`ORCHESTRATION.md` code block) | TypeScript/Node accept path: `npm install`; Python accept path: `pip install -e .`; Other or decline: `(not configured)` |
+| `{{TARGETED_TEST_COMMAND}}` | replace **every** occurrence under `templates/` (today 5 sites: `ORCHESTRATION.md` code block, `agents/implementer.md`, `agents/test-writer.md`, `skills/test-ladder/SKILL.template.md`, `skills/task-criteria/SKILL.template.md` — **none** is a table row) | there is no token-only table row for this token; replace every occurrence with the literal `(not configured)` |
+| `{{FULL_TEST_COMMAND}}` | replace **every** occurrence (today 9 sites; the only token-only table row among these four tokens is the `templates/ORCHESTRATION.md` Quality-checks / rung-3 row, plus 8 prose/code-block sites) | delete that table row if its cell is only this token; replace every remaining occurrence with `(not configured)` |
+| `{{TEST_FRAMEWORKS}}` | replace the occurrence (`agents/test-writer.md` prose) | replace with `not configured` |
+| `{{SETUP_COMMANDS}}` | replace the occurrence (`ORCHESTRATION.md` code block) | TypeScript/Node accept path: `npm install`; Python accept path: `pip install -e .`; Other or decline: `(not configured)` |
 
-Do **not** analogize to the lint/typecheck "remove the row" rule: `cd app && npm run lint`
-and `cd app && npm run build` each occupy **exactly one** table row, so deleting the row
+Do **not** analogize to the lint/typecheck "remove the row" rule: `{{LINT_COMMAND}}`
+and `{{TYPECHECK_COMMAND}}` each occupy **exactly one** table row, so deleting the row
 is complete. Every test/setup/framework token above has at least one **non-table** site
 (prose or code block), so row-deletion alone always leaves a `{{` behind. The counts
 above are a snapshot — the rule is replace every occurrence, not a frozen inventory.
@@ -149,7 +149,7 @@ above are a snapshot — the rule is replace every occurrence, not a frozen inve
 
 Record the branch in the Step 6 manifest `options`: `"greenfield": true` **only** when
 the user accepted **and** confirmed a tree; otherwise `"greenfield": false`. Downstream
-`` resolution keys off that flag — do not rely on remembering
+`<!-- BOOTSTRAP: ... -->` resolution keys off that flag — do not rely on remembering
 which branch ran.
 
 ## Step 2 — Inspect the repo
@@ -195,14 +195,14 @@ Ask (multiple-choice where possible) only what you could not infer:
 ## Step 4 — Resolve the canonical templates
 
 In a scratch copy, resolve every `{{TOKEN}}` and act on + delete every
-`` comment in `templates/`. Rules:
+`<!-- BOOTSTRAP: ... -->` comment in `templates/`. Rules:
 
 - Table rows / sections that don't apply are removed, not left as placeholders.
 - Evaluator auto-fail triggers must name **this project's** sins (from Step 2). Generic
   filler is a bootstrap failure.
 - Model tiers resolve from the completed model map; keep the resolved
   `models.map.md` as the single place model IDs live.
-- Every token resolves **once** in the scratch copy — with one exception: `.github`
+- Every token resolves **once** in the scratch copy — with one exception: `{{IDE_DIR}}`
   is re-resolved **per emitter** whenever an emitter emits its own copy of a resolved
   file for its target harness (`.claude`, `.cursor`, `.github`, `.codex`), because each
   emitter's copy must point at its own config dir. No other token is re-resolved this
@@ -212,24 +212,22 @@ In a scratch copy, resolve every `{{TOKEN}}` and act on + delete every
 
 | Token | Meaning |
 |-------|---------|
-| `King David Consulting website` | Display name of the project |
-| `TypeScript and React run in the Vite app under `app/`, with npm as the package manager. The project is a static website composed of routed React pages, shared components, and public content/assets, then built for Azure Static Web Apps. README.md is the canonical project reference.` | 2–5 sentence stack note |
-| `.github` | Config dir of the harness **being emitted**, resolved per emitter (`.claude`, `.cursor`, `.github`, `.codex`); single-copy shared artifacts (`_loop/*`) resolve it to the **primary** harness's dir |
-| `(inherited frontier session model)` / `(inherited light session model)` | Tier → model ID for the primary harness (from the model map) |
+| `{{PROJECT_NAME}}` | Display name of the project |
+| `{{STACK_SUMMARY}}` | 2–5 sentence stack note |
+| `{{IDE_DIR}}` | Config dir of the harness **being emitted**, resolved per emitter (`.claude`, `.cursor`, `.github`, `.codex`); single-copy shared artifacts (`_loop/*`) resolve it to the **primary** harness's dir |
+| `{{MODEL_FRONTIER}}` / `{{MODEL_LIGHT}}` | Tier → model ID for the primary harness (from the model map) |
 | `{{CURSOR_MODEL_*}}`, `{{COPILOT_MODEL_*}}`, `{{CODEX_MODEL_*}}` | Per-harness tier IDs (model map only) |
-| `(inherited alternate light session model)` | Different-family model at light-comparable tier, used by fix-cycle rotation (model map) |
-| `(inherited frontier session model)` | Different-family model at frontier tier, used by evaluator arbitration mode after cycle 3 (model map) |
+| `{{MODEL_ALT_FAMILY}}` | Different-family model at light-comparable tier, used by fix-cycle rotation (model map) |
+| `{{MODEL_FRONTIER_ALT_FAMILY}}` | Different-family model at frontier tier, used by evaluator arbitration mode after cycle 3 (model map) |
 | `{{LOOP_MODEL_CHAIN}}` | Comma-separated loop fallback chain, first = preferred (from the model map's "Loop fallback chain" row); empty ⇒ the breaker still tracks state but never passes a model flag |
-| `React/Vite app and static content -> lint/type-check/build validation -> Azure Static Web Apps deployment` | Dependency-ordered layer chain |
-| `README.md` | Committed domain ground-truth doc path |
-| `Website navigation and responsive pages: screenshots, route checks, console and network evidence.
-- Contact workflow: completed interaction and generated email/draft evidence.
-- Accessibility and SEO: accessible control checks, metadata, sitemap, robots, and manifest evidence.` | User-facing surfaces + evidence each produces |
-| `npm install` | Dependency install commands |
-| `(not configured)` / `(not configured)` | Staged test commands |
-| `not configured` | Test framework(s) in use |
-| `cd app && npm run lint` / `cd app && npm run build` | Only if configured; else remove rows |
-| `Secrets in source or generated output; live external service calls in tests; broken routes or 5xx behavior; tests that assert nothing; bypassing shared React components or routing patterns without justification.` / `A defined route returns 404 or 5xx; contact success is reported without producing the expected draft or action; console errors block core interaction; inaccessible controls; missing or misleading SEO metadata.` | Project-specific instant-fail conditions |
+| `{{EXECUTION_LAYERS}}` | Dependency-ordered layer chain |
+| `{{GROUND_TRUTH_DOC}}` | Committed domain ground-truth doc path |
+| `{{QA_SURFACES}}` | User-facing surfaces + evidence each produces |
+| `{{SETUP_COMMANDS}}` | Dependency install commands |
+| `{{TARGETED_TEST_COMMAND}}` / `{{FULL_TEST_COMMAND}}` | Staged test commands |
+| `{{TEST_FRAMEWORKS}}` | Test framework(s) in use |
+| `{{LINT_COMMAND}}` / `{{TYPECHECK_COMMAND}}` | Only if configured; else remove rows |
+| `{{EVALUATOR_AUTO_FAIL_TRIGGERS}}` / `{{QA_AUTO_FAIL_TRIGGERS}}` | Project-specific instant-fail conditions |
 
 ## Step 5 — Emit per harness
 

@@ -13,7 +13,7 @@ const coreMenuItems = [
 ];
 
 const solutionMenuItems = [
-  { label: 'Azure Consulting NC', href: '/azure-consulting-north-carolina' },
+  { label: 'Azure Migration & Modernization', href: '/azure-migration-modernization' },
   { label: 'Copilot Consulting', href: '/microsoft-copilot-consulting' },
   { label: 'AI Agent Development', href: '/ai-agent-development-azure' },
   { label: '.NET Modernization', href: '/dotnet-modernization' },
@@ -113,7 +113,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta">
-            Start the strategy conversation
+            Start a use-case review
           </Link>
         </div>
 
@@ -167,7 +167,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta nav-cta--mobile" onClick={closeMenu}>
-            Start the strategy conversation
+            Start a use-case review
           </Link>
         </div>
       </div>

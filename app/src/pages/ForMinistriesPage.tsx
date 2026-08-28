@@ -44,6 +44,6 @@ export const ForMinistriesPage = () => (
     <PageSection kicker="FAQ" title="Frequently asked questions" description="Common questions from churches and faith-based nonprofits exploring technology consulting.">
       <FAQList items={faqs} />
     </PageSection>
-    <PillarCTA title="Schedule a Stewardship Technology Review" description="If your ministry needs clearer systems, safer automation, or a more practical Microsoft strategy, start with a stewardship review." primaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries }} secondaryAction={{ label: 'Explore Azure consulting', href: '/azure-consulting-north-carolina' }} />
+    <PillarCTA title="Schedule a Stewardship Technology Review" description="If your ministry needs clearer systems, safer automation, or a more practical Microsoft strategy, start with a stewardship review." primaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries }} secondaryAction={{ label: 'Explore Azure migration services', href: '/azure-migration-modernization' }} />
   </>
 );

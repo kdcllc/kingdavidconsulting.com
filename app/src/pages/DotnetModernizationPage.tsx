@@ -47,6 +47,6 @@ export const DotnetModernizationPage = () => (
     <PageSection kicker="FAQ" title="Frequently asked questions" description="Common questions from teams planning .NET modernization work.">
       <FAQList items={faqs} />
     </PageSection>
-    <PillarCTA title="Request a Modernization Assessment" description="If your older .NET application is slowing delivery or creating operational risk, start with an assessment and modernization roadmap." primaryAction={{ label: 'Request a Modernization Assessment', href: contactDrafts.dotnetModernization }} secondaryAction={{ label: 'Discuss Azure strategy', href: '/azure-consulting-north-carolina' }} />
+    <PillarCTA title="Request a Modernization Assessment" description="If your older .NET application is slowing delivery or creating operational risk, start with an assessment and modernization roadmap." primaryAction={{ label: 'Request a Modernization Assessment', href: contactDrafts.dotnetModernization }} secondaryAction={{ label: 'Discuss Azure migration', href: '/azure-migration-modernization' }} />
   </>
 );

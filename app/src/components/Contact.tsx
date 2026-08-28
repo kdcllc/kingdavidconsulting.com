@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { buildContactEmailLink } from '../utils/contactEmail';
 
 const journeyPrompts = [
@@ -101,58 +103,132 @@ const emailActions = [
   },
 ];
 
+const interests = [
+  'Azure AI and agents',
+  'Data readiness and governance',
+  'Responsible AI and adoption',
+  'Azure migration and modernization',
+  '.NET modernization',
+  'Azure cost optimization',
+  'Microsoft Copilot',
+  'Technology for ministries and nonprofits',
+  'Not sure yet',
+];
+
+const getEmailDraftText = (href: string) => {
+  const [, query = ''] = href.split('?');
+  const parameters = new URLSearchParams(query);
+  const subject = parameters.get('subject') ?? '';
+  const body = parameters.get('body') ?? '';
+
+  return `To: info@kingdavidconsulting.com\nSubject: ${subject}\n\n${body}`;
+};
+
 const Contact = () => {
+  const [inquiry, setInquiry] = useState({
+    name: '',
+    email: '',
+    company: '',
+    interest: interests[0],
+    goal: '',
+  });
+  const [draftStatus, setDraftStatus] = useState('');
+
+  const copyEmailDraft = async (href: string) => {
+    try {
+      await navigator.clipboard.writeText(getEmailDraftText(href));
+      setDraftStatus('Your email draft was copied. Paste it into an email if your email client did not open.');
+    } catch {
+      setDraftStatus('Your email client should open with a prepared draft. If it does not, configure an email app for mailto links.');
+    }
+  };
+
+  const handleInquirySubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const draftLink = buildContactEmailLink('Use-case review inquiry', [
+      'Hi King David Consulting,',
+      '',
+      'I would like to start a use-case review.',
+      '',
+      `Name: ${inquiry.name}`,
+      `Work email: ${inquiry.email}`,
+      `Company: ${inquiry.company}`,
+      `Primary interest: ${inquiry.interest}`,
+      `What I am trying to do: ${inquiry.goal}`,
+      '',
+      'Thanks,',
+      inquiry.name,
+    ].join('\n'));
+    void copyEmailDraft(draftLink);
+  };
+
   return (
     <section id="contact" className="contact">
       <div className="container">
         <div className="section-header section-header--center">
           <span className="section-kicker">Email info@kingdavidconsulting.com</span>
-          <h2 className="section-title">Choose the email that matches the work you want to start.</h2>
-          <p className="section-description">Each option opens a prefilled message so the first response starts with context.</p>
+          <h2 className="section-title">Start a use-case review with the context that matters.</h2>
+          <p className="section-description">Use the inquiry form or choose a focused email draft so the conversation begins with your goal and constraints.</p>
         </div>
 
         <div className="contact-grid">
           <aside className="contact-panel contact-panel--info">
-            <h3>What each email is for</h3>
+            <h3>What happens next</h3>
+            <p>Start with the business outcome or delivery decision in front of you. The site prepares an email draft that you review and send from your own email client.</p>
             <div className="contact-step-grid">
               {journeyPrompts.map((prompt, index) => (
                 <div key={prompt.step} className="contact-step-card">
                   <span className="contact-step-tag">{prompt.step}</span>
                   <h4>{prompt.title}</h4>
                   <p>{prompt.description}</p>
-                  <a className="secondary-button contact-direct-link" href={emailActions[index].href}>
-                    Email about {prompt.title.toLowerCase()}
-                  </a>
+                  <button type="button" className="secondary-button contact-direct-link" onClick={() => void copyEmailDraft(emailActions[index].href)}>
+                    Copy {prompt.title.toLowerCase()} email
+                  </button>
                 </div>
               ))}
             </div>
 
             <div className="contact-trust-card">
-              <h4>What happens next</h4>
-              <p>After you send the email, reply with any missing details and we&apos;ll confirm the next step directly by email.</p>
+              <h4>Your details stay in your control</h4>
+              <p>This site does not submit or store your inquiry. It only creates the email draft you choose to send.</p>
             </div>
           </aside>
 
           <div className="contact-panel contact-panel--form">
-            <div className="contact-fallback">
-              <h3>Pick the closest match</h3>
-              <p>
-                These emails are ready to send to info@kingdavidconsulting.com with the right subject line and message prompt already filled in.
-              </p>
-              <div className="contact-step-grid">
-                {emailActions.map((action) => (
-                  <div key={action.title} className="contact-step-card">
-                    <span className="contact-step-tag">Email</span>
-                    <h4>{action.title}</h4>
-                    <p>{action.description}</p>
-                    <a className="cta-button" href={action.href}>
-                      Open email draft
-                    </a>
-                  </div>
-                ))}
+            <form className="contact-inquiry-form" onSubmit={handleInquirySubmit}>
+              <div className="contact-form-intro">
+                <span className="contact-step-tag">Use-case review</span>
+                <h3>Tell us what you are trying to move forward.</h3>
+                <p>Complete the essentials and we&apos;ll open a prepared email draft with your context included.</p>
               </div>
-            </div>
-            <p className="contact-privacy">Email is the primary intake path now. There is no form to fill out on this page.</p>
+              <div className="contact-form-grid">
+                <label>
+                  Your name
+                  <input type="text" name="name" autoComplete="name" value={inquiry.name} onChange={(event) => setInquiry({ ...inquiry, name: event.target.value })} required />
+                </label>
+                <label>
+                  Work email
+                  <input type="email" name="email" autoComplete="email" spellCheck={false} value={inquiry.email} onChange={(event) => setInquiry({ ...inquiry, email: event.target.value })} required />
+                </label>
+                <label>
+                  Company
+                  <input type="text" name="company" autoComplete="organization" value={inquiry.company} onChange={(event) => setInquiry({ ...inquiry, company: event.target.value })} required />
+                </label>
+                <label>
+                  Primary interest
+                  <select name="interest" value={inquiry.interest} onChange={(event) => setInquiry({ ...inquiry, interest: event.target.value })}>
+                    {interests.map((interest) => <option key={interest}>{interest}</option>)}
+                  </select>
+                </label>
+              </div>
+              <label>
+                What are you trying to do?
+                <textarea name="goal" rows={5} value={inquiry.goal} onChange={(event) => setInquiry({ ...inquiry, goal: event.target.value })} required />
+              </label>
+              <button type="submit" className="cta-button">Copy my email draft</button>
+              <p className="contact-privacy">Your details are not transmitted or stored by this website. Submitting copies an email draft for you to review and paste into your email client.</p>
+            </form>
+            <p className="contact-form-status" aria-live="polite">{draftStatus}</p>
           </div>
         </div>
       </div>

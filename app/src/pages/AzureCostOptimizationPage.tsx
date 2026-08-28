@@ -44,6 +44,6 @@ export const AzureCostOptimizationPage = () => (
     <PageSection kicker="FAQ" title="Frequently asked questions" description="Common questions from organizations looking to reduce Azure costs.">
       <FAQList items={faqs} />
     </PageSection>
-    <PillarCTA title="Request an Azure Cost Review" description="If your Azure bill has grown faster than expected, start with a review that identifies the highest-value opportunities to reduce waste." primaryAction={{ label: 'Request an Azure Cost Review', href: contactDrafts.costOptimization }} secondaryAction={{ label: 'See Azure services', href: '/azure-consulting-north-carolina' }} />
+    <PillarCTA title="Request an Azure Cost Review" description="If your Azure bill has grown faster than expected, start with a review that identifies the highest-value opportunities to reduce waste." primaryAction={{ label: 'Request an Azure Cost Review', href: contactDrafts.costOptimization }} secondaryAction={{ label: 'See Azure migration services', href: '/azure-migration-modernization' }} />
   </>
 );

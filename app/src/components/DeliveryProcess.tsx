@@ -21,11 +21,11 @@ const DeliveryProcess = () => {
   ];
 
   return (
-    <section className="process">
+    <section id="approach" className="process">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Roadmap</span>
-          <h2 className="section-title">A scannable path from AI interest to enterprise transformation</h2>
+          <span className="section-kicker">How we work</span>
+          <h2 className="section-title">A practical path from AI interest to responsible delivery</h2>
           <p className="section-description">
             The journey is intentionally simple: choose a measurable outcome, make the data path explicit, then scale
             the change with trust and skilling.

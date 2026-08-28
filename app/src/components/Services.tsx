@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 interface ServiceCard {
   step: string;
   icon: string;
@@ -37,6 +39,15 @@ const services: ServiceCard[] = [
   },
 ];
 
+const solutions = [
+  { title: 'Azure migration and modernization', description: 'Create a practical path for cloud migration, modernization, governance, cost control, and AI-ready architecture.', href: '/azure-migration-modernization' },
+  { title: 'Microsoft Copilot consulting and rollout', description: 'Evaluate readiness, establish guardrails, and plan adoption around real work.', href: '/microsoft-copilot-consulting' },
+  { title: 'AI agent development on Azure', description: 'Design governed agents around a focused business process and human review.', href: '/ai-agent-development-azure' },
+  { title: '.NET modernization', description: 'Reduce legacy application risk with a clear modernization roadmap and Azure fit.', href: '/dotnet-modernization' },
+  { title: 'Technology for ministries and nonprofits', description: 'Improve stewardship, systems, and practical automation for mission-led organizations.', href: '/for-ministries' },
+  { title: 'Azure cost optimization', description: 'Find waste patterns and build cost-control practices that support performance.', href: '/azure-cost-optimization' },
+];
+
 const Services = () => {
   return (
     <section id="services" className="services">
@@ -65,6 +76,19 @@ const Services = () => {
               </ul>
               <p className="service-proof-note">{service.proof}</p>
             </article>
+          ))}
+        </div>
+        <div className="solutions-header">
+          <h3>Explore the work by the decision you need to make</h3>
+          <p>Each service starts with the next practical decision, then connects strategy, data, architecture, and adoption.</p>
+        </div>
+        <div className="solutions-grid">
+          {solutions.map((solution) => (
+            <Link key={solution.href} to={solution.href} className="solution-link-card">
+              <h3>{solution.title}</h3>
+              <p>{solution.description}</p>
+              <span>Explore service</span>
+            </Link>
           ))}
         </div>
       </div>

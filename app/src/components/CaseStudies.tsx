@@ -55,9 +55,9 @@ const CaseStudies = () => {
     <section id="case-studies" className="case-studies">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Proof</span>
-          <h2 className="section-title">Concrete proof of practical AI value</h2>
-          <p className="section-description">Proof that shows how the work turns into results.</p>
+          <span className="section-kicker">Approach patterns</span>
+          <h2 className="section-title">The decisions that keep AI work grounded in real operations</h2>
+          <p className="section-description">These are reusable delivery patterns, not client case studies or outcome claims.</p>
         </div>
         <div className="case-studies-grid">
           {proofPatterns.map((pattern) => (
@@ -67,12 +67,12 @@ const CaseStudies = () => {
               <h3 className="case-study-title">{pattern.title}</h3>
 
               <div className="case-study-block">
-                <span className="case-study-label">Use-case template</span>
+                <span className="case-study-label">When to use this pattern</span>
                 <p>{pattern.template}</p>
               </div>
 
               <div className="case-study-block case-study-proof">
-                <span className="case-study-label">Strategy note</span>
+                <span className="case-study-label">How it guides delivery</span>
                 <p>{pattern.proof}</p>
               </div>
 
@@ -90,7 +90,7 @@ const CaseStudies = () => {
               </div>
 
               <Link className="case-study-cta-button" to="/contact">
-                Talk through this pattern
+                Start a use-case review
               </Link>
             </article>
           ))}
