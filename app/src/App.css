@@ -1344,6 +1344,44 @@ a {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
+/* Thank-you page styles */
+.thank-you-section {
+  padding: 3rem 0;
+}
+
+.thank-you-card {
+  background: linear-gradient(180deg, rgba(255, 250, 240, 0.85) 0%, rgba(255, 245, 223, 0.85) 100%);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem;
+  border: 1px solid rgba(199, 166, 106, 0.15);
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.thank-you-card h2 {
+  font-size: 1.5rem;
+  color: var(--primary-color);
+  margin-bottom: 1rem;
+}
+
+.thank-you-card p {
+  color: var(--text-dark);
+  line-height: 1.7;
+  margin-bottom: 2rem;
+  font-size: 1rem;
+}
+
+.thank-you-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.thank-you-actions > * {
+  flex: 1;
+  min-width: 150px;
+}
+
 @media (max-width: 1024px) {
   .hero-shell,
   .about-layout,

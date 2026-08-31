@@ -32,6 +32,7 @@ npm run preview
 - PWA is configured in `vite.config.ts` using `vite-plugin-pwa`.
 - Icons are in `public/images/logos/` (`icon192x192.png`, `icon512x512.png`).
 - Key meta tags (theme color, Apple status bar) are in `index.html`.
+- Contact form API is configured in `staticwebapp.config.json` (routes `/api/contact` to backend handler).
 
 ## Analytics
 
@@ -40,6 +41,7 @@ npm run preview
 ## Environment
 
 - Frontend env vars must start with `VITE_`. See root README for details.
+- Backend API env vars are configured in Azure Static Web App settings (see [../DEPLOYMENT_SETUP.md](../DEPLOYMENT_SETUP.md)).
 
 ## Clients Logos
 

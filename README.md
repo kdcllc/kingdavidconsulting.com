@@ -231,9 +231,64 @@ git push origin main
 
 ## 📊 Contact Form
 
-The contact form performs browser validation locally before it opens a prefilled `mailto:` email draft addressed to `info@kingdavidconsulting.com`. Review and send the draft from your own email client.
+**NEW**: The contact form now submits to `/api/contact` endpoint which:
 
-The website does not submit the form or store inquiry details.
+1. **Validates** the inquiry locally and server-side
+2. **Persists** to Azure Table Storage (`ContactInquiries` table)
+3. **Sends notification** via Microsoft Graph Mail API to configured mailbox
+4. **Shows fallback contact** if automatic delivery fails
+
+### How It Works
+
+```
+User Submission
+  ↓
+Local Client Validation
+  ↓
+POST /api/contact
+  ├─ Rate Limit Check (5/hour per IP)
+  ├─ Field Validation
+  ├─ Anti-Spam Verification
+  ├─ Persist to Table Storage
+  ├─ Send Graph Email Notification
+  └─ Return Success/Error
+```
+
+### Configuration Required
+
+For the contact form to send email notifications, you must configure:
+
+1. **Microsoft Entra ID App Registration**
+   - Create app with Mail.Send permission
+   - Generate client secret
+
+2. **Environment Variables** (set in Azure Static Web App)
+   - `GRAPH_TENANT_ID` - Your Entra ID tenant
+   - `GRAPH_CLIENT_ID` - App registration client ID
+   - `GRAPH_CLIENT_SECRET` - Client secret (secure)
+   - `GRAPH_SENDER_EMAIL` - Mailbox to send from
+   - `STORAGE_CONNECTION_STRING` - Auto-configured by azd
+
+See [DEPLOYMENT_SETUP.md](./DEPLOYMENT_SETUP.md) for detailed setup instructions.
+
+### Local Development
+
+For local testing without Graph configuration:
+
+```bash
+GRAPH_USE_MOCK=true npm run dev
+```
+
+This uses a mock email sender and in-memory storage instead of real Azure resources.
+
+### Fallback Contact
+
+If email delivery fails for any reason, users see:
+
+> If you don't hear from us soon, feel free to reach out directly: 
+> info@kingdavidconsulting.com
+
+This ensures users can always reach out, even if the automated pipeline has an issue.
 
 ## 🎨 Customization
 

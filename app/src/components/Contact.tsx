@@ -1,205 +1,115 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { FormEvent } from 'react';
-import { buildContactEmailLink } from '../utils/contactEmail';
+import { contactTopics, type ContactApiResponse } from '../types/contactForm';
+import { generateContactChallenge, validateContactSubmission } from '../utils/contactForm';
 
-const journeyPrompts = [
-  {
-    step: 'Theme 1',
-    title: 'Business strategy',
-    description: 'Share the business outcome, audience, and decision you want the roadmap to support.',
-  },
-  {
-    step: 'Theme 2',
-    title: 'Data strategy',
-    description: 'Share the data sources, governance concerns, and integration boundaries that shape the work.',
-  },
-  {
-    step: 'Theme 3',
-    title: 'Adoption and skilling',
-    description: 'Share who will use it, what trust signals are required, and what training would make rollout realistic.',
-  },
-];
-
-const emailActions = [
-  {
-    title: 'Business strategy',
-    description: 'Use this when the business outcome, decision, and success measure need to be clarified first.',
-    href: buildContactEmailLink(
-      'Business strategy inquiry',
-      [
-        'Hi King David Consulting,',
-        '',
-        'I would like to discuss business strategy for AI adoption.',
-        '',
-        'Business outcome:',
-        'Current challenge:',
-        'Decision needed:',
-        'Timeline:',
-        '',
-        'Thanks,',
-        '[Your name]',
-      ].join('\n'),
-    ),
-  },
-  {
-    title: 'Data strategy',
-    description: 'Use this when data access, governance, or integration boundaries are the main constraint.',
-    href: buildContactEmailLink(
-      'Data strategy inquiry',
-      [
-        'Hi King David Consulting,',
-        '',
-        'I would like to discuss data readiness and governance.',
-        '',
-        'Data sources involved:',
-        'Governance or access concerns:',
-        'Integration boundaries:',
-        'Timeline:',
-        '',
-        'Thanks,',
-        '[Your name]',
-      ].join('\n'),
-    ),
-  },
-  {
-    title: 'Adoption and skilling',
-    description: 'Use this when rollout, trust, or role-based skilling needs to be planned.',
-    href: buildContactEmailLink(
-      'Adoption and skilling inquiry',
-      [
-        'Hi King David Consulting,',
-        '',
-        'I would like to discuss adoption, rollout, and skilling.',
-        '',
-        'Who will use it:',
-        'Trust or guardrail concerns:',
-        'Training needed:',
-        'Timeline:',
-        '',
-        'Thanks,',
-        '[Your name]',
-      ].join('\n'),
-    ),
-  },
-  {
-    title: 'General inquiry',
-    description: 'Use this when you want to start with the broadest possible project summary.',
-    href: buildContactEmailLink(
-      'General inquiry',
-      [
-        'Hi King David Consulting,',
-        '',
-        'I would like to discuss an AI strategy or modernization project.',
-        '',
-        'Best fit area:',
-        'Business outcome:',
-        'Current constraints:',
-        'Timeline:',
-        '',
-        'Thanks,',
-        '[Your name]',
-      ].join('\n'),
-    ),
-  },
-];
-
-const interests = [
-  'Azure AI and agents',
-  'Data readiness and governance',
-  'Responsible AI and adoption',
-  'Azure migration and modernization',
-  '.NET modernization',
-  'Azure cost optimization',
-  'Microsoft Copilot',
-  'Technology for ministries and nonprofits',
-  'Not sure yet',
-];
-
-const getEmailDraftText = (href: string) => {
-  const [, query = ''] = href.split('?');
-  const parameters = new URLSearchParams(query);
-  const subject = parameters.get('subject') ?? '';
-  const body = parameters.get('body') ?? '';
-
-  return `To: info@kingdavidconsulting.com\nSubject: ${subject}\n\n${body}`;
+const defaultInquiry = {
+  name: '',
+  email: '',
+  phone: '',
+  company: '',
+  topic: contactTopics[0],
+  message: '',
 };
 
-const Contact = () => {
-  const [inquiry, setInquiry] = useState({
-    name: '',
-    email: '',
-    company: '',
-    interest: interests[0],
-    goal: '',
-  });
-  const [draftStatus, setDraftStatus] = useState('');
+interface ContactProps {
+  redirect?: boolean;
+}
 
-  const copyEmailDraft = async (href: string) => {
-    try {
-      await navigator.clipboard.writeText(getEmailDraftText(href));
-      setDraftStatus('Your email draft was copied. Paste it into an email if your email client did not open.');
-    } catch {
-      setDraftStatus('Your email client should open with a prepared draft. If it does not, configure an email app for mailto links.');
-    }
-  };
+const Contact = ({ redirect = true }: ContactProps) => {
+  const navigate = useNavigate();
+  const [inquiry, setInquiry] = useState(defaultInquiry);
+  const [challenge, setChallenge] = useState(() => generateContactChallenge());
+  const [antiSpamAnswer, setAntiSpamAnswer] = useState('');
+  const [formStatus, setFormStatus] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
 
-  const handleInquirySubmit = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    setChallenge(generateContactChallenge());
+  }, [isSuccess]);
+
+  const challengeText = useMemo(() => challenge.prompt, [challenge]);
+
+  const handleInquirySubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const draftLink = buildContactEmailLink('Use-case review inquiry', [
-      'Hi King David Consulting,',
-      '',
-      'I would like to start a use-case review.',
-      '',
-      `Name: ${inquiry.name}`,
-      `Work email: ${inquiry.email}`,
-      `Company: ${inquiry.company}`,
-      `Primary interest: ${inquiry.interest}`,
-      `What I am trying to do: ${inquiry.goal}`,
-      '',
-      'Thanks,',
-      inquiry.name,
-    ].join('\n'));
-    void copyEmailDraft(draftLink);
+    setFormStatus('');
+
+    const validation = validateContactSubmission(
+      {
+        ...inquiry,
+        antiSpamAnswer: Number(antiSpamAnswer),
+      },
+      challenge.answer,
+    );
+
+    if (!validation.valid) {
+      setFormStatus(validation.message);
+      setIsSuccess(false);
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validation.payload),
+      });
+
+      const data = (await response.json()) as ContactApiResponse;
+
+      if (!response.ok || !data.success) {
+        const fallbackMessage = data.success ? data.message : data.message;
+        setFormStatus(fallbackMessage);
+        setIsSuccess(false);
+        return;
+      }
+
+      setFormStatus(data.message);
+      setIsSuccess(true);
+      setInquiry(defaultInquiry);
+      setAntiSpamAnswer('');
+      setChallenge(generateContactChallenge());
+      
+      if (redirect) {
+        setTimeout(() => navigate('/contact/thank-you'), 1500);
+      }
+    } catch {
+      setFormStatus('We could not submit your inquiry right now. Please email info@kingdavidconsulting.com.');
+      setIsSuccess(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <section id="contact" className="contact">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Email info@kingdavidconsulting.com</span>
-          <h2 className="section-title">Start a use-case review with the context that matters.</h2>
-          <p className="section-description">Use the inquiry form or choose a focused email draft so the conversation begins with your goal and constraints.</p>
+          <span className="section-kicker">Contact</span>
+          <h2 className="section-title">Start a use-case review with the decision in front of you.</h2>
+          <p className="section-description">Share your context in the form below and we&apos;ll review it with the same care we bring to our client work.</p>
         </div>
 
         <div className="contact-grid">
           <aside className="contact-panel contact-panel--info">
             <h3>What happens next</h3>
-            <p>Start with the business outcome or delivery decision in front of you. The site prepares an email draft that you review and send from your own email client.</p>
-            <div className="contact-step-grid">
-              {journeyPrompts.map((prompt, index) => (
-                <div key={prompt.step} className="contact-step-card">
-                  <span className="contact-step-tag">{prompt.step}</span>
-                  <h4>{prompt.title}</h4>
-                  <p>{prompt.description}</p>
-                  <button type="button" className="secondary-button contact-direct-link" onClick={() => void copyEmailDraft(emailActions[index].href)}>
-                    Copy {prompt.title.toLowerCase()} email
-                  </button>
-                </div>
-              ))}
-            </div>
-
+            <p>We review the business problem, constraints, and decision in front of you. If the inquiry is valid, it is saved and routed to the team for follow-up.</p>
             <div className="contact-trust-card">
-              <h4>Your details stay in your control</h4>
-              <p>This site does not submit or store your inquiry. It only creates the email draft you choose to send.</p>
+              <h4>Private and secure by design</h4>
+              <p>We keep the form focused on real operational needs, validate submissions server-side, and handle unreliable delivery with a fallback contact path.</p>
             </div>
           </aside>
 
           <div className="contact-panel contact-panel--form">
-            <form className="contact-inquiry-form" onSubmit={handleInquirySubmit}>
+            <form className="contact-inquiry-form" onSubmit={handleInquirySubmit} noValidate>
               <div className="contact-form-intro">
                 <span className="contact-step-tag">Use-case review</span>
                 <h3>Tell us what you are trying to move forward.</h3>
-                <p>Complete the essentials and we&apos;ll open a prepared email draft with your context included.</p>
+                <p>Complete the essentials and we&apos;ll follow up with the right next step.</p>
               </div>
               <div className="contact-form-grid">
                 <label>
@@ -211,24 +121,43 @@ const Contact = () => {
                   <input type="email" name="email" autoComplete="email" spellCheck={false} value={inquiry.email} onChange={(event) => setInquiry({ ...inquiry, email: event.target.value })} required />
                 </label>
                 <label>
+                  Phone
+                  <input type="tel" name="phone" autoComplete="tel" value={inquiry.phone} onChange={(event) => setInquiry({ ...inquiry, phone: event.target.value })} required />
+                </label>
+                <label>
                   Company
                   <input type="text" name="company" autoComplete="organization" value={inquiry.company} onChange={(event) => setInquiry({ ...inquiry, company: event.target.value })} required />
                 </label>
                 <label>
-                  Primary interest
-                  <select name="interest" value={inquiry.interest} onChange={(event) => setInquiry({ ...inquiry, interest: event.target.value })}>
-                    {interests.map((interest) => <option key={interest}>{interest}</option>)}
+                  Inquiry topic
+                  <select name="topic" value={inquiry.topic} onChange={(event) => setInquiry({ ...inquiry, topic: event.target.value as typeof inquiry.topic })} required>
+                    {contactTopics.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
                   </select>
                 </label>
               </div>
               <label>
                 What are you trying to do?
-                <textarea name="goal" rows={5} value={inquiry.goal} onChange={(event) => setInquiry({ ...inquiry, goal: event.target.value })} required />
+                <textarea name="message" rows={5} value={inquiry.message} onChange={(event) => setInquiry({ ...inquiry, message: event.target.value })} required />
               </label>
-              <button type="submit" className="cta-button">Copy my email draft</button>
-              <p className="contact-privacy">Your details are not transmitted or stored by this website. Submitting copies an email draft for you to review and paste into your email client.</p>
+              <label>
+                {challengeText}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={antiSpamAnswer}
+                  onChange={(event) => setAntiSpamAnswer(event.target.value)}
+                  aria-label="Spam check answer"
+                  required
+                />
+              </label>
+              <button type="submit" className="cta-button" disabled={isSubmitting}>
+                {isSubmitting ? 'Sending…' : 'Send my inquiry'}
+              </button>
+              <p className="contact-privacy">This form is validated server-side, stored for follow-up, and includes a fallback contact path if delivery is unsuccessful.</p>
             </form>
-            <p className="contact-form-status" aria-live="polite">{draftStatus}</p>
+            <p className="contact-form-status" aria-live="polite" data-status={isSuccess ? 'success' : 'error'}>
+              {formStatus || (isSuccess ? 'Thanks for your inquiry.' : '')}
+            </p>
           </div>
         </div>
       </div>

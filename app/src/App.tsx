@@ -20,6 +20,8 @@ import { AIAgentDevelopmentAzurePage } from './pages/AIAgentDevelopmentAzurePage
 import { DotnetModernizationPage } from './pages/DotnetModernizationPage';
 import { ForMinistriesPage } from './pages/ForMinistriesPage';
 import { AzureCostOptimizationPage } from './pages/AzureCostOptimizationPage';
+import ContactPage from './pages/ContactPage';
+import ThankYouPage from './pages/ThankYouPage';
 
 const strategyEmail = buildContactEmailLink(
   'Business strategy inquiry',
@@ -111,6 +113,7 @@ function App() {
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/contact/thank-you" element={<ThankYouPage />} />
         <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
@@ -245,19 +248,6 @@ function AboutPage() {
       />
       <About />
       <DeliveryProcess />
-      <Contact />
-    </>
-  );
-}
-
-function ContactPage() {
-  return (
-    <>
-      <PageHero
-        eyebrow="Contact"
-        title="Start a use-case review with the decision in front of you."
-        description="Share the outcome you want to move, then review and send the email draft your browser prepares."
-      />
       <Contact />
     </>
   );

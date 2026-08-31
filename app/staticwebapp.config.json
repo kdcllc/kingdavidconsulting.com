@@ -1,6 +1,11 @@
 {
   "routes": [
     {
+      "route": "/api/contact",
+      "methods": ["POST"],
+      "allowedRoles": ["anonymous"]
+    },
+    {
       "route": "/api",
       "rewrite": "/api/index.json"
     },

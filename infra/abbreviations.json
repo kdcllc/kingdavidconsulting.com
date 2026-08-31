@@ -1,4 +1,5 @@
 {
   "resourcesResourceGroups": "rg-",
-  "webSitesStaticSites": "swa-"
+  "webSitesStaticSites": "swa-",
+  "storageStorageAccounts": "st"
 }
