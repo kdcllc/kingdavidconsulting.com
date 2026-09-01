@@ -1,5 +1,11 @@
 # Azure Contact Form Deployment Setup
 
+## Status
+
+✅ **Contact Form Storage**: Fully operational. Inquiries are validated and persisted to Azure Table Storage.
+
+⏳ **Email Notifications**: Pending configuration. Graph API infrastructure is in place but email delivery requires Exchange mailbox Send As permissions. Configure when ready.
+
 ## Overview
 
 This document outlines the deployment configuration requirements for the Azure Contact Form feature, including infrastructure provisioning and Graph API setup.
@@ -7,17 +13,20 @@ This document outlines the deployment configuration requirements for the Azure C
 ## Prerequisites
 
 ### Azure Resources (Auto-provisioned)
-- Azure Static Web App (Free tier)
+- Azure Static Web App (Standard tier - required for backend linking)
 - Azure Storage Account (Standard_LRS)
 - Azure Table Storage (ContactInquiries table)
+- Azure Function App (Node.js 20, Dynamic Y1 plan)
 
-### Manual Configuration (Required)
+### Manual Configuration (Optional - Email Notifications)
+
+> **Note**: Email delivery via Microsoft Graph is optional and can be configured later. The contact form currently persists all inquiries to Azure Table Storage regardless of email configuration status. Configure email delivery only when you're ready to send notifications to your inbox.
 
 > Important: the Microsoft Entra app registration is intentionally not created inside Bicep. It is a tenant-level identity object, not a normal Azure resource, and it requires admin consent, mailbox permission configuration, and a secure client secret. The deployment template creates the Azure resources and outputs config placeholders, but the Entra app itself must be provisioned outside the infrastructure template.
 
-#### 1. Microsoft Graph API Configuration
+#### 1. Microsoft Graph API Configuration (Optional)
 
-The contact form sends inquiry notifications via Microsoft Graph. You must configure the following:
+If you want the system to send email notifications, configure the following:
 
 1. **Create an Azure Entra ID App Registration**
    - Go to Azure Portal → Microsoft Entra ID → App Registrations
@@ -37,17 +46,18 @@ The contact form sends inquiry notifications via Microsoft Graph. You must confi
    - **SAVE THE VALUE** (you won't see it again)
    - Do not store it in source control or deployment output logs.
 
-4. **Identify Mailbox Address**
+4. **Identify Mailbox Address and Configure Send As**
    - Determine the email address that will send inquiries
    - This can be a shared mailbox or regular mailbox address
+   - **Important**: Configure Exchange permissions to allow the app identity to send as this mailbox
    - Must have permissions for the app to send as this mailbox
    - This is often a tenant-level mail configuration requirement and not something Azure infrastructure code should assume automatically.
 
-#### 2. Configure Function App Environment Variables
+#### 2. Configure Function App Environment Variables (Optional - Email)
 
 The contact API is deployed as its own Azure Function App (`func-{environment}`), separate from the Static Web App, and Graph settings must be applied there — the Static Web App process never sees them.
 
-After running `azd up`, configure these secrets in the Azure Function App:
+To enable email notifications, configure these secrets in the Azure Function App:
 
 1. Go to Azure Portal → Function App (func-{environment})
 2. Settings → Environment variables (or Configuration → Application settings)
@@ -86,12 +96,15 @@ For local development/testing without Graph API:
 2. The system will use a mock email sender instead of real Graph API
 3. Inquiries are still persisted to local mock storage
 
-## Why It Is Not in Bicep
+## Why Email Configuration Is Optional
 
-The contact form uses Microsoft Graph for outbound email, but the Graph sender identity is not a normal Azure resource. In practice, the Entra app registration must be created in the tenant, granted consent, and mapped to a valid mailbox. Bicep is used for the Azure resources (Static Web App, Storage account, table), while the mail identity and permission model are configured through Microsoft Entra admin workflows.
+The contact form uses Microsoft Graph for outbound email, but email delivery is an optional feature. The form will continue to validate and persist all inquiries to Azure Table Storage regardless of email configuration status.
+
+The Graph sender identity is not a normal Azure resource. When you're ready to enable email notifications, the Entra app registration must be created in the tenant, granted consent, and mapped to a valid mailbox. Bicep is used for the Azure resources (Static Web App, Storage account, Function app), while the mail identity and permission model are configured through Microsoft Entra admin workflows.
 
 This separation is intentional because:
 
+- Email delivery is optional; inquiries are persisted regardless
 - Entra app registrations are tenant-scoped and not resource-group-scoped deployments.
 - `Mail.Send` requires admin consent and mailbox-level permissions.
 - Client secrets are sensitive credentials and should not be emitted in deployment outputs.

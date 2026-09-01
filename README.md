@@ -7,7 +7,7 @@ This app is a Progressive Web App (PWA) with offline support using `vite-plugin-
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact Form**: Static email-draft inquiry form with local validation and `mailto:`; no website-side storage
+- **Contact Form**: Reactive inquiry form with local and server-side validation, persists to Azure Table Storage, pending email notification delivery setup
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
 - **Infrastructure**: Bicep + Azure Developer CLI
@@ -231,12 +231,14 @@ git push origin main
 
 ## 📊 Contact Form
 
-**NEW**: The contact form now submits to `/api/contact` endpoint which:
+**Status**: ✅ **Storage & Validation Working** | ⏳ **Email Delivery Pending** 
+
+The contact form submits to `/api/contact` endpoint which:
 
 1. **Validates** the inquiry locally and server-side
-2. **Persists** to Azure Table Storage (`ContactInquiries` table)
-3. **Sends notification** via Microsoft Graph Mail API to configured mailbox
-4. **Shows fallback contact** if automatic delivery fails
+2. ✅ **Persists** to Azure Table Storage (`ContactInquiries` table)
+3. ⏳ **Email notification** via Microsoft Graph (pending Exchange mailbox permissions)
+4. **Shows fallback contact** if validation or persistence fails
 
 ### How It Works
 
@@ -245,28 +247,44 @@ User Submission
   ↓
 Local Client Validation
   ↓
-POST /api/contact
+POST /api/contact (via SWA backend routing)
   ├─ Rate Limit Check (5/hour per IP)
   ├─ Field Validation
   ├─ Anti-Spam Verification
-  ├─ Persist to Table Storage
-  ├─ Send Graph Email Notification
+  ├─ Persist to Table Storage ✅
+  ├─ Send Graph Email Notification ⏳ (pending)
   └─ Return Success/Error
 ```
 
-### Configuration Required
+### Current Implementation Status
 
-For the contact form to send email notifications, you must configure:
+**What's Working:**
+- ✅ Form validation and submission from browser
+- ✅ Static Web App routes requests to Azure Function backend (via linkedBackends)
+- ✅ Server-side validation and anti-spam checks
+- ✅ Data persists to Azure Table Storage with metadata
+- ✅ Fallback contact information displayed on errors
+
+**What's Pending:**
+- ⏳ Email delivery via Microsoft Graph (requires Exchange mailbox Send As permissions for app identity)
+- ⏳ Email notifications to shared inbox
+
+### Configuration for Email Delivery (When Ready)
+
+When you're ready to enable email notifications, you must configure:
 
 1. **Microsoft Entra ID App Registration**
    - Create app with Mail.Send permission
+   - Grant admin consent
    - Generate client secret
+   - Configure Exchange mailbox permissions (Send As)
 
 2. **Environment Variables** (set on the Function App `func-{environment}`, not the Static Web App)
    - `GRAPH_TENANT_ID` - Your Entra ID tenant
    - `GRAPH_CLIENT_ID` - App registration client ID
    - `GRAPH_CLIENT_SECRET` - Client secret (secure)
    - `GRAPH_SENDER_EMAIL` - Mailbox to send from
+   - `GRAPH_RECIPIENT_EMAIL` - Shared inbox to notify
    - `STORAGE_CONNECTION_STRING` - Auto-configured by azd
 
 See [DEPLOYMENT_SETUP.md](./DEPLOYMENT_SETUP.md) for detailed setup instructions.
