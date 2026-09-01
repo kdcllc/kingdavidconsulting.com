@@ -4,14 +4,33 @@
  */
 
 import type { ContactRequest } from './types';
-import { getStorageClient, getTableName, getPartitionKeyFromDate, type InquiryEntity } from './storage';
+import { getStorageClient, getPartitionKeyFromDate, type InquiryEntity } from './storage';
 
 export type PersistResult = {
   success: true;
   inquiryId: string;
+  partitionKey: string;
+  rowKey: string;
 } | {
   success: false;
   error: string;
+};
+
+/**
+ * The table is created on the first write of each warm instance. Cached as a
+ * promise so concurrent invocations share one createTable round trip.
+ */
+let tableReady: Promise<void> | null = null;
+
+const ensureTableReady = async (client: ReturnType<typeof getStorageClient>): Promise<void> => {
+  if (!tableReady) {
+    tableReady = client.ensureTableExists().catch((error) => {
+      // Let the next invocation retry rather than caching a failure forever.
+      tableReady = null;
+      throw error;
+    });
+  }
+  return tableReady;
 };
 
 /**
@@ -54,15 +73,18 @@ export const persistInquiry = async (
 ): Promise<PersistResult> => {
   try {
     const client = getStorageClient();
-    const tableName = getTableName();
     const entity = createInquiryEntity(request, sourceIp, createdAt);
 
-    // Create the entity in table storage
+    // Table Storage will not auto-create the table; a missing table would 404
+    // every write and silently drop the inquiry.
+    await ensureTableReady(client);
     await client.createEntity(entity);
 
     return {
       success: true,
       inquiryId: entity.id,
+      partitionKey: entity.partitionKey,
+      rowKey: entity.rowKey,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown storage error';
@@ -84,6 +106,7 @@ export const updateInquiryStatus = async (
 ): Promise<PersistResult> => {
   try {
     const client = getStorageClient();
+    await ensureTableReady(client);
     const entity = await client.getEntity(partitionKey, rowKey);
 
     if (!entity) {
@@ -96,6 +119,8 @@ export const updateInquiryStatus = async (
     return {
       success: true,
       inquiryId: entity.id,
+      partitionKey: entity.partitionKey,
+      rowKey: entity.rowKey,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown storage error';

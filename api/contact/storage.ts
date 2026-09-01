@@ -85,6 +85,7 @@ export const getPartitionKeyFromDate = (date: Date = new Date()): string => {
  * In production, replace with actual TableClient from @azure/data-tables.
  */
 export interface TableStorageClient {
+  ensureTableExists(): Promise<void>;
   createEntity(entity: InquiryEntity): Promise<void>;
   getEntity(partitionKey: string, rowKey: string): Promise<InquiryEntity | null>;
   updateEntity(entity: InquiryEntity): Promise<void>;
@@ -98,6 +99,10 @@ export const createMockStorageClient = (): TableStorageClient => {
   const store = new Map<string, Map<string, InquiryEntity>>();
 
   return {
+    async ensureTableExists() {
+      // Nothing to create for the in-memory store.
+    },
+
     async createEntity(entity: InquiryEntity) {
       if (!store.has(entity.partitionKey)) {
         store.set(entity.partitionKey, new Map());
@@ -155,6 +160,15 @@ export class AzureTableStorageClient implements TableStorageClient {
 }
 
 /**
+ * Azurite listens on plain http, which the SDK refuses by default.
+ * Only relaxed for local development endpoints - never for a real account.
+ */
+export const tableClientOptions = (connectionString: string): { allowInsecureConnection?: boolean } =>
+  connectionString.includes('UseDevelopmentStorage=true') || connectionString.includes('http://127.0.0.1')
+    ? { allowInsecureConnection: true }
+    : {};
+
+/**
  * Singleton instance of the storage client.
  * In a serverless function, this is initialized once per warm instance.
  */
@@ -176,7 +190,10 @@ export const getStorageClient = (): TableStorageClient => {
     process.env.AZURE_STORAGE_CONNECTION_STRING,
   );
 
+  // The in-memory store loses every inquiry on restart, so it is reachable only
+  // for local development with no storage configured at all.
   if (!hasStorageConfig && process.env.NODE_ENV === 'development') {
+    console.warn('[Storage] No storage configured; using the in-memory mock. Inquiries will NOT be persisted.');
     storageClientInstance = createMockStorageClient();
     return storageClientInstance;
   }
@@ -195,7 +212,7 @@ export const getStorageClient = (): TableStorageClient => {
 
   const tableName = getTableName();
   storageClientInstance = new AzureTableStorageClient(
-    TableClient.fromConnectionString(resolvedConnectionString, tableName),
+    TableClient.fromConnectionString(resolvedConnectionString, tableName, tableClientOptions(resolvedConnectionString)),
   );
   return storageClientInstance;
 };

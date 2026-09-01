@@ -62,19 +62,27 @@ const Contact = ({ redirect = true }: ContactProps) => {
       const data = (await response.json()) as ContactApiResponse;
 
       if (!response.ok || !data.success) {
-        const fallbackMessage = data.success ? data.message : data.message;
-        setFormStatus(fallbackMessage);
+        // Surface the per-field reasons the API sent back, not just the summary.
+        const details = !data.success && data.details?.length ? data.details.join(' ') : '';
+        const contact = !data.success && data.fallback ? ` You can also email ${data.fallback.email}.` : '';
+        setFormStatus(`${details || data.message}${contact}`);
         setIsSuccess(false);
         return;
       }
 
-      setFormStatus(data.message);
+      // The inquiry was saved, but the notification email may not have sent.
+      const undelivered = data.delivered === false;
+      setFormStatus(
+        undelivered && data.fallback
+          ? `${data.message} (${data.fallback.email})`
+          : data.message,
+      );
       setIsSuccess(true);
       setInquiry(defaultInquiry);
       setAntiSpamAnswer('');
       setChallenge(generateContactChallenge());
       
-      if (redirect) {
+      if (redirect && !undelivered) {
         setTimeout(() => navigate('/contact/thank-you'), 1500);
       }
     } catch {
@@ -100,7 +108,7 @@ const Contact = ({ redirect = true }: ContactProps) => {
             <p>We review the business problem, constraints, and decision in front of you. If the inquiry is valid, it is saved and routed to the team for follow-up.</p>
             <div className="contact-trust-card">
               <h4>Private and secure by design</h4>
-              <p>We keep the form focused on real operational needs, validate submissions server-side, and handle unreliable delivery with a fallback contact path.</p>
+              <p>We keep the form focused on real operational needs, validate submissions server-side, and always give you a direct email if delivery is delayed.</p>
             </div>
           </aside>
 
@@ -153,7 +161,7 @@ const Contact = ({ redirect = true }: ContactProps) => {
               <button type="submit" className="cta-button" disabled={isSubmitting}>
                 {isSubmitting ? 'Sending…' : 'Send my inquiry'}
               </button>
-              <p className="contact-privacy">This form is validated server-side, stored for follow-up, and includes a fallback contact path if delivery is unsuccessful.</p>
+              <p className="contact-privacy">This form is validated server-side, stored for follow-up, and we&apos;ll share a direct email if delivery is unsuccessful.</p>
             </form>
             <p className="contact-form-status" aria-live="polite" data-status={isSuccess ? 'success' : 'error'}>
               {formStatus || (isSuccess ? 'Thanks for your inquiry.' : '')}

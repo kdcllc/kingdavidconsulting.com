@@ -34,6 +34,13 @@ export interface ContactApiSuccess {
   data?: {
     inquiryId?: string;
   };
+  /** False when the inquiry was saved but the notification email did not send. */
+  delivered?: boolean;
+  /** Present when delivered is false, so the UI can offer a direct contact path. */
+  fallback?: {
+    email: string;
+    phone: string;
+  };
 }
 
 export interface ContactApiFailure {

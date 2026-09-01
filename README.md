@@ -265,43 +265,38 @@ POST /api/contact (via SWA backend routing)
 - ✅ Data persists to Azure Table Storage with metadata
 - ✅ Fallback contact information displayed on errors
 
-**What's Pending:**
-- ⏳ Email delivery via Microsoft Graph (requires Exchange mailbox Send As permissions for app identity)
-- ⏳ Email notifications to shared inbox
+**What requires tenant configuration:**
+- Entra ID app registration with `Mail.Send` **application** permission and admin consent
+- A licensed Exchange Online mailbox for `GRAPH_SENDER_EMAIL`
 
-### Configuration for Email Delivery (When Ready)
+### Configuration for Email Delivery
 
-When you're ready to enable email notifications, you must configure:
+The Function App settings are provisioned by `infra/main.bicep` and are authoritative — settings added by hand in the portal are erased on the next `azd provision`. Tenant ID, client ID, sender and recipient are parameter defaults in the template; only the client secret has no default, so azd prompts for it once and stores it in the (gitignored) azd environment:
 
-1. **Microsoft Entra ID App Registration**
-   - Create app with Mail.Send permission
-   - Grant admin consent
-   - Generate client secret
-   - Configure Exchange mailbox permissions (Send As)
+```bash
+azd provision   # prompts for graphClientSecret — the Value column, not the Secret ID
+azd deploy
+```
 
-2. **Environment Variables** (set on the Function App `func-{environment}`, not the Static Web App)
-   - `GRAPH_TENANT_ID` - Your Entra ID tenant
-   - `GRAPH_CLIENT_ID` - App registration client ID
-   - `GRAPH_CLIENT_SECRET` - Client secret (secure)
-   - `GRAPH_SENDER_EMAIL` - Mailbox to send from
-   - `GRAPH_RECIPIENT_EMAIL` - Shared inbox to notify
-   - `STORAGE_CONNECTION_STRING` - Auto-configured by azd
+Send As permissions are **not** required: mail goes through `POST /users/{sender}/sendMail` and the message carries no explicit `from`.
 
-See [DEPLOYMENT_SETUP.md](./DEPLOYMENT_SETUP.md) for detailed setup instructions.
+Verify with the diagnostics endpoint, which reports which settings are present without echoing any secret:
+
+```bash
+curl "https://func-{environment}.azurewebsites.net/api/health?code=<host-key>"
+```
+
+See [DEPLOYMENT_SETUP.md](./DEPLOYMENT_SETUP.md) for detailed setup instructions and Graph error decoding.
 
 ### Local Development
 
-For local testing without Graph configuration:
+For local testing without Graph configuration, `api/local.settings.json` ships with `GRAPH_USE_MOCK=true`, which logs the composed email instead of sending it.
 
-```bash
-GRAPH_USE_MOCK=true npm run dev
-```
-
-This uses a mock email sender and in-memory storage instead of real Azure resources.
+`GRAPH_USE_MOCK` must never be `"true"` in Azure — the mock reports success without sending. Missing credentials are a hard failure, never a silent fall back to the mock.
 
 ### Fallback Contact
 
-If email delivery fails for any reason, users see:
+If email delivery fails for any reason, the inquiry is still saved, the API responds with `"delivered": false`, the row stays at `status = pending_review`, and users see:
 
 > If you don't hear from us soon, feel free to reach out directly: 
 > info@kingdavidconsulting.com

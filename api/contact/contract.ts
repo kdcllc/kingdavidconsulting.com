@@ -75,11 +75,13 @@ export const assertContactRequest = (
 export const createSuccessResponse = (
   message = 'Thanks for your inquiry. We will be in touch soon.',
   data?: { inquiryId?: string },
+  delivery?: { delivered: boolean; fallback?: ContactApiFailure['fallback'] },
 ): ContactApiResponse => ({
   success: true,
   message,
   redirectUrl: '/contact/thank-you',
   data,
+  ...(delivery ? { delivered: delivery.delivered, fallback: delivery.fallback } : {}),
 });
 
 export const createFailureResponse = (

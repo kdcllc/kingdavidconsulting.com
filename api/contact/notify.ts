@@ -4,7 +4,14 @@
  */
 
 import type { ContactRequest } from './types';
-import { sendEmailViaGraph, sendEmailViaGraphMock, getGraphSenderEmail, getGraphRecipientEmail } from './graph';
+import {
+  sendEmailViaGraph,
+  sendEmailViaGraphMock,
+  getGraphSenderEmail,
+  getGraphRecipientEmail,
+  getMissingGraphConfig,
+  shouldUseMockGraph,
+} from './graph';
 import { updateInquiryStatus } from './persist';
 
 export type NotificationResult = {
@@ -15,46 +22,6 @@ export type NotificationResult = {
   success: false;
   error: string;
   status: 'delivery_failed';
-};
-
-/**
- * Format an inquiry as an HTML email body.
- */
-const formatInquiryAsHtml = (inquiry: ContactRequest, sourceIp: string, inquiryId: string): string => {
-  return `
-<html>
-  <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-    <h2>New Contact Inquiry</h2>
-    <p><strong>Inquiry ID:</strong> ${inquiryId}</p>
-    <p><strong>Submitted from:</strong> ${sourceIp}</p>
-    
-    <hr style="border: none; border-top: 1px solid #ddd; margin: 1.5rem 0;" />
-    
-    <h3>Contact Information</h3>
-    <ul style="list-style: none; padding: 0;">
-      <li><strong>Name:</strong> ${escapeHtml(inquiry.name)}</li>
-      <li><strong>Email:</strong> <a href="mailto:${escapeHtml(inquiry.email)}">${escapeHtml(inquiry.email)}</a></li>
-      <li><strong>Phone:</strong> ${escapeHtml(inquiry.phone)}</li>
-      <li><strong>Company:</strong> ${escapeHtml(inquiry.company)}</li>
-    </ul>
-    
-    <h3>Inquiry Details</h3>
-    <ul style="list-style: none; padding: 0;">
-      <li><strong>Topic:</strong> ${escapeHtml(inquiry.topic)}</li>
-    </ul>
-    
-    <h3>Message</h3>
-    <p>${escapeHtml(inquiry.message).replace(/\n/g, '<br />')}</p>
-    
-    <hr style="border: none; border-top: 1px solid #ddd; margin: 1.5rem 0;" />
-    
-    <p style="color: #666; font-size: 0.9rem;">
-      This is an automated inquiry from the King David Consulting website contact form.
-      Reply directly to the contact information above to respond to the inquiry.
-    </p>
-  </body>
-</html>
-`;
 };
 
 /**
@@ -72,8 +39,53 @@ const escapeHtml = (text: string): string => {
 };
 
 /**
+ * Format an inquiry as an HTML email body.
+ * Every interpolated value is attacker-controlled - the request body directly,
+ * and sourceIp via the X-Forwarded-For header - so all of it is escaped.
+ */
+const formatInquiryAsHtml = (inquiry: ContactRequest, sourceIp: string, inquiryId: string): string => {
+  return `
+<html>
+  <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+    <h2>New Contact Inquiry</h2>
+    <p><strong>Inquiry ID:</strong> ${escapeHtml(inquiryId)}</p>
+    <p><strong>Submitted from:</strong> ${escapeHtml(sourceIp)}</p>
+
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 1.5rem 0;" />
+
+    <h3>Contact Information</h3>
+    <ul style="list-style: none; padding: 0;">
+      <li><strong>Name:</strong> ${escapeHtml(inquiry.name)}</li>
+      <li><strong>Email:</strong> <a href="mailto:${encodeURIComponent(inquiry.email)}">${escapeHtml(inquiry.email)}</a></li>
+      <li><strong>Phone:</strong> ${escapeHtml(inquiry.phone)}</li>
+      <li><strong>Company:</strong> ${escapeHtml(inquiry.company)}</li>
+    </ul>
+
+    <h3>Inquiry Details</h3>
+    <ul style="list-style: none; padding: 0;">
+      <li><strong>Topic:</strong> ${escapeHtml(inquiry.topic)}</li>
+    </ul>
+
+    <h3>Message</h3>
+    <p>${escapeHtml(inquiry.message).replace(/\n/g, '<br />')}</p>
+
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 1.5rem 0;" />
+
+    <p style="color: #666; font-size: 0.9rem;">
+      This is an automated inquiry from the King David Consulting website contact form.
+      Reply directly to this message to respond to the inquiry.
+    </p>
+  </body>
+</html>
+`;
+};
+
+/**
  * Send a notification for a new inquiry.
  * Composes HTML email and sends via Graph, then updates inquiry status.
+ *
+ * Missing Graph configuration is a hard failure. It must never fall through to
+ * the mock mailer, which would mark the inquiry 'notified' while nothing was sent.
  */
 export const sendInquiryNotification = async (
   inquiry: ContactRequest,
@@ -89,19 +101,30 @@ export const sendInquiryNotification = async (
     if (!senderEmail || !recipientEmail) {
       return {
         success: false,
-        error: 'Graph sender or recipient email not configured',
+        error: 'Graph sender or recipient email not configured. Set GRAPH_SENDER_EMAIL (and optionally GRAPH_RECIPIENT_EMAIL).',
         status: 'delivery_failed',
       };
     }
 
+    const useMock = shouldUseMockGraph();
+
+    if (!useMock) {
+      const missing = getMissingGraphConfig();
+      if (missing.length > 0) {
+        return {
+          success: false,
+          error: `Graph credentials not configured on this Function App. Missing app settings: ${missing.join(', ')}.`,
+          status: 'delivery_failed',
+        };
+      }
+    }
+
     const subject = `New Inquiry: ${inquiry.topic} from ${inquiry.name}`;
     const htmlBody = formatInquiryAsHtml(inquiry, sourceIp, inquiryId);
-
-    // Use mock Graph for development, real Graph in production
-    const useMock = process.env.GRAPH_USE_MOCK === 'true' || !process.env.GRAPH_CLIENT_ID;
     const sendFn = useMock ? sendEmailViaGraphMock : sendEmailViaGraph;
 
-    const graphResult = await sendFn(subject, htmlBody, recipientEmail, senderEmail);
+    // Replies from staff go straight back to the person who filled in the form.
+    const graphResult = await sendFn(subject, htmlBody, recipientEmail, senderEmail, inquiry.email);
 
     if (!graphResult.success) {
       return {

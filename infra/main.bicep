@@ -14,33 +14,40 @@ param environmentName string
 })
 param location string
 
-@secure()
+@description('Entra ID tenant that owns the app registration used to send mail.')
 param graphTenantId string = '***REMOVED***'
 
-@secure()
+@description('Application (client) ID of the Entra app registration with Mail.Send application permission.')
 param graphClientId string = '***REMOVED***'
 
+@description('Client secret VALUE (not the secret ID) for the app registration. Deliberately has no default: a credential must never be committed. azd prompts for it on the first provision and stores it in the environment.')
 @secure()
-param graphClientSecret string = 'ce7af486-6491-4a9f-b22c-1882506e7698'
+param graphClientSecret string
 
-@secure()
+@description('Licensed mailbox the notification is sent AS. Must be a real mailbox, not a distribution list or unlicensed alias.')
 param graphSenderEmail string = 'info@kingdavidconsulting.com'
 
-@secure()
+@description('Mailbox that receives inquiry notifications.')
 param graphRecipientEmail string = 'inquiries@kingdavidconsulting.com'
 
 var abbrs = loadJsonContent('./abbreviations.json')
-var tags = { 
+var tags = {
   'azd-env-name': environmentName
 }
 
 var storageAccountName = '${abbrs.storageStorageAccounts}${replace(environmentName, '-', '')}' // Storage account names must be alphanumeric, no hyphens
 var tableServiceName = 'default'
 var contactTableName = 'ContactInquiries'
+var rateLimitTableName = 'ContactRateLimit'
 var functionAppName = 'func-${environmentName}'
 var hostingPlanName = 'plan-${environmentName}'
+var logAnalyticsName = 'log-${environmentName}'
+var appInsightsName = 'appi-${environmentName}'
+
+var storageConnectionString = 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
 
 // Static Web App
+// Standard tier is required: the Free tier cannot link an external Function App backend.
 resource staticWebApp 'Microsoft.Web/staticSites@2023-01-01' = {
   name: '${abbrs.webSitesStaticSites}${environmentName}'
   location: location
@@ -84,6 +91,37 @@ resource contactTable 'Microsoft.Storage/storageAccounts/tableServices/tables@20
   name: contactTableName
 }
 
+// Cross-instance rate limit counters for the anonymous contact endpoint
+resource rateLimitTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-01-01' = {
+  parent: tableService
+  name: rateLimitTableName
+}
+
+// Log Analytics workspace backing Application Insights
+resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: logAnalyticsName
+  location: location
+  tags: tags
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+  }
+}
+
+// Application Insights - without this, Graph send failures are invisible.
+resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: appInsightsName
+  location: location
+  kind: 'web'
+  tags: tags
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logAnalytics.id
+  }
+}
+
 // Azure Functions hosting plan
 resource hostingPlan 'Microsoft.Web/serverfarms@2023-01-01' = {
   name: hostingPlanName
@@ -104,59 +142,50 @@ resource functionApp 'Microsoft.Web/sites@2023-01-01' = {
   name: functionAppName
   location: location
   kind: 'functionapp,linux'
+  identity: {
+    type: 'SystemAssigned'
+  }
   tags: union(tags, { 'azd-service-name': 'api' })
   properties: {
     serverFarmId: hostingPlan.id
     httpsOnly: true
     siteConfig: {
       linuxFxVersion: 'NODE|20'
-      appSettings: [
-        {
-          name: 'AzureWebJobsStorage'
-          value: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
-        }
-        {
-          name: 'FUNCTIONS_EXTENSION_VERSION'
-          value: '~4'
-        }
-        {
-          name: 'FUNCTIONS_WORKER_RUNTIME'
-          value: 'node'
-        }
-        {
-          name: 'STORAGE_CONNECTION_STRING'
-          value: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
-        }
-        {
-          name: 'CONTACT_TABLE_NAME'
-          value: contactTableName
-        }
-        {
-          name: 'GRAPH_TENANT_ID'
-          value: graphTenantId
-        }
-        {
-          name: 'GRAPH_CLIENT_ID'
-          value: graphClientId
-        }
-        {
-          name: 'GRAPH_CLIENT_SECRET'
-          value: graphClientSecret
-        }
-        {
-          name: 'GRAPH_SENDER_EMAIL'
-          value: graphSenderEmail
-        }
-        {
-          name: 'GRAPH_RECIPIENT_EMAIL'
-          value: graphRecipientEmail
-        }
-      ]
+      ftpsState: 'Disabled'
+      minTlsVersion: '1.2'
     }
   }
 }
 
-// Link the Function App backend to the Static Web App
+// App settings live in a child resource so they are declared in one place.
+//
+// NOTE: this collection is authoritative. Deploying replaces it wholesale, so
+// any setting added by hand in the portal or via `az functionapp config
+// appsettings set` is erased on the next provision. Add new settings HERE.
+resource functionAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
+  parent: functionApp
+  name: 'appsettings'
+  properties: {
+    AzureWebJobsStorage: storageConnectionString
+    WEBSITE_RUN_FROM_PACKAGE: '1'
+    FUNCTIONS_EXTENSION_VERSION: '~4'
+    FUNCTIONS_WORKER_RUNTIME: 'node'
+    WEBSITE_NODE_DEFAULT_VERSION: '~20'
+    APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.properties.ConnectionString
+    STORAGE_CONNECTION_STRING: storageConnectionString
+    CONTACT_TABLE_NAME: contactTableName
+    RATE_LIMIT_TABLE_NAME: rateLimitTableName
+    GRAPH_TENANT_ID: graphTenantId
+    GRAPH_CLIENT_ID: graphClientId
+    GRAPH_CLIENT_SECRET: graphClientSecret
+    GRAPH_SENDER_EMAIL: graphSenderEmail
+    GRAPH_RECIPIENT_EMAIL: graphRecipientEmail
+    // Never 'true' in Azure: the mock mailer reports success without sending.
+    GRAPH_USE_MOCK: 'false'
+  }
+}
+
+// Link the Function App backend to the Static Web App so /api/* routes to it.
 resource staticWebAppBackendLink 'Microsoft.Web/staticSites/linkedBackends@2023-01-01' = {
   parent: staticWebApp
   name: functionAppName
@@ -164,6 +193,9 @@ resource staticWebAppBackendLink 'Microsoft.Web/staticSites/linkedBackends@2023-
     backendResourceId: functionApp.id
     region: location
   }
+  dependsOn: [
+    functionAppSettings
+  ]
 }
 
 output AZURE_LOCATION string = location
@@ -175,11 +207,11 @@ output AZURE_STATIC_WEB_APP_URL string = 'https://${staticWebApp.properties.defa
 output AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN string = staticWebApp.listSecrets().properties.apiKey
 
 output STORAGE_ACCOUNT_NAME string = storageAccount.name
-output STORAGE_CONNECTION_STRING string = 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
 output CONTACT_TABLE_NAME string = contactTableName
+output RATE_LIMIT_TABLE_NAME string = rateLimitTableName
 output FUNCTION_APP_NAME string = functionApp.name
 output FUNCTION_APP_URL string = 'https://${functionApp.properties.defaultHostName}'
+output APPLICATIONINSIGHTS_NAME string = appInsights.name
 
-// Graph configuration placeholders (to be configured via Key Vault or environment during deployment)
-output GRAPH_CONFIGURATION_NOTE string = 'Graph API requires manual configuration via Key Vault. Set GRAPH_TENANT_ID, GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET, GRAPH_SENDER_EMAIL in Function App configuration.'
-
+output GRAPH_SENDER_EMAIL string = graphSenderEmail
+output GRAPH_RECIPIENT_EMAIL string = graphRecipientEmail

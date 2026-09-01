@@ -9,8 +9,15 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["contact/**/*.ts", "test/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "contact/**/*.ts",
+    "health/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

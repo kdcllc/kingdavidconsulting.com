@@ -34,7 +34,7 @@ export const AIAgentDevelopmentAzurePage = () => (
       title="Azure AI agent development for teams that need automation with guardrails."
       description="King David Consulting LLC helps businesses design AI agents that connect to real systems, handle practical workflows, and stay aligned with governance, observability, and human oversight."
       primaryAction={{ label: 'Discuss an AI Agent Pilot', href: contactDrafts.aiAgentDevelopment }}
-      secondaryAction={{ label: 'Contact page fallback', href: '/contact', variant: 'secondary' }}
+      secondaryAction={{ label: 'Visit the Contact page', href: '/contact', variant: 'secondary' }}
     />
     <PageSection kicker="Definition" title="What are AI agents?" description="AI agents are systems that can reason over a task, use tools, and move work forward within defined limits. They are useful when a process needs more than a single prompt and response.">
       <TwoColumnList leftTitle="Good agent characteristics" rightTitle="Not every problem needs an agent" leftItems={['Structured workflow with clear input and output', 'Need to inspect data or call tools', 'Human review before final action', 'Repeatable work that benefits from orchestration']} rightItems={['Simple content generation requests', 'Tasks with no clear success criteria', 'Work that is faster to solve with a standard app flow', 'Use cases that do not justify system complexity']} />

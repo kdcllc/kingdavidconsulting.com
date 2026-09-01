@@ -155,7 +155,7 @@
   ],
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/images/*.{png,jpg,gif,svg}", "*.{css,js,svg}"]
+    "exclude": ["/api/*", "/images/*.{png,jpg,gif,svg}", "*.{css,js,svg}"]
   },
   "responseOverrides": {
     "404": {

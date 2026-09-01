@@ -1,15 +1,16 @@
 /**
  * Microsoft Graph integration for sending emails via a shared inbox.
  * Requires Azure Entra ID app registration with:
- * - Mail.Send permission (application scope)
- * - Service principal credentials (client ID + secret or certificate)
+ * - Mail.Send permission (APPLICATION scope) with admin consent granted
+ * - Service principal credentials (client ID + secret value)
  *
  * Environment variables:
  * - GRAPH_TENANT_ID: Azure AD tenant ID
  * - GRAPH_CLIENT_ID: App registration client ID
- * - GRAPH_CLIENT_SECRET: App registration client secret
- * - GRAPH_SENDER_EMAIL: Shared mailbox sender address
+ * - GRAPH_CLIENT_SECRET: App registration client secret VALUE (not the secret ID)
+ * - GRAPH_SENDER_EMAIL: Licensed mailbox the mail is sent as
  * - GRAPH_RECIPIENT_EMAIL: Inbox recipient address (usually same as sender for shared box)
+ * - GRAPH_USE_MOCK: set to 'true' ONLY for local development; never in Azure
  */
 
 /**
@@ -25,18 +26,67 @@ export type GraphResult = {
 };
 
 /**
+ * The environment variables required to talk to Graph.
+ * Sender/recipient are validated separately by the notification layer.
+ */
+const REQUIRED_GRAPH_VARS = ['GRAPH_TENANT_ID', 'GRAPH_CLIENT_ID', 'GRAPH_CLIENT_SECRET'] as const;
+
+/**
+ * Return the names of any Graph credentials that are missing from the environment.
+ * An empty array means the app is configured to send real mail.
+ */
+export const getMissingGraphConfig = (): string[] =>
+  REQUIRED_GRAPH_VARS.filter((name) => !process.env[name]);
+
+/**
+ * True when every Graph credential is present.
+ */
+export const isGraphConfigured = (): boolean => getMissingGraphConfig().length === 0;
+
+/**
+ * The mock mailer must be opted into explicitly. Missing credentials are an
+ * error, never a silent downgrade to "pretend we sent it".
+ */
+export const shouldUseMockGraph = (): boolean => process.env.GRAPH_USE_MOCK === 'true';
+
+/**
+ * Pull the Graph error code out of an error response body so logs and
+ * inquiry records name the actual failure (AADSTS7000215, ErrorSendAsDenied, ...).
+ */
+const describeGraphError = (status: number, statusText: string, body: string): string => {
+  let detail = body.trim();
+
+  try {
+    const parsed = JSON.parse(body) as {
+      error?: string | { code?: string; message?: string };
+      error_description?: string;
+    };
+
+    if (typeof parsed.error === 'object' && parsed.error) {
+      detail = [parsed.error.code, parsed.error.message].filter(Boolean).join(': ') || detail;
+    } else if (typeof parsed.error === 'string') {
+      detail = [parsed.error, parsed.error_description].filter(Boolean).join(': ');
+    }
+  } catch {
+    // Body was not JSON; fall back to the raw text.
+  }
+
+  return `${status} ${statusText}${detail ? ` - ${detail.slice(0, 600)}` : ''}`;
+};
+
+/**
  * Get a Microsoft Graph access token using client credentials flow.
  * Requires GRAPH_TENANT_ID, GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET environment variables.
  */
-export const getGraphAccessToken = async (): Promise<string | null> => {
-  const tenantId = process.env.GRAPH_TENANT_ID;
-  const clientId = process.env.GRAPH_CLIENT_ID;
-  const clientSecret = process.env.GRAPH_CLIENT_SECRET;
-
-  if (!tenantId || !clientId || !clientSecret) {
-    console.error('Graph authentication not configured. Set GRAPH_TENANT_ID, GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET.');
-    return null;
+export const getGraphAccessToken = async (): Promise<{ token: string } | { error: string }> => {
+  const missing = getMissingGraphConfig();
+  if (missing.length > 0) {
+    return { error: `Graph authentication not configured. Missing: ${missing.join(', ')}.` };
   }
+
+  const tenantId = process.env.GRAPH_TENANT_ID as string;
+  const clientId = process.env.GRAPH_CLIENT_ID as string;
+  const clientSecret = process.env.GRAPH_CLIENT_SECRET as string;
 
   try {
     const tokenEndpoint = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`;
@@ -52,32 +102,45 @@ export const getGraphAccessToken = async (): Promise<string | null> => {
     });
 
     if (!response.ok) {
-      const error = await response.text();
-      console.error('Graph token request failed:', response.statusText, error);
-      return null;
+      const body = await response.text();
+      const error = `Graph token request failed: ${describeGraphError(response.status, response.statusText, body)}`;
+      console.error(error);
+      return { error };
     }
 
     const data = (await response.json()) as { access_token?: string };
-    return data.access_token ?? null;
+    if (!data.access_token) {
+      const error = 'Graph token response did not contain an access_token.';
+      console.error(error);
+      return { error };
+    }
+
+    return { token: data.access_token };
   } catch (error) {
-    console.error('Graph token fetch error:', error);
-    return null;
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error('Graph token fetch error:', message);
+    return { error: `Graph token fetch error: ${message}` };
   }
 };
 
 /**
  * Send an email via Microsoft Graph.
  * Uses the sendMail endpoint: POST /users/{id}/sendMail
+ *
+ * The mail is sent AS `fromEmail` by virtue of the endpoint path; we do not set
+ * an explicit `from` on the message, which Exchange rejects with ErrorSendAsDenied
+ * unless the app also holds send-as rights on the mailbox.
  */
 export const sendEmailViaGraph = async (
   subject: string,
   htmlBody: string,
   toEmail: string,
   fromEmail: string,
+  replyToEmail?: string,
 ): Promise<GraphResult> => {
-  const token = await getGraphAccessToken();
-  if (!token) {
-    return { success: false, error: 'Failed to obtain Graph access token' };
+  const tokenResult = await getGraphAccessToken();
+  if ('error' in tokenResult) {
+    return { success: false, error: tokenResult.error };
   }
 
   try {
@@ -96,36 +159,35 @@ export const sendEmailViaGraph = async (
             },
           },
         ],
-        from: {
-          emailAddress: {
-            address: fromEmail,
-          },
-        },
+        ...(replyToEmail
+          ? { replyTo: [{ emailAddress: { address: replyToEmail } }] }
+          : {}),
       },
-      saveToSentItems: 'true',
+      saveToSentItems: true,
     };
 
     const response = await fetch(graphEndpoint, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${token}`,
+        'Authorization': `Bearer ${tokenResult.token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(messagePayload),
     });
 
     if (!response.ok) {
-      const error = await response.text();
-      console.error('Graph sendMail failed:', response.statusText, error);
+      const body = await response.text();
+      const error = `Graph sendMail failed: ${describeGraphError(response.status, response.statusText, body)}`;
+      console.error(error);
       return {
         success: false,
-        error: `Graph sendMail failed: ${response.statusText}`,
+        error,
         statusCode: response.status,
       };
     }
 
-    // Extract message ID from response (if available) or return a generic success
-    const messageId = `graph-${Date.now()}`;
+    // sendMail returns 202 Accepted with an empty body; correlate on the request id.
+    const messageId = response.headers.get('request-id') ?? `graph-${Date.now()}`;
     return { success: true, messageId };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
@@ -135,16 +197,17 @@ export const sendEmailViaGraph = async (
 };
 
 /**
- * Mock Graph client for development/testing.
- * Simulates successful email delivery without calling the real Graph API.
+ * Mock Graph client for local development and tests.
+ * Only reachable when GRAPH_USE_MOCK is explicitly 'true'.
  */
 export const sendEmailViaGraphMock = async (
   subject: string,
-  htmlBody: string,
+  _htmlBody: string,
   toEmail: string,
-  fromEmail: string,
+  _fromEmail: string,
+  _replyToEmail?: string,
 ): Promise<GraphResult> => {
-  console.log(`[MockGraph] Sending email: ${subject} to ${toEmail}`);
+  console.log(`[MockGraph] GRAPH_USE_MOCK=true - not sending. Subject: ${subject} to ${toEmail}`);
   return {
     success: true,
     messageId: `mock-${Date.now()}`,

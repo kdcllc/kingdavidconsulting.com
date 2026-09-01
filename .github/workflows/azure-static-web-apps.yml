@@ -8,33 +8,41 @@ on:
     types: [closed]
     branches:
       - master
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  # Name of the Function App that backs /api/* (output FUNCTION_APP_NAME from infra).
+  # Override per environment with a repository variable of the same name.
+  FUNCTION_APP_NAME: ${{ vars.FUNCTION_APP_NAME || 'func-kdcllc-prod' }}
+
 jobs:
   build_and_deploy_job:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    name: Build and Deploy Job
+    name: Build and Deploy Web
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           submodules: true
-          
+
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: app/package-lock.json
-          
+
       - name: Install dependencies
-        run: cd app && npm ci
-        
+        run: npm ci
+        working-directory: app
+
       - name: Build React app
-        run: cd app && npm run build
-        
+        run: npm run build
+        working-directory: app
+
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
@@ -44,6 +52,46 @@ jobs:
           action: "upload"
           app_location: "/app"
           output_location: "dist"
+          # The API is a separate, linked Function App - see deploy_api_job.
+          # Leaving api_location unset stops SWA publishing an empty managed API
+          # that would shadow the linked backend.
+          skip_api_build: true
+
+  deploy_api_job:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    name: Build and Deploy Contact API
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Must match linuxFxVersion (NODE|20) on the Function App.
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+        working-directory: api
+
+      - name: Compile TypeScript
+        run: npm run build
+        working-directory: api
+
+      - name: Prune to production dependencies
+        run: npm prune --omit=dev
+        working-directory: api
+
+      - name: Remove stale build output
+        run: rm -rf api/dist api/contact-api.zip
+
+      - name: Deploy to Azure Functions
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.FUNCTION_APP_NAME }}
+          package: api
+          publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
+          respect-funcignore: true
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true

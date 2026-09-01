@@ -46,7 +46,7 @@ export const MicrosoftCopilotConsultingPage = () => (
       title="Microsoft Copilot consulting built around readiness, not assumptions."
       description="King David Consulting LLC helps organizations evaluate whether Copilot fits their environment, define the guardrails it needs, and support adoption in a way that people can actually use."
       primaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: contactDrafts.copilotConsulting }}
-      secondaryAction={{ label: 'Contact page fallback', href: '/contact', variant: 'secondary' }}
+      secondaryAction={{ label: 'Visit the Contact page', href: '/contact', variant: 'secondary' }}
     />
     <PageSection kicker="Failure modes" title="Why Copilot projects fail" description="The tool is usually not the problem. The process around it is. Many rollouts fail because organizations skip the basic questions that govern trust and adoption.">
       <TwoColumnList
