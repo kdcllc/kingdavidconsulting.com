@@ -5,12 +5,12 @@
  * Rate limiting (enforced per IP) provides additional protection.
  */
 
-export interface ChallengeValidation {
+export type ChallengeValidation = {
   valid: true;
 } | {
   valid: false;
   reason: 'missing_answer' | 'invalid_answer';
-}
+};
 
 /**
  * Validate that an anti-spam answer was provided and is a finite number.

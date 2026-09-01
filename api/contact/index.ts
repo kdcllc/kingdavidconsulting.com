@@ -21,7 +21,7 @@ const getClientIp = (req: any): string => {
   );
 };
 
-const contactHandler = async (req: any, context: any) => {
+const contactHandler = async (context: any, req: any) => {
   try {
     if (!req || req.method !== 'POST') {
       return {
@@ -60,7 +60,7 @@ const contactHandler = async (req: any, context: any) => {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          createFailureResponse('validation_error', validationResult.message, [validationResult], fallbackContact),
+          createFailureResponse('validation_error', validationResult.message, [validationResult.message], fallbackContact),
         ),
       };
     }
@@ -138,5 +138,16 @@ const contactHandler = async (req: any, context: any) => {
 };
 
 export default contactHandler;
-module.exports = contactHandler;
+module.exports = async function (context: any, req: any): Promise<any> {
+  try {
+    return await contactHandler(context, req);
+  } catch (error) {
+    context.log.error('Error in contact handler:', error);
+    return {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(createFailureResponse('server_error', 'Internal server error', undefined, fallbackContact))
+    };
+  }
+};
 

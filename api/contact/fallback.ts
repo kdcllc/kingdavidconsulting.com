@@ -8,6 +8,7 @@
 
 export interface FallbackContact {
   email: string;
+  phone: string;
 }
 
 /**
@@ -16,6 +17,7 @@ export interface FallbackContact {
 export const getFallbackContact = (): FallbackContact => {
   return {
     email: process.env.FALLBACK_EMAIL || 'info@kingdavidconsulting.com',
+    phone: process.env.FALLBACK_PHONE || '+1 (844) 900-KDCLLC',
   };
 };
 

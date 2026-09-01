@@ -1,3 +1,5 @@
+import { TableClient } from '@azure/data-tables';
+
 /**
  * Azure Table Storage integration for contact inquiries.
  * Provides a minimal abstraction over the Table Storage SDK.
@@ -16,9 +18,9 @@
  * We use a composite key: PartitionKey=YYYY-MM, RowKey=timestamp-hash
  */
 export interface InquiryEntity {
-  PartitionKey: string; // YYYY-MM (year-month for query efficiency)
-  RowKey: string; // timestamp-uuid (unique identifier)
-  id: string; // Inquiry ID (mirrors RowKey)
+  partitionKey: string; // YYYY-MM (year-month for query efficiency)
+  rowKey: string; // timestamp-uuid (unique identifier)
+  id: string; // Inquiry ID (mirrors rowKey)
   name: string;
   email: string;
   phone: string;
@@ -97,10 +99,10 @@ export const createMockStorageClient = (): TableStorageClient => {
 
   return {
     async createEntity(entity: InquiryEntity) {
-      if (!store.has(entity.PartitionKey)) {
-        store.set(entity.PartitionKey, new Map());
+      if (!store.has(entity.partitionKey)) {
+        store.set(entity.partitionKey, new Map());
       }
-      store.get(entity.PartitionKey)!.set(entity.RowKey, entity);
+      store.get(entity.partitionKey)!.set(entity.rowKey, entity);
     },
 
     async getEntity(partitionKey: string, rowKey: string) {
@@ -108,13 +110,49 @@ export const createMockStorageClient = (): TableStorageClient => {
     },
 
     async updateEntity(entity: InquiryEntity) {
-      if (!store.has(entity.PartitionKey)) {
-        store.set(entity.PartitionKey, new Map());
+      if (!store.has(entity.partitionKey)) {
+        store.set(entity.partitionKey, new Map());
       }
-      store.get(entity.PartitionKey)!.set(entity.RowKey, entity);
+      store.get(entity.partitionKey)!.set(entity.rowKey, entity);
     },
   };
 };
+
+/**
+ * Real Azure Table Storage-backed client.
+ */
+export class AzureTableStorageClient implements TableStorageClient {
+  constructor(private readonly tableClient: TableClient) {}
+
+  async ensureTableExists(): Promise<void> {
+    try {
+      await this.tableClient.createTable();
+    } catch (error: any) {
+      if (error?.statusCode !== 409) {
+        throw error;
+      }
+    }
+  }
+
+  async createEntity(entity: InquiryEntity): Promise<void> {
+    await this.tableClient.createEntity(entity);
+  }
+
+  async getEntity(partitionKey: string, rowKey: string): Promise<InquiryEntity | null> {
+    try {
+      return (await this.tableClient.getEntity(partitionKey, rowKey)) as InquiryEntity;
+    } catch (error: any) {
+      if (error?.statusCode === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async updateEntity(entity: InquiryEntity): Promise<void> {
+    await this.tableClient.updateEntity(entity);
+  }
+}
 
 /**
  * Singleton instance of the storage client.
@@ -124,16 +162,41 @@ let storageClientInstance: TableStorageClient | null = null;
 
 /**
  * Get or create the storage client.
- * Lazy-loads to avoid errors during testing if storage is not needed.
+ * Uses the real Azure Table client when connection settings are available.
+ * Falls back to the in-memory mock only for local development or tests.
  */
 export const getStorageClient = (): TableStorageClient => {
   if (storageClientInstance) {
     return storageClientInstance;
   }
 
-  // For now, use mock client. In production deployment task,
-  // replace with real @azure/data-tables.TableClient
-  storageClientInstance = createMockStorageClient();
+  const hasStorageConfig = Boolean(
+    process.env.STORAGE_CONNECTION_STRING ||
+    (process.env.STORAGE_ACCOUNT_NAME && process.env.STORAGE_ACCOUNT_KEY) ||
+    process.env.AZURE_STORAGE_CONNECTION_STRING,
+  );
+
+  if (!hasStorageConfig && process.env.NODE_ENV === 'development') {
+    storageClientInstance = createMockStorageClient();
+    return storageClientInstance;
+  }
+
+  const resolvedConnectionString =
+    process.env.STORAGE_CONNECTION_STRING ||
+    process.env.AZURE_STORAGE_CONNECTION_STRING ||
+    (process.env.STORAGE_ACCOUNT_NAME && process.env.STORAGE_ACCOUNT_KEY
+      ? (
+          `DefaultEndpointsProtocol=https;` +
+          `AccountName=${process.env.STORAGE_ACCOUNT_NAME};` +
+          `AccountKey=${process.env.STORAGE_ACCOUNT_KEY};` +
+          `EndpointSuffix=core.windows.net`
+        )
+      : getStorageConnectionString());
+
+  const tableName = getTableName();
+  storageClientInstance = new AzureTableStorageClient(
+    TableClient.fromConnectionString(resolvedConnectionString, tableName),
+  );
   return storageClientInstance;
 };
 

@@ -43,12 +43,14 @@ The contact form sends inquiry notifications via Microsoft Graph. You must confi
    - Must have permissions for the app to send as this mailbox
    - This is often a tenant-level mail configuration requirement and not something Azure infrastructure code should assume automatically.
 
-#### 2. Configure Static Web App Environment Variables
+#### 2. Configure Function App Environment Variables
 
-After running `azd up`, configure these secrets in the Azure Static Web App:
+The contact API is deployed as its own Azure Function App (`func-{environment}`), separate from the Static Web App, and Graph settings must be applied there — the Static Web App process never sees them.
 
-1. Go to Azure Portal → Static Web App (swa-{environment})
-2. Settings → Configuration
+After running `azd up`, configure these secrets in the Azure Function App:
+
+1. Go to Azure Portal → Function App (func-{environment})
+2. Settings → Environment variables (or Configuration → Application settings)
 3. Add these Application settings:
 
    ```
@@ -64,6 +66,16 @@ After running `azd up`, configure these secrets in the Azure Static Web App:
 4. Also configure fallback contact info (optional):
    ```
    FALLBACK_EMAIL = info@kingdavidconsulting.com
+   ```
+
+   Or via CLI:
+   ```bash
+   az functionapp config appsettings set -n func-{environment} -g <resource-group> --settings \
+     GRAPH_TENANT_ID="<tenant-id>" \
+     GRAPH_CLIENT_ID="<client-id>" \
+     GRAPH_CLIENT_SECRET="<client-secret>" \
+     GRAPH_SENDER_EMAIL="notification@yourdomain.com" \
+     GRAPH_RECIPIENT_EMAIL="inquiries@yourdomain.com"
    ```
 
 #### 3. Development Setup (Local Testing)
@@ -201,10 +213,10 @@ Contact inquiries are stored in Azure Table Storage with the following structure
 
 ### Inquiries not being sent via Graph
 
-- **Check 1**: Verify `GRAPH_CLIENT_ID` and `GRAPH_CLIENT_SECRET` are set in Static Web App
+- **Check 1**: Verify `GRAPH_CLIENT_ID` and `GRAPH_CLIENT_SECRET` are set on the Function App (`func-{environment}`), not the Static Web App
 - **Check 2**: Confirm app registration has Mail.Send permission and admin consent
 - **Check 3**: Verify `GRAPH_SENDER_EMAIL` has permission to send as that mailbox
-- **Check 4**: Check Static Web App logs (Runtime Summary → Logs)
+- **Check 4**: Check Function App logs (Log stream / Application Insights)
 
 ### Rate limiting (429 errors)
 

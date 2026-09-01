@@ -5,7 +5,13 @@ const normalizeText = (value: unknown, fallback = ''): string =>
 
 export const isValidEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-export const isValidPhone = (value: string): boolean => value.replace(/[^\d]/g, '').length >= 7;
+export const isValidPhone = (value: string | undefined | null): boolean => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  return value.replace(/[^\d]/g, '').length >= 7;
+};
 
 export const normalizeContactRequest = (input: unknown): ContactRequest => {
   const record = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;

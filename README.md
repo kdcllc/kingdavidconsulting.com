@@ -262,7 +262,7 @@ For the contact form to send email notifications, you must configure:
    - Create app with Mail.Send permission
    - Generate client secret
 
-2. **Environment Variables** (set in Azure Static Web App)
+2. **Environment Variables** (set on the Function App `func-{environment}`, not the Static Web App)
    - `GRAPH_TENANT_ID` - Your Entra ID tenant
    - `GRAPH_CLIENT_ID` - App registration client ID
    - `GRAPH_CLIENT_SECRET` - Client secret (secure)

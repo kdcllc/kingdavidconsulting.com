@@ -30,6 +30,7 @@ export interface ContactApiSuccess {
   success: true;
   message: string;
   redirectUrl?: string;
+  data?: { inquiryId?: string };
 }
 
 export interface ContactApiFailure {

@@ -41,7 +41,8 @@ export const validateContactRequest = (input: unknown): ValidationOutcome => {
     return { valid: false, field: 'email', message: 'A valid work email is required.' };
   }
 
-  if (!isValidPhone(record.phone as string)) {
+  const phoneValue = typeof record.phone === 'string' ? record.phone : '';
+  if (!isValidPhone(phoneValue)) {
     return { valid: false, field: 'phone', message: 'A valid phone number is required.' };
   }
 

@@ -12,6 +12,11 @@ dist/
 build/
 output/
 
+# Azure Functions compiled output
+api/**/*.js
+api/**/*.js.map
+api/**/*.d.ts.map
+
 # Environment variables
 # .env
 # .env.local
@@ -43,3 +48,5 @@ Thumbs.db
 *.tmp
 .cache/
 .playwright-mcp/
+api.zip
+api/contact-api.zip

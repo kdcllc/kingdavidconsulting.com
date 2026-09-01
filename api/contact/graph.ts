@@ -15,14 +15,14 @@
 /**
  * Result of a Graph API call
  */
-export interface GraphResult {
+export type GraphResult = {
   success: true;
   messageId: string;
 } | {
   success: false;
   error: string;
   statusCode?: number;
-}
+};
 
 /**
  * Get a Microsoft Graph access token using client credentials flow.

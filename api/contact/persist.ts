@@ -6,13 +6,13 @@
 import type { ContactRequest } from './types';
 import { getStorageClient, getTableName, getPartitionKeyFromDate, type InquiryEntity } from './storage';
 
-export interface PersistResult {
+export type PersistResult = {
   success: true;
   inquiryId: string;
 } | {
   success: false;
   error: string;
-}
+};
 
 /**
  * Create a table entity from a contact request.
@@ -28,8 +28,8 @@ export const createInquiryEntity = (
   const partitionKey = getPartitionKeyFromDate(date);
 
   return {
-    PartitionKey: partitionKey,
-    RowKey: id,
+    partitionKey,
+    rowKey: id,
     id,
     name: request.name,
     email: request.email,

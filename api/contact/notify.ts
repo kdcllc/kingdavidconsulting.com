@@ -7,7 +7,7 @@ import type { ContactRequest } from './types';
 import { sendEmailViaGraph, sendEmailViaGraphMock, getGraphSenderEmail, getGraphRecipientEmail } from './graph';
 import { updateInquiryStatus } from './persist';
 
-export interface NotificationResult {
+export type NotificationResult = {
   success: true;
   messageId: string;
   status: 'notified';
@@ -15,7 +15,7 @@ export interface NotificationResult {
   success: false;
   error: string;
   status: 'delivery_failed';
-}
+};
 
 /**
  * Format an inquiry as an HTML email body.
