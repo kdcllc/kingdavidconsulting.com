@@ -1,6 +1,6 @@
 ---
 name: qa-criteria
-description: Criteria the qa-evaluator applies to user-facing behavioral evidence for King David Consulting website. Reference skill — not invoked directly.
+description: Criteria the qa-evaluator applies to user-facing behavioral evidence for King David Consulting. Reference skill — not invoked directly.
 disable-model-invocation: true
 ---
 
@@ -16,21 +16,9 @@ clean every surface is.
 
 ## Per-surface criteria
 
-
-
-### CLI / command surfaces
-- Exact invocation shown; output is what a user would expect and understand.
-- Failure modes produce actionable messages (no raw tracebacks) and correct exit codes.
-- Machine-readable output modes (e.g. `--json`) emit valid, complete structures.
-
-### API surfaces
-- Every touched route responds; defined routes never 404/5xx under normal input.
-- Auth-required routes reject unauthenticated calls (401 is healthy there).
-- Response bodies are well-formed and match the documented shape.
-
-### Web UI surfaces
-- Screenshots show the affected views rendering correctly.
-- Browser console is free of errors; network log shows no failed requests.
+| Web UI | Verify routing, responsive layout, accessibility, content hierarchy, and the inquiry/contact journey. |
+| Contact API | Verify contract, validation, anti-spam, rate limiting, persistence, and notification fallback behavior. |
+| Health API | Verify stable status semantics and deployment-safe response behavior. |
 
 ## Cross-cutting checks
 

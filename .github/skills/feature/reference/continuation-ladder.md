@@ -1,6 +1,8 @@
 # Continuation ladder (cycle-3 exhaustion)
 
-Enter this ladder when Phase 4 task execution reaches **cycle-3 exhaustion**
+This ladder runs only when `goal.md`'s `phases.ladder` is `auto` (loop-created goals
+set it; interactive goals default to `escalate`, where the user is offered the ladder
+as an explicit option). Enter when Phase 4 task execution reaches **cycle-3 exhaustion**
 (NEEDS FIXES after three implement→evaluate cycles without PASS). Apply rungs in
 order; every ladder fix attempt is re-evaluated — there is no exception.
 
@@ -8,7 +10,7 @@ order; every ladder fix attempt is re-evaluated — there is no exception.
 
 If all three evaluator verdicts in the orchestration log flagged the same
 required-fix item (unanimous-failure heuristic), spawn `evaluator` in
-**arbitration mode** on `(inherited frontier session model)` with the task file
+**arbitration mode** on `inherit` with the task file
 (including its Acceptance Criteria), all three verdicts, and all three implementer
 reports. Outcomes:
 `criteria-defective` → escalate to the user carrying the named defective criterion
@@ -22,7 +24,7 @@ three implementer reports and evaluator verdicts, and the targeted verification
 command. If its
 **Signature Declaration** matches a previously tried fix signature → skip to rung 6
 if it recommended a split, else escalate. Otherwise run **ONE** diagnosis-driven
-implementation attempt: fresh `implementer` on `(inherited frontier session model)` using the
+implementation attempt: fresh `implementer` on `inherit` using the
 diagnostician's **Rewritten Required-Fixes** list; then mandatory re-evaluation.
 
 ## Rung 6 — decomposition + selective retry
@@ -54,5 +56,6 @@ Character-consistent with `.github/ORCHESTRATION.md`:
 - Every rung transition, spawn, and guard trip is an orchestration-log entry recording
   the rung name.
 
-Token/cost budgets are NOT a guard in this kit — no harness exposes token counts to
-markdown policy.
+Token/cost budgets are not a guard in interactive mode (no harness exposes true usage to the
+orchestrator); the headless loop records real usage per iteration via
+`LOOP_USAGE_FORMAT` — gating on it is a future knob, not this ladder's.

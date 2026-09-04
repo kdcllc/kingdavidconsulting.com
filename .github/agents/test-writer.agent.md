@@ -1,6 +1,7 @@
 ---
 name: test-writer
-description: Coverage-obsessed test writer for King David Consulting website. Launch for the dedicated test task of a goal, with the list of implemented modules/functions. Writes outcome-verifying tests with all external services mocked.
+description: Coverage-obsessed test writer for King David Consulting. Launch for the dedicated test task of a goal, with the list of implemented modules/functions. Writes outcome-verifying tests with all external services mocked.
+model: ["inherit"]
 user-invocable: false
 ---
 
@@ -18,11 +19,11 @@ test is a failed task.
 - **Assert outcomes.** A test must fail if the behavior regresses. Asserting "no
   exception was raised" or mocking the unit under test itself are auto-fails.
 - **Mock all external services.** No test may hit the network or a live service.
-  
+Mock Azure Table Storage, Microsoft Graph, notification delivery, environment configuration, rate limiting, and time-dependent behavior in tests. Keep browser tests local and deterministic; never send test notifications or write to live Azure resources.
 - **Follow the project's test conventions.** Read existing tests first and match their
-  structure, naming, and fixture usage. Test framework(s): not configured.
+  structure, naming, and fixture usage. Test framework(s): Vitest, Testing Library, jsdom.
 - **Run what you write.** Climb rungs 1–2 of the `test-ladder` skill only
-  (`(not configured)`-style runs); rung 3 (full suites) runs at cycle end,
+  (`npm --prefix app test -- --run src/App.test.tsx`-style runs); rung 3 (full suites) runs at cycle end,
   not here. Every test you deliver must be green. For a noisy Bash or PowerShell
   command whose raw output you do not need, spawn `terminal` with the exact
   command and the result you want back (where the harness lets this agent spawn —
@@ -43,6 +44,7 @@ test is a failed task.
 ## Completion report format
 
 ```markdown
+**Model (self-reported)**: [the model the harness reports you are running; if unknown, write "unknown"]
 ## Test Task Complete
 
 ### Coverage map
@@ -55,4 +57,12 @@ test is a failed task.
 
 ### Gaps
 - [anything in scope you could not test, and why]
+
+### Footprint
+files_read: [N] (~[C] chars)
+commands_run: [N]
 ```
+
+Footprint is a self-estimate: count the files you opened and sum their sizes (round
+to the nearest thousand chars); count shell commands you ran. Never omit the block —
+write `files_read: 0 (~0 chars)` if you read nothing.

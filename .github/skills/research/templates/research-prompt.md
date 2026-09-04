@@ -2,7 +2,7 @@
 
 ## Context (self-contained — assume no access to our codebase)
 
-[Project background the researcher needs: what King David Consulting website does, the relevant
+[Project background the researcher needs: what King David Consulting does, the relevant
 subsystem, and any established ground truth they must not contradict.]
 
 ## Questions to Answer

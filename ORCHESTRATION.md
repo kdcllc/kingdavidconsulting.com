@@ -1,13 +1,10 @@
-# King David Consulting website Orchestration Architecture
+# King David Consulting Orchestration Architecture
 
-
-
-A guide to how the feature and research orchestration system works for **King David Consulting website**,
+A guide to how the feature and research orchestration system works for **King David Consulting**,
 including subagent delegation, evaluation cycles, and retry mechanisms.
 
-> **Stack note:** TypeScript and React run in the Vite app under `app/`, with npm as the package manager. The project is a static website composed of routed React pages, shared components, and public content/assets, then built for Azure Static Web Apps. README.md is the canonical project reference.
-> 
-
+> **Stack note:** A Vite 7 React 19 TypeScript web application lives in app/ and is served as an Azure Static Web App. A separate TypeScript Azure Functions v4 API lives in api/ with contact and health endpoints. The frontend uses Vitest, Testing Library, and ESLint; the API uses TypeScript and Azure SDKs. Domain and content decisions are grounded in README.md and the research material under _research/.
+The frontend is a React/Vite TypeScript site in app/ and the backend is a TypeScript Azure Functions API in api/. Azure Static Web Apps configuration and Bicep infrastructure live at the repository root and under infra/.
 
 
 ---
@@ -21,7 +18,7 @@ including subagent delegation, evaluation cycles, and retry mechanisms.
 5. [QA Evaluation (Optional Behavioral Gate)](#qa-evaluation-optional-behavioral-gate)
 6. [Subagent Communication Protocol](#subagent-communication-protocol)
 7. [Evaluation & Retry Mechanisms](#evaluation--retry-mechanisms)
-8. [Quick Reference](#quick-reference)
+9. [Quick Reference](#quick-reference)
 
 ---
 
@@ -68,6 +65,10 @@ Each subagent invocation:
 
 This eliminates fatigue and bias completely.
 
+Exception for re-checks: the evaluator is resumed with a delta prompt listing only
+the applied fixes; the implementer may be resumed for fix cycle 1 only (cycles 2–3
+are fresh spawns). Fresh context remains the rule for first spawns.
+
 ### Subagent Invocation: Retry on Transient Failures
 
 Subagent invocations can fail due to transient issues (network timeouts, rate limits, temporary service unavailability). When this happens:
@@ -92,7 +93,7 @@ ON subagent invocation failure:
 
 | Skill | Type | Purpose |
 |-------|------|---------|
-| `feature` | Coordinator | Plans and executes feature implementation across King David Consulting website layers |
+| `feature` | Coordinator | Plans and executes feature implementation across King David Consulting layers |
 | `research` | Coordinator | Research → Plan workflow for domain topics |
 | `goal-criteria` | Reference | Criteria for goal evaluation |
 | `task-criteria` | Reference | Criteria for task evaluation |
@@ -100,10 +101,11 @@ ON subagent invocation failure:
 | `test-ladder` | Supporting | New tests → impacted tests mid-cycle; full suites (rung 3) only at cycle end |
 | `align-docs` | Coordinator | Phase 6: evaluator-gated sync of all docs to shipped code (docs-only) |
 | `ship-pr` | Delivery | Phase 7: draft + create the PR/MR on the project's forge, or hand over (approval-gated) |
-
+| Research and SEO | .github/skills/research/SKILL.md | Research-backed consulting website content and SEO workflow |
+| Web design review | .github/skills/web-design-guidelines/SKILL.md | Accessibility and interface quality review |
 
 > `goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `align-docs`,
-> `ship-pr`, and `auto-loop` set `disable-model-invocation: true` — they load via
+> and `ship-pr` set `disable-model-invocation: true` — they load via
 > `/name` or a cited path, not session-start auto-discovery. `feature` and
 > `research` remain auto-invocable.
 
@@ -115,7 +117,7 @@ ON subagent invocation failure:
 ### Subagents (`.github/agents/`)
 
 | Subagent | Behavioral Style | Use Case |
-|----------|------------------|----------|------------|
+|----------|------------------|----------|
 | `evaluator` | Skeptical, problem-finding | Goal / task / code verification |
 | `qa-evaluator` | Skeptical, user-perspective | Behavioral QA of user-facing surfaces |
 | `implementer` | Focused, checklist-driven | Implementation + fixes |
@@ -130,6 +132,7 @@ The orchestrator (and any worker that can spawn) sends `terminal` an exact Bash 
 PowerShell command plus the result shape it needs; `terminal` executes it and returns
 only that result, so the raw stream never lands in the caller. Rung 3 is always a
 `terminal` spawn.
+
 
 ---
 
@@ -228,14 +231,18 @@ in dependency order:
   package includes the task file (including its Acceptance Criteria)
 - Step 2: Receive completion report
 - Step 3: Launch evaluator
-- Step 4: Handle verdict — PASS → next task; NEEDS FIXES → fix cycle (model
-  rotation) and re-evaluate, 3 max, then the continuation ladder (rungs 5→4→6 — see
-  Evaluation & Retry Mechanisms) before escalation; REJECT → escalate to the user.
+- Step 4: Handle verdict — PASS or PASS (with notes) → next task (`PASS (with notes)`
+  counts as PASS; copy notes into the orchestration log); NEEDS FIXES → fix cycle (model
+  rotation) and re-evaluate, 3 max, then read `goal.md`'s `phases.ladder`: `auto` → the
+  continuation ladder (rungs 5→4→6 — see Evaluation & Retry Mechanisms) before
+  escalation; `escalate` (default) → escalate to the user with the ladder offered as
+  option 1; REJECT → escalate to the user.
   A verdict tagged with a bypass failure class (destructive/security/infra)
   escalates at detection, on any cycle.
 
-INVARIANT: A task is only marked complete after the evaluator returns PASS. There is
-no path where fixes are made and the orchestrator proceeds without re-verification.
+INVARIANT: A task is only marked complete after the evaluator returns PASS or
+PASS (with notes) (`PASS (with notes)` counts as PASS). There is no path where
+fixes are made and the orchestrator proceeds without re-verification.
 
 **Phase 5 — Final audit (mandatory re-audit loop).** All tasks complete → final
 evaluator audit. APPROVED → Quality Checks (ladder rung 3: full suites, via a
@@ -243,7 +250,8 @@ evaluator audit. APPROVED → Quality Checks (ladder rung 3: full suites, via a
 INVARIANT: The ONLY exit to Quality Checks is an APPROVED verdict from the audit
 subagent. Remediations MUST be re-audited.
 
-**Phase 6 — Align docs (evaluator-gated doc sync, optional).** After Phase 5 Quality
+**Phase 6 — Align docs (evaluator-gated doc sync, optional).** Default is
+`align_docs: false`; enabled by the Phase 1 answer. After Phase 5 Quality
 Checks, the orchestrator reads `goal.md`'s `phases:` block — when `align_docs: false`,
 skip Phase 6 with an orchestration-log entry ("Phase 6 skipped per goal.md"). When
 enabled, Quality Checks green → the align-docs skill: discover the shipped surface →
@@ -309,10 +317,10 @@ On the `github` branch, `gh repo view` remains an accepted resolver.
 
 The human-approval invariant (draft → user approves → create/hand over) holds in all four branches. On-prem Azure DevOps Server is routed to the `none` branch (Microsoft: `az repos` CLI is Services-only).
 
-### Execution Order for King David Consulting website
+### Execution Order for King David Consulting
 
 ```
-SEQUENTIAL: React/Vite app and static content -> lint/type-check/build validation -> Azure Static Web Apps deployment
+SEQUENTIAL: Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration.
                 │
                 ▼ (implementation complete)
                 │
@@ -325,7 +333,7 @@ SEQUENTIAL: React/Vite app and static content -> lint/type-check/build validatio
                 ▼
             Align Docs (Phase 6) ──► Pull Request (Phase 7)
 ```
-
+The dependency order is domain/content decisions first, then the React/Vite web UI, then the Azure Functions API contract and behavior, then Azure-backed persistence and notifications, followed by deployment configuration and end-to-end verification.
 
 Per-task and TDD verification follows the `test-ladder` skill: rung 1 (new
 tests) → rung 2 (impacted tests) mid-cycle; rung 3 (every stack's full suite) runs
@@ -338,14 +346,15 @@ infrastructure and add one module plus its interface and tests.
 
 ### Evaluation intensity (`eval_depth`)
 
-Every task file's ownership-contract block carries `eval_depth: full` (default) or
-`light`. It is orchestrator-set at planning time only — a worker never sets it — and
+Every task file's ownership-contract block carries `eval_depth: light` (default) or
+`full`. It is orchestrator-set at planning time only — a worker never sets it — and
 `light` is never a skip: it shortens the evaluator's rubric to a requirements walk +
 targeted tests + write-fence check, while still ending in a real PASS / NEEDS FIXES /
-REJECT verdict. The orchestrator assigns `light` only by explicit decision, with a
-stated reason recorded in the task file or the goal's Discovery Summary;
-`goal-criteria` flags an unexplained `light` and fails a missing field closed to
-`full`.
+REJECT verdict. `full` is required (reason stated in the task file) for contract/
+scaffold tasks, tasks with interface consumers (mirroring, documenting, or testing
+the output does not count), and tasks writing agents, criteria skills, loop
+drivers/breakers, or shared infrastructure named in the goal; `goal-criteria` flags
+an unexplained `full` and fails a missing field closed to `full`.
 
 Maintainers periodically compare the verdicts recorded in each goal's
 `orchestration-log.md` against what actually happened afterward, then tune the
@@ -380,10 +389,7 @@ The output of Phase 4 (`_goals/[goal-name]/`) enters the `feature` skill at Phas
 User-facing QA is a lightweight, optional gate run with the `qa-evaluator` subagent after a feature
 is implemented. It covers **all user-facing surfaces**:
 
-
-- Website navigation and responsive pages: screenshots, route checks, console and network evidence.
-- Contact workflow: completed interaction and generated email/draft evidence.
-- Accessibility and SEO: accessible control checks, metadata, sitemap, robots, and manifest evidence.
+Web UI produces screenshots plus console and network evidence. Contact API produces request/response evidence across success and rejection cases with Azure dependencies mocked. Health API produces status-response evidence.
 
 ```mermaid
 flowchart TD
@@ -432,6 +438,7 @@ Every subagent invocation requires a complete context package:
 ├─────────────────────────────────────────────────────────────────┤
 │  SECTION 4: CONSTRAINTS                                         │
 │  "## Write fence" (the task's writes list)                      │
+│  "## Model" (requested ID · tier · rotation)                    │
 │  "## Rules" or "## Critical Requirements"                       │
 │  - Must do X (e.g. reuse shared core modules)                   │
 │  - Must NOT do Y (e.g. re-implement auth, hit live services)    │
@@ -444,21 +451,38 @@ Every subagent invocation requires a complete context package:
 
 ### Orchestration log (spawn ledger)
 
-Maintain `_goals/[goal-name]/orchestration-log.md` as an append-only spawn ledger.
-The log header carries a running `est_tokens` total (sum of per-spawn estimates).
+`_goals/[goal-name]/orchestration-log.md` is an append-only spawn ledger written ONLY
+through the emitted tool `_kit/log-spawn.sh` (`pwsh _kit/log-spawn.ps1` on Windows —
+same flags, byte-identical output). The orchestrator runs it inline (one-line output;
+exempt from the `terminal` spawn rule). The header's running io_est_tokens /
+work_est_tokens totals are "see latest entry" — the script never rewrites a line.
+Every entry references artifact files rather than inlining them:
 
-For each subagent spawn:
+- `_goals/<goal>/spawns/NN-context.md` — the full context package as sent (NN = next
+  free two-digit number, chosen by the orchestrator). This is the verbatim record.
+- `_goals/<goal>/spawns/NN-report.md` — the subagent's report, verbatim, never polished.
+  Agents end with a `### Footprint` block (`files_read: N (~C chars)` / `commands_run: N`).
 
-- **Before launch:** timestamp, agent, model (rotation/fallback), routing reason, task
-  `writes` fence, expected outputs, and `context_chars` (character length of the
-  context package prompt).
-- **After return:** outcome line with `report_chars` (character length of the completion
-  report) and `est_tokens` = (`context_chars` + `report_chars`) / 4, labeled estimate
-  — proxy fields only; no harness in this kit exposes true token counts.
+Three subcommands (`--help` lists every flag):
 
-Ladder transitions, guard trips, and phase skips (e.g. Phase 6/7 declined via
-`goal.md`'s `phases:` block) are logged as separate entries. Append-only — rejections
-and respawns are new entries, never in-place edits.
+- **Before launch** — `spawn --goal G --agent A --phase "P" --model-requested M --context _goals/G/spawns/NN-context.md [--writes …] [--why …] [--expect …]`
+  appends `### <ts> — SPAWN A (P) [#NN]` plus bullet lines for agent · model requested,
+  why, writes claim, expected output, and `context: <path> · context_chars: <N>` (N =
+  measured file bytes).
+- **After return** — `outcome --goal G --spawn NN --report _goals/G/spawns/NN-report.md --verdict "V" --model-reported "M" [--note …] [--work-chars C]`
+  appends `- OUTCOME [#NN]: V · model reported: M · report: <path> · report_chars: <R> · io_est_tokens: <T> · work_read_chars: <C|n/a> · work_est_tokens: <W|n/a> · running io: <X> · running work: <Y>`
+  where `io_est_tokens` T = (`context_chars` + `report_chars`) / 4 — orchestrator I/O
+  proxy (chars/4), not the subagent's spend — and `work_est_tokens` W comes from the
+  Footprint `files_read` line (W = C/4; `n/a` if missing/malformed — flag to the
+  evaluator; `--work-chars C` overrides). `running io` / `running work` are the previous
+  totals plus T / W (`running io` falls back to pre-v0.26 `running total`; W=`n/a` adds 0).
+- **Everything else** — `note --goal G --text "…"` appends `### <ts> — …` for phase
+  completions, ladder transitions (with the rung name), guard trips, and skips (e.g.
+  Phase 6/7 declined via `goal.md`'s `phases:` block).
+
+Exit codes: 0 ok · 2 usage error · 3 ledger integrity (duplicate SPAWN/OUTCOME `[#NN]`,
+outcome without its SPAWN) · 4 missing goal directory or artifact file. Rejections and
+respawns are new entries with new NNs, never in-place edits.
 
 ---
 
@@ -466,8 +490,10 @@ and respawns are new entries, never in-place edits.
 
 ### Continuation ladder (Phase 4 task execution)
 
-When Task Execution (Phase 4) exhausts its 3 implement→evaluate fix cycles, the
-orchestrator runs this ladder before terminal human escalation. Apply in this order:
+When Task Execution (Phase 4) exhausts its 3 implement→evaluate fix cycles, read
+`goal.md`'s `phases.ladder`. `escalate` (default, or key absent): escalate to the user
+with the continuation ladder offered as option 1. `auto`: run this ladder before
+terminal human escalation. Apply in this order:
 
 1. **Bypass check (every verdict, every cycle).** A verdict tagged with a bypass failure
    class (`destructive`, `security`, `infra`) stops all retrying immediately — including
@@ -476,7 +502,7 @@ orchestrator runs this ladder before terminal human escalation. Apply in this or
 
 2. **Rung 5 — arbitration (conditional, checked first on exhaustion).** If cycles 1–3 all
    failed on the *same* required-fix item (unanimous-failure heuristic), spawn the
-   evaluator in **arbitration mode** on `(inherited frontier session model)` before any
+   evaluator in **arbitration mode** on `inherit` before any
    further fixing. Outcomes: `criteria-defective` → escalate to the human carrying the
    specific defect; arbiter/primary **disagreement → escalate (never auto-resolve)**;
    `criteria-sound` → continue to rung 4.
@@ -485,7 +511,7 @@ orchestrator runs this ladder before terminal human escalation. Apply in this or
    with the task file (including its Acceptance Criteria), and all three fix-cycle histories. If its
    hypothesis matches a previously tried fix signature → skip to rung 6 if it recommended
    a split, else escalate. Otherwise run **ONE** diagnosis-driven implementation attempt
-   (fresh implementer on `(inherited frontier session model)`, using the diagnostician's rewritten
+   (fresh implementer on `inherit`, using the diagnostician's rewritten
    required-fixes list) and re-evaluate.
 
 4. **Rung 6 — decomposition + selective retry.** Only on a diagnostician split
@@ -506,8 +532,8 @@ orchestrator runs this ladder before terminal human escalation. Apply in this or
 - A **repeated failure signature** stops the ladder immediately.
 - Every rung transition is an orchestration-log entry recording agent, model, rung, and
   trigger.
-- token/cost budgets are NOT a guard in this kit — no harness exposes token counts
-  to markdown policy.
+- Token/cost budgets are not a guard in interactive mode (no harness exposes true usage to the
+  orchestrator); the headless loop records real usage per iteration via `LOOP_USAGE_FORMAT` — gating on it is a future knob, not this ladder's.
 
 **Attempt accounting:** The diagnosis-driven implementation attempt costs 1 of the 3.
 Each rung-6 subtask implement→evaluate cycle costs 1 of the 3. Before splitting, the
@@ -530,7 +556,7 @@ backstop.
 | Phase | Max Cycles | On Exhaust |
 |-------|------------|------------|
 | Goal Evaluation (Phase 3) | 3 revise→re-evaluate | Escalate to user |
-| Task Execution (Phase 4) | 3 implement→evaluate per task | Continuation ladder (rungs 5→4→6), then escalate to user |
+| Task Execution (Phase 4) | 3 implement→evaluate per task | phases.ladder=auto: continuation ladder (rungs 5→4→6) then escalate; escalate (default): escalate to user, ladder offered |
 | Final Audit (Phase 5) | 3 fix→re-audit | Escalate to user |
 | Align Docs (Phase 6) | 3 per doc + 3 for plan and final doc audit | Escalate to user |
 | Pull Request (Phase 7) | n/a — gated on explicit user approval | User edits or declines the draft |
@@ -539,7 +565,7 @@ backstop.
 ### Mandatory Re-Evaluate Invariants
 
 - **Phase 3**: Goal evaluation loop ONLY exits to Phase 4 via a PASS verdict. Revisions without re-evaluate are forbidden.
-- **Phase 4**: A task is ONLY marked complete after the evaluator returns PASS. Fixes without re-evaluate are forbidden.
+- **Phase 4**: A task is ONLY marked complete after the evaluator returns PASS or PASS (with notes) (`PASS (with notes)` counts as PASS). Fixes without re-evaluate are forbidden.
   Fix cycles rotate models — cycle 2 uses a different model family, cycle 3 the frontier tier (see the model map) — and every spawn is recorded in the goal's append-only orchestration log.
 - **Phase 5**: Audit loop ONLY exits to Quality Checks via an APPROVED verdict. Remediations without re-audit are forbidden.
 - **Phase 6**: A doc is ONLY complete after the evaluator returns PASS; the doc set ONLY ships after the final doc audit returns APPROVED. `_research/`, `_goals/`, and code are never touched.
@@ -566,6 +592,7 @@ For `criteria-defective` escalations (from rung 5 arbitration), state the defect
 criterion **verbatim** in the **Issue** line.
 
 ---
+
 
 ## Quick Reference
 
@@ -596,30 +623,36 @@ criterion **verbatim** in the **Issue** line.
 │   ├── qa-criteria/SKILL.md           # User-facing QA evaluation criteria
 │   ├── test-ladder/SKILL.md    # Rungs 1–2 mid-cycle, rung 3 at cycle end
 │   ├── align-docs/SKILL.md            # Phase 6: evaluator-gated doc sync
-│   ├── ship-pr/SKILL.md       # Phase 7: approval-gated PR creation
+│   └── ship-pr/SKILL.md       # Phase 7: approval-gated PR creation
 │
 └── ORCHESTRATION.md   # This file
 
-_goals/backlog.md               # Story backlog for the autonomous loop (if enabled)
-_goals/<goal>/orchestration-log.md  # Append-only spawn ledger per goal
-_goals/breaker-state.json       # Model circuit breaker state (runtime, gitignored)
-_loop/{loop.sh,loop.ps1,breaker.sh,breaker.ps1,PROMPT.md}  # Headless loop driver (if enabled)
+_goals/<goal>/orchestration-log.md  # Append-only spawn ledger per goal (written by _kit/log-spawn.*)
+_goals/<goal>/spawns/NN-context.md  # Context package sent to spawn #NN (verbatim)
+_goals/<goal>/spawns/NN-report.md   # Report returned by spawn #NN (verbatim)
+_kit/{log-spawn.sh,log-spawn.ps1}  # Single-copy tools: orchestration-log writer twins
 ```
-
+| `.github/skills/research/SKILL.md` | Research workflow |
+| `.github/skills/web-design-guidelines/SKILL.md` | UI and accessibility review |
 
 ### Critical Reference Files
 
 | File | Purpose | When to Include |
 |------|---------|-----------------|
-
+| README.md | Project purpose, domain language, and canonical site decisions |
+| _research/consulting-website-content-seo/report.md | Research-backed content and SEO decisions |
+| staticwebapp.config.json | Frontend routing and deployment behavior |
+| api/contact/contract.ts | Contact API request and response contract |
 
 ### Quality Checks
 
-
+| Frontend build | `npm --prefix app run build` |
+| API build | `npm --prefix api run build` |
 
 | Step | Command |
-|------|---------|| Lint | cd app && npm run lint |
-| Type check | cd app && npm run build |
+|------|---------|
+| Tests (rung 3 — full suites, cycle end only) | npm --prefix app test -- --run |
+| Lint | npm --prefix app run lint |
 
 Don't invent commands for tools that aren't configured. Tests must mock all external
 service/network access. Do not run rung 3 during Phase 4 tasks or TDD loops — except
@@ -632,10 +665,24 @@ session.
 
 **Setup:**
 ```bash
-npm install
+npm --prefix app install && npm --prefix api install
 ```
 
-**Tests:** No test framework or test command is configured for this project.
+**Tests** (staged ladder — see `test-ladder`):
+```bash
+npm --prefix app test -- --run src/App.test.tsx     # rungs 1–2, during Phase 4 / TDD loops
+npm --prefix app test -- --run         # rung 3 — cycle end only
+```
+
+**Orchestration log** (orchestrator runs these inline; `pwsh _kit/log-spawn.ps1` on Windows):
+```bash
+_kit/log-spawn.sh spawn --goal my-goal --agent implementer --phase "Phase 4 task 02" \
+  --model-requested <model-id> --context _goals/my-goal/spawns/03-context.md \
+  --writes "src/foo.ts" --why "task 02" --expect "completion report"
+_kit/log-spawn.sh outcome --goal my-goal --spawn 03 --report _goals/my-goal/spawns/03-report.md \
+  --verdict "PASS" --model-reported "<model-id as self-reported>"
+_kit/log-spawn.sh note --goal my-goal --text "Phase 4 complete"
+```
 
 ### Invoking Skills
 
@@ -654,12 +701,12 @@ evaluator subagents — they are not invoked directly.
 
 | Subagent | Default Stance | Key Behavior | Auto-Fail Triggers |
 |----------|----------------|--------------|-------------------|
-| `evaluator` | Score starts at 2/5 | Actively looks for code problems | Secrets in source or generated output; live external service calls in tests; broken routes or 5xx behavior; tests that assert nothing; bypassing shared React components or routing patterns without justification. |
-| `qa-evaluator` | Score starts at 2/5 | User-perspective behavioral QA | A defined route returns 404 or 5xx; contact success is reported without producing the expected draft or action; console errors block core interaction; inaccessible controls; missing or misleading SEO metadata. |
+| `evaluator` | Score starts at 2/5 | Actively looks for code problems | Unverified Azure integrations; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test evidence. |
+| `qa-evaluator` | Score starts at 2/5 | User-perspective behavioral QA | Unusable navigation; inaccessible or nonresponsive contact flows; visible runtime errors; broken API responses; and missing browser or endpoint evidence. |
 | `implementer` | Must complete ALL | Checklist-driven execution | Skipping requirements |
 | `test-writer` | 100% coverage required | Outcome-verifying tests | Functions without tests, live external-service calls |
 
-
+Unverified external-service behavior; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test or QA evidence.
 
 ### Workflow State Tracking
 
@@ -717,7 +764,7 @@ See ### Forge adapter (Phase 7 delivery).
 2. **Subagents execute with fresh context** - No fatigue, no bias
 3. **Evaluation is always separate** - Pessimistic evaluators review all work (code AND behavior)
 4. **Re-evaluate is mandatory** - Fixes/revisions MUST be re-verified by an evaluator subagent
-5. **Retries have limits (3 cycles)** - Phase 4 task execution continues through the continuation ladder (rungs 5→4→6) before escalation; other phases escalate after 3 cycles
+5. **Retries have limits (3 cycles)** - Phase 4 task execution then reads `phases.ladder`: `auto` continues through the continuation ladder (rungs 5→4→6) before escalation; `escalate` (default) escalates with the ladder offered; other phases escalate after 3 cycles
 6. **Escalation is explicit** - User gets clear options and required decisions
 7. **The Iron Law is enforced** - Tests define behavior, implementation must conform
 8. **Shared core is reused** - New modules build on shared infrastructure; never re-implement auth/transport/plumbing

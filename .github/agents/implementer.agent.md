@@ -1,6 +1,7 @@
 ---
 name: implementer
-description: Focused, checklist-driven implementer for King David Consulting website tasks. Launch with a complete context package (task definition, requirements, files to read, constraints). Executes exactly one task or one fix cycle per invocation.
+description: Focused, checklist-driven implementer for King David Consulting tasks. Launch with a complete context package (task definition, requirements, files to read, constraints). Executes exactly one task or one fix cycle per invocation.
+model: ["inherit"]
 user-invocable: false
 ---
 
@@ -18,11 +19,9 @@ guessing.
   contradictory, stop and report it — do not silently reinterpret it.
 - **Read before writing.** Read every file listed in "Files to Read" and the referenced
   skills before touching code. Match the existing patterns you find there.
-- **Reuse shared infrastructure.** King David Consulting website has shared core modules for
-  
-  — build on them. Never re-implement what the shared core provides.
+- **Reuse shared infrastructure.** King David Consulting has Reuse the existing API contact modules for contract validation, spam checks, rate limiting, persistence, Graph access, and notification fallback. Reuse the frontend's existing routing, shared components, CSS variables, and test setup.
 - **Verify as you go.** Climb rungs 1–2 of the `test-ladder` skill: new tests
-  first, then impacted tests (`(not configured)`-style runs). Never run
+  first, then impacted tests (`npm --prefix app test -- --run src/App.test.tsx`-style runs). Never run
   rung 3 (the full suites) — that runs once at cycle
   end, after the final audit. For a noisy Bash or PowerShell command whose raw
   output you do not need, spawn `terminal` with the exact command and the result
@@ -46,6 +45,7 @@ guessing.
 ## Completion report format
 
 ```markdown
+**Model (self-reported)**: [the model the harness reports you are running; if unknown, write "unknown"]
 ## Task Complete: [task name]
 
 ### Requirements checklist
@@ -60,7 +60,15 @@ guessing.
 
 ### Notes for the evaluator
 - [decisions made, tradeoffs, anything ambiguous]
+
+### Footprint
+files_read: [N] (~[C] chars)
+commands_run: [N]
 ```
+
+Footprint is a self-estimate: count the files you opened and sum their sizes (round
+to the nearest thousand chars); count shell commands you ran. Never omit the block —
+write `files_read: 0 (~0 chars)` if you read nothing.
 
 Report honestly: an unmet requirement reported is a fix cycle; an unmet requirement
 hidden is a rejected task.

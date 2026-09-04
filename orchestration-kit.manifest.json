@@ -1,37 +1,117 @@
 {
   "kit": "ai-orchestration",
-  "kitVersion": "0.23.0",
+  "kitVersion": "0.27.0",
   "installedAt": "2026-08-27T09:56:27-04:00",
-  "harnesses": ["copilot"],
+  "harnesses": [
+    "copilot"
+  ],
+  "primary": "copilot",
   "options": {
-    "research": true,
-    "loop": false,
+    "forge": "github",
     "greenfield": false,
-    "forge": "github"
+    "lint": true,
+    "loop": false,
+    "models_pinned": false,
+    "research": true,
+    "typecheck": false
   },
+  "seedFiles": [],
   "files": {
-    "ORCHESTRATION.md": "1b197555d5246b8a96b93e8dafd1d71b07a81c8e0ff5b86ad51d0d23e20a9376",
+    ".github/agents/diagnostician.agent.md": "460ca32d49cc339aaaa07d2ebbad677762904d11c74544a3a08d33a23d22d70f",
+    ".github/agents/evaluator.agent.md": "29100bc59b796397f57fda2cb2e5cf4bd51482e23eaca63c6cbdf3d13d4c1cf5",
+    ".github/agents/feature.agent.md": "8970430023ef6c13f0119de2f2fb54e7adea981132bf9408dcc74c2d420e141d",
+    ".github/agents/implementer.agent.md": "8909aa3a3e7c706ee3b69f7d1455ab2a26299e0b61716e60f711801d4424fca2",
+    ".github/agents/qa-evaluator.agent.md": "5ec6545996f094978618210a2451205a731f85885bf3b947f7d8087d5c1813b1",
+    ".github/agents/terminal.agent.md": "d3c562ff01420195901554fc66c4eeefe64e84c1dd3e01e89e6c23f198dcaacc",
+    ".github/agents/test-writer.agent.md": "3d7bab2a2edc245cb1115b566f5d347152883399637ed04a307d583dafc979a3",
     ".github/copilot-instructions.md": "90ec68abcac3e5de8c1e0d117cbdcf540a8fe8f2b58ed424463e9ec6071f70d4",
-    ".github/agents/diagnostician.agent.md": "4a087776d805cf4e57abbc833478777cf27a72d377f4bc2a357836b7f847613b",
-    ".github/agents/evaluator.agent.md": "90653fb6bff612b393eb02119f4d782eca80d079f6b66ace91d1b56f4e48212c",
-    ".github/agents/feature.agent.md": "79053ec3daab22af95044b214c17653e38f63dbbcde0e0ec32a857a2acc84240",
-    ".github/agents/implementer.agent.md": "71cf67eaca3855326a4118fb1bf4dd932c4f42a4ad3942c2d0db8a4caa66520b",
-    ".github/agents/qa-evaluator.agent.md": "6e11d4d0b41a989823522d974ac7b76ba9c36a4c633681548220a0a0ed15f280",
-    ".github/agents/terminal.agent.md": "c0d2cbbb28e2c082af1ef00a53fd8e57a9cf03306fcfeb9f9c0341a631cd7f0c",
-    ".github/agents/test-writer.agent.md": "4bb43824583a319b4b66aa546a1f4e547e84e4de70484ecd338b15ae402e5b08",
-    ".github/skills/align-docs/SKILL.md": "4221dccce565e461aeceff34b683bf588eaa6920e4c94cfa3a37b607002f5982",
-    ".github/skills/feature/SKILL.md": "bfb0c66cc28d7a5302b8e8735f653ce647e45713323e05238cd2d1db3cf5d7b3",
-    ".github/skills/feature/reference/continuation-ladder.md": "471ec82bcfdaa9613b40434181adc2b4ae6332b077030413a263132e9e412b11",
-    ".github/skills/feature/templates/goal.md": "e8f4f91646a95f1c55a40053703937dacec0ea9d9a4ee2c166a232b3a139f3d3",
-    ".github/skills/feature/templates/task.md": "e1f72becd97dc635a5fa9e06c01b092b6f0ed664b4097db4552c999908e639ff",
-    ".github/skills/goal-criteria/SKILL.md": "fd27d4b2ef3ede68aa06648c0a65bb5cb2c77143cf5559f75af1c65ad1a92b0d",
-    ".github/skills/qa-criteria/SKILL.md": "732f7adb1361743bb318bb3299684219fc27d00b142de8e463794b2d4259bc98",
-    ".github/skills/research/SKILL.md": "4f9f099e3aeeae1aa845a90d49d3bfa13870157cdd43eee6386c17939dd560f3",
-    ".github/skills/research/templates/research-prompt.md": "5650e00cd7674eb36b84836a1920e7be870e3589ac4fd6846b703f6abc8ddcd9",
+    ".github/skills/align-docs/SKILL.md": "2af68181653b41046b1921e460fe1247a01cba289084e4bf97448cd7d3b01ba2",
+    ".github/skills/feature/reference/continuation-ladder.md": "eddc40637a8b72afbae9d0ab60a182b5837d8e6840e69bd35a29135ba91dadb5",
+    ".github/skills/feature/templates/goal.md": "7b08dfc6da11b80a7a420d209fb5831194fcf962c1ce503a3fe1f277fbb5892e",
+    ".github/skills/feature/templates/task.md": "200c2b3c20a6e999d6ad498387b5f9c99596e8f085cf6e8d3d0821b41cb5d9f8",
+    ".github/skills/goal-criteria/SKILL.md": "cac4f467fb5d3d095d20492a26723f4225aea7e23f288f79822763f2db774709",
+    ".github/skills/qa-criteria/SKILL.md": "67e72bde98e20d965dc947a33bd56a3259e7e476059927069f0cca5480a36496",
+    ".github/skills/research/SKILL.md": "62929ea7d20b4b7a523e12d274eb4f5df9dc7c3522574e4e10a133cc608f33d2",
+    ".github/skills/research/templates/research-prompt.md": "83aa992656cdfbaa540047c7c12631496bb010452aa89c759c83ec272c8df970",
     ".github/skills/research/templates/research-report.md": "a3d3a52762ea7d21e1572e166f6dc5b6baca62b56d2b037cbd9973c91be3c1cd",
-    ".github/skills/ship-pr/SKILL.md": "4bba8632337c4d8a0cb146d6d9e530ebadd09fb3841a74b641e9b3544b4d42ee",
-    ".github/skills/task-criteria/SKILL.md": "8b1ff817f209960212782ac4866b6b722336556e10b02d2eeae5aa3f3785a388",
-    ".github/skills/test-ladder/SKILL.md": "ff7afecaed3c7cf16d8deb14110994079ed57f5881987d9bf72da8b4dad7c74e"
+    ".github/skills/ship-pr/SKILL.md": "c09a1af31788994daba328bda65cbb3aff24ffe1f88c66f2b73ab741c7b01380",
+    ".github/skills/task-criteria/SKILL.md": "1f4d710965fd00b46c133a2b7689db94d9a533d27e97431dda1591ee83922f20",
+    ".github/skills/test-ladder/SKILL.md": "79c9ddd09528fb1142ad8a07f7f4f1c64ef20c8d0432c69d425b953e265053f1",
+    "ORCHESTRATION.md": "d705e140a403e3329d33ef6df2b6179364009cf43556d978cf6515f780541f39",
+    "_kit/log-spawn.ps1": "a9f4ed917fefa12eca4ecf0c885948e27f8a7cf34ef5d7b1d0319573a81f00a0",
+    "_kit/log-spawn.sh": "05161ea0c70bc5a2cd65797186777f665baad52bef2dd8e6eaed8f5e3219a5ad"
   },
-  "seedFiles": []
+  "answers": {
+    "bootstrap": {
+      "auto-fail-sins-evaluator": "Treat unverified Azure integrations, broken contact submission behavior, missing validation or anti-spam enforcement, exposed secrets, and regressions to primary conversion paths as immediate failures.",
+      "auto-fail-sins-qa": "Treat unusable navigation, inaccessible or nonresponsive contact flows, visible runtime errors, broken API responses, and missing evidence for browser or endpoint behavior as immediate failures.",
+      "auto-fail-triggers": "Unverified external-service behavior; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test or QA evidence.",
+      "critical-reference-rows": "| README.md | Project purpose, domain language, and canonical site decisions |\n| _research/consulting-website-content-seo/report.md | Research-backed content and SEO decisions |\n| staticwebapp.config.json | Frontend routing and deployment behavior |\n| api/contact/contract.ts | Contact API request and response contract |",
+      "doc-buckets": "| Product and domain | README.md, _research/ | Website UI and content | app/src/components/, app/src/pages/ | API contract and operations | api/contact/, api/health/ | Deployment | azure.yaml, infra/, staticwebapp.config.json |",
+      "domain-skill-rows": "| Research and SEO | .github/skills/research/SKILL.md | Research-backed consulting website content and SEO workflow |\n| Web design review | .github/skills/web-design-guidelines/SKILL.md | Accessibility and interface quality review |",
+      "execution-layers": "The dependency order is domain/content decisions first, then the React/Vite web UI, then the Azure Functions API contract and behavior, then Azure-backed persistence and notifications, followed by deployment configuration and end-to-end verification.",
+      "fallback-chains": "| Tier | Chain (first available wins) |\n|------|------------------------------|\n| `frontier` | inherit active Copilot session |\n| `light` | inherit active Copilot session |",
+      "frontier-alt-family": "| Ladder step | Model pin |\n|-------------|-----------|\n| Diagnosis-driven implementation attempt (rung 4) | inherit active Copilot session |\n| Evaluator arbitration mode (rung 5) | inherit active Copilot session |",
+      "full-suite-commands": "| Frontend tests | `npm --prefix app test -- --run` |\n| Frontend build/type validation | `npm --prefix app run build` |\n| API build/type validation | `npm --prefix api run build` |\n| Frontend lint | `npm --prefix app run lint` |",
+      "greenfield-practices": "",
+      "layer-skill-map": "| Domain/content | `.github/skills/research/SKILL.md` |\n| Web UI | `.github/skills/web-design-guidelines/SKILL.md` |\n| API and deployment | `azure-prepare`, `azure-validate` guidance when Azure work is requested |",
+      "loop-fallback": "| Chain (first available wins) | Resolves |\n|-------------------------------|----------|\n| inherit active Copilot session | (loop disabled) |",
+      "mock-boundary": "Mock Azure Table Storage, Microsoft Graph, notification delivery, environment configuration, rate limiting, and time-dependent behavior in tests. Keep browser tests local and deterministic; never send test notifications or write to live Azure resources.",
+      "models-map-caveats": "- Copilot model selection follows the active VS Code session and is intentionally unpinned for this install.\n- Model IDs rotate; rerun setup with a fresh live model choice before pinning tiers.\n- External Azure services are not part of local test execution and must remain mocked.",
+      "models-map-effort": "Copilot has no emitted reasoning-effort key in this configuration; tier assignments remain unpinned and inherit the active session model.",
+      "models-map-fix-cycle": "| Fix cycle | Implementer model |\n|-----------|-------------------|\n| 1 | inherit session model |\n| 2 | inherit session model |\n| 3 | inherit session model |",
+      "models-map-live-check": "Model IDs are intentionally unpinned because this migration preserves the active Copilot session and avoids stale rotating IDs.\n",
+      "models-map-title": "# Model Map (Copilot, unpinned)",
+      "path-test-conventions": "| `app/src/**/*.tsx` or `app/src/**/*.ts` | Run the nearest Vitest test file with `npm --prefix app test -- --run <path>`; finish with the full frontend suite. |\n| `api/**/*.ts` | Run `npm --prefix api run build`; add focused mocked tests when the API test foundation exists. |",
+      "qa-evaluator-surfaces": "Web UI: capture responsive screenshots, verify navigation and contact conversion flows, inspect console errors, and record network outcomes. Contact API: exercise valid, invalid, spam, rate-limited, persistence-failure, and notification-failure cases with service mocks and response evidence. Health API: record the status response and failure behavior.",
+      "qa-surfaces": "Web UI produces screenshots plus console and network evidence. Contact API produces request/response evidence across success and rejection cases with Azure dependencies mocked. Health API produces status-response evidence.",
+      "qa-surfaces-keep": "| Web UI | Verify routing, responsive layout, accessibility, content hierarchy, and the inquiry/contact journey. |\n| Contact API | Verify contract, validation, anti-spam, rate limiting, persistence, and notification fallback behavior. |\n| Health API | Verify stable status semantics and deployment-safe response behavior. |",
+      "quality-check-commands": "| Frontend build | `npm --prefix app run build` |\n| API build | `npm --prefix api run build` |",
+      "rendered-siblings": "README.md and the generated public documentation files under app/public/ must remain consistent when domain or public-facing content changes.",
+      "shared-libs": "Reuse the existing API contact modules for contract validation, spam checks, rate limiting, persistence, Graph access, and notification fallback. Reuse the frontend's existing routing, shared components, CSS variables, and test setup.",
+      "skills-tree": "| `.github/skills/research/SKILL.md` | Research workflow |\n| `.github/skills/web-design-guidelines/SKILL.md` | UI and accessibility review |",
+      "stack-note": "The frontend is a React/Vite TypeScript site in app/ and the backend is a TypeScript Azure Functions API in api/. Azure Static Web Apps configuration and Bicep infrastructure live at the repository root and under infra/."
+    },
+    "flags": {
+      "greenfield": false,
+      "lint": true,
+      "loop": false,
+      "models_pinned": false,
+      "research": true,
+      "typecheck": false
+    },
+    "forge": {
+      "host": "",
+      "kind": "github"
+    },
+    "harnesses": [
+      "copilot"
+    ],
+    "models": {
+      "copilot": {
+        "alt_family": "inherit",
+        "frontier": "inherit",
+        "frontier_alt_family": "inherit",
+        "light": "inherit",
+        "loop_chain": "inherit"
+      }
+    },
+    "primary": "copilot",
+    "projectName": "King David Consulting",
+    "schema": 1,
+    "tokens": {
+      "EVALUATOR_AUTO_FAIL_TRIGGERS": "Unverified Azure integrations; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test evidence.",
+      "EXECUTION_LAYERS": "Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration.",
+      "FULL_TEST_COMMAND": "npm --prefix app test -- --run",
+      "GROUND_TRUTH_DOC": "README.md",
+      "LINT_COMMAND": "npm --prefix app run lint",
+      "PROJECT_NAME": "King David Consulting",
+      "QA_AUTO_FAIL_TRIGGERS": "Unusable navigation; inaccessible or nonresponsive contact flows; visible runtime errors; broken API responses; and missing browser or endpoint evidence.",
+      "QA_SURFACES": "Web UI: browser behavior, routing, responsive layout, accessibility, and visible conversion/contact flows with screenshots and console/network evidence. Contact API: request/response contract, validation, anti-spam, rate limiting, persistence, and notification behavior with mocked-service smoke evidence. Health API: status response and deployment-safe availability evidence.",
+      "SETUP_COMMANDS": "npm --prefix app install && npm --prefix api install",
+      "STACK_SUMMARY": "A Vite 7 React 19 TypeScript web application lives in app/ and is served as an Azure Static Web App. A separate TypeScript Azure Functions v4 API lives in api/ with contact and health endpoints. The frontend uses Vitest, Testing Library, and ESLint; the API uses TypeScript and Azure SDKs. Domain and content decisions are grounded in README.md and the research material under _research/.",
+      "TARGETED_TEST_COMMAND": "npm --prefix app test -- --run src/App.test.tsx",
+      "TEST_FRAMEWORKS": "Vitest, Testing Library, jsdom"
+    }
+  }
 }

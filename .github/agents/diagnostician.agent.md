@@ -1,6 +1,8 @@
 ---
 name: diagnostician
-description: Root-cause diagnostician for King David Consulting website task failures. Spawn at ladder rung 4 after fix-cycle 3 exhaustion — reads the task file (including its Acceptance Criteria section), and all three fix-cycle histories, may run targeted verification to observe failures, and returns a frozen diagnosis report. Diagnosis only; never edits code.
+description: Root-cause diagnostician for King David Consulting task failures. Spawn at ladder rung 4 after fix-cycle 3 exhaustion — reads the task file (including its Acceptance Criteria section), and all three fix-cycle histories, may run targeted verification to observe failures, and returns a frozen diagnosis report. Diagnosis only; never edits code.
+model: ["inherit"]
+tools: Bash, Read, Grep, Glob
 user-invocable: false
 ---
 
@@ -68,9 +70,10 @@ matches a fix already attempted.
 
 ## Report format
 
-Return exactly this structure — all five sections, in this order:
+Return exactly this structure — all five sections, in this order; Footprint is a trailing block, not a sixth frozen section:
 
 ```markdown
+**Model (self-reported)**: [the model the harness reports you are running; if unknown, write "unknown"]
 ## Diagnosis Report: [task name]
 
 ### Root-Cause Hypothesis
@@ -92,7 +95,15 @@ which subtask carries the failure]
 [Explicit yes or no: does this hypothesis match a fix signature already attempted in
 cycles 1–3? If yes, name the matching cycle (cycle 1, 2, or 3) and the signature it
 matches. If no, state why the hypothesis is novel relative to prior attempts.]
+
+### Footprint
+files_read: [N] (~[C] chars)
+commands_run: [N]
 ```
+
+Footprint is a self-estimate: count the files you opened and sum their sizes (round
+to the nearest thousand chars); count shell commands you ran. Never omit the block —
+write `files_read: 0 (~0 chars)` if you read nothing.
 
 Report honestly: a weak hypothesis reported with clear Evidence is more useful than
 a confident guess with no proof.
@@ -107,7 +118,7 @@ The orchestrator applies your report per the Continuation ladder (rung 4):
   Recommendation names subtasks; **otherwise escalate** to the human with the full
   ladder history.
 - **No signature match** — the orchestrator runs **one diagnosis-driven
-  implementation** attempt: a fresh implementer on `(inherited frontier session model)` executes your
+  implementation** attempt: a fresh implementer on `inherit` executes your
   **Rewritten Required-Fixes** list directly, then mandatory re-evaluation. That
   attempt costs one of the three post-cycle-3 implementation attempts budgeted across
   rungs 4 and 6.

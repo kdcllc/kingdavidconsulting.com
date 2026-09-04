@@ -1,6 +1,6 @@
 ---
 name: research
-description: Research → Plan workflow for King David Consulting website topics needing external investigation — produces a research prompt, ingests the report, and yields an evaluated goal/task structure.
+description: Research → Plan workflow for King David Consulting topics needing external investigation — produces a research prompt, ingests the report, and yields an evaluated goal/task structure.
 ---
 
 # Research (Deep Research → Plan Orchestrator)
@@ -25,7 +25,7 @@ Promote durable findings into README.md; `_research/` stays scratch.
 ## Phase 3 — High-level plan
 
 Collaborative planning with the user (use Plan Mode if available): approach options with
-tradeoffs, chosen direction, affected layers (React/Vite app and static content -> lint/type-check/build validation -> Azure Static Web Apps deployment).
+tradeoffs, chosen direction, affected layers (Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration.).
 
 ## Phase 4 — Low-level tasks
 

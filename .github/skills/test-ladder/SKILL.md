@@ -1,6 +1,6 @@
 ---
 name: test-ladder
-description: Staged test ladder for King David Consulting website — run new tests first, then impacted tests, and the full suites only after all changes in the cycle are applied. Use whenever writing, running, or evaluating tests.
+description: Staged test ladder for King David Consulting — run new tests first, then impacted tests, and the full suites only after all changes in the cycle are applied. Use whenever writing, running, or evaluating tests.
 user-invocable: true
 disable-model-invocation: true
 ---
@@ -17,7 +17,7 @@ Rung 1  New tests          →  only tests created or rewritten in this change
 Rung 2  Impacted tests     →  existing tests that exercise the files you changed
             │ pass
             ▼
-Rung 3  Full suites        →  (not configured)
+Rung 3  Full suites        →  npm --prefix app test -- --run
             ONLY after every planned change in the cycle is applied
 ```
 
@@ -48,7 +48,7 @@ orchestrator's Phase 5 Quality Checks.
 Run only the test files or test ids you just added or substantially rewrote:
 
 ```bash
-(not configured)
+npm --prefix app test -- --run src/App.test.tsx
 ```
 
 If you wrote no new tests (implementation-only change), skip rung 1 and say so, then
@@ -61,7 +61,8 @@ this to the whole suite.
 
 ### Convention map
 
-
+| `app/src/**/*.tsx` or `app/src/**/*.ts` | Run the nearest Vitest test file with `npm --prefix app test -- --run <path>`; finish with the full frontend suite. |
+| `api/**/*.ts` | Run `npm --prefix api run build`; add focused mocked tests when the API test foundation exists. |
 
 ### Discover extras
 
@@ -73,10 +74,13 @@ rung 2 is empty (brand-new module), treat it as a no-op and say so.
 ## Rung 3 — Full suites (cycle end only)
 
 ```bash
-(not configured)
+npm --prefix app test -- --run
 ```
 
-
+| Frontend tests | `npm --prefix app test -- --run` |
+| Frontend build/type validation | `npm --prefix app run build` |
+| API build/type validation | `npm --prefix api run build` |
+| Frontend lint | `npm --prefix app run lint` |
 
 Forbidden until rung 3: any bare full-suite invocation or pattern-less test run.
 A `-k <name>`-style selector is a rung 1/2 tool, not a substitute for rung 3.

@@ -1,6 +1,6 @@
 ---
 name: ship-pr
-description: Summarize all commits on the current branch into a rich pull request — an executive (manager-facing) summary plus a technical breakdown — then create it on GitHub, Azure DevOps, or GitLab, or print a draft/hand-over fallback. Phase 7 of the King David Consulting website orchestration lifecycle; also usable standalone when the user says "open a PR" or "ship this branch".
+description: Summarize all commits on the current branch into a rich pull request — an executive (manager-facing) summary plus a technical breakdown — then create it on GitHub, Azure DevOps, or GitLab, or print a draft/hand-over fallback. Phase 7 of the King David Consulting orchestration lifecycle; also usable standalone when the user says "open a PR" or "ship this branch".
 disable-model-invocation: true
 ---
 
@@ -126,7 +126,7 @@ git diff "$PR_TARGET_REMOTE/$BASE"...HEAD --stat
 
 Inspect the actual changes in the most-changed files. Group changes by area so the
 technical breakdown reflects real structure — use the project's layers:
-React/Vite app and static content -> lint/type-check/build validation -> Azure Static Web Apps deployment.
+Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration..
 
 ### Step 5: Draft the PR title + body
 
@@ -148,7 +148,7 @@ schema/contract changes, anything risky.>
 
 ## Testing
 - <How it was verified. Cycle-end gate is rung 3 of the test-ladder:
-  (not configured).>
+  npm --prefix app test -- --run.>
 
 ## Notes for reviewers
 <Optional: call-outs, follow-ups, open questions. Omit if empty.>
