@@ -1,8 +1,6 @@
 import { vi } from 'vitest';
 import {
   CONTACT_EMAIL,
-  CONTACT_PHONE,
-  CONTACT_PHONE_TEL,
   isAllowedBookingsUrl,
   isEmbeddableBookingsUrl,
 } from './contact';
@@ -49,10 +47,8 @@ describe('isEmbeddableBookingsUrl', () => {
 });
 
 describe('contact constants', () => {
-  it('exposes the contact email, display phone and tel digits', () => {
+  it('exposes the contact email', () => {
     expect(CONTACT_EMAIL).toBe('info@kingdavidconsulting.com');
-    expect(CONTACT_PHONE).toBe('+1 (844) 900-KDCLLC');
-    expect(CONTACT_PHONE_TEL).toBe('+18449005325');
   });
 });
 

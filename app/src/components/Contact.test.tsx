@@ -16,7 +16,7 @@ describe('Contact with Bookings URL', () => {
     vi.unstubAllEnvs();
   });
 
-  it('embed renders iframe, new-tab link, email and phone for a shared booking page', async () => {
+  it('embed renders iframe, new-tab link and email (no phone) for a shared booking page', async () => {
     vi.stubEnv('VITE_BOOKINGS_URL', SHARED_PAGE);
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -37,7 +37,7 @@ describe('Contact with Bookings URL', () => {
       'href',
       'mailto:info@kingdavidconsulting.com',
     );
-    expect(document.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -51,17 +51,17 @@ describe('Contact with Bookings URL', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
-    expect(container.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
-  it('default (inline) never renders an iframe but shows booking link, email and phone', async () => {
+  it('default (inline) never renders an iframe but shows booking link and email, no phone', async () => {
     const { default: Contact } = await import('./Contact');
     const { container } = render(<Contact />);
 
     expect(container.querySelector('iframe')).toBeNull();
     expect(screen.getByRole('link', { name: 'Book a call' })).toHaveAttribute('href', URL_SET);
     expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
-    expect(container.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
     expect(container.querySelector('#contact')).not.toBeNull();
   });
 });
@@ -73,8 +73,6 @@ describe('Contact without a Bookings URL', () => {
       BOOKINGS_URL: null,
       BOOKINGS_EMBEDDABLE: false,
       CONTACT_EMAIL: 'info@kingdavidconsulting.com',
-      CONTACT_PHONE: '+1 (844) 900-KDCLLC',
-      CONTACT_PHONE_TEL: '+18449005325',
     }));
   });
 
@@ -88,7 +86,7 @@ describe('Contact without a Bookings URL', () => {
 
     expect(container.querySelector('iframe')).toBeNull();
     expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
-    expect(container.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
   it('BookingCta falls back to Email us', async () => {

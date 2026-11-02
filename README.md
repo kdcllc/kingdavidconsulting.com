@@ -7,7 +7,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact**: Microsoft Bookings booking page (opens in a new tab) on `/contact`, plus email and phone (no form, no backend)
+- **Contact**: Microsoft Bookings booking page (opens in a new tab) on `/contact`, plus email (no form, no backend)
 - **Pages**: includes an `/ai-strategy-roadmap` page (five readiness stages, five value drivers, self-check, FAQ)
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
@@ -263,7 +263,7 @@ git push origin master
 
 ## 📞 Contact (Microsoft Bookings)
 
-Contact is a Microsoft Bookings link on `/contact`: the "Open booking page" button opens the booking page in a new tab, alongside email `info@kingdavidconsulting.com`, and phone `+1 (844) 900-KDCLLC`. Other pages show a compact booking panel. There is no contact form, no `/api/contact` endpoint, and no `/contact/thank-you` page.
+Contact is a Microsoft Bookings link on `/contact`: the "Open booking page" button opens the booking page in a new tab, alongside email `info@kingdavidconsulting.com`. Other pages show a compact booking panel. There is no contact form, no `/api/contact` endpoint, and no `/contact/thank-you` page.
 
 The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. Manual cleanup of the live Azure, Entra, and GitHub leftovers is described in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
 
@@ -350,7 +350,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 1. Open the booking URL directly. "Some error occurred." means the URL is not a published booking page (for example `/book/<personal mailbox>/`); use the "Bookings with me" meeting link or a shared booking page URL from Microsoft 365 Bookings.
 2. A "Bookings with me" page cannot be embedded (Microsoft only allows its own sites to frame it); the site links to it instead.
 3. A shared booking page embed is blocked over local `http` (Bookings sends `frame-ancestors https:`); this is expected.
-4. Email `info@kingdavidconsulting.com` and phone `+1 (844) 900-KDCLLC` always remain available.
+4. Email `info@kingdavidconsulting.com` always remains available.
 
 ## 🚀 Deployment Checklist
 

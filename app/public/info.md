@@ -38,7 +38,6 @@ Organizations, including ministries and faith-based groups, that want to adopt A
 
 - Book a time: https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous
 - Email: info@kingdavidconsulting.com
-- Phone: +1 (844) 900-KDCLLC
 
 ## Machine-Readable Resources
 

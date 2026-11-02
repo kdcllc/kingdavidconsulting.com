@@ -1,5 +1,5 @@
 import BookingCta from './BookingCta';
-import { BOOKINGS_EMBEDDABLE, BOOKINGS_URL, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL } from '../site/contact';
+import { BOOKINGS_EMBEDDABLE, BOOKINGS_URL, CONTACT_EMAIL } from '../site/contact';
 
 interface ContactProps {
   embed?: boolean;
@@ -9,9 +9,6 @@ const DirectContact = () => (
   <ul className="contact-list">
     <li>
       Email: <a className="contact-direct-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-    </li>
-    <li>
-      Phone: <a className="contact-direct-link" href={`tel:${CONTACT_PHONE_TEL}`}>{CONTACT_PHONE}</a>
     </li>
   </ul>
 );
@@ -25,7 +22,7 @@ const Contact = ({ embed = false }: ContactProps) => {
             <span className="section-kicker">Contact</span>
             <h2 className="section-title">Talk through the decision in front of you.</h2>
             <p className="section-description">
-              Book a call to review your use case, or reach us directly by email or phone.
+              Book a call to review your use case, or reach us directly by email.
             </p>
           </div>
           <div className="contact-panel contact-panel--info">
