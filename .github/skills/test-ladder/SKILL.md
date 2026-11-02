@@ -85,6 +85,8 @@ npm --prefix app test -- --run
 Forbidden until rung 3: any bare full-suite invocation or pattern-less test run.
 A `-k <name>`-style selector is a rung 1/2 tool, not a substitute for rung 3.
 
+A rung-3 failure is classified by the orchestrator per ORCHESTRATION.md `### Quality Checks` (flaky, local-edits, pre-existing, introduced) before any fix.
+
 ## Failure handling
 
 ```
@@ -106,6 +108,7 @@ re-run everything immediately.
 | `feature` orchestrator (and ad-hoc main-session work) | After every task is PASS and the final audit is APPROVED: **spawn `terminal`** for rung 3 — the orchestrator's rung-3 authority (when it runs) is unchanged, only its execution is delegated. Never run rung 3 itself in this session. |
 | `terminal` | Executes any Bash or PowerShell command it is spawned with. No Edit/Write tools. Returns only the result the caller asked for (default: compact `{exit; excerpt; log path}`). Rung 3 is always a spawn of this agent. |
 | `qa-evaluator` | Behavioral evidence only. Does not replace the ladder. |
+| `evidence-collector` | None — gathers QA evidence only; never runs ladder rungs. |
 
 ## Closer-task carve-out (delegated rung 3)
 

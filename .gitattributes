@@ -1,1 +1,2 @@
-_goals/*/orchestration-log.md merge=union
+_memory/** text eol=lf
+*.cmd -text
