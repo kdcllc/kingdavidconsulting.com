@@ -1,5 +1,5 @@
 import BookingCta from './BookingCta';
-import { BOOKINGS_URL, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL } from '../site/contact';
+import { BOOKINGS_EMBEDDABLE, BOOKINGS_URL, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL } from '../site/contact';
 
 interface ContactProps {
   embed?: boolean;
@@ -49,7 +49,18 @@ const Contact = ({ embed = false }: ContactProps) => {
         </div>
 
         <div className="contact-grid">
-          {BOOKINGS_URL !== null && (
+          {BOOKINGS_URL !== null && !BOOKINGS_EMBEDDABLE && (
+            <div className="contact-panel contact-panel--booking">
+              <h3>Book a call</h3>
+              <p>
+                Our booking page opens in a new tab. Pick a meeting time, then sign in or continue as a guest.
+              </p>
+              <p>
+                <BookingCta label="Open booking page" />
+              </p>
+            </div>
+          )}
+          {BOOKINGS_URL !== null && BOOKINGS_EMBEDDABLE && (
             <div className="contact-panel contact-panel--booking">
               <iframe
                 src={BOOKINGS_URL}

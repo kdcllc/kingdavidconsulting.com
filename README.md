@@ -7,7 +7,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact**: Microsoft Bookings embed on `/contact`, plus email and phone (no form, no backend)
+- **Contact**: Microsoft Bookings booking page (opens in a new tab) on `/contact`, plus email and phone (no form, no backend)
 - **Pages**: includes an `/ai-strategy-roadmap` page (five readiness stages, five value drivers, self-check, FAQ)
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
@@ -263,17 +263,17 @@ git push origin master
 
 ## 📞 Contact (Microsoft Bookings)
 
-Contact is a Microsoft Bookings embed (iframe) on `/contact`, with an "Open booking page in a new tab" link, email `info@kingdavidconsulting.com`, and phone `+1 (844) 900-KDCLLC`. Other pages show a compact booking panel. There is no contact form, no `/api/contact` endpoint, and no `/contact/thank-you` page.
+Contact is a Microsoft Bookings link on `/contact`: the "Open booking page" button opens the booking page in a new tab, alongside email `info@kingdavidconsulting.com`, and phone `+1 (844) 900-KDCLLC`. Other pages show a compact booking panel. There is no contact form, no `/api/contact` endpoint, and no `/contact/thank-you` page.
 
 The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. Manual cleanup of the live Azure, Entra, and GitHub leftovers is described in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
 
 ### Bookings URL
 
-`VITE_BOOKINGS_URL` is optional and is read at **build time** (`import.meta.env`, see `app/src/site/contact.ts`). The default is `https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/`. The URL must be https on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`; otherwise the site falls back to email. Neither the GitHub workflow nor `azure.yaml` sets it, so deployed builds use the default. It is not a Static Web App app setting.
+`VITE_BOOKINGS_URL` is optional and is read at **build time** (`import.meta.env`, see `app/src/site/contact.ts`). The default is `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`. The URL must be https on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`; otherwise the site falls back to email. Only shared booking pages (`/book/<page>@<domain>/`) can be embedded; the default "Bookings with me" page (`/bookwithme/...`) only allows Microsoft sites to frame it, so the site links to it instead of embedding it. Setting `VITE_BOOKINGS_URL` to a shared booking page brings back the embedded calendar (iframe) automatically. Neither the GitHub workflow nor `azure.yaml` sets it, so deployed builds use the default. It is not a Static Web App app setting.
 
 ### Local vs. deployed behavior
 
-The Bookings embed is blocked over local `http` (Bookings sends `frame-ancestors https:`), so locally the new-tab link, email, and phone are the path to contact. Whether the calendar loads over https on the deployed site has not been confirmed yet; check it after deploying (see the checklist below).
+With the default "Bookings with me" page there is no iframe, so local and deployed behavior match: the button opens the booking page in a new tab. If you switch to a shared booking page, its embed is blocked over local `http` (Bookings sends `frame-ancestors https:`) and only loads on the deployed https site.
 
 ## 🎨 Customization
 
@@ -347,9 +347,10 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 
 ### Bookings Calendar Does Not Load
 
-1. Locally over `http`, the embed is blocked (Bookings sends `frame-ancestors https:`); this is expected.
-2. Use the "Open booking page in a new tab" link, email `info@kingdavidconsulting.com`, or phone `+1 (844) 900-KDCLLC`.
-3. If the calendar also fails on the deployed site, check the booking page itself in a new tab.
+1. Open the booking URL directly. "Some error occurred." means the URL is not a published booking page (for example `/book/<personal mailbox>/`); use the "Bookings with me" meeting link or a shared booking page URL from Microsoft 365 Bookings.
+2. A "Bookings with me" page cannot be embedded (Microsoft only allows its own sites to frame it); the site links to it instead.
+3. A shared booking page embed is blocked over local `http` (Bookings sends `frame-ancestors https:`); this is expected.
+4. Email `info@kingdavidconsulting.com` and phone `+1 (844) 900-KDCLLC` always remain available.
 
 ## 🚀 Deployment Checklist
 
@@ -359,7 +360,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Run `azd up` to deploy
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
-- [ ] Confirm the Bookings calendar loads on the live site
+- [ ] Confirm "Open booking page" on `/contact` opens the Bookings page with meeting times
 - [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/contact/thank-you`, `/azure-consulting-north-carolina` and the `/blog/*` routes), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Configure backup/retention policies
 

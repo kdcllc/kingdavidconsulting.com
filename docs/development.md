@@ -51,7 +51,7 @@ CI runs lint and tests before building (`.github/workflows/azure-static-web-apps
 - PWA is configured in `app/vite.config.ts` using `vite-plugin-pwa`.
 - Icons are in `app/public/images/logos/` (`icon192x192.png`, `icon512x512.png`).
 - Key meta tags (theme color, Apple status bar) are in `app/index.html`.
-- Contact is a Microsoft Bookings embed (see `app/src/site/contact.ts`). `VITE_BOOKINGS_URL` is optional and read at build time; the default is `https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/`. It must be https on bookings.cloud.microsoft, outlook.office.com or outlook.office365.com, otherwise the site falls back to email.
+- Contact links to a Microsoft Bookings page that opens in a new tab (see `app/src/site/contact.ts`); only shared `/book/` pages are embedded as an iframe, because "Bookings with me" pages cannot be framed outside Microsoft sites. `VITE_BOOKINGS_URL` is optional and read at build time; the default is `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`. It must be https on bookings.cloud.microsoft, outlook.office.com or outlook.office365.com, otherwise the site falls back to email.
 
 ## Analytics
 

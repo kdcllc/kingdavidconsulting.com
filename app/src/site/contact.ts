@@ -14,9 +14,17 @@ export const isAllowedBookingsUrl = (url: string): boolean => {
   }
 };
 
-const DEFAULT_BOOKINGS_URL = 'https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/';
+// Only shared booking pages (/book/<page>@domain/) allow framing by other https sites.
+// "Bookings with me" pages (/bookwithme/...) send frame-ancestors limited to Microsoft
+// domains, so they can only be opened in a new tab.
+export const isEmbeddableBookingsUrl = (url: string): boolean =>
+  isAllowedBookingsUrl(url) && new URL(url).pathname.startsWith('/book/');
+
+const DEFAULT_BOOKINGS_URL =
+  'https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous';
 
 const configured = (import.meta.env?.VITE_BOOKINGS_URL as string | undefined)?.trim();
 const candidate = configured ? configured : DEFAULT_BOOKINGS_URL;
 
 export const BOOKINGS_URL: string | null = isAllowedBookingsUrl(candidate) ? candidate : null;
+export const BOOKINGS_EMBEDDABLE = BOOKINGS_URL !== null && isEmbeddableBookingsUrl(BOOKINGS_URL);

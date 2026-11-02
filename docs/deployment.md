@@ -2,7 +2,7 @@
 
 ## Status
 
-The site is a static Azure Static Web App. Contact is a Microsoft Bookings embed on `/contact`, plus a new-tab link, the email `info@kingdavidconsulting.com`, and the phone `+1 (844) 900-KDCLLC`. There is no contact form, no `/api/contact`, and no `/contact/thank-you` page.
+The site is a static Azure Static Web App. Contact is a Microsoft Bookings booking page that opens in a new tab from `/contact`, plus the email `info@kingdavidconsulting.com`, and the phone `+1 (844) 900-KDCLLC`. There is no contact form, no `/api/contact`, and no `/contact/thank-you` page.
 
 > The contact backend (Azure Functions `api/`, Table Storage, Microsoft Graph, Application Insights, Log Analytics) has been removed from the repository. Live Azure, Entra, and GitHub leftovers must be removed by hand - see [Contact backend decommission checklist](contact-backend-decommission.md).
 
@@ -25,7 +25,7 @@ There is nothing to configure in Entra, Microsoft Graph, or Function App setting
 
 `VITE_BOOKINGS_URL` is optional and is read at **build time** through `import.meta.env` ([`app/src/site/contact.ts`](../app/src/site/contact.ts)). It is **not** a Static Web App application setting.
 
-- Default: `https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/`
+- Default: `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`
 - The URL must be `https` on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`. Anything else is ignored and the site falls back to email.
 - Neither `.github/workflows/azure-static-web-apps.yml` nor `azure.yaml` sets it, so deployed builds use the default.
 
@@ -102,7 +102,7 @@ The workflow `.github/workflows/azure-static-web-apps.yml` triggers on push to `
 
 These are checked on the deployed site; the local servers do not apply Static Web App routes or redirects.
 
-1. **Bookings calendar** - open `/contact` over https and confirm the Bookings calendar loads. Bookings blocks embedding over local http (`frame-ancestors https:`), so locally the new-tab link, email, and phone are the path. Loading over https has not yet been confirmed (QA saw a Bookings-side "Some error occurred."), so treat this as a check, not a guarantee.
+1. **Bookings** - on `/contact`, click "Open booking page" and confirm the booking page shows meeting times and "Continue as guest". (If `VITE_BOOKINGS_URL` is set to a shared `/book/` page, confirm the embedded calendar loads instead; embeds are blocked over local http.)
 2. `/contact/thank-you` returns a `301`.
 3. `/azure-consulting-north-carolina` returns a `301`.
 4. An unknown path returns the `404.html` page with status `404`.

@@ -63,10 +63,10 @@ describe('ForMinistriesPage draft link', () => {
 });
 
 describe('ContactPage', () => {
-  it('renders the hero h1, the embedded contact block and the contact FAQs', () => {
+  it('renders the hero h1, the booking block and the contact FAQs', () => {
     const { container } = render(<MemoryRouter><ContactPage /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1, name: /Start a use-case review/ })).toBeInTheDocument();
-    expect(container.querySelector('iframe')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Open booking page' })).toHaveAttribute('target', '_blank');
     expect(screen.getByRole('link', { name: 'info@kingdavidconsulting.com' })).toHaveAttribute('href', 'mailto:info@kingdavidconsulting.com');
     const summaries = [...container.querySelectorAll('details summary')].map((s) => s.textContent);
     expect(summaries).toEqual(faqsByPath['/contact'].map((f) => f.question));
