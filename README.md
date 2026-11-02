@@ -84,7 +84,7 @@ The site deploys automatically to production via GitHub Actions when you push to
 
 ### Prerequisites
 
-- Node.js 20.19+ or 22.12+ and npm (required by Vite 7 and ESLint 10; `app/package.json` has no `engines` field, and CI uses Node 22)
+- Node.js 20.19+ or 22.13+ and npm (required by Vite 7, ESLint 10 and jsdom 29; `app/package.json` has no `engines` field, and CI uses Node 22)
 - Azure CLI
 - Azure Developer CLI (`azd`)
 
@@ -360,7 +360,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
 - [ ] Confirm the Bookings calendar loads on the live site
-- [ ] Check the two 301 redirects (`/contact/thank-you` and `/azure-consulting-north-carolina`), the 404 status and the trailing-slash 301 on the deployed site
+- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/contact/thank-you`, `/azure-consulting-north-carolina` and the `/blog/*` routes), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Configure backup/retention policies
 
 ## 📚 Resources
