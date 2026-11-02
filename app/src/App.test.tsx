@@ -99,4 +99,33 @@ describe('App routes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
     expect(menu).not.toHaveAttribute('inert');
   });
+
+  it('closes the mobile menu on Escape and returns focus to the menu button', () => {
+    const { container } = renderAt('/about');
+    const menu = container.querySelector('#mobile-menu') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    expect(menu).not.toHaveAttribute('inert');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(menu).toHaveAttribute('inert');
+    const button = container.querySelector('.mobile-menu-button') as HTMLElement;
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('closes the mobile menu when a menu link is clicked', () => {
+    const { container } = renderAt('/about');
+    const menu = container.querySelector('#mobile-menu') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    fireEvent.click(within(menu).getByRole('link', { name: 'Services' }));
+    expect(menu).toHaveAttribute('inert');
+  });
+
+  it('keeps the collapsed mobile Solutions sub-list inert until expanded', () => {
+    const { container } = renderAt('/about');
+    const submenu = container.querySelector('#mobile-solutions-menu') as HTMLElement;
+    expect(submenu).toHaveAttribute('inert');
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    fireEvent.click(within(container.querySelector('#mobile-menu') as HTMLElement).getByRole('button', { name: 'Solutions' }));
+    expect(submenu).not.toHaveAttribute('inert');
+  });
 });

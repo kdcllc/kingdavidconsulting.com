@@ -69,17 +69,17 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Who is King David Consulting for?',
       answer:
-        'King David Consulting works with leaders of Microsoft-, Azure-, and .NET-oriented organizations who want a practical path from AI interest to delivery. An engagement starts with a focused conversation about one business outcome, and the next step is to book a call.',
+        'King David Consulting works with leaders of Microsoft-, Azure-, and .NET-oriented organizations who want a practical path from AI interest to delivery. An engagement starts with a focused conversation about one business outcome, and a short call is the way to begin.',
     },
     {
       question: 'What does a first engagement look like?',
       answer:
-        'It is built for teams with one concrete use case in mind: a focused review of that use case, the data and platforms behind it, and the guardrails it needs. You leave with a sequenced plan, and the next step is booking a call to scope it.',
+        'It is built for teams with one concrete use case in mind: a focused review of that use case, the data and platforms behind it, and the guardrails it needs. You leave with a sequenced plan, and a scoping call is where we agree the boundaries.',
     },
     {
       question: 'How do you decide where to start with AI?',
       answer:
-        'This is for organizations unsure which gap to close first. We place you on a five-stage readiness path, from Exploring to Realizing, and review five drivers such as business strategy and governance, and the next step is to book a strategy call.',
+        'This is for organizations unsure which gap to close first. We place you on a five-stage readiness path, from Exploring to Realizing, and review five drivers such as business strategy and governance. Take the self-check on the roadmap page to see where you land.',
     },
     {
       question: 'How do I book a conversation?',
@@ -91,7 +91,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'What services does King David Consulting offer?',
       answer:
-        'The services are for organizations and leaders working on AI strategy, Microsoft Copilot readiness, Azure AI agents, Azure or .NET modernization, cost optimization, or ministry technology. Each engagement is mapped to the readiness stages and value drivers it supports, and the next step is to book a call.',
+        'The services are for organizations and leaders working on AI strategy, Microsoft Copilot readiness, Azure AI agents, Azure or .NET modernization, cost optimization, or ministry technology. Each engagement is mapped to the readiness stages and value drivers it supports, so a call can start with the one closest to your situation.',
     },
     {
       question: 'How do I choose the right service?',
@@ -101,46 +101,46 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Are engagements fixed packages or tailored?',
       answer:
-        'They are tailored for teams at different readiness stages, and most begin with an assessment or a narrow pilot. You can see value before committing to a larger scope, and the next step is a call to define the first piece.',
+        'They are tailored for teams at different readiness stages, and most begin with an assessment or a narrow pilot. You can see value before committing to a larger scope, and a call is enough to define the first piece.',
     },
     {
       question: 'Who typically hires you?',
       answer:
-        'Business and technology leaders at organizations, including nonprofits and ministries, who need senior guidance without a large program office. An engagement is a hands-on advisory relationship, and the next step is a short call to confirm fit.',
+        'Business and technology leaders at organizations, including nonprofits and ministries, who need senior guidance without a large program office. An engagement is a hands-on advisory relationship, and a short call is the way to confirm fit.',
     },
   ],
   '/ai-strategy-roadmap': [
     {
       question: 'What is the AI strategy roadmap?',
       answer:
-        'It is for leaders who want a sequenced plan rather than disconnected AI experiments: our plain-language way of locating an organization on five readiness stages, Exploring, Planning, Implementing, Scaling, and Realizing, across five value drivers. Engagements follow that sequence, and the next step is to take the self-check or book a strategy call.',
+        'It is for leaders who want a sequenced plan rather than disconnected AI experiments. We use it to place an organization on five readiness stages, Exploring, Planning, Implementing, Scaling, and Realizing, across five value drivers. Engagements follow that sequence, and you can start with the self-check or book a strategy call.',
     },
     {
       question: 'Where does the framework come from?',
       answer:
-        'The stage and driver names follow the AI Strategy Roadmap published by Microsoft, which we cite on this page, and are meant for organizations that want a shared vocabulary. Our engagements apply it in our own words, and the next step is to book a call to see how it fits you.',
+        'The stage and driver names follow the AI Strategy Roadmap published by Microsoft, which we cite on this page, and are meant for organizations that want a shared vocabulary. Our engagements apply it in our own words, and a call can show how it fits you.',
     },
     {
       question: 'How does the stage self-check work?',
       answer:
-        'It is for any team or leader: tick the statements that sound like your organization, and the page suggests the stage that fits best and a next step. It runs in your browser and sends nothing anywhere, and the next step is to book a strategy call to confirm the result.',
+        'It is for any team or leader: tick the statements that sound like your organization, and the page suggests the stage that fits best and a next step. It runs in your browser and sends nothing anywhere, and a strategy call can confirm the result.',
     },
     {
       question: 'What happens after I know my stage?',
       answer:
-        'Organizations at any stage agree with us on one measurable use case and the readiness gaps in its way. The engagement then covers the plan, the pilot or build, and the guardrails, and the next step is to book a strategy call.',
+        'Organizations at any stage agree with us on one measurable use case and the readiness gaps in its way. The engagement then covers the plan, the pilot or build, and the guardrails. To get started, book a strategy call.',
     },
   ],
   '/contact': [
     {
       question: 'How does booking a call work?',
       answer:
-        'Any leader or team can choose an available time in the Microsoft Bookings calendar on the contact page and confirm their details. You receive a calendar invitation, and the call is a short, no-obligation conversation about your goals, so the next step is to book a time.',
+        'Any leader or team can choose an available time in the Microsoft Bookings calendar on the contact page and confirm their details. You receive a calendar invitation, and the call is a short, no-obligation conversation about your goals, so book a time that suits you.',
     },
     {
       question: 'What should I prepare before the call?',
       answer:
-        'For the call, organizations only need a few sentences on the outcome they want, the systems or data involved, and any deadline or budget range. Bringing the people involved in the decision helps us recommend a realistic next step, so book a call when ready.',
+        'For the call, organizations only need a few sentences on the outcome they want, the systems or data involved, and any deadline or budget range. Bringing the people involved in the decision helps us recommend a realistic next step, so book a call when you are ready.',
     },
     {
       question: 'Can I email instead of booking a time?',
@@ -150,7 +150,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'What happens after we talk?',
       answer:
-        'Teams who speak with us receive a short written recommendation on whether and how we can help, including a suggested first engagement and what it would cover. There is no pressure to proceed, and the next step is yours: book a call when ready.',
+        'Teams who speak with us receive a short written recommendation on whether and how we can help, including a suggested first engagement and what it would cover. There is no pressure to proceed, and the next move is yours whenever you are ready to book a call.',
     },
   ],
 };

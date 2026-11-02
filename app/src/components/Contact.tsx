@@ -50,7 +50,7 @@ const Contact = ({ embed = false }: ContactProps) => {
 
         <div className="contact-grid">
           {BOOKINGS_URL !== null && (
-            <div className="contact-panel contact-panel--form">
+            <div className="contact-panel contact-panel--booking">
               <iframe
                 src={BOOKINGS_URL}
                 title="Book a call with King David Consulting"

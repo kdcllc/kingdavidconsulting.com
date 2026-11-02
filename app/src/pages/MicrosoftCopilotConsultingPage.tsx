@@ -25,9 +25,9 @@ export const MicrosoftCopilotConsultingPage = () => (
     <PageSection kicker="Engagement" title="Copilot engagement steps" description="A Copilot engagement moves through three steps that carry an organization along the readiness stages shown above.">
       <div className="pillar-grid">
         {[
-          { title: '1. Assess AI Maturity', text: 'We review your data, permissions, and current habits to see how ready your environment is for Copilot.' },
-          { title: '2. Prioritize Use Cases', text: 'We rank candidate tasks by effort saved and risk, then choose the few worth trying first.' },
-          { title: '3. Pilot and Validate', text: 'A small group tests the chosen tasks, and the results decide whether access expands.' },
+          { title: 'Assess AI Maturity', text: 'We review your data, permissions, and current habits to see how ready your environment is for Copilot.' },
+          { title: 'Prioritize Use Cases', text: 'We rank candidate tasks by effort saved and risk, then choose the few worth trying first.' },
+          { title: 'Pilot and Validate', text: 'A small group tests the chosen tasks, and the results decide whether access expands.' },
         ].map((item, index) => (
           <article key={item.title} className="pillar-card">
             <span className="pillar-index">0{index + 1}</span>

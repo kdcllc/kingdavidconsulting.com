@@ -1,6 +1,6 @@
 export type Faq = { question: string; answer: string };
 
-export type SiteRoute = {
+type BaseRoute = {
   /** Leading `/`, no trailing slash except for the root. */
   path: string;
   /** Page title without the site suffix. */
@@ -12,10 +12,12 @@ export type SiteRoute = {
   /** Breadcrumb label. */
   breadcrumb: string;
   sitemap: { priority: number; changefreq: 'weekly' | 'monthly' | 'yearly' };
-  kind: 'home' | 'service' | 'roadmap' | 'info' | 'contact';
-  /** Required when `kind` is `service`; absent otherwise. */
-  serviceName?: string;
   markdownPath: string;
   /** Default false. */
   noindex?: boolean;
 };
+
+/** `serviceName` is required for service routes and absent for every other kind. */
+export type SiteRoute =
+  | (BaseRoute & { kind: 'service'; serviceName: string })
+  | (BaseRoute & { kind: 'home' | 'roadmap' | 'info' | 'contact'; serviceName?: undefined });

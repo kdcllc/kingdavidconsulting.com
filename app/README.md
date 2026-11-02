@@ -28,7 +28,7 @@ npm run verify:dist
 
 - Installable on desktop and mobile (Add to Home Screen)
 - The service worker precaches JS, CSS and images, and caches images and Google Fonts at runtime with a CacheFirst strategy; it does not precache HTML and has no navigation fallback, so pages need the network (there is no offline page browsing)
-- Auto-update with prompt when a new version is available
+- `registerType: 'autoUpdate'` in `vite.config.ts`, so a new service worker activates automatically; `src/main.tsx` also registers an `onNeedRefresh` handler that asks to reload
 
 ## Configuration
 

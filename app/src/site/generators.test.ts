@@ -52,6 +52,15 @@ describe('renderSitemapXml', () => {
 describe('htmlToMarkdown', () => {
   const meta = { url: 'https://kingdavidconsulting.com/x', title: 'My Title', description: 'My description.' };
 
+  it('nests FAQ questions one level below the FAQ section heading', () => {
+    const md = htmlToMarkdown(
+      '<main><section><h2>Frequently asked questions</h2><details open><summary>Q one?</summary><p>A one.</p></details></section></main>',
+      meta,
+    );
+    expect(md).toContain('\n### Frequently asked questions\n');
+    expect(md).toContain('\n#### Q one?\n\nA one.');
+  });
+
   it('emits the header with title, URL and description', () => {
     const md = htmlToMarkdown('<main><p>Hi</p></main>', meta);
     expect(md.startsWith('# My Title\n\nURL: https://kingdavidconsulting.com/x\n\nMy description.\n\n')).toBe(true);

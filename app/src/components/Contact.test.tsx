@@ -1,12 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
+import { BOOKINGS_URL } from '../site/contact';
 
-const URL_SET = 'https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/';
+const URL_SET = BOOKINGS_URL as string;
 
 describe('Contact with Bookings URL', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.doUnmock('../site/contact');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('embed renders iframe, new-tab link, email and phone without calling fetch', async () => {
@@ -31,7 +36,6 @@ describe('Contact with Bookings URL', () => {
     );
     expect(document.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
   });
 
   it('default (inline) never renders an iframe but shows booking link, email and phone', async () => {
@@ -66,6 +70,7 @@ describe('Contact without a Bookings URL', () => {
     const { container } = render(<Contact embed />);
 
     expect(container.querySelector('iframe')).toBeNull();
+    expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
     expect(container.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
   });
 

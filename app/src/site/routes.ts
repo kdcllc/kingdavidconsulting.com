@@ -5,7 +5,7 @@ export const SITE_NAME = 'King David Consulting LLC';
 
 const markdownFor = (path: string) => (path === '/' ? '/index.md' : `${path}.md`);
 
-type RouteInput = Omit<SiteRoute, 'markdownPath'>;
+type RouteInput = SiteRoute extends infer R ? (R extends SiteRoute ? Omit<R, 'markdownPath'> : never) : never;
 
 const route = (input: RouteInput): SiteRoute => ({ ...input, markdownPath: markdownFor(input.path) });
 

@@ -9,6 +9,9 @@ export type HeadTag = {
 };
 
 const OG_IMAGE = `${SITE_ORIGIN}/images/logos/site-logo-large.png`;
+// Pixel size of public/images/logos/site-logo-large.png.
+const OG_IMAGE_WIDTH = '823';
+const OG_IMAGE_HEIGHT = '543';
 
 export const pageTitle = (route: SiteRoute): string =>
   route.title.includes('|') ? route.title : `${route.title} | ${SITE_NAME}`;
@@ -22,14 +25,23 @@ const MANAGED = { 'data-route-head': '' };
 
 export const headTagsForRoute = (route: SiteRoute): HeadTag[] => {
   const title = pageTitle(route);
+  const ogTitle = route.ogTitle ?? route.title;
+  const ogDescription = route.ogDescription ?? route.description;
   const tags: HeadTag[] = [
     { tag: 'title', attrs: {}, text: title },
     { tag: 'meta', attrs: { name: 'description', content: route.description, ...MANAGED } },
-    { tag: 'meta', attrs: { property: 'og:title', content: route.ogTitle ?? route.title, ...MANAGED } },
-    { tag: 'meta', attrs: { property: 'og:description', content: route.ogDescription ?? route.description, ...MANAGED } },
+    { tag: 'meta', attrs: { property: 'og:title', content: ogTitle, ...MANAGED } },
+    { tag: 'meta', attrs: { property: 'og:description', content: ogDescription, ...MANAGED } },
     { tag: 'meta', attrs: { property: 'og:type', content: 'website', ...MANAGED } },
+    { tag: 'meta', attrs: { property: 'og:site_name', content: SITE_NAME, ...MANAGED } },
+    { tag: 'meta', attrs: { property: 'og:locale', content: 'en_US', ...MANAGED } },
     { tag: 'meta', attrs: { property: 'og:image', content: OG_IMAGE, ...MANAGED } },
+    { tag: 'meta', attrs: { property: 'og:image:width', content: OG_IMAGE_WIDTH, ...MANAGED } },
+    { tag: 'meta', attrs: { property: 'og:image:height', content: OG_IMAGE_HEIGHT, ...MANAGED } },
     { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image', ...MANAGED } },
+    { tag: 'meta', attrs: { name: 'twitter:title', content: ogTitle, ...MANAGED } },
+    { tag: 'meta', attrs: { name: 'twitter:description', content: ogDescription, ...MANAGED } },
+    { tag: 'meta', attrs: { name: 'twitter:image', content: OG_IMAGE, ...MANAGED } },
     { tag: 'meta', attrs: { name: 'robots', content: route.noindex ? 'noindex, follow' : 'index, follow', ...MANAGED } },
   ];
   if (!route.noindex) {

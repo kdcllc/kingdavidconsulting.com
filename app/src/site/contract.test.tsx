@@ -43,7 +43,7 @@ describe('site registry (AC1)', () => {
     for (const r of siteRoutes) {
       expect(r.markdownPath).toBe(r.path === '/' ? '/index.md' : `${r.path}.md`);
       if (r.kind === 'service') expect(r.serviceName).toBeTruthy();
-      else expect(r.serviceName).toBeUndefined();
+      else expect('serviceName' in r && r.serviceName !== undefined).toBe(false);
     }
   });
 });
@@ -51,7 +51,9 @@ describe('site registry (AC1)', () => {
 describe('renderHeadTags (AC2)', () => {
   it('renders full head for a service route', () => {
     const html = renderHeadTags(getRoute('/microsoft-copilot-consulting')!);
-    expect(html).toContain('https://kingdavidconsulting.com/microsoft-copilot-consulting');
+    expect(html).toContain('<link rel="canonical" href="https://kingdavidconsulting.com/microsoft-copilot-consulting"');
+    expect(html).toContain('<meta property="og:site_name" content="King David Consulting LLC"');
+    expect(html).toContain('<meta name="twitter:title"');
     expect(html).toContain('Microsoft Copilot Consulting | King David Consulting LLC');
     expect(html).toContain('FAQPage');
     expect(html).toContain('BreadcrumbList');

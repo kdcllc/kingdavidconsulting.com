@@ -69,7 +69,7 @@ azd env new
 azd up
 
 # This will:
-# - Create resource group
+# - Provision into the resource group (the template is resource group-scoped)
 # - Deploy Static Web App
 # - Build and deploy the frontend
 ```
@@ -94,7 +94,7 @@ After successful provisioning, the Bicep template outputs:
 
 ## GitHub deployment
 
-The workflow `.github/workflows/azure-static-web-apps.yml` triggers on push to `master` and on `workflow_dispatch`. It has no API deploy job.
+The workflow `.github/workflows/azure-static-web-apps.yml` triggers on push to `master`, on `workflow_dispatch`, and on `pull_request` of type `closed` (branch `master`). A push or manual run builds and deploys; for a closed pull request, the `close_pull_request_job` runs the Static Web Apps `close` action only when the pull request was merged. It has no API deploy job.
 
 - Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. The workflow falls back to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN` if the new one is not set.
 
@@ -122,7 +122,7 @@ To remove all deployed resources:
 azd down
 ```
 
-This removes the Static Web App and the resources `azd` created for the environment, including the Resource Group (if using dev/test environments).
+This removes the Static Web App and the other resources `azd` provisioned for the environment. `infra/main.bicep` is resource group-scoped (`targetScope = 'resourceGroup'`), so whether the resource group itself is deleted is not verified here; check the resource group in Azure afterwards.
 
 ## Additional Resources
 

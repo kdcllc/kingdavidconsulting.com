@@ -97,21 +97,6 @@ export const TwoColumnList = ({ leftTitle, rightTitle, leftItems, rightItems }: 
   </div>
 );
 
-type FAQProps = {
-  items: { question: string; answer: string }[];
-};
-
-export const FAQList = ({ items }: FAQProps) => (
-  <div className="pillar-faq-grid">
-    {items.map((faq) => (
-      <details key={faq.question} className="pillar-faq-item">
-        <summary>{faq.question}</summary>
-        <p>{faq.answer}</p>
-      </details>
-    ))}
-  </div>
-);
-
 type RoadmapFitProps = {
   path: string;
 };

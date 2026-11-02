@@ -16,7 +16,7 @@ export type ValueDriver = {
 export const ROADMAP_SOURCE: { title: string; publisher: string; url: string | null } = {
   title: 'The AI Strategy Roadmap: How organizations are achieving Frontier Transformation',
   publisher: 'Microsoft',
-  url: 'https://www.microsoft.com/en-us/microsoft-cloud/blog/2026/07/21/the-ai-strategy-roadmap-five-drivers-of-successful-ai-transformation/',
+  url: 'https://info.microsoft.com/ww-landing-the-ai-strategy-roadmap.html',
 };
 
 export const readinessStages: ReadinessStage[] = [

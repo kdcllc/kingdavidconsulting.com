@@ -19,7 +19,7 @@ const REQUIRED_BOTS = [
 const fail = (message) => {
   console.error(`verify-dist: FAIL - ${message}`);
   process.exitCode = 1;
-  throw new Error(message);
+  throw Object.assign(new Error(message), { isVerifyFailure: true });
 };
 const check = (condition, message) => {
   if (!condition) fail(message);
@@ -128,8 +128,11 @@ async function main() {
 
 try {
   await main();
-} catch {
-  // failure already reported by fail(); exitCode is 1
+} catch (error) {
+  // fail() already printed its own FAIL line; anything else is unexpected and must not be swallowed
+  if (!(error?.isVerifyFailure)) {
+    console.error(`verify-dist: FAIL - unexpected error: ${error instanceof Error ? error.message : String(error)}`);
+  }
   process.exitCode = 1;
 } finally {
   await rm(scratch, { recursive: true, force: true });

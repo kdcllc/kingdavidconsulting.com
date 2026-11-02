@@ -71,7 +71,7 @@ The site deploys automatically to production via GitHub Actions when you push to
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 20.19+ or 22.12+ and npm (required by Vite 7 and ESLint 10; `app/package.json` has no `engines` field, and CI uses Node 22)
 - Azure CLI
 - Azure Developer CLI (`azd`)
 
@@ -115,7 +115,7 @@ cd app && npm run verify:dist
 In Chrome DevTools → Application → Service Workers:
 
 - The service worker logs "App ready to work offline" in the console; this is the service worker's console message, not offline page browsing (pages need the network)
-- When a new version is available, you’ll be prompted to reload
+- `registerType` is `autoUpdate` in `vite.config.ts`; `src/main.tsx` also registers an `onNeedRefresh` handler that asks to reload
 
 ### SEO and AI Discovery
 
@@ -170,7 +170,7 @@ azd init
 azd up
 
 # This will:
-# 1. Create Azure Resource Group
+# 1. Use the Azure resource group for the resource group-scoped Bicep template
 # 2. Deploy Bicep infrastructure (Static Web App)
 # 3. Build the React app
 # 4. Deploy to Azure Static Web Apps
@@ -225,7 +225,7 @@ azd deploy
 
    ```bash
    az staticwebapp secrets list \
-     --name swa-kingdavidconsulting \
+     --name swa-prod \
      --resource-group rg-kingdavidconsulting
    ```
 
@@ -342,8 +342,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
 - [ ] Confirm the Bookings calendar loads on the live site
-- [ ] Check the two 301 redirects, the 404 status and the trailing-slash 301 on the deployed site
-- [ ] Set up monitoring alerts
+- [ ] Check the two 301 redirects (`/contact/thank-you` and `/azure-consulting-north-carolina`), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Configure backup/retention policies
 
 ## 📚 Resources

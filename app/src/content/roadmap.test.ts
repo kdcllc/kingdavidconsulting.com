@@ -69,14 +69,13 @@ describe('faqsByPath', () => {
 });
 
 describe('new FAQ answers name an audience and a next step', () => {
-  const audienceTerms = ['leader', 'team', 'organization', 'nonprofit', 'ministr'];
-  const nextStepPhrases = ['book a', 'booking a', 'email ', 'a call', 'a short call', 'self-check', 'phone '];
+  const audiencePattern = /\b(leaders?|teams?|organi[sz]ations?|nonprofits?|ministr(?:y|ies))\b/i;
+  const nextStepPattern = /\b(?:book(?:ing)? a (?:strategy )?(?:call|time)\b|a (?:short |scoping |strategy )?call|email info@kingdavidconsulting\.com|send a note to info@kingdavidconsulting\.com|self-check|phone number)\b/i;
 
   it.each(['/', '/services', '/ai-strategy-roadmap', '/contact'])('%s answers include both', (path) => {
     for (const faq of faqsByPath[path]) {
-      const answer = faq.answer.toLowerCase();
-      expect(audienceTerms.some((term) => answer.includes(term))).toBe(true);
-      expect(nextStepPhrases.some((phrase) => answer.includes(phrase))).toBe(true);
+      expect(faq.answer).toMatch(audiencePattern);
+      expect(faq.answer).toMatch(nextStepPattern);
     }
   });
 });

@@ -27,9 +27,15 @@ const Navbar = ({ scrolled }: NavbarProps) => {
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const location = useLocation();
   const solutionsRef = useRef<HTMLLIElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuOpenRef = useRef(false);
 
   const isCurrentPath = (href: string) => location.pathname === href;
   const isSolutionPath = solutionMenuItems.some((item) => isCurrentPath(item.href));
+
+  useEffect(() => {
+    menuOpenRef.current = menuOpen;
+  }, [menuOpen]);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
@@ -43,7 +49,10 @@ const Navbar = ({ scrolled }: NavbarProps) => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setSolutionsOpen(false);
-        setMenuOpen(false);
+        if (menuOpenRef.current) {
+          setMenuOpen(false);
+          menuButtonRef.current?.focus();
+        }
       }
     };
 
@@ -120,6 +129,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
 
         <button
           type="button"
+          ref={menuButtonRef}
           className="mobile-menu-button"
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
@@ -153,7 +163,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
               >
                 Solutions
               </button>
-              <div className={`mobile-menu-submenu ${solutionsOpen ? 'open' : ''}`} id="mobile-solutions-menu">
+              <div className={`mobile-menu-submenu ${solutionsOpen ? 'open' : ''}`} id="mobile-solutions-menu" inert={!solutionsOpen}>
                 {solutionMenuItems.map((item) => (
                   <Link key={item.href} to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
                     {item.label}

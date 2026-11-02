@@ -17,6 +17,7 @@ const Footer = () => {
         <nav className="footer-links" aria-label="Footer">
           <ul>
             <li><Link to="/ai-strategy-roadmap">AI Strategy Roadmap</Link></li>
+            <li><Link to="/clients">Clients</Link></li>
             <li><Link to="/contact">Contact</Link></li>
             <li><a href="/llms.txt">llms.txt</a></li>
             <li><a href="/sitemap.xml">Sitemap</a></li>

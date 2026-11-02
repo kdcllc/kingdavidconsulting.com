@@ -10,7 +10,7 @@ interface Project {
 
 const projects: Project[] = [
   {
-    stage: 'Theme 1 · Business strategy',
+    stage: 'Value driver · Business strategy',
     name: 'Outcome focus',
     description: 'The strategy begins by narrowing the conversation to one measurable business outcome and one owner for the work.',
     proofPattern:
@@ -24,7 +24,7 @@ const projects: Project[] = [
     ],
   },
   {
-    stage: 'Theme 2 · Data strategy',
+    stage: 'Value driver · Technology and data strategy',
     name: 'Data readiness',
     description: 'Data readiness determines what can scale, what must be governed, and what should wait.',
     proofPattern: 'Useful when the work depends on trusted access, context, and boundaries around the data layer.',
@@ -37,7 +37,7 @@ const projects: Project[] = [
     ],
   },
   {
-    stage: 'Theme 3 · Adoption',
+    stage: 'Value driver · Organization and culture',
     name: 'Human-centered rollout',
     description: 'Adoption depends on trust, explicit guardrails, and role-based skilling so teams can use the system with confidence.',
     proofPattern: 'Useful when the rollout must prove people can adopt the change, not just that the model can answer prompts.',

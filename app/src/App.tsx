@@ -123,7 +123,7 @@ function ServicesPage() {
       <Services />
       <CtaSection
         title="If the next decision is still fuzzy, start with theme clarity."
-        description="Share the current workflow, the systems in play, and the strategy decision you need to make across the three themes. Compare where you are against the AI strategy roadmap."
+        description="Share the current workflow, the systems in play, and the strategy decision you need to make across the five value drivers. Compare where you are against the AI strategy roadmap."
         primaryAction={{ label: 'Book a call', href: '/contact' }}
         secondaryAction={{ label: 'View the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />

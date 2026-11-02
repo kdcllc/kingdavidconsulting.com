@@ -15,8 +15,8 @@ const FaqSection = ({ faqs, heading = 'Frequently asked questions' }: FaqSection
           <h2 className="section-title section-title--left">{heading}</h2>
         </div>
         <div className="pillar-faq-grid">
-          {faqs.map((faq) => (
-            <details key={faq.question} className="pillar-faq-item" open>
+          {faqs.map((faq, index) => (
+            <details key={`${index}-${faq.question}`} className="pillar-faq-item" open>
               <summary>{faq.question}</summary>
               <p>{faq.answer}</p>
             </details>

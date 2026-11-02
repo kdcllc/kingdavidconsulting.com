@@ -79,6 +79,17 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('head tags for %s', (
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
   });
 
+  it('has og:site_name, og:locale, image size and twitter mirrors of og', () => {
+    const c = (sel: string) => doc.querySelector(sel)?.getAttribute('content');
+    expect(c('meta[property="og:site_name"]')).toBe(SITE_NAME);
+    expect(c('meta[property="og:locale"]')).toBe('en_US');
+    expect(c('meta[property="og:image:width"]')).toBe('823');
+    expect(c('meta[property="og:image:height"]')).toBe('543');
+    expect(c('meta[name="twitter:title"]')).toBe(c('meta[property="og:title"]'));
+    expect(c('meta[name="twitter:description"]')).toBe(c('meta[property="og:description"]'));
+    expect(c('meta[name="twitter:image"]')).toBe(c('meta[property="og:image"]'));
+  });
+
   it('links the markdown alternate', () => {
     const alt = doc.querySelector('link[rel="alternate"][type="text/markdown"]');
     expect(alt?.getAttribute('href')).toBe(route.markdownPath);
@@ -112,6 +123,7 @@ describe('NOT_FOUND_ROUTE', () => {
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
     expect(doc.querySelector('link[rel="alternate"][type="text/markdown"]')).toBeNull();
     expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(doc.querySelector('meta[property="og:url"]')).toBeNull();
     expect(jsonLdTypes(doc)).toEqual([]);
   });
   it('is not part of siteRoutes and is not resolvable via getRoute', () => {

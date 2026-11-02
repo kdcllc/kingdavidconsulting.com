@@ -90,7 +90,7 @@ const blocks = (parent: HTMLElement): string => {
     } else if (tag === 'SUMMARY') {
       flush();
       const text = inline(node).trim();
-      if (text) out.push(`### ${text}`);
+      if (text) out.push(`#### ${text}`);
     } else if (tag === 'HR') {
       flush();
     } else if (BLOCK_TAGS.has(tag) || tag === 'LI') {
