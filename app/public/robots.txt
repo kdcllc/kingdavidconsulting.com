@@ -1,20 +1,57 @@
-# Robots.txt for King David Consulting LLC
-# Allow search engines to crawl the site
+# robots.txt for King David Consulting LLC
+# AI-friendly summary of this site: https://kingdavidconsulting.com/llms.txt
 
 User-agent: *
 Allow: /
-Disallow: /admin/
-Disallow: /private/
 
-# Allow specific search engines
-User-agent: Googlebot
+# Search and answer agents
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
 Allow: /
 
 User-agent: Bingbot
 Allow: /
 
-# Sitemap location
-Sitemap: https://kingdavidconsulting.com/sitemap.xml
+User-agent: Googlebot
+Allow: /
 
-# Crawl delay (optional - adjust if needed)
-Crawl-delay: 1
+User-agent: DuckAssistBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+# Training crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: meta-externalagent
+Allow: /
+
+Sitemap: https://kingdavidconsulting.com/sitemap.xml

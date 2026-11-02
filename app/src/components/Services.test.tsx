@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import sitemap from '../../public/sitemap.xml?raw';
+import { siteRoutes } from '../site/routes';
+import { renderSitemapXml } from '../site/sitemap';
 import Services from './Services';
 
 const solutionPaths = [
@@ -12,8 +13,10 @@ const solutionPaths = [
   '/azure-cost-optimization',
 ];
 
+const sitemap = renderSitemapXml(siteRoutes, '2026-01-01');
+
 describe('Services solution discoverability', () => {
-  it('renders each canonical solution link and publishes it in the static sitemap', () => {
+  it('renders each canonical solution link and publishes it in the generated sitemap', () => {
     render(<MemoryRouter><Services /></MemoryRouter>);
 
     const solutionLinks = screen.getAllByRole('link', { name: /explore service/i });

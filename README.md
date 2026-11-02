@@ -2,24 +2,26 @@
 
 Modern AI & Software Consulting website built with **React**, **TypeScript**, and **Vite**, deployed on **Azure Static Web Apps** using **Azure Developer CLI** and **Bicep** infrastructure as code.
 
-This app is a Progressive Web App (PWA) with offline support using `vite-plugin-pwa`.
+This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa`. The service worker precaches JS, CSS, and images but not HTML, so pages need the network; there is no offline page browsing.
 
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact Form**: Reactive inquiry form with local and server-side validation, persists to Azure Table Storage, pending email notification delivery setup
+- **Contact**: Microsoft Bookings embed on `/contact`, plus email and phone (no form, no backend)
+- **Pages**: includes an `/ai-strategy-roadmap` page (five readiness stages, five value drivers, self-check, FAQ)
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
 - **Infrastructure**: Bicep + Azure Developer CLI
 - **CI/CD**: GitHub Actions
 - **Styling**: CSS3 with custom properties
-- **PWA**: Offline caching via Workbox, installable app manifest
+- **PWA**: Installable app manifest; asset precaching via Workbox (no offline page browsing)
 
 ## 📁 Project Structure
 
 ```
 kingdavidconsulting.com/
 ├── app/                        # React frontend
+│   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs
 │   ├── src/
 │   │   ├── components/         # React components
 │   │   │   ├── Navbar.tsx
@@ -29,6 +31,7 @@ kingdavidconsulting.com/
 │   │   │   ├── About.tsx
 │   │   │   ├── Contact.tsx
 │   │   │   └── Footer.tsx
+│   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
 │   │   ├── App.tsx            # Main app component
 │   │   ├── App.css            # Component styles
 │   │   ├── main.tsx           # Entry point
@@ -41,6 +44,7 @@ kingdavidconsulting.com/
 ├── infra/                      # Bicep infrastructure
 │   ├── main.bicep             # Resource group-scoped deployment
 │   └── abbreviations.json     # Resource naming conventions
+├── docs/                       # contact-backend-decommission.md
 ├── .github/workflows/
 │   └── azure-static-web-apps.yml
 ├── azure.yaml                  # Azure Developer CLI config
@@ -59,7 +63,7 @@ npm run dev              # start dev server (http://localhost:5173)
 git add . && git commit -m "your message" && git push  # push changes
 ```
 
-The site deploys automatically to production via GitHub Actions when you push to `main`.
+The site deploys automatically to production via GitHub Actions when you push to `master` (the workflow also supports `workflow_dispatch`).
 
 ---
 
@@ -93,21 +97,31 @@ This will:
 - Start Vite dev server on <http://localhost:5173>
 - Enable PWA in dev (service worker runs in module mode)
 
-### 3. PWA Testing & Preview
+### 3. Build & Preview the Built Site
 
 ```bash
-# Build production assets (generates sw.js and manifest)
+# Build production assets (type-check, vite build, prerender)
 cd app && npm run build
 
-# Preview locally with service worker
-cd app && npm run preview
+# Serve the built site (app/dist) locally on port 4173
+cd app && npm run serve:dist
+
+# Run built-site checks
+cd app && npm run verify:dist
 ```
+
+`npm run preview` (`vite preview`) does not serve the per-route prerendered HTML (it falls back to the home page), so use `npm run serve:dist` to preview the built site. `serve:dist` serves folder indexes, answers a trailing slash with a 301, and returns `404.html` with status 404; it does not apply the routes and redirects from `staticwebapp.config.json`.
 
 In Chrome DevTools → Application → Service Workers:
 
-- Toggle "Offline" and reload to verify offline behavior
-- You should see "App ready to work offline" in the console
+- The service worker logs "App ready to work offline" in the console; this is the service worker's console message, not offline page browsing (pages need the network)
 - When a new version is available, you’ll be prompted to reload
+
+### SEO and AI Discovery
+
+- `npm run build` runs `tsc -b && vite build && node scripts/prerender.mjs`, producing static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
+- The route registry (`app/src/site/routes.ts`) is the single source of SEO metadata; one `RouteHead` keeps the head in sync on client navigation, and each route has JSON-LD.
+- `app/public/robots.txt` allows all search/answer and training crawlers (16 named bots); `app/public/llms.txt` lists every page's markdown.
 
 ### Individual Commands
 
@@ -217,91 +231,31 @@ azd deploy
 
 4. **Add GitHub Secret**
    - Go to GitHub repo → Settings → Secrets and variables → Actions
-   - Add `AZURE_STATIC_WEB_APPS_API_TOKEN` with the deployment token
+   - Add `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` with the deployment token (the workflow falls back to the legacy `AZURE_STATIC_WEB_APPS_API_TOKEN`)
 
 ### Method 2: GitHub Actions (Automatic)
 
-Push to main branch triggers automatic deployment:
+Push to the `master` branch (or run the workflow manually via `workflow_dispatch`) triggers automatic deployment:
 
 ```bash
 git add .
 git commit -m "Update website"
-git push origin main
+git push origin master
 ```
 
-## 📊 Contact Form
+## 📞 Contact (Microsoft Bookings)
 
-**Status**: ✅ **Storage & Validation Working** | ⏳ **Email Delivery Pending** 
+Contact is a Microsoft Bookings embed (iframe) on `/contact`, with an "Open booking page in a new tab" link, email `info@kingdavidconsulting.com`, and phone `+1 (844) 900-KDCLLC`. Other pages show a compact booking panel. There is no contact form, no `/api/contact` endpoint, and no `/contact/thank-you` page.
 
-The contact form submits to `/api/contact` endpoint which:
+The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. Manual cleanup of the live Azure, Entra, and GitHub leftovers is described in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
 
-1. **Validates** the inquiry locally and server-side
-2. ✅ **Persists** to Azure Table Storage (`ContactInquiries` table)
-3. ⏳ **Email notification** via Microsoft Graph (pending Exchange mailbox permissions)
-4. **Shows fallback contact** if validation or persistence fails
+### Bookings URL
 
-### How It Works
+`VITE_BOOKINGS_URL` is optional and is read at **build time** (`import.meta.env`, see `app/src/site/contact.ts`). The default is `https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/`. The URL must be https on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`; otherwise the site falls back to email. Neither the GitHub workflow nor `azure.yaml` sets it, so deployed builds use the default. It is not a Static Web App app setting.
 
-```
-User Submission
-  ↓
-Local Client Validation
-  ↓
-POST /api/contact (via SWA backend routing)
-  ├─ Rate Limit Check (5/hour per IP)
-  ├─ Field Validation
-  ├─ Anti-Spam Verification
-  ├─ Persist to Table Storage ✅
-  ├─ Send Graph Email Notification ⏳ (pending)
-  └─ Return Success/Error
-```
+### Local vs. deployed behavior
 
-### Current Implementation Status
-
-**What's Working:**
-- ✅ Form validation and submission from browser
-- ✅ Static Web App routes requests to Azure Function backend (via linkedBackends)
-- ✅ Server-side validation and anti-spam checks
-- ✅ Data persists to Azure Table Storage with metadata
-- ✅ Fallback contact information displayed on errors
-
-**What requires tenant configuration:**
-- Entra ID app registration with `Mail.Send` **application** permission and admin consent
-- A licensed Exchange Online mailbox for `GRAPH_SENDER_EMAIL`
-
-### Configuration for Email Delivery
-
-The Function App settings are provisioned by `infra/main.bicep` and are authoritative — settings added by hand in the portal are erased on the next `azd provision`. Tenant ID, client ID, sender and recipient are parameter defaults in the template; only the client secret has no default, so azd prompts for it once and stores it in the (gitignored) azd environment:
-
-```bash
-azd provision   # prompts for graphClientSecret — the Value column, not the Secret ID
-azd deploy
-```
-
-Send As permissions are **not** required: mail goes through `POST /users/{sender}/sendMail` and the message carries no explicit `from`.
-
-Verify with the diagnostics endpoint, which reports which settings are present without echoing any secret:
-
-```bash
-curl "https://func-{environment}.azurewebsites.net/api/health?code=<host-key>"
-```
-
-See [DEPLOYMENT_SETUP.md](./DEPLOYMENT_SETUP.md) for detailed setup instructions and Graph error decoding.
-
-### Local Development
-
-For local testing without Graph configuration, `api/local.settings.json` ships with `GRAPH_USE_MOCK=true`, which logs the composed email instead of sending it.
-
-`GRAPH_USE_MOCK` must never be `"true"` in Azure — the mock reports success without sending. Missing credentials are a hard failure, never a silent fall back to the mock.
-
-### Fallback Contact
-
-If email delivery fails for any reason, the inquiry is still saved, the API responds with `"delivered": false`, the row stays at `status = pending_review`, and users see:
-
-> If you don't hear from us soon, feel free to reach out directly: 
-> info@kingdavidconsulting.com
-
-This ensures users can always reach out, even if the automated pipeline has an issue.
+The Bookings embed is blocked over local `http` (Bookings sends `frame-ancestors https:`), so locally the new-tab link, email, and phone are the path to contact. Whether the calendar loads over https on the deployed site has not been confirmed yet; check it after deploying (see the checklist below).
 
 ## 🎨 Customization
 
@@ -324,7 +278,7 @@ Edit CSS variables in [app/src/App.css](app/src/App.css):
 - **Services**: [app/src/components/Services.tsx](app/src/components/Services.tsx)
 - **Projects**: [app/src/components/Projects.tsx](app/src/components/Projects.tsx)
 - **About**: [app/src/components/About.tsx](app/src/components/About.tsx)
-- **Contact Form**: [app/src/components/Contact.tsx](app/src/components/Contact.tsx)
+- **Contact (Bookings)**: [app/src/components/Contact.tsx](app/src/components/Contact.tsx)
 
 ### Logos & Images
 
@@ -340,38 +294,18 @@ Place files in `app/public/images/`:
 
 ### GitHub Secrets Required
 
-- `AZURE_STATIC_WEB_APPS_API_TOKEN` - Deployment token
+- `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` - Deployment token (the workflow falls back to the legacy `AZURE_STATIC_WEB_APPS_API_TOKEN` if this is not set)
 - `AZURE_CLIENT_ID` - Service principal (optional, for advanced auth)
 - `AZURE_TENANT_ID` - Tenant ID (optional)
 - `AZURE_SUBSCRIPTION_ID` - Subscription ID (optional)
 
 ## 📈 Monitoring & Analytics
 
-### Enable Application Insights
-
-```bash
-azd monitor --overview
-```
-
-Or in Azure Portal:
-
-1. Navigate to Static Web App
-2. Application Insights → Enable
-3. View metrics, logs, and performance
-
-### View Logs
-
-```bash
-# Azure logs
-az monitor app-insights query \
-  --app <app-insights-name> \
-  --analytics-query "traces | where message contains 'Contact'"
-```
+Site analytics use Microsoft Clarity. No Application Insights or Log Analytics resources are provisioned; leftovers from the removed contact backend are listed in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
 
 ## 💰 Cost Estimate
 
-- **Static Web App**: Free tier (sufficient for small business)
-- **Total**: Essentially free for typical website traffic
+- **Static Web App**: Standard SKU (kept by owner decision, though it is no longer required)
 
 ## 🐛 Troubleshooting
 
@@ -393,10 +327,11 @@ sudo sysctl fs.inotify.max_user_instances=1024
 echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.conf
 ```
 
-### Contact Email Draft Does Not Open
+### Bookings Calendar Does Not Load
 
-1. Complete all required inquiry fields so local browser validation can pass.
-2. Check that your browser and email client support opening `mailto:` links.
+1. Locally over `http`, the embed is blocked (Bookings sends `frame-ancestors https:`); this is expected.
+2. Use the "Open booking page in a new tab" link, email `info@kingdavidconsulting.com`, or phone `+1 (844) 900-KDCLLC`.
+3. If the calendar also fails on the deployed site, check the booking page itself in a new tab.
 
 ## 🚀 Deployment Checklist
 
@@ -405,10 +340,9 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Set up `azd` environment
 - [ ] Run `azd up` to deploy
 - [ ] Verify PWA installability (browser install prompt)
-- [ ] Confirm offline functionality (DevTools → Application → Offline)
 - [ ] Configure custom domain (optional)
-- [ ] Enable Application Insights
-- [ ] Test contact form in production
+- [ ] Confirm the Bookings calendar loads on the live site
+- [ ] Check the two 301 redirects, the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Set up monitoring alerts
 - [ ] Configure backup/retention policies
 
@@ -431,7 +365,7 @@ Built with 💙 using Azure Developer CLI, React, and TypeScript.
 
 ## Permanent Redirects
 
-- Edit `staticwebapp.config.json` (root) and `app/staticwebapp.config.json`.
+- Edit `staticwebapp.config.json` (root only; the build copies it into `dist`).
 - Add 301 redirect entries under `routes` for legacy URLs.
 
 Example:
@@ -448,5 +382,5 @@ Tips:
 
 - Use full destination URL (https) and include trailing slash when applicable.
 - Add one object per legacy path you want to redirect.
-- Test locally with `./dev-start.sh` and visit the legacy path to confirm the 301.
+- Check the 301 on the deployed site: neither the Vite dev server nor `npm run serve:dist` applies the Static Web Apps routes and redirects.
 

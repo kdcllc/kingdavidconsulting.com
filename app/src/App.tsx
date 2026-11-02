@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -13,7 +13,6 @@ import About from './components/About';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import PageHero from './components/PageHero';
-import { buildContactEmailLink } from './utils/contactEmail';
 import { AzureMigrationModernizationPage } from './pages/AzureMigrationModernizationPage';
 import { MicrosoftCopilotConsultingPage } from './pages/MicrosoftCopilotConsultingPage';
 import { AIAgentDevelopmentAzurePage } from './pages/AIAgentDevelopmentAzurePage';
@@ -21,75 +20,9 @@ import { DotnetModernizationPage } from './pages/DotnetModernizationPage';
 import { ForMinistriesPage } from './pages/ForMinistriesPage';
 import { AzureCostOptimizationPage } from './pages/AzureCostOptimizationPage';
 import ContactPage from './pages/ContactPage';
-import ThankYouPage from './pages/ThankYouPage';
-
-const strategyEmail = buildContactEmailLink(
-  'Business strategy inquiry',
-  [
-    'Hi King David Consulting,',
-    '',
-    'I would like to discuss business strategy for AI adoption.',
-    '',
-    'Business outcome:',
-    'Current challenge:',
-    'Decision needed:',
-    'Timeline:',
-    '',
-    'Thanks,',
-    '[Your name]',
-  ].join('\n'),
-);
-
-const dataEmail = buildContactEmailLink(
-  'Data strategy inquiry',
-  [
-    'Hi King David Consulting,',
-    '',
-    'I would like to discuss data readiness and governance.',
-    '',
-    'Data sources involved:',
-    'Governance or access concerns:',
-    'Integration boundaries:',
-    'Timeline:',
-    '',
-    'Thanks,',
-    '[Your name]',
-  ].join('\n'),
-);
-
-const adoptionEmail = buildContactEmailLink(
-  'Adoption and skilling inquiry',
-  [
-    'Hi King David Consulting,',
-    '',
-    'I would like to discuss adoption, rollout, and skilling.',
-    '',
-    'Who will use it:',
-    'Trust or guardrail concerns:',
-    'Training needed:',
-    'Timeline:',
-    '',
-    'Thanks,',
-    '[Your name]',
-  ].join('\n'),
-);
-
-const generalEmail = buildContactEmailLink(
-  'General inquiry',
-  [
-    'Hi King David Consulting,',
-    '',
-    'I would like to discuss an AI strategy or modernization project.',
-    '',
-    'Best fit area:',
-    'Business outcome:',
-    'Current constraints:',
-    'Timeline:',
-    '',
-    'Thanks,',
-    '[Your name]',
-  ].join('\n'),
-);
+import { AIStrategyRoadmapPage } from './pages/AIStrategyRoadmapPage';
+import FaqSection from './components/FaqSection';
+import { faqsByPath } from './content/faqs';
 
 function App() {
   const [scrolled, setScrolled] = useState(false);
@@ -111,9 +44,9 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServicesPage />} />
+        <Route path="/ai-strategy-roadmap" element={<AIStrategyRoadmapPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
-        <Route path="/contact/thank-you" element={<ThankYouPage />} />
         <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
@@ -124,10 +57,26 @@ function App() {
         <Route path="/dotnet-modernization" element={<DotnetModernizationPage />} />
         <Route path="/for-ministries" element={<ForMinistriesPage />} />
         <Route path="/azure-cost-optimization" element={<AzureCostOptimizationPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </main>
       <Footer />
     </div>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <section className="page-hero">
+      <div className="container">
+        <h1>Page not found</h1>
+        <p>The page you were looking for does not exist or has moved.</p>
+        <div className="cta-band-actions">
+          <Link to="/" className="cta-button">Back to home</Link>
+          <Link to="/contact" className="secondary-button">Contact us</Link>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -139,21 +88,22 @@ function HomePage() {
       <Services />
       <CtaSection
         title="Start with the decision in front of you."
-        description="Tell us the outcome you want, the constraints you see, and the next decision you need to make."
-        primaryAction={{ label: 'Start a use-case review', href: '/contact' }}
-        secondaryAction={{ label: 'Explore Azure modernization', href: '/azure-migration-modernization', variant: 'secondary' }}
+        description="Tell us the outcome you want, the constraints you see, and the next decision you need to make. We will place you on the readiness path from exploring to realizing value."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <CaseStudies />
       <Clients />
       <Projects />
       <CtaSection
         title="Ready to pressure-test a real use case?"
-        description="Start with your business outcome, data path, or adoption constraint. The site creates an email draft that you review before sending."
-        primaryAction={{ label: 'Start a use-case review', href: '/contact' }}
-        secondaryAction={{ label: 'Email about adoption', href: adoptionEmail, variant: 'secondary' }}
+        description="Start with your business outcome, data path, or adoption constraint, and book a call to work out your next step."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'Explore Azure modernization', href: '/azure-migration-modernization', variant: 'secondary' }}
         variant="light"
       />
       <About />
+      <FaqSection faqs={faqsByPath['/']} />
       <Contact />
     </>
   );
@@ -165,17 +115,19 @@ function ServicesPage() {
       <PageHero
         eyebrow="Services"
         title="A strategy journey for teams that need the next move to be obvious."
-        description="Define the business outcome first, make data readiness explicit second, and design adoption third."
-        primaryAction={{ label: 'Email about business strategy', href: strategyEmail }}
-        secondaryAction={{ label: 'Email about data strategy', href: dataEmail, variant: 'secondary' }}
+        description="Whether you are exploring, planning, implementing, scaling, or realizing value, define the business outcome first, make data readiness explicit second, and design adoption third."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <DeliveryProcess />
       <Services />
       <CtaSection
         title="If the next decision is still fuzzy, start with theme clarity."
-        description="Use email to share the current workflow, the systems in play, and the strategy decision you need to make across the three themes."
-        primaryAction={{ label: 'Email about strategy', href: strategyEmail }}
+        description="Share the current workflow, the systems in play, and the strategy decision you need to make across the three themes. Compare where you are against the AI strategy roadmap."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'View the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
+      <FaqSection faqs={faqsByPath['/services']} />
       <Contact />
     </>
   );
@@ -188,14 +140,14 @@ function ProjectsPage() {
         eyebrow="Work"
         title="Real work that makes the offer tangible."
         description="See how the work connects to business strategy, data readiness, and adoption planning."
-        primaryAction={{ label: 'Email about work', href: generalEmail }}
-        secondaryAction={{ label: 'Email about adoption', href: adoptionEmail, variant: 'secondary' }}
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <Projects />
       <CtaSection
         title="Need similar thinking applied to your environment?"
-        description="Bring the current stack and the business constraint, then open the email draft that matches the work best."
-        primaryAction={{ label: 'Email about work', href: generalEmail }}
+        description="Bring the current stack and the business constraint, and book a call to talk through the best fit."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
       />
       <Contact />
     </>
@@ -209,8 +161,8 @@ function CaseStudiesPage() {
         eyebrow="Proof"
         title="Proof organized by what clients need."
         description="This page surfaces proof that shows how the offer translates into clear priorities, data readiness, and adoption planning."
-        primaryAction={{ label: 'Email about proof', href: generalEmail }}
-        secondaryAction={{ label: 'Email about strategy', href: strategyEmail, variant: 'secondary' }}
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
       <CaseStudies />
       <Projects />
@@ -226,8 +178,8 @@ function ClientsPage() {
         eyebrow="Clients"
         title="Organizations that have trusted the work."
         description="Microsoft-friendly delivery, Azure readiness, and practical implementation patterns that support enterprise adoption."
-        primaryAction={{ label: 'Email about client fit', href: generalEmail }}
-        secondaryAction={{ label: 'Email about services', href: strategyEmail, variant: 'secondary' }}
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
       <Clients />
       <About />
@@ -242,9 +194,9 @@ function AboutPage() {
       <PageHero
         eyebrow="About"
         title="A focused practice with a practical point of view on modern transformation."
-        description="Helping organizations navigate AI strategy, data readiness, and modernization work with clearer architecture and stronger results."
-        primaryAction={{ label: 'Email about the practice', href: generalEmail }}
-        secondaryAction={{ label: 'Email about strategy', href: strategyEmail, variant: 'secondary' }}
+        description="Helping organizations at every readiness stage, from exploring AI to realizing value, with clearer architecture, data readiness, and modernization work."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <About />
       <DeliveryProcess />

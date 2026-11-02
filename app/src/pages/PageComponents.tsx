@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { driversForPath, stagesForPath } from '../content/roadmap';
 
 type SectionProps = {
   id?: string;
@@ -110,3 +111,40 @@ export const FAQList = ({ items }: FAQProps) => (
     ))}
   </div>
 );
+
+type RoadmapFitProps = {
+  path: string;
+};
+
+export const RoadmapFit = ({ path }: RoadmapFitProps) => {
+  const stages = stagesForPath(path);
+  const drivers = driversForPath(path);
+
+  if (stages.length === 0 && drivers.length === 0) return null;
+
+  return (
+    <section className="roadmap-fit" aria-label="Where this service fits on the AI strategy roadmap">
+      <div className="container">
+        <div className="roadmap-fit-card">
+          <div className="roadmap-fit-group">
+            <span className="roadmap-fit-label">Readiness stages</span>
+            <ul className="roadmap-tag-list">
+              {stages.map((stage) => (
+                <li key={stage.id} className="roadmap-tag">{stage.name}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="roadmap-fit-group">
+            <span className="roadmap-fit-label">Value drivers</span>
+            <ul className="roadmap-tag-list">
+              {drivers.map((driver) => (
+                <li key={driver.id} className="roadmap-tag roadmap-tag--driver">{driver.name}</li>
+              ))}
+            </ul>
+          </div>
+          <Link className="roadmap-fit-link" to="/ai-strategy-roadmap">See the AI strategy roadmap</Link>
+        </div>
+      </div>
+    </section>
+  );
+};

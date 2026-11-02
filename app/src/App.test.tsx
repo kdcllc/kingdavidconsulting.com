@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import App from './App';
+import { siteRoutes } from './site/routes';
+import { faqsByPath } from './content/faqs';
 import appSource from './App.tsx?raw';
 
 const canonicalPageSourceLoaders = import.meta.glob<{ default: string }>('./pages/*.tsx', {
@@ -45,5 +47,56 @@ describe('App routes', () => {
       expect(filePath).not.toMatch(northCarolinaIdentifier);
       expect(rawSource).not.toMatch(northCarolinaIdentifier);
     }
+  });
+
+  const renderAt = (path: string) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+  it('declares routes that match the siteRoutes path set', () => {
+    const declared = [...appSource.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]);
+    const paths = declared.filter((p) => p !== '*' && p !== '/azure-consulting-north-carolina').sort();
+    expect(paths).toEqual(siteRoutes.map((r) => r.path).sort());
+    expect(declared).toContain('*');
+  });
+
+  it('renders Page not found for the removed thank-you path and unknown paths', () => {
+    for (const path of ['/contact/thank-you', '/no-such-page']) {
+      const { unmount } = renderAt(path);
+      expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
+      expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
+      unmount();
+    }
+  });
+
+  it('renders the roadmap page h1 at /ai-strategy-roadmap', () => {
+    renderAt('/ai-strategy-roadmap');
+    expect(screen.getByRole('heading', { level: 1, name: /five-stage AI strategy roadmap/i })).toBeInTheDocument();
+  });
+
+  it.each([['/'], ['/services']])('shows visible FAQ questions at %s', (path) => {
+    renderAt(path);
+    for (const faq of faqsByPath[path]) {
+      expect(screen.getByText(faq.question)).toBeInTheDocument();
+    }
+  });
+
+  it('shows AI Roadmap and Book a call in the Navbar', () => {
+    const { container } = renderAt('/about');
+    const navbar = within(container.querySelector('nav.navbar') as HTMLElement);
+    expect(navbar.getAllByRole('link', { name: 'AI Roadmap' })[0]).toHaveAttribute('href', '/ai-strategy-roadmap');
+    expect(navbar.getAllByRole('link', { name: 'Book a call' })[0]).toHaveAttribute('href', '/contact');
+  });
+
+  it('makes the closed mobile menu inert and restores it when opened', () => {
+    const { container } = renderAt('/about');
+    const menu = container.querySelector('#mobile-menu') as HTMLElement;
+    expect(menu).toHaveAttribute('inert');
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    expect(menu).not.toHaveAttribute('inert');
   });
 });

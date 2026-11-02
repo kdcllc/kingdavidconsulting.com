@@ -1,67 +1,80 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { BrowserRouter } from 'react-router-dom';
 import { vi } from 'vitest';
-import Contact from './Contact';
 
-const renderWithRouter = (component: React.ReactElement) => {
-  return render(<BrowserRouter>{component}</BrowserRouter>);
-};
+const URL_SET = 'https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/';
 
-describe('Contact inquiry form', () => {
-  it('renders the required inquiry fields and the spam challenge', () => {
-    renderWithRouter(<Contact />);
-
-    expect(screen.getByLabelText('Your name')).toBeRequired();
-    expect(screen.getByLabelText('Work email')).toBeRequired();
-    expect(screen.getByLabelText('Phone')).toBeRequired();
-    expect(screen.getByLabelText('Company')).toBeRequired();
-    expect(screen.getByLabelText('Inquiry topic')).toBeRequired();
-    expect(screen.getByLabelText('What are you trying to do?')).toBeRequired();
-    expect(screen.getByText(/What is/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /send my inquiry/i })).toBeInTheDocument();
+describe('Contact with Bookings URL', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.doUnmock('../site/contact');
   });
 
-  it('submits a valid inquiry to the API and shows a success state', async () => {
-    const user = userEvent.setup();
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: true, message: 'Thanks for your inquiry.' }),
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderWithRouter(<Contact />);
-    await user.type(screen.getByLabelText('Your name'), 'Ada Lovelace');
-    await user.type(screen.getByLabelText('Work email'), 'ada@example.com');
-    await user.type(screen.getByLabelText('Phone'), '555-0100');
-    await user.type(screen.getByLabelText('Company'), 'Analytical Engines');
-    await user.type(screen.getByLabelText('What are you trying to do?'), 'Plan a governed research assistant.');
-
-    const challengeValue = screen.getByText(/What is/i).textContent ?? '';
-    const match = challengeValue.match(/(\d+)\s*\+\s*(\d+)/i);
-    expect(match).not.toBeNull();
-    const a = Number(match?.[1]);
-    const b = Number(match?.[2]);
-    await user.type(screen.getByLabelText('Spam check answer'), String(a + b));
-
-    await user.click(screen.getByRole('button', { name: /send my inquiry/i }));
-
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/contact');
-    expect(screen.getByText(/thanks for your inquiry/i)).toBeInTheDocument();
-  });
-
-  it('blocks an invalid submission without calling the API', async () => {
-    const user = userEvent.setup();
+  it('embed renders iframe, new-tab link, email and phone without calling fetch', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
+    const { default: Contact } = await import('./Contact');
+    const { container } = render(<Contact embed />);
 
-    renderWithRouter(<Contact />);
-    const submitButton = screen.getByRole('button', { name: /send my inquiry/i });
+    const iframe = container.querySelector('iframe');
+    expect(iframe).not.toBeNull();
+    expect(iframe).toHaveAttribute('src', URL_SET);
+    expect(iframe).toHaveAttribute('title', 'Book a call with King David Consulting');
 
-    expect(submitButton).toBeInTheDocument();
-    await user.click(submitButton);
+    const link = screen.getByRole('link', { name: 'Open booking page in a new tab' });
+    expect(link).toHaveAttribute('href', URL_SET);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 
+    expect(screen.getByRole('link', { name: 'info@kingdavidconsulting.com' })).toHaveAttribute(
+      'href',
+      'mailto:info@kingdavidconsulting.com',
+    );
+    expect(document.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('default (inline) never renders an iframe but shows booking link, email and phone', async () => {
+    const { default: Contact } = await import('./Contact');
+    const { container } = render(<Contact />);
+
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Book a call' })).toHaveAttribute('href', URL_SET);
+    expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
+    expect(container.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
+    expect(container.querySelector('#contact')).not.toBeNull();
+  });
+});
+
+describe('Contact without a Bookings URL', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.doMock('../site/contact', () => ({
+      BOOKINGS_URL: null,
+      CONTACT_EMAIL: 'info@kingdavidconsulting.com',
+      CONTACT_PHONE: '+1 (844) 900-KDCLLC',
+      CONTACT_PHONE_TEL: '+18449005325',
+    }));
+  });
+
+  afterEach(() => {
+    vi.doUnmock('../site/contact');
+  });
+
+  it('embed renders no iframe and the CTA is a mailto link', async () => {
+    const { default: Contact } = await import('./Contact');
+    const { container } = render(<Contact embed />);
+
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.querySelector('a[href="tel:+18449005325"]')).not.toBeNull();
+  });
+
+  it('BookingCta falls back to Email us', async () => {
+    const { default: BookingCta } = await import('./BookingCta');
+    render(<BookingCta />);
+    expect(screen.getByRole('link', { name: 'Email us' })).toHaveAttribute(
+      'href',
+      'mailto:info@kingdavidconsulting.com',
+    );
   });
 });

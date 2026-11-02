@@ -1,28 +1,13 @@
 import PageHero from '../components/PageHero';
 import { contactDrafts } from '../utils/contactDrafts';
-import { buildFaqJsonLd, buildServiceJsonLd, SeoHead } from '../utils/seo';
-import { FAQList, PageSection, PillarCTA, TwoColumnList } from './PageComponents';
-
-const faqs = [
-  { question: 'Do you work with churches and Christian nonprofits?', answer: 'Yes. The consulting approach is designed to support churches, ministries, Messianic congregations, Christian nonprofits, and faith-based schools with practical technology stewardship.' },
-  { question: 'How do you approach AI for ministries?', answer: 'The focus is on responsible use, clear guardrails, and use cases that reduce administrative burden without replacing pastoral judgment or human accountability.' },
-  { question: 'Can you help with donor and volunteer workflows?', answer: 'Yes. Workflow design often includes communications, scheduling, intake, follow-up, and internal coordination between staff and volunteers.' },
-  { question: 'Do you offer nonprofit technology consulting?', answer: 'Yes. Engagements can include assessments, modernization planning, automation opportunities, and Microsoft platform guidance for nonprofit operations.' },
-];
-
-const jsonLd = [
-  buildServiceJsonLd(
-    'Technology Consulting for Ministries',
-    'Technology consulting for ministries, churches, and faith-based nonprofits focused on stewardship, responsible AI, automation, and operational efficiency.',
-    '/for-ministries',
-  ),
-  buildFaqJsonLd('Technology Consulting for Ministries', faqs),
-];
+import FaqSection from '../components/FaqSection';
+import { faqsByPath } from '../content/faqs';
+import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
 
 export const ForMinistriesPage = () => (
   <>
-    <SeoHead title="Technology Consulting for Ministries" description="Technology consulting for ministries and faith-based organizations focused on stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation." canonicalPath="/for-ministries" openGraphTitle="Technology Consulting for Ministries" openGraphDescription="Support churches, ministries, and faith-based organizations with responsible technology stewardship and practical automation." jsonLd={jsonLd} />
-    <PageHero eyebrow="Faith-based organizations" title="Technology consulting for ministries that values stewardship, trust, and practical excellence." description="King David Consulting LLC helps ministries use Microsoft technology responsibly, improve operational efficiency, and explore AI in a way that supports mission, people, and long-term stewardship." primaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries }} secondaryAction={{ label: 'Visit the Contact page', href: '/contact', variant: 'secondary' }} />
+    <PageHero eyebrow="Faith-based organizations" title="Technology consulting for ministries that values stewardship, trust, and practical excellence." description="King David Consulting LLC helps ministries use Microsoft technology responsibly, improve operational efficiency, and explore AI in a way that supports mission, people, and long-term stewardship." primaryAction={{ label: 'Book a call', href: '/contact' }} secondaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries, variant: 'secondary' }} />
+    <RoadmapFit path="/for-ministries" />
     <PageSection kicker="Stewardship" title="Technology stewardship" description="For ministries, technology decisions should protect trust, respect donor intent, and support the people doing the work.">
       <TwoColumnList leftTitle="Stewardship principles" rightTitle="Practical outcomes" leftItems={['Use technology intentionally and responsibly', 'Avoid complexity that does not serve the mission', 'Protect data, records, and communication channels', 'Choose tools that staff and volunteers can actually use']} rightItems={['Lower friction for staff and volunteer coordination', 'Better visibility into operational work', 'Cleaner donor and contact processes', 'More dependable systems with clearer ownership']} />
     </PageSection>
@@ -41,9 +26,7 @@ export const ForMinistriesPage = () => (
     <PageSection kicker="Assessment" title="Ministry technology assessment" description="An assessment helps identify what to simplify, what to secure, and what to automate next.">
       <div className="pillar-grid">{['Current tools and process review', 'Governance and ownership mapping', 'Automation opportunity prioritization', 'Practical next-step recommendations'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
     </PageSection>
-    <PageSection kicker="FAQ" title="Frequently asked questions" description="Common questions from churches and faith-based nonprofits exploring technology consulting.">
-      <FAQList items={faqs} />
-    </PageSection>
-    <PillarCTA title="Schedule a Stewardship Technology Review" description="If your ministry needs clearer systems, safer automation, or a more practical Microsoft strategy, start with a stewardship review." primaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries }} secondaryAction={{ label: 'Explore Azure migration services', href: '/azure-migration-modernization' }} />
+    <FaqSection faqs={faqsByPath['/for-ministries']} />
+    <PillarCTA title="Schedule a Stewardship Technology Review" description="If your ministry needs clearer systems, safer automation, or a more practical Microsoft strategy, start with a stewardship review." primaryAction={{ label: 'Book a call', href: '/contact' }} secondaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries }} />
   </>
 );

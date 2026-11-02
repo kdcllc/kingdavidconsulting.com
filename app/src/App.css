@@ -780,11 +780,24 @@ section {
 }
 
 .case-study-based-on,
-.github-link,
-.footer-links a,
-.footer-links a:visited {
+.github-link {
   color: var(--secondary-color);
   text-decoration: none;
+}
+
+.footer-links a,
+.footer-links a:visited {
+  color: var(--text-light);
+  text-decoration: none;
+}
+
+.footer-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .case-study-based-on {
@@ -979,9 +992,13 @@ a {
 
 .nav-menu a:hover,
 .nav-menu-dropdown-trigger:hover,
-.mobile-menu-links a:hover,
-.footer-links a:hover {
+.mobile-menu-links a:hover {
   color: var(--secondary-color);
+}
+
+.footer-links a:hover {
+  color: var(--text-light);
+  text-decoration: underline;
 }
 
 @media (max-width: 960px) {
@@ -1344,42 +1361,163 @@ a {
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* Thank-you page styles */
-.thank-you-section {
-  padding: 3rem 0;
+/* AI strategy roadmap */
+.roadmap-fit {
+  padding: 1.5rem 0 0;
 }
 
-.thank-you-card {
-  background: linear-gradient(180deg, rgba(255, 250, 240, 0.85) 0%, rgba(255, 245, 223, 0.85) 100%);
-  border-radius: var(--radius-lg);
-  padding: 2.5rem;
-  border: 1px solid rgba(199, 166, 106, 0.15);
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-.thank-you-card h2 {
-  font-size: 1.5rem;
-  color: var(--primary-color);
-  margin-bottom: 1rem;
-}
-
-.thank-you-card p {
-  color: var(--text-dark);
-  line-height: 1.7;
-  margin-bottom: 2rem;
-  font-size: 1rem;
-}
-
-.thank-you-actions {
+.roadmap-fit-card {
   display: flex;
-  gap: 1rem;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  padding: 1.1rem 1.4rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
 }
 
-.thank-you-actions > * {
-  flex: 1;
-  min-width: 150px;
+.roadmap-fit-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.roadmap-fit-label {
+  color: var(--secondary-color);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.roadmap-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.roadmap-tag {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(199, 166, 106, 0.2);
+  color: var(--primary-color);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.roadmap-tag--driver {
+  background: var(--bg-white);
+  border: 1px solid var(--border-soft);
+}
+
+.roadmap-fit-link,
+.roadmap-link-list a {
+  color: var(--secondary-color);
+  font-weight: 700;
+}
+
+.roadmap-link-list {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.roadmap-selfcheck {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.roadmap-selfcheck-groups {
+  display: grid;
+  gap: 1rem;
+}
+
+.roadmap-selfcheck-group {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: var(--bg-white);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.roadmap-selfcheck-group legend {
+  padding: 0 0.4rem;
+  color: var(--primary-color);
+  font-weight: 800;
+}
+
+.roadmap-selfcheck-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.4rem 0;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.roadmap-selfcheck-option input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.2rem;
+  accent-color: var(--primary-color);
+}
+
+.roadmap-selfcheck-option input:focus-visible {
+  outline: 3px solid rgba(199, 166, 106, 0.6);
+  outline-offset: 2px;
+}
+
+.roadmap-selfcheck-result {
+  position: sticky;
+  top: 6rem;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+
+.roadmap-selfcheck-stage {
+  color: var(--primary-color);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.roadmap-selfcheck-result .cta-button {
+  justify-self: start;
+}
+
+.roadmap-source p {
+  max-width: 760px;
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+}
+
+.solution-link-card .solution-tags {
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .roadmap-selfcheck {
+    grid-template-columns: 1fr;
+  }
+
+  .roadmap-selfcheck-result {
+    position: static;
+  }
 }
 
 @media (max-width: 1024px) {

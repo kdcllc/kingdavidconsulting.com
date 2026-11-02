@@ -1,50 +1,133 @@
 {
   "site": "kingdavidconsulting.com",
-  "sitemap_version": "2026-05-28",
+  "sitemap_version": "2026-11-01",
   "description": "Structured site map for discovery and navigation",
   "pages": [
     {
       "title": "Home",
+      "url": "https://kingdavidconsulting.com/",
       "path": "/",
-      "description": "Hero section with value proposition, delivery methodology, services overview, case studies showcase, and client gallery",
-      "sections": [
-        "hero",
-        "delivery_process",
-        "services",
-        "case_studies",
-        "clients",
-        "projects"
-      ]
+      "markdown": "https://kingdavidconsulting.com/index.md",
+      "description": "Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.",
+      "priority": 1,
+      "changefreq": "weekly"
     },
     {
       "title": "Services",
+      "url": "https://kingdavidconsulting.com/services",
       "path": "/services",
-      "description": "Detailed overview of AI & Software Consulting services, including AI/ML solutions, cloud architecture, custom development, and technical strategy"
+      "markdown": "https://kingdavidconsulting.com/services.md",
+      "description": "Explore consulting services across business strategy, data readiness, and adoption planning for AI, Azure modernization, and Microsoft platform work.",
+      "priority": 0.9,
+      "changefreq": "monthly"
     },
     {
-      "title": "Case Studies",
-      "path": "/case-studies",
-      "description": "In-depth case studies showcasing successful project engagements and business outcomes"
-    },
-    {
-      "title": "Projects",
-      "path": "/projects",
-      "description": "Portfolio of completed and ongoing projects demonstrating technical capabilities"
-    },
-    {
-      "title": "Clients",
-      "path": "/clients",
-      "description": "Client gallery and testimonials"
+      "title": "AI Strategy Roadmap",
+      "url": "https://kingdavidconsulting.com/ai-strategy-roadmap",
+      "path": "/ai-strategy-roadmap",
+      "markdown": "https://kingdavidconsulting.com/ai-strategy-roadmap.md",
+      "description": "A practical AI strategy roadmap that connects business outcomes, data readiness, and adoption planning into a sequenced plan your team can act on.",
+      "priority": 0.8,
+      "changefreq": "monthly"
     },
     {
       "title": "About",
+      "url": "https://kingdavidconsulting.com/about",
       "path": "/about",
-      "description": "Company information, team background, mission, and organizational values"
+      "markdown": "https://kingdavidconsulting.com/about.md",
+      "description": "Learn about King David Consulting LLC, a focused practice helping organizations with AI strategy, data readiness, and modernization using clear architecture.",
+      "priority": 0.6,
+      "changefreq": "yearly"
     },
     {
       "title": "Contact",
+      "url": "https://kingdavidconsulting.com/contact",
       "path": "/contact",
-      "description": "Contact form and information for scheduling readiness conversations"
+      "markdown": "https://kingdavidconsulting.com/contact.md",
+      "description": "Book a call or email King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision.",
+      "priority": 0.8,
+      "changefreq": "yearly"
+    },
+    {
+      "title": "Case Studies",
+      "url": "https://kingdavidconsulting.com/case-studies",
+      "path": "/case-studies",
+      "markdown": "https://kingdavidconsulting.com/case-studies.md",
+      "description": "Proof organized by what clients need: how the offer translates into clear priorities, data readiness, and adoption planning, shown as reusable proof patterns.",
+      "priority": 0.6,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Projects",
+      "url": "https://kingdavidconsulting.com/projects",
+      "path": "/projects",
+      "markdown": "https://kingdavidconsulting.com/projects.md",
+      "description": "Selected projects showing how King David Consulting connects business strategy, data readiness, and adoption planning to tangible delivery work.",
+      "priority": 0.6,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Clients",
+      "url": "https://kingdavidconsulting.com/clients",
+      "path": "/clients",
+      "markdown": "https://kingdavidconsulting.com/clients.md",
+      "description": "Organizations that have worked with King David Consulting, with Microsoft-friendly delivery, Azure readiness, and practical implementation patterns.",
+      "priority": 0.5,
+      "changefreq": "yearly"
+    },
+    {
+      "title": "Azure Migration and Modernization",
+      "url": "https://kingdavidconsulting.com/azure-migration-modernization",
+      "path": "/azure-migration-modernization",
+      "markdown": "https://kingdavidconsulting.com/azure-migration-modernization.md",
+      "description": "Azure migration and modernization consulting for teams needing cloud architecture, security, cost optimization, governance, and an AI-ready foundation.",
+      "priority": 0.9,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Microsoft Copilot Consulting",
+      "url": "https://kingdavidconsulting.com/microsoft-copilot-consulting",
+      "path": "/microsoft-copilot-consulting",
+      "markdown": "https://kingdavidconsulting.com/microsoft-copilot-consulting.md",
+      "description": "Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning.",
+      "priority": 0.9,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Azure AI Agent Development",
+      "url": "https://kingdavidconsulting.com/ai-agent-development-azure",
+      "path": "/ai-agent-development-azure",
+      "markdown": "https://kingdavidconsulting.com/ai-agent-development-azure.md",
+      "description": "Azure AI agent development for businesses exploring agentic AI, workflow automation, Microsoft Agent Framework, Azure OpenAI, and multi-agent systems.",
+      "priority": 0.9,
+      "changefreq": "monthly"
+    },
+    {
+      "title": ".NET Modernization Services",
+      "url": "https://kingdavidconsulting.com/dotnet-modernization",
+      "path": "/dotnet-modernization",
+      "markdown": "https://kingdavidconsulting.com/dotnet-modernization.md",
+      "description": ".NET modernization services for legacy .NET Framework applications: migration strategy, Azure-native architecture, security, and DevOps improvements.",
+      "priority": 0.9,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Technology Consulting for Ministries",
+      "url": "https://kingdavidconsulting.com/for-ministries",
+      "path": "/for-ministries",
+      "markdown": "https://kingdavidconsulting.com/for-ministries.md",
+      "description": "Technology consulting for ministries and faith-based groups: stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation.",
+      "priority": 0.7,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Azure Cost Optimization",
+      "url": "https://kingdavidconsulting.com/azure-cost-optimization",
+      "path": "/azure-cost-optimization",
+      "markdown": "https://kingdavidconsulting.com/azure-cost-optimization.md",
+      "description": "Azure cost optimization services for organizations that need spend analysis, waste reduction, governance improvements, and ongoing cloud cost control.",
+      "priority": 0.9,
+      "changefreq": "monthly"
     }
   ],
   "resources": [
@@ -57,31 +140,43 @@
     {
       "title": "Site Status",
       "path": "/api/status.json",
-      "description": "Static site operational status and metadata",
+      "description": "Static site status and metadata",
       "format": "application/json"
     },
     {
       "title": "Site Information",
       "path": "/info.json",
-      "description": "Site overview and metadata in JSON format",
+      "description": "Site overview in JSON",
       "format": "application/json"
     },
     {
       "title": "Site Information",
       "path": "/info.md",
-      "description": "Site overview and metadata in Markdown format",
+      "description": "Site overview in Markdown",
       "format": "text/markdown"
     },
     {
       "title": "Site Information",
       "path": "/info.txt",
-      "description": "Site overview and metadata in plain text format",
+      "description": "Site overview in plain text",
+      "format": "text/plain"
+    },
+    {
+      "title": "LLMs Guide",
+      "path": "/llms.txt",
+      "description": "Curated index of pages for language models",
+      "format": "text/plain"
+    },
+    {
+      "title": "LLMs Full Text",
+      "path": "/llms-full.txt",
+      "description": "All page content in one file",
       "format": "text/plain"
     },
     {
       "title": "Robots",
       "path": "/robots.txt",
-      "description": "Search engine crawling directives",
+      "description": "Crawler directives including AI crawler policy",
       "format": "text/plain"
     },
     {
@@ -90,72 +185,5 @@
       "description": "XML sitemap for search engines",
       "format": "application/xml"
     }
-  ],
-  "content_formats": {
-    "description": "Site content is available in multiple formats for different consumers",
-    "formats": [
-      {
-        "type": "application/json",
-        "description": "Machine-readable JSON format for APIs and programmatic access",
-        "endpoints": [
-          "/info.json",
-          "/api",
-          "/api/status.json",
-          "/sitemap.json"
-        ]
-      },
-      {
-        "type": "text/markdown",
-        "description": "Markdown format for documentation and agent consumption",
-        "endpoints": [
-          "/info.md"
-        ]
-      },
-      {
-        "type": "text/plain",
-        "description": "Plain text format for simple, universal readability",
-        "endpoints": [
-          "/info.txt"
-        ]
-      },
-      {
-        "type": "text/html",
-        "description": "HTML format for browser rendering (main site content)",
-        "endpoints": [
-          "/"
-        ]
-      }
-    ]
-  },
-  "navigation_tree": {
-    "root": {
-      "name": "kingdavidconsulting.com",
-      "children": [
-        {
-          "name": "Services",
-          "path": "/services"
-        },
-        {
-          "name": "Case Studies",
-          "path": "/case-studies"
-        },
-        {
-          "name": "Projects",
-          "path": "/projects"
-        },
-        {
-          "name": "Clients",
-          "path": "/clients"
-        },
-        {
-          "name": "About",
-          "path": "/about"
-        },
-        {
-          "name": "Contact",
-          "path": "/contact"
-        }
-      ]
-    }
-  }
+  ]
 }

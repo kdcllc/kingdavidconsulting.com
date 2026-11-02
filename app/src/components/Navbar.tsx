@@ -8,6 +8,7 @@ interface NavbarProps {
 const coreMenuItems = [
   { label: 'Home', href: '/' },
   { label: 'Services', href: '/services' },
+  { label: 'AI Roadmap', href: '/ai-strategy-roadmap' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -66,7 +67,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
   };
 
   return (
-    <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
+    <nav aria-label="Main" className={`navbar ${scrolled ? 'scrolled' : ''}`}>
       <div className="container navbar-shell">
         <div className="nav-brand">
           <Link to="/" className="nav-brand-link" aria-label="King David Consulting LLC home" onClick={closeMenu}>
@@ -113,7 +114,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta">
-            Start a use-case review
+            Book a call
           </Link>
         </div>
 
@@ -131,7 +132,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
         </button>
       </div>
 
-      <div className={`mobile-menu-panel ${menuOpen ? 'open' : ''}`} id="mobile-menu">
+      <div className={`mobile-menu-panel ${menuOpen ? 'open' : ''}`} id="mobile-menu" inert={!menuOpen}>
         <div className="container mobile-menu-inner">
           <ul className="mobile-menu-links">
             {coreMenuItems.map((item) => (
@@ -167,7 +168,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta nav-cta--mobile" onClick={closeMenu}>
-            Start a use-case review
+            Book a call
           </Link>
         </div>
       </div>

@@ -1,11 +1,6 @@
 {
   "routes": [
     {
-      "route": "/api/contact",
-      "methods": ["POST"],
-      "allowedRoles": ["anonymous"]
-    },
-    {
       "route": "/api",
       "rewrite": "/api/index.json"
     },
@@ -16,6 +11,16 @@
     {
       "route": "/info",
       "rewrite": "/info.json"
+    },
+    {
+      "route": "/contact/thank-you",
+      "redirect": "/contact",
+      "statusCode": 301
+    },
+    {
+      "route": "/azure-consulting-north-carolina",
+      "redirect": "/azure-migration-modernization",
+      "statusCode": 301
     },
     {
       "route": "/blog/discovering-moses-burning-bush",
@@ -153,18 +158,15 @@
       "statusCode": 301
     }
   ],
-  "navigationFallback": {
-    "rewrite": "/index.html",
-    "exclude": ["/api/*", "/images/*.{png,jpg,gif,svg}", "*.{css,js,svg}"]
-  },
+  "trailingSlash": "never",
   "responseOverrides": {
     "404": {
-      "rewrite": "/index.html",
-      "statusCode": 200
+      "rewrite": "/404.html",
+      "statusCode": 404
     }
   },
   "globalHeaders": {
-    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https:; font-src 'self' data: https:; frame-src https: forms.office.com *.office.com *.microsoft.com;",
+    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https:; font-src 'self' data: https:; frame-src https://bookings.cloud.microsoft https://outlook.office.com https://outlook.office365.com https://login.microsoftonline.com https://*.office.com https://*.microsoft.com;",
     "Vary": "Accept,Accept-Encoding",
     "Cache-Control": "public, max-age=3600"
   },
@@ -174,7 +176,7 @@
     ".js": "text/javascript",
     ".mjs": "text/javascript",
     ".html": "text/html",
-    ".md": "text/markdown",
-    ".txt": "text/plain"
+    ".md": "text/markdown; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8"
   }
 }

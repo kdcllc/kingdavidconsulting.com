@@ -27,17 +27,6 @@ services:
         interactive: false
         continueOnError: false
 
-  api:
-    project: ./api
-    language: js
-    host: function
-    hooks:
-      prepackage:
-        shell: sh
-        run: npm install && npm run build
-        interactive: false
-        continueOnError: false
-
 hooks:
   postprovision:
     shell: sh

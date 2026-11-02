@@ -1,5 +1,9 @@
 # Azure Contact Form - Validation Report
 
+> **Superseded (2026-11-02).** This is a historical record. The contact form, the `/api/contact` Azure Function, the Table Storage persistence and the Graph email notification described below were removed by the goal `bookings-seo-ai-discovery`. Contact is now a Microsoft Bookings embed on `/contact`, with a link to open the booking page in a new tab, the email `info@kingdavidconsulting.com` and a phone number; there is no form, no `/api/contact` and no `/contact/thank-you` page. The infrastructure now provisions only the Static Web App.
+>
+> The "APPROVED FOR PRODUCTION" conclusion, the Next Steps and the Bicep and Static Web App route claims below describe the removed system and no longer apply. For the current setup see [README.md](README.md); for the manual cleanup of leftover Azure, Entra and GitHub resources see [docs/contact-backend-decommission.md](docs/contact-backend-decommission.md).
+
 ## Executive Summary
 
 ✅ **Contact Form Core Functionality**: Storage and validation are fully implemented and operational in production.

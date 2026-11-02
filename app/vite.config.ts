@@ -5,12 +5,12 @@ import { copyFileSync } from 'fs'
 import { resolve } from 'path'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [
+export default defineConfig(({ isSsrBuild }) => ({
+  plugins: isSsrBuild ? [react()] : [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['images/logos/*.png', 'robots.txt', 'sitemap.xml'],
+      includeAssets: ['images/logos/*.png', 'robots.txt'],
       manifest: {
         name: 'King David Consulting LLC',
         short_name: 'KDCLLC',
@@ -43,7 +43,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
+        globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg,webp}'],
         globIgnores: ['**/node_modules/**/*'],
         runtimeCaching: [
           {
@@ -86,8 +86,7 @@ export default defineConfig({
             }
           }
         ],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/]
+        navigateFallback: null
       },
       devOptions: {
         enabled: true,
@@ -129,4 +128,4 @@ export default defineConfig({
     setupFiles: './src/test/setup.ts',
     globals: true,
   },
-})
+}))

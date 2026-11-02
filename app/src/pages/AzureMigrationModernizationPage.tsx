@@ -1,57 +1,19 @@
 import PageHero from '../components/PageHero';
 import { contactDrafts } from '../utils/contactDrafts';
-import { buildFaqJsonLd, buildServiceJsonLd, SeoHead } from '../utils/seo';
-import { FAQList, PageSection, PillarCTA, TwoColumnList } from './PageComponents';
-
-const faqs = [
-  {
-    question: 'What does an Azure modernization engagement include?',
-    answer:
-      'Engagements begin with the current environment, business priorities, and delivery constraints. The work can then cover modernization sequencing, architecture, governance, cost control, security, and the data foundation for AI.',
-  },
-  {
-    question: 'What is included in an Azure consulting engagement?',
-    answer:
-      'Engagements typically begin with an assessment of your current environment, then move into migration priorities, cost controls, security posture, architecture options, and an implementation plan.',
-  },
-  {
-    question: 'Can you help with healthcare or regulated environments?',
-    answer:
-      'Yes. The work is structured around governance, access control, auditability, and practical delivery choices that matter in regulated environments.',
-  },
-  {
-    question: 'Do you also advise on Azure AI adoption?',
-    answer:
-      'Yes. Azure consulting can include responsible AI integration, particularly where AI needs to fit into a broader modernization or automation plan.',
-  },
-];
-
-const jsonLd = [
-  buildServiceJsonLd(
-    'Azure Migration and Modernization',
-    'Microsoft Azure migration and modernization consulting for organizations that need architecture, governance, cost optimization, security, and AI-ready foundations.',
-    '/azure-migration-modernization',
-  ),
-  buildFaqJsonLd('Azure Migration and Modernization', faqs),
-];
+import FaqSection from '../components/FaqSection';
+import { faqsByPath } from '../content/faqs';
+import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
 
 export const AzureMigrationModernizationPage = () => (
   <>
-    <SeoHead
-      title="Azure Migration and Modernization"
-      description="Azure migration and modernization consulting for organizations that need cloud architecture, security, cost optimization, governance, and an AI-ready foundation."
-      canonicalPath="/azure-migration-modernization"
-      openGraphTitle="Azure Migration and Modernization"
-      openGraphDescription="Practical Azure migration, modernization, governance, cost optimization, and AI-ready architecture planning."
-      jsonLd={jsonLd}
-    />
     <PageHero
       eyebrow="Azure migration and modernization"
       title="Build an Azure foundation that supports modernization, governance, and responsible AI."
       description="King David Consulting LLC helps teams sequence migration, clarify architecture and operating-model decisions, and prepare their Azure environment for reliable delivery."
-      primaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting }}
-      secondaryAction={{ label: 'Start an inquiry', href: '/contact', variant: 'secondary' }}
+      primaryAction={{ label: 'Book a call', href: '/contact' }}
+      secondaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting, variant: 'secondary' }}
     />
+    <RoadmapFit path="/azure-migration-modernization" />
     <PageSection
       kicker="Start with the decision"
       title="Azure modernization starts with the constraints that matter most"
@@ -149,14 +111,12 @@ export const AzureMigrationModernizationPage = () => (
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="FAQ" title="Frequently asked questions" description="Common questions from organizations exploring Azure migration and modernization.">
-      <FAQList items={faqs} />
-    </PageSection>
+    <FaqSection faqs={faqsByPath['/azure-migration-modernization']} />
     <PillarCTA
       title="Start with the Azure decision in front of you"
-      description="Share your current environment, priorities, and next decision. The inquiry creates a prepared email draft you control before sending."
-      primaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting }}
-      secondaryAction={{ label: 'Review services', href: '/services' }}
+      description="Share your current environment, priorities, and next decision. Book a call to talk it through, or email us if you prefer to write first."
+      primaryAction={{ label: 'Book a call', href: '/contact' }}
+      secondaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting }}
     />
   </>
 );

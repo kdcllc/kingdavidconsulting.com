@@ -1,8 +1,8 @@
 const trustPoints = [
-  'Focused on practical AI strategy, implementation, and modernization work.',
+  'Meets you at your current readiness stage and focuses on the next one.',
   'Built for teams that want clearer decisions and stronger delivery outcomes.',
   'Uses a direct, client-facing approach instead of heavy technical noise.',
-  'Keeps the next step simple, actionable, and easy to discuss.',
+  'Keeps the next step simple: book a call and talk it through.',
 ];
 
 const About = () => {
@@ -17,7 +17,7 @@ const About = () => {
               King David Consulting LLC helps organizations make better technical decisions and build solutions that fit the real need.
             </p>
             <p>
-              The focus is on business strategy, data readiness, responsible adoption, and the operating model needed to scale.
+              The work is organized around five readiness stages and five value drivers: business strategy, technology and data strategy, AI strategy and experience, organization and culture, and AI governance and security.
             </p>
           </div>
 

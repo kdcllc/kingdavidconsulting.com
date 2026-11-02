@@ -1,53 +1,19 @@
 import PageHero from '../components/PageHero';
 import { contactDrafts } from '../utils/contactDrafts';
-import { buildFaqJsonLd, buildServiceJsonLd, SeoHead } from '../utils/seo';
-import { FAQList, PageSection, PillarCTA, TwoColumnList } from './PageComponents';
-
-const faqs = [
-  {
-    question: 'What makes Copilot projects fail?',
-    answer: 'Most failures come from poor readiness, weak governance, missing enablement, or trying to launch without a defined business use case.',
-  },
-  {
-    question: 'Do you help with Microsoft 365 Copilot readiness?',
-    answer: 'Yes. The work includes readiness assessment, use case prioritization, governance review, and rollout planning for Microsoft 365 environments.',
-  },
-  {
-    question: 'Do you provide training and adoption support?',
-    answer: 'Yes. Training and enablement are part of the adoption strategy so the rollout moves beyond initial access and into measurable use.',
-  },
-  {
-    question: 'Can you help with AI productivity planning?',
-    answer: 'Yes. The goal is to identify where Copilot can reduce friction in daily work and where other automation patterns may be a better fit.',
-  },
-];
-
-const jsonLd = [
-  buildServiceJsonLd(
-    'Microsoft Copilot Consulting',
-    'Copilot consulting for Microsoft 365 organizations needing readiness, governance, adoption strategy, training, and productivity planning.',
-    '/microsoft-copilot-consulting',
-  ),
-  buildFaqJsonLd('Microsoft Copilot Consulting', faqs),
-];
+import FaqSection from '../components/FaqSection';
+import { faqsByPath } from '../content/faqs';
+import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
 
 export const MicrosoftCopilotConsultingPage = () => (
   <>
-    <SeoHead
-      title="Microsoft Copilot Consulting"
-      description="Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning."
-      canonicalPath="/microsoft-copilot-consulting"
-      openGraphTitle="Microsoft Copilot Consulting"
-      openGraphDescription="Copilot readiness, governance, adoption strategy, and enablement for Microsoft 365 organizations."
-      jsonLd={jsonLd}
-    />
     <PageHero
       eyebrow="Microsoft 365 Copilot"
       title="Microsoft Copilot consulting built around readiness, not assumptions."
       description="King David Consulting LLC helps organizations evaluate whether Copilot fits their environment, define the guardrails it needs, and support adoption in a way that people can actually use."
-      primaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: contactDrafts.copilotConsulting }}
-      secondaryAction={{ label: 'Visit the Contact page', href: '/contact', variant: 'secondary' }}
+      primaryAction={{ label: 'Book a call', href: '/contact' }}
+      secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: contactDrafts.copilotConsulting, variant: 'secondary' }}
     />
+    <RoadmapFit path="/microsoft-copilot-consulting" />
     <PageSection kicker="Failure modes" title="Why Copilot projects fail" description="The tool is usually not the problem. The process around it is. Many rollouts fail because organizations skip the basic questions that govern trust and adoption.">
       <TwoColumnList
         leftTitle="Common failure patterns"
@@ -56,13 +22,17 @@ export const MicrosoftCopilotConsultingPage = () => (
         rightItems={['Establish governance before broad rollout', 'Validate information architecture and access boundaries', 'Choose a pilot group with measurable work patterns', 'Define adoption success in terms of tasks completed, not curiosity']}
       />
     </PageSection>
-    <PageSection kicker="Framework" title="Copilot readiness framework" description="King David Consulting uses a simple 3-step AI readiness framework to keep the work focused and practical.">
+    <PageSection kicker="Engagement" title="Copilot engagement steps" description="A Copilot engagement moves through three steps that carry an organization along the readiness stages shown above.">
       <div className="pillar-grid">
-        {['1. Assess AI Maturity', '2. Prioritize Use Cases', '3. Pilot and Validate'].map((item, index) => (
-          <article key={item} className="pillar-card">
+        {[
+          { title: '1. Assess AI Maturity', text: 'We review your data, permissions, and current habits to see how ready your environment is for Copilot.' },
+          { title: '2. Prioritize Use Cases', text: 'We rank candidate tasks by effort saved and risk, then choose the few worth trying first.' },
+          { title: '3. Pilot and Validate', text: 'A small group tests the chosen tasks, and the results decide whether access expands.' },
+        ].map((item, index) => (
+          <article key={item.title} className="pillar-card">
             <span className="pillar-index">0{index + 1}</span>
-            <h3>{item}</h3>
-            <p>Each step reduces uncertainty before the next investment decision.</p>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
           </article>
         ))}
       </div>
@@ -102,14 +72,12 @@ export const MicrosoftCopilotConsultingPage = () => (
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="FAQ" title="Frequently asked questions" description="Questions from teams evaluating Microsoft Copilot adoption.">
-      <FAQList items={faqs} />
-    </PageSection>
+    <FaqSection faqs={faqsByPath['/microsoft-copilot-consulting']} />
     <PillarCTA
       title="Schedule a Copilot Readiness Assessment"
       description="If you are evaluating Microsoft 365 Copilot, start with readiness, use cases, and governance so the rollout is supportable from day one."
-      primaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: contactDrafts.copilotConsulting }}
-      secondaryAction={{ label: 'Explore AI agent work', href: '/ai-agent-development-azure' }}
+      primaryAction={{ label: 'Book a call', href: '/contact' }}
+      secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: contactDrafts.copilotConsulting }}
     />
   </>
 );

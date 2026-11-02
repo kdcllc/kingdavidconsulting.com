@@ -1,0 +1,92 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { faqsByPath } from '../content/faqs';
+import { readinessStages, ROADMAP_SOURCE, valueDrivers } from '../content/roadmap';
+import AIStrategyRoadmapPage from './AIStrategyRoadmapPage';
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <AIStrategyRoadmapPage />
+    </MemoryRouter>,
+  );
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('AIStrategyRoadmapPage', () => {
+  it('renders one h1, five stage h2s, the driver names, FAQs, a Microsoft citation, and the booking link', () => {
+    renderPage();
+
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    for (const stage of readinessStages) {
+      expect(screen.getByRole('heading', { level: 2, name: stage.name })).toBeInTheDocument();
+    }
+    for (const driver of valueDrivers) {
+      expect(screen.getByRole('heading', { level: 3, name: driver.name })).toBeInTheDocument();
+    }
+    for (const faq of faqsByPath['/ai-strategy-roadmap']) {
+      expect(screen.getByText(faq.question)).toBeInTheDocument();
+    }
+    const sourceSection = screen.getByRole('heading', { name: 'Source and attribution' }).closest('section') as HTMLElement;
+    expect(within(sourceSection).getByText(/published by Microsoft/)).toBeInTheDocument();
+
+    const booking = screen.getAllByRole('link', { name: 'Book a strategy call' });
+    expect(booking.length).toBeGreaterThan(0);
+    for (const link of booking) expect(link).toHaveAttribute('href', '/contact');
+  });
+
+  it('opens the source link safely in a new tab when a url is configured', () => {
+    renderPage();
+    const source = screen.queryByRole('link', { name: /The AI Strategy Roadmap: How organizations/ });
+    if (ROADMAP_SOURCE.url !== null) {
+      expect(source).not.toBeNull();
+      expect(source).toHaveAttribute('href', ROADMAP_SOURCE.url);
+      expect(source).toHaveAttribute('target', '_blank');
+      expect(source).toHaveAttribute('rel', 'noopener noreferrer');
+    } else {
+      expect(source).toBeNull();
+    }
+  });
+
+  it('updates the suggested stage from self-check selections without calling fetch', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    renderPage();
+
+    const result = screen.getByTestId('selfcheck-result');
+    expect(within(result).getByText('Exploring', { selector: 'p' })).toBeInTheDocument();
+
+    const scaling = readinessStages.find((stage) => stage.id === 'scaling')!;
+    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
+    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+    expect(within(result).getByText('Scaling', { selector: 'p' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
+    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+    expect(within(result).getByText('Exploring', { selector: 'p' })).toBeInTheDocument();
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('reports total selected separately from matches, with agreement and tie note', () => {
+    renderPage();
+    const result = screen.getByTestId('selfcheck-result');
+    const scaling = readinessStages.find((stage) => stage.id === 'scaling')!;
+    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
+    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+    expect(within(result).getByText('You selected 2 statements; 2 match Scaling.')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
+    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+
+    const exploring = readinessStages.find((stage) => stage.id === 'exploring')!;
+    const planning = readinessStages.find((stage) => stage.id === 'planning')!;
+    fireEvent.click(screen.getByLabelText(exploring.signals[0]));
+    expect(within(result).getByText('You selected 1 statement; 1 matches Exploring.')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(planning.signals[0]));
+    expect(within(result).getByText('Exploring', { selector: 'p' })).toBeInTheDocument();
+    expect(result.textContent).toContain('You selected 2 statements; 1 matches Exploring.');
+    expect(result.textContent).toContain('Ties go to the earlier stage.');
+  });
+});

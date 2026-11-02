@@ -52,7 +52,6 @@
     ".claude/skills/ship-pr/SKILL.md": "000626c144f852b4c0703c758e08b3405641766615711f00ad243d9b63cfb5c9",
     ".claude/skills/task-criteria/SKILL.md": "e5aaec6cf8d840a1bdf48d35b1663ef70df7b27815f2eaf7553e12bd0eaaad05",
     ".claude/skills/test-ladder/SKILL.md": "e7ca7dcb432f3ee5e417f8579feeabd6329010bfe4b5f101c17846e2a4139f71",
-    ".github/copilot-instructions.md": "caeb676ac0bcf9315fbf171389637ada0af607e1ecf0bc977041eb8e4077b63b",
     "_kit/kit-guard.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",
     "_kit/kit-guard.sh": "4a5e615afd0ead48ef75e992ee54e872495a13bb8ca8ba7f6c0b1005850ef5ad",
     "_kit/log-spawn.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",

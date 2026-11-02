@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { CONTACT_EMAIL } from '../site/contact';
+
 const Footer = () => {
   return (
     <footer className="footer">
@@ -11,6 +14,15 @@ const Footer = () => {
             <p>AI strategy, data readiness, and practical modernization work for teams that need a clearer next step.</p>
           </div>
         </div>
+        <nav className="footer-links" aria-label="Footer">
+          <ul>
+            <li><Link to="/ai-strategy-roadmap">AI Strategy Roadmap</Link></li>
+            <li><Link to="/contact">Contact</Link></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+            <li><a href="/sitemap.xml">Sitemap</a></li>
+            <li><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
+          </ul>
+        </nav>
       </div>
       <div className="container footer-bottom">
         <p>&copy; 2026 King David Consulting LLC. All rights reserved.</p>
