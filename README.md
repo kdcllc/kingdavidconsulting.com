@@ -31,6 +31,7 @@ kingdavidconsulting.com/
 │   │   │   ├── About.tsx
 │   │   │   ├── Contact.tsx
 │   │   │   └── Footer.tsx
+│   │   ├── content/           # FAQ and roadmap content
 │   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
 │   │   ├── App.tsx            # Main app component
 │   │   ├── App.css            # Component styles
@@ -44,14 +45,26 @@ kingdavidconsulting.com/
 ├── infra/                      # Bicep infrastructure
 │   ├── main.bicep             # Resource group-scoped deployment
 │   └── abbreviations.json     # Resource naming conventions
-├── docs/                       # contact-backend-decommission.md
+├── docs/                       # Project documentation
+│   ├── README.md               # Index of the docs
+│   ├── deployment.md
+│   ├── development.md
+│   ├── contact-backend-decommission.md
+│   └── reference/              # Internal reference only (never deployed)
+│       └── Ebook-The-AI-Strategy-Roadmap.pdf
 ├── .github/workflows/
 │   └── azure-static-web-apps.yml
 ├── azure.yaml                  # Azure Developer CLI config
-├── dev-start.sh               # Local dev script
 ├── staticwebapp.config.json
 └── swa-cli.config.json
 ```
+
+## 📚 Documentation
+
+- [docs/development.md](./docs/development.md) - app scripts, tests, PWA, configuration, client logos
+- [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
+- [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) - manual cleanup of the removed contact backend
+- [docs/README.md](./docs/README.md) - index of the docs folder
 
 ## 🚀 Basic Contribution
 
@@ -78,22 +91,19 @@ The site deploys automatically to production via GitHub Actions when you push to
 ### 1. Install Dependencies
 
 ```bash
-# Frontend dependencies (auto-installed by dev-start.sh, but you can install manually)
-cd app && npm install
+npm --prefix app install   # or: cd app && npm install
 ```
 
-**Note:** There is no root `package.json` — all dependencies are in `app/`. The `dev-start.sh` script handles installation automatically.
+**Note:** There is no root `package.json` — all dependencies are in `app/`.
 
 ### 2. Start Development Server
 
 ```bash
-chmod +x dev-start.sh
-./dev-start.sh
+npm --prefix app run dev   # or: cd app && npm run dev
 ```
 
 This will:
 
-- Install dependencies
 - Start Vite dev server on <http://localhost:5173>
 - Enable PWA in dev (service worker runs in module mode)
 
@@ -141,9 +151,17 @@ cd app && npm run build
    cd app && npm run build  # TypeScript via tsc -b
    ```
 
-2. **Start the dev server** and verify locally
+2. **Run the tests**
    ```bash
-   ./dev-start.sh
+   cd app && npm test              # vitest, watch mode
+   cd app && npm test -- --run     # single run
+   cd app && npm run test:coverage # with coverage
+   ```
+   CI runs lint and tests before building.
+
+3. **Start the dev server** and verify locally
+   ```bash
+   cd app && npm run dev
    ```
 
 ## ☁️ Azure Deployment with Azure Developer CLI
@@ -335,7 +353,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 
 ## 🚀 Deployment Checklist
 
-- [ ] Test locally with `./dev-start.sh`
+- [ ] Test locally with `npm --prefix app run dev`
 - [ ] Update content and branding
 - [ ] Set up `azd` environment
 - [ ] Run `azd up` to deploy

@@ -127,5 +127,17 @@ export default defineConfig(({ isSsrBuild }) => ({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     globals: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test/**',
+        'src/entry-server.tsx',
+        'src/main.tsx',
+        'src/**/*.d.ts',
+      ],
+      reporter: ['text-summary', 'html'],
+    },
   },
 }))

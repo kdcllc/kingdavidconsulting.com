@@ -4,7 +4,7 @@
 
 The site is a static Azure Static Web App. Contact is a Microsoft Bookings embed on `/contact`, plus a new-tab link, the email `info@kingdavidconsulting.com`, and the phone `+1 (844) 900-KDCLLC`. There is no contact form, no `/api/contact`, and no `/contact/thank-you` page.
 
-> The contact backend (Azure Functions `api/`, Table Storage, Microsoft Graph, Application Insights, Log Analytics) has been removed from the repository. Live Azure, Entra, and GitHub leftovers must be removed by hand - see [Contact backend decommission checklist](docs/contact-backend-decommission.md).
+> The contact backend (Azure Functions `api/`, Table Storage, Microsoft Graph, Application Insights, Log Analytics) has been removed from the repository. Live Azure, Entra, and GitHub leftovers must be removed by hand - see [Contact backend decommission checklist](contact-backend-decommission.md).
 
 ## Overview
 
@@ -23,7 +23,7 @@ There is nothing to configure in Entra, Microsoft Graph, or Function App setting
 
 ### Bookings URL (`VITE_BOOKINGS_URL`)
 
-`VITE_BOOKINGS_URL` is optional and is read at **build time** through `import.meta.env` (`app/src/site/contact.ts`). It is **not** a Static Web App application setting.
+`VITE_BOOKINGS_URL` is optional and is read at **build time** through `import.meta.env` ([`app/src/site/contact.ts`](../app/src/site/contact.ts)). It is **not** a Static Web App application setting.
 
 - Default: `https://bookings.cloud.microsoft/book/karpov@kingdavidconsulting.com/`
 - The URL must be `https` on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`. Anything else is ignored and the site falls back to email.
@@ -52,7 +52,7 @@ The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.c
 
 The build is `tsc -b && vite build && node scripts/prerender.mjs`. It produces static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
 
-To check a build locally, use `npm run serve:dist` (serves `app/dist` on port 4173) and `npm run verify:dist` (built-site checks). `serve:dist` does not apply the `staticwebapp.config.json` routes or redirects, and `vite preview` does not serve per-route prerendered HTML, so use `serve:dist`.
+To check a build locally, run these in `app/`: `npm run serve:dist` (serves `app/dist` on port 4173) and `npm run verify:dist` (built-site checks). `serve:dist` does not apply the `staticwebapp.config.json` routes or redirects, and `vite preview` does not serve per-route prerendered HTML, so use `serve:dist`.
 
 ## Deployment Steps
 
@@ -112,7 +112,7 @@ If the calendar does not load, the email and phone contact paths remain availabl
 
 ## Local `.azure/` directory
 
-`.azure/` is tracked in git (`.gitignore` contains the typo `@.azure/`), and `.azure/kdcllc-prod/.env` holds secrets. Cleaning this up is deferred by the owner - see the "Deferred by owner" section of [docs/contact-backend-decommission.md](docs/contact-backend-decommission.md). Do not commit new files under `.azure/`.
+`.azure/` is tracked in git (`.gitignore` contains the typo `@.azure/`), and `.azure/kdcllc-prod/.env` holds secrets. Cleaning this up is deferred by the owner - see the "Deferred by owner" section of [contact-backend-decommission.md](contact-backend-decommission.md). Do not commit new files under `.azure/`.
 
 ## Cleanup
 
@@ -126,6 +126,6 @@ This removes the Static Web App and the other resources `azd` provisioned for th
 
 ## Additional Resources
 
-- [Contact backend decommission checklist](docs/contact-backend-decommission.md)
+- [Contact backend decommission checklist](contact-backend-decommission.md)
 - [Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/)
 - [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/)
