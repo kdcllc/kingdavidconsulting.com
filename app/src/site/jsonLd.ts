@@ -11,7 +11,7 @@ export const organizationJsonLd = () => ({
   name: SITE_NAME,
   url: `${SITE_ORIGIN}/`,
   logo: LOGO_URL,
-  email: 'info@kingdavidconsulting.com',
+  email: 'inquiries@kingdavidconsulting.com',
   areaServed: 'United States',
   knowsAbout: ['AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization'],
 });

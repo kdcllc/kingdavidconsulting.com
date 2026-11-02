@@ -2,7 +2,7 @@
 
 ## Status
 
-The site is a static Azure Static Web App. Contact is a Microsoft Bookings booking page that opens in a new tab from `/contact`, plus the email `info@kingdavidconsulting.com`. There is no contact form, no `/api/contact`, and no `/contact/thank-you` page.
+The site is a static Azure Static Web App. Contact is a Microsoft Bookings booking page that opens in a new tab from `/contact`, plus the email `inquiries@kingdavidconsulting.com`. There is no contact form, no `/api/contact`, and no `/contact/thank-you` page.
 
 > The contact backend (Azure Functions `api/`, Table Storage, Microsoft Graph, Application Insights, Log Analytics) has been removed from the repository. Live Azure, Entra, and GitHub leftovers must be removed by hand - see [Contact backend decommission checklist](contact-backend-decommission.md).
 

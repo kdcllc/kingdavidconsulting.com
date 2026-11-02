@@ -22,11 +22,11 @@ describe('BookingCta', () => {
 
   it('falls back to a mailto link when no Bookings URL is available', async () => {
     vi.resetModules();
-    vi.doMock('../site/contact', () => ({ BOOKINGS_URL: null, CONTACT_EMAIL: 'info@kingdavidconsulting.com' }));
+    vi.doMock('../site/contact', () => ({ BOOKINGS_URL: null, CONTACT_EMAIL: 'inquiries@kingdavidconsulting.com' }));
     const { default: Fallback } = await import('./BookingCta');
     render(<Fallback label="Ignored" />);
     const link = screen.getByRole('link', { name: 'Email us' });
-    expect(link).toHaveAttribute('href', 'mailto:info@kingdavidconsulting.com');
+    expect(link).toHaveAttribute('href', 'mailto:inquiries@kingdavidconsulting.com');
     expect(link).not.toHaveAttribute('target');
     vi.doUnmock('../site/contact');
   });

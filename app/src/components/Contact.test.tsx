@@ -33,9 +33,9 @@ describe('Contact with Bookings URL', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 
-    expect(screen.getByRole('link', { name: 'info@kingdavidconsulting.com' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toHaveAttribute(
       'href',
-      'mailto:info@kingdavidconsulting.com',
+      'mailto:inquiries@kingdavidconsulting.com',
     );
     expect(document.querySelector('a[href^="tel:"]')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -50,7 +50,7 @@ describe('Contact with Bookings URL', () => {
     expect(link).toHaveAttribute('href', URL_SET);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
+    expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).not.toBeNull();
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
@@ -60,7 +60,7 @@ describe('Contact with Bookings URL', () => {
 
     expect(container.querySelector('iframe')).toBeNull();
     expect(screen.getByRole('link', { name: 'Book a call' })).toHaveAttribute('href', URL_SET);
-    expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
+    expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).not.toBeNull();
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
     expect(container.querySelector('#contact')).not.toBeNull();
   });
@@ -72,7 +72,7 @@ describe('Contact without a Bookings URL', () => {
     vi.doMock('../site/contact', () => ({
       BOOKINGS_URL: null,
       BOOKINGS_EMBEDDABLE: false,
-      CONTACT_EMAIL: 'info@kingdavidconsulting.com',
+      CONTACT_EMAIL: 'inquiries@kingdavidconsulting.com',
     }));
   });
 
@@ -85,7 +85,7 @@ describe('Contact without a Bookings URL', () => {
     const { container } = render(<Contact embed />);
 
     expect(container.querySelector('iframe')).toBeNull();
-    expect(container.querySelector('a[href="mailto:info@kingdavidconsulting.com"]')).not.toBeNull();
+    expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).not.toBeNull();
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe('Contact without a Bookings URL', () => {
     render(<BookingCta />);
     expect(screen.getByRole('link', { name: 'Email us' })).toHaveAttribute(
       'href',
-      'mailto:info@kingdavidconsulting.com',
+      'mailto:inquiries@kingdavidconsulting.com',
     );
   });
 });

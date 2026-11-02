@@ -48,7 +48,7 @@ describe('isEmbeddableBookingsUrl', () => {
 
 describe('contact constants', () => {
   it('exposes the contact email', () => {
-    expect(CONTACT_EMAIL).toBe('info@kingdavidconsulting.com');
+    expect(CONTACT_EMAIL).toBe('inquiries@kingdavidconsulting.com');
   });
 });
 

@@ -48,7 +48,7 @@ describe.each(pages)('service page $path', ({ path, Page }) => {
     const book = screen.getAllByRole('link', { name: 'Book a call' });
     expect(book.length).toBeGreaterThanOrEqual(1);
     book.forEach((a) => expect(a).toHaveAttribute('href', '/contact'));
-    const mailtos = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('mailto:info@kingdavidconsulting.com?subject='));
+    const mailtos = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('mailto:inquiries@kingdavidconsulting.com?subject='));
     expect(mailtos.length).toBeGreaterThanOrEqual(1);
   });
 });
@@ -67,7 +67,7 @@ describe('ContactPage', () => {
     const { container } = render(<MemoryRouter><ContactPage /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1, name: /Start a use-case review/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open booking page' })).toHaveAttribute('target', '_blank');
-    expect(screen.getByRole('link', { name: 'info@kingdavidconsulting.com' })).toHaveAttribute('href', 'mailto:info@kingdavidconsulting.com');
+    expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toHaveAttribute('href', 'mailto:inquiries@kingdavidconsulting.com');
     const summaries = [...container.querySelectorAll('details summary')].map((s) => s.textContent);
     expect(summaries).toEqual(faqsByPath['/contact'].map((f) => f.question));
   });

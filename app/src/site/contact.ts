@@ -1,4 +1,4 @@
-export const CONTACT_EMAIL = 'info@kingdavidconsulting.com';
+export const CONTACT_EMAIL = 'inquiries@kingdavidconsulting.com';
 
 const ALLOWED_BOOKINGS_HOSTS = ['bookings.cloud.microsoft', 'outlook.office.com', 'outlook.office365.com'];
 

@@ -84,7 +84,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'How do I book a conversation?',
       answer:
-        'Any leader or team can use the Book a call button to pick a time on the contact page, no form required, and the call is a short conversation about your situation. If you prefer to write first, the next step is to email info@kingdavidconsulting.com.',
+        'Any leader or team can use the Book a call button to pick a time on the contact page, no form required, and the call is a short conversation about your situation. If you prefer to write first, the next step is to email inquiries@kingdavidconsulting.com.',
     },
   ],
   '/services': [
@@ -145,7 +145,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Can I email instead of booking a time?',
       answer:
-        'Yes, for leaders who prefer to write first: send a note to info@kingdavidconsulting.com describing your organization and the decision you are weighing. We reply with a suggested next step, which can be a call, and you can also phone the number on the contact page.',
+        'Yes, for leaders who prefer to write first: send a note to inquiries@kingdavidconsulting.com describing your organization and the decision you are weighing. We reply with a suggested next step, which can be a call.',
     },
     {
       question: 'What happens after we talk?',
