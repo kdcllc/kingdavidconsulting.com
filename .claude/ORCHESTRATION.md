@@ -35,7 +35,7 @@ context window, and suffers from:
 | **Agentic laziness** (optimism creep) | Desire to "finish" | Declares the job done after partial progress; cuts corners, skips edge cases | Nothing advances without an evaluator PASS against acceptance criteria written at planning time; the `task-criteria` floor fails any completion claim the evidence contradicts (F5) |
 | **Self-preferential bias** (self-review blindness, sunk cost) | Reviewing, or invested in, its own work | Misses obvious issues; reluctant to reject its own output | Evaluators are separate subagents with no stake in the outcome whose scores start low and must be earned; fix cycle 2 rotates to a different model family, and continuation-ladder arbitration uses a different-family frontier model when one is reachable |
 | **Goal drift** | Constraints fade across many turns and compactions | Late work no longer matches the original objective | `goal.md` and the task files hold the objective, constraints, and acceptance criteria on disk; every spawn receives them in its context package, and every fix is re-evaluated against them (Mandatory Re-Evaluate Invariants) |
-| **Context fatigue** | Long conversations exhaust attention | Late tasks get less quality | Fresh context per subagent; the orchestrator recommends compaction or a fresh session once its context window is about 60% full, then resumes from `goal.md` and the orchestration log |
+| **Context fatigue** | Long conversations exhaust attention | Late tasks get less quality | Fresh context per subagent; the orchestrator recommends compaction or a fresh session once its context window is about 60% full, then resumes from `goal.md`, `progress.md` and the orchestration log (feature `reference/resume.md`; Codex-only installs: § Workflow State Tracking) |
 
 ### The Solution: Separation of Concerns
 
@@ -163,6 +163,13 @@ At the same moment the orchestrator saves `git rev-parse HEAD` to
 | `ship-pr` | Delivery | Phase 7: draft + create the PR/MR on the project's forge, or hand over (approval-gated) |
 | Research and SEO | .claude/skills/research/SKILL.md | Research-backed consulting website content and SEO workflow |
 | Web design review | .claude/skills/web-design-guidelines/SKILL.md | Accessibility and interface quality review |
+| React performance | .claude/skills/vercel-react-best-practices/SKILL.md | React rendering, data-fetching and bundle-size patterns (`vercel-labs/agent-skills`) |
+| Browser testing | .claude/skills/webapp-testing/SKILL.md | Playwright checks, screenshots and console logs for the local web app (`anthropics/skills`) |
+| Unit testing | .claude/skills/vitest/SKILL.md | Vitest mocking, coverage, filtering and fixtures (`antfu/skills`) |
+| TypeScript types | .claude/skills/typescript-advanced-types/SKILL.md | Generics, conditional and mapped types for app/ and api/ (`wshobson/agents`) |
+| Azure storage | .claude/skills/azure-storage/SKILL.md | Azure Table Storage used for contact persistence (`microsoft/azure-skills`) |
+| Azure deployment | .claude/skills/azure-deploy/SKILL.md | Executes prepared Azure deployments (`microsoft/azure-skills`) |
+| Azure diagnostics | .claude/skills/azure-diagnostics/SKILL.md | Troubleshoots deployed Functions and Static Web App issues (`microsoft/azure-skills`) |
 
 > `goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `align-docs`,
 > and `ship-pr` set `disable-model-invocation: true` — they load via
@@ -183,7 +190,7 @@ At the same moment the orchestrator saves `git rev-parse HEAD` to
 | `evidence-collector` | Evidence-only gatherer | Smoke + optional visual QA index (no verdicts) | light, effort medium |
 | `implementer` | Focused, checklist-driven | Implementation + fixes | light, effort medium |
 | `test-writer` | Coverage-obsessed | Test creation, all external services mocked | light, effort medium |
-| `terminal` | Compact command runner | Any Bash or PowerShell command — returns only the result the caller asked for | fast, effort low |
+| `terminal` | Compact command runner | Runs only the Bash or PowerShell command in its spawn prompt, under the harness's normal approval and sandbox settings — returns only the result the caller asked for | fast, effort low |
 | `diagnostician` | Analytical, diagnosis-only | Root-cause analysis after fix-cycle exhaustion — no code writes | frontier, effort xhigh |
 
 The roster is seven subagents — `evaluator`, `qa-evaluator`, `evidence-collector`,
@@ -300,7 +307,8 @@ shape, existing patterns to follow, priority.
 
 **Phase 2 — Goal creation (with decision gates).** Before recall, the orchestrator runs
 `_kit/memory.sh prune --apply` once to delete finished `_memory/work/` folders whose records
-are committed and merged (memory protocol, Prune). Create `_memory/work/goals/[name]/` and write
+are committed and merged; a goal whose `progress.md` status is not `done` is kept
+(`keep:progress:<status>`; memory protocol, Prune). Create `_memory/work/goals/[name]/` and write
 `goal.md`. For each task: if multiple viable approaches exist, present them to the
 user and WAIT for the decision; only then create the task file. Each task file carries
 `## Acceptance Criteria` (criterion + verification method each); the Phase 3 evaluator
@@ -344,7 +352,7 @@ member reaches task-evaluation PASS or PASS (with notes).
 - Step 1: Launch implementer (or test-writer for the test task) — the context
   package includes the task file (including its Acceptance Criteria); record the pre-dispatch baseline first (Repository safety item 2)
 - Step 2: Receive completion report
-- Step 3: Launch evaluator
+- Step 3: Launch evaluator — guarding tests need a regression proof (test-ladder § Regression proof) and the evaluator re-runs at least one.
 - Step 4: Handle verdict — PASS or PASS (with notes) → next task (`PASS (with notes)`
   counts as PASS; copy notes into the orchestration log); NEEDS FIXES → fix cycle (model
   rotation) and re-evaluate, 3 max, then read `goal.md`'s `phases.ladder`: `auto` → the
@@ -372,8 +380,8 @@ fixes are made and the orchestrator proceeds without re-verification. A reported
 out-of-fence defect in a completed task's files becomes a corrective task per
 `reference/corrective-tasks.md`. At each task or ready-group boundary, when the harness
 reports the main session past ~60% of its context window, recommend compaction or a fresh
-session to the user (e.g. Claude Code `/compact`; other harnesses: start a new chat and
-resume from `goal.md` and the orchestration log) — never compact automatically; log the
+session to the user (`/compact`, or a new chat to
+resume per the feature skill's `reference/resume.md`, from `progress.md`; Codex-only: § Workflow State Tracking) — never compact automatically; log the
 recommendation via `note`.
 
 **Phase 5 — Final audit (mandatory re-audit loop).** All tasks complete → final
@@ -841,11 +849,11 @@ flowchart TD
 
 | Workflow | Read | Write |
 |----------|------|-------|
-| **Feature** | Once before Phase 2; ids in `goal.md` `## Recalled memory` | After Phase 5 APPROVED + green QC — one `goal-summary` + 0–3 `decision`/`pitfall` via `_kit/memory.*` |
+| **Feature** | Once in Phase 2, after Prune and the unfinished-goal offer; ids in `goal.md` `## Recalled memory` | After Phase 5 APPROVED + green QC — one `goal-summary` + 0–3 `decision`/`pitfall` via `_kit/memory.*` |
 | **Research** | Phase 1 → `_memory/work/research/<topic>/recalled-memory.md`; Phase 4 copies ids into the new goal | One `research-ingest` after Phase 2 ingestion review |
 | **Capture** | Optional recall when distilling a session | `memory-capture` skill: `_kit/memory.sh capture` → scope confirm → distill → `add` → `check`; gitignored `_memory/raw/` |
 | **Back-fill** | Optional recall before a one-time legacy import | `_kit/memory.sh backfill --plan` (no writes), review output, then `--apply`; sources under `_memory/work/goals/`, `_memory/work/research/`, and `_memory/loop/ESCALATIONS.md` plus `_memory/loop/archive/`; closed signals — the kit writes the `ARCHIVED:` note and `_memory/work/research/<topic>/ingested`; a human adds the escalation `resolved:` line — see `_memory/README.md` (`backfill`, **Closed signals**); one-time transcript import via `memory-capture` (runbook: `.claude/skills/feature/reference/memory-capture.md`; Codex-only installs: run `capture` per `_memory/README.md` and distill from a Claude Code, Cursor or Copilot session) |
-| **Prune** | — | Feature Phase 2 start, before recall: `_kit/memory.sh prune --apply` deletes `_memory/work/goals/<goal>/` and `_memory/work/research/<topic>/` folders whose archived record ids are all committed in `HEAD` and on the remote default branch when one exists; uncommitted, unmerged or unarchived folders are kept with a reason; preview with `--plan` — see `_memory/README.md` (`prune`) |
+| **Prune** | — | Feature Phase 2 start, before recall: `_kit/memory.sh prune --apply` deletes `_memory/work/goals/<goal>/` and `_memory/work/research/<topic>/` folders whose archived record ids are all committed in `HEAD` and on the remote default branch when one exists; uncommitted, unmerged or unarchived folders are kept with a reason, and so are unfinished goals (`progress.md` status not `done`, `keep:progress:<status>`); preview with `--plan` — see `_memory/README.md` (`prune`) |
 
 Before committing memory records, run `_kit/memory.sh check <paths>`, or
 `check --staged` for everything staged. Exit **3** means the gate failed (secret, hash/id mismatch,
@@ -888,8 +896,8 @@ installs have no kit skills tree (no protocol copy on disk).
 ├── skills/
 │   ├── feature/       # Feature coordination
 │   │   ├── SKILL.md
-│   │   ├── reference/{continuation-ladder.md,preflight.md,ready-groups.md,degraded-mode.md,memory-protocol.md,memory-capture.md,goal-revisions.md,corrective-tasks.md,fix-cycles.md}
-│   │   └── templates/{goal.md,task.md}
+│   │   ├── reference/{continuation-ladder.md,preflight.md,ready-groups.md,degraded-mode.md,memory-protocol.md,progress-line.md,memory-capture.md,resume.md,goal-revisions.md,corrective-tasks.md,fix-cycles.md}
+│   │   └── templates/{goal.md,task.md,progress.md}
 │   │
 │   ├── memory-capture/SKILL.md       # Session transcript distillation
 │   │
@@ -907,6 +915,7 @@ installs have no kit skills tree (no protocol copy on disk).
 └── ORCHESTRATION.md   # This file
 
 _memory/work/goals/<goal>/orchestration-log.md  # Append-only spawn ledger per goal (written by _kit/log-spawn.*)
+_memory/work/goals/<goal>/progress.md  # Orchestration Progress checkpoint (feature templates/progress.md; resume per reference/resume.md)
 _memory/work/goals/<goal>/spawns/NN-context.md  # Context package sent to spawn #NN (verbatim)
 _memory/work/goals/<goal>/spawns/NN-report.md   # Report returned by spawn #NN (verbatim)
 _kit/{log-spawn.sh,log-spawn.cmd}  # Single-copy tools: orchestration-log writer + Windows launcher
@@ -920,6 +929,8 @@ _memory/.index/ · _memory/raw/  # Derived index; capture output, ledgers and dr
 ```
 | `.claude/skills/research/SKILL.md` | Research workflow |
 | `.claude/skills/web-design-guidelines/SKILL.md` | UI and accessibility review |
+
+On Codex-only installs, which ship no kit skills tree, the `skills/` branch above is absent, including the feature skill's `templates/progress.md` and `reference/resume.md` named on the `progress.md` line; write and resume `progress.md` per § Workflow State Tracking.
 
 ### Critical Reference Files
 
@@ -1020,16 +1031,16 @@ evaluator subagents — they are not invoked directly.
 | `evaluator` | Score starts at 2/5 | Actively looks for code problems | Unverified Azure integrations; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test evidence. |
 | `qa-evaluator` | Score starts at 2/5 | User-perspective behavioral QA | Unusable navigation; inaccessible or nonresponsive contact flows; visible runtime errors; broken API responses; and missing browser or endpoint evidence. |
 | `evidence-collector` | Evidence only | Runs surfaces, writes index under goal qa/ | n/a |
-| `implementer` | Must complete ALL | Checklist-driven execution | Skipping requirements |
-| `test-writer` | 100% coverage required | Outcome-verifying tests | Functions without tests, live external-service calls |
+| `implementer` | Must complete ALL | Checklist-driven execution | Skipping requirements, guarding tests without a regression proof |
+| `test-writer` | 100% coverage required | Outcome-verifying tests | Functions without tests, live external-service calls, guarding tests without a regression proof |
 
 Unverified external-service behavior; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test or QA evidence.
 
 ### Workflow State Tracking
 
-The orchestrator maintains this state throughout execution:
-With the kit-file guard on, keep this block in `_memory/work/goals/[goal]/progress.md` —
-never in this file, which is kit-owned.
+The orchestrator maintains this state throughout execution: the block lives in `_memory/work/goals/[goal]/progress.md`, written from the feature skill's `templates/progress.md` (which adds Next step, Git, Tasks, In flight, Waiting on user, Deviations and exclusions, and replaces the Phase 4 table below with its `## Tasks` table), never in this file; resume per the feature skill's `reference/resume.md`.
+
+On Codex-only installs, which ship no kit skills tree, write `progress.md` with the fields this section lists, and resume from `progress.md`, `goal.md` and the orchestration log after checking the branch and HEAD against `progress.md`.
 
 ```markdown
 ## Orchestration Progress: [Goal Name]
