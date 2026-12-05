@@ -7,7 +7,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact**: contact form on `/contact` posting to `POST /api/contact`, a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; `inquiries@kingdavidconsulting.com` is shown as an email fallback
+- **Contact**: contact form on `/contact` posting to `POST /api/contact`, a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel
 - **Pages**: includes an `/ai-strategy-roadmap` page (five readiness stages, five value drivers, self-check, FAQ)
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
@@ -202,23 +202,25 @@ azd init
 
 Production is the Static Web App `swa-kdcllc-prod` in resource group `rg-kdcllc-prod` (azd environment `kdcllc-prod`); the names in Method 1 below are examples only.
 
-### Deploy Infrastructure & Application
+### Deploy
+
+The primary path is GitHub Actions, not `azd`:
+
+- **Site and API**: merge to `master`. The `Deploy` workflow builds and ships both the site and the API (see [Method 2](#method-2-github-actions-automatic)).
+- **Infrastructure**: run the `Infrastructure` workflow (see [Contact form](#-contact-form)), or `azd provision`.
+
+`azd provision` and `azd up` read `infra/main.parameters.json`, which maps `environmentName` to `${AZURE_ENV_NAME}`, `location` to `${AZURE_LOCATION}` and `linkEmailDomain` to `${AZURE_LINK_EMAIL_DOMAIN=true}`, so a verified email domain stays linked by default. On a brand-new environment the domain is not verified yet: run `azd env set AZURE_LINK_EMAIL_DOMAIN false` before the first provision, then set it back to `true` after the domain is verified.
+
+`azd up` (provision, then deploy the frontend) is a secondary option:
 
 ```bash
-# Provision Azure resources and deploy
 azd up
-
-# This will:
-# 1. Use the Azure resource group for the resource group-scoped Bicep template
-# 2. Deploy Bicep infrastructure (ACS Email, Communication Service, Storage; the Static Web App must already exist)
-# 3. Build the React app
-# 4. Deploy the web app to Azure Static Web Apps
 ```
 
 > **Warnings**
 >
 > - `azd deploy` and `azd up` deploy only the `web` service (see `azure.yaml`); they do not ship the API. The `Deploy` workflow does.
-> - `azd provision` and `azd up` apply `infra/main.bicep` with `linkEmailDomain=false`, which would unlink an already verified email domain. Use the `Infrastructure` workflow for infrastructure changes (see [Contact form](#-contact-form)).
+> - `azd provision` does not set the Static Web App application settings; the `Infrastructure` workflow does.
 > - The `Microsoft.Communication` resource provider must be registered on the subscription (a Contributor role on the resource group cannot register it).
 > - `infra/main.bicep` references the Static Web App as an `existing` resource and never redeploys it, so the Static Web App must already exist before `azd provision`, `azd up` or the `Infrastructure` workflow runs.
 
@@ -244,7 +246,7 @@ azd env set AZURE_LOCATION eastus2
 # Provision infrastructure without deploying code
 azd provision
 
-# Deploy code only (infrastructure must exist)
+# Deploy the frontend only (does not ship the API; infrastructure must exist)
 azd deploy
 ```
 
@@ -258,7 +260,7 @@ azd deploy
    az group create --name rg-kingdavidconsulting --location eastus2
    ```
 
-2. **Deploy Bicep Template** (this also provisions ACS Email, the Communication Service and a Storage account; `linkEmailDomain` defaults to `false`, so a manual deploy unlinks a verified domain. Prefer the `Infrastructure` workflow, see [Contact form](#-contact-form))
+2. **Deploy Bicep Template** (this also provisions ACS Email, the Communication Service and a Storage account; the template's `linkEmailDomain` defaults to `false`, so a manual deploy without `linkEmailDomain=true` unlinks a verified domain. Prefer the `Infrastructure` workflow, see [Contact form](#-contact-form))
 
    ```bash
    az deployment group create \
@@ -293,13 +295,13 @@ gh pr create --base master --fill
 
 ## 📞 Contact form
 
-`/contact` renders a form with name, email, company (optional), topic, message, and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 8 topics; CTAs across the site link to it. With JavaScript, the form posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state (with the email fallback `inquiries@kingdavidconsulting.com`). Without JavaScript, the form POSTs and is answered with a 303 to `/contact/thank-you` or `/contact/error` (prerendered, noindex, excluded from the sitemap and `llms.txt`).
+`/contact` renders a form with name, email, company (optional), topic, message, and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 8 topics; CTAs across the site link to it. With JavaScript, the form posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state ("Your message was not sent. Please try again in a few minutes."; there is no email fallback). Without JavaScript, the form POSTs and is answered with a 303 to `/contact/thank-you` or `/contact/error` (prerendered, noindex, excluded from the sitemap and `llms.txt`).
 
-The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed Functions. Responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate_limited, and `500` server. A filled honeypot gets a silent `200` and no email. Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Messages are not stored and logs carry no personal data. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO`, with the visitor as Reply-To; there is no auto-reply.
+The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as a single Static Web Apps managed function, `contact`. Responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email. Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Messages are not stored and logs carry no personal data. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
 
 ### Static Web App app settings
 
-The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`. If any is missing, the API returns `500` `server` and logs "missing app setting(s)". The `Infrastructure` workflow sets them.
+The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`. If any is missing, the API returns `500` `server` and logs "missing app setting(s)". The `Infrastructure` workflow sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, sets `CONTACT_TO` from the secret (keeping an existing value when the secret is empty), and generates `IP_HASH_SALT` only once.
 
 ### Owner setup (one time)
 
@@ -314,11 +316,19 @@ In order (details in [docs/contact-setup.md](./docs/contact-setup.md)):
 7. Add the Domain, SPF, DKIM and DKIM2 DNS records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
 8. Verify the domain (Azure portal or `az communication email domain initiate-verification`), then re-run `Infrastructure` with `link_email_domain` true; later runs keep it linked.
 
-Until the domain is verified and linked, the form returns `server` and shows the email fallback.
+Until the domain is verified and linked, the form returns `server` and shows its error state.
 
 ### Local development
 
-Copy `api/local.settings.example.json` to the gitignored `api/local.settings.json` and fill in the values. `swa-cli.config.json` sets `apiLocation` to `api`; the API scripts are `build`, `test`, `typecheck` and `start` in `api/package.json`.
+Copy `api/local.settings.example.json` to the gitignored `api/local.settings.json` and fill in the values. Then, with Azure Functions Core Tools v4 installed (`npm i -g azure-functions-core-tools@4`):
+
+```bash
+npm --prefix api ci && npm --prefix api run build
+npm --prefix app run dev                 # Vite on http://localhost:5173
+npx @azure/static-web-apps-cli start     # from the repo root; site and API on http://localhost:4280
+```
+
+`swa-cli.config.json` sets `appLocation` `app`, `apiLocation` `api` and `appDevserverUrl` `http://localhost:5173`. `npm --prefix api start` runs `func start` for the API alone. The API scripts are `build`, `test`, `typecheck`, `lint` and `start` in `api/package.json`. See [docs/development.md](./docs/development.md#run-the-site-and-api-together).
 
 The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. The live Azure, Entra, and GitHub leftovers were removed on 2026-12-05; see [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
 
@@ -361,7 +371,7 @@ Place files in `app/public/images/`:
 
 - `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` - Deployment token
 - `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` - OIDC sign-in for the `Infrastructure` workflow (`production` environment)
-- `CONTACT_TO` - inbox for contact messages (`production` environment secret)
+- `CONTACT_TO` - inbox for contact messages, `info@kingdavidconsulting.com` (`production` environment secret)
 
 To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
@@ -371,7 +381,7 @@ Site analytics use Microsoft Clarity. No Application Insights or Log Analytics r
 
 ## 💰 Cost Estimate
 
-- **Static Web App**: Standard SKU (kept by owner decision); the contact API runs as managed Functions
+- **Static Web App**: Standard SKU (kept by owner decision); the contact API runs as a managed function
 
 ## 🐛 Troubleshooting
 
@@ -397,14 +407,14 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 
 1. A `500` `server` response means a required app setting is missing (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`) or the `Infrastructure` workflow has not run yet; the API logs "missing app setting(s)". Until the email domain is verified and linked, the form also shows its error state.
 2. A `429` `rate_limited` response means the IP sent more than 5 requests in the current hour, or ACS Email throttled the send.
-3. Email `inquiries@kingdavidconsulting.com` always remains available.
+3. The site publishes no email address; the form is the only contact channel. When sending fails, it shows "Your message was not sent. Please try again in a few minutes."
 
 ## 🚀 Deployment Checklist
 
 - [ ] Test locally with `npm --prefix app run dev`
 - [ ] Update content and branding
 - [ ] Set up `azd` environment
-- [ ] Merge to `master` so the `Deploy` workflow ships the site and the API; use the `Infrastructure` workflow, not `azd up`, for infrastructure (see the warnings above)
+- [ ] Merge to `master` so the `Deploy` workflow ships the site and the API; use the `Infrastructure` workflow or `azd provision` for infrastructure (see the warnings above)
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
 - [ ] Submit the form on `/contact` and confirm the success state and that the email arrives at `CONTACT_TO`

@@ -32,7 +32,6 @@ ALL PAGES
 
 CONTACT
 Contact form: https://kingdavidconsulting.com/contact
-Email: inquiries@kingdavidconsulting.com
 
 MACHINE-READABLE RESOURCES
 /info.json, /info.md, /info.txt

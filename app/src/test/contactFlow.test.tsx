@@ -5,7 +5,6 @@ import { vi } from 'vitest';
 import App from '../App';
 import { CONTACT_ENDPOINT, STATUS, validateContact } from '../site/contactContract';
 import type { ApiResponse } from '../site/contactContract';
-import { CONTACT_EMAIL } from '../site/contact';
 
 type Responder = (body: unknown) => { status: number; body: ApiResponse | null };
 
@@ -67,7 +66,7 @@ describe('contact flow (browser form <-> API contract)', () => {
     expect(screen.queryByText(STATUS.sent.body)).not.toBeInTheDocument();
   });
 
-  it('shows the fallback email on a 500 response', async () => {
+  it('shows the try-again message without an email on a 500 response', async () => {
     stubFetch(() => ({ status: 500, body: { ok: false, error: 'server' } }));
     const user = userEvent.setup();
     renderContact();
@@ -75,8 +74,8 @@ describe('contact flow (browser form <-> API contract)', () => {
     await user.click(screen.getByRole('button', { name: 'Send message' }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('could not be sent');
-    expect(alert.querySelector(`a[href="mailto:${CONTACT_EMAIL}"]`)).not.toBeNull();
+    expect(alert).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
+    expect(alert.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
   it('has no iframe and no Bookings link on /contact', async () => {

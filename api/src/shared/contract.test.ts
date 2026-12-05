@@ -75,6 +75,15 @@ describe('validateContact', () => {
     const r = validateContact({ ...valid, name: '  Ada ', email: ' ADA@Example.com ', message: `  ${valid.message}  ` })
     expect(r).toEqual({ ok: true, value: { name: 'Ada', email: 'ada@example.com', topic: 'copilot', message: valid.message } })
   })
+  it('rejects a non-string company as invalid; absent, null or empty company is fine', () => {
+    for (const company of [42, { a: 1 }, ['Acme'], true]) {
+      expect(validateContact({ ...valid, company })).toEqual({ ok: false, errors: { company: 'invalid' } })
+    }
+    for (const company of [undefined, null, '']) {
+      const r = validateContact({ ...valid, company })
+      expect(r.ok && 'company' in r.value).toBe(false)
+    }
+  })
   it('omits empty company and keeps a given one', () => {
     const a = validateContact({ ...valid, company: '   ' })
     expect(a.ok && 'company' in a.value).toBe(false)

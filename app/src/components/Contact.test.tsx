@@ -6,7 +6,7 @@ describe('Contact', () => {
   it.each([
     ['embed', true],
     ['inline', false],
-  ])('%s variant renders the contact form, email, no iframe and no phone', (_name, embed) => {
+  ])('%s variant renders the contact form, no email, no iframe and no phone', (_name, embed) => {
     const { container } = render(<Contact embed={embed} />);
 
     expect(container.querySelector('#contact')).not.toBeNull();
@@ -14,10 +14,8 @@ describe('Contact', () => {
     expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument();
     expect(container.querySelector('iframe')).toBeNull();
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toHaveAttribute(
-      'href',
-      'mailto:inquiries@kingdavidconsulting.com',
-    );
+    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/inquiries@|by email/i);
     expect(screen.queryByText(/book a call/i)).toBeNull();
     expect(screen.queryByText(/pick a time/i)).toBeNull();
   });

@@ -32,7 +32,7 @@ npm test -- --run
 npm run test:coverage
 ```
 
-CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflows/ci.yml`), then installs, typechecks, tests and builds the `api/` project, plus a gitleaks secret scan.
+CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflows/ci.yml`), then installs, lints, typechecks, tests and builds the `api/` project, plus a gitleaks secret scan.
 
 `npm run build` generates `sw.js`, the manifest, static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`) and `llms-full.txt`.
 
@@ -51,7 +51,7 @@ CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflow
 - PWA is configured in `app/vite.config.ts` using `vite-plugin-pwa`.
 - Icons are in `app/public/images/logos/` (`icon192x192.png`, `icon512x512.png`).
 - Key meta tags (theme color, Apple status bar) are in `app/index.html`.
-- Contact is a form (`app/src/components/ContactForm.tsx`) that posts JSON to `POST /api/contact`, served by the managed Functions app in `api/`. The shared contract (topics, limits, honeypot field, validation) lives in `api/src/shared/contract.ts` and is re-exported to the app by `app/src/site/contactContract.ts`. Without JavaScript the form posts normally and is redirected to `/contact/thank-you` or `/contact/error`.
+- Contact is a form (`app/src/components/ContactForm.tsx`) that posts JSON to `POST /api/contact`, served by the single managed function `contact` in `api/`. The shared contract (topics, limits, honeypot field, validation) lives in `api/src/shared/contract.ts` and is re-exported to the app by `app/src/site/contactContract.ts`. Without JavaScript the form posts normally and is redirected to `/contact/thank-you` or `/contact/error`.
 
 ## Analytics
 
@@ -60,9 +60,18 @@ CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflow
 ## Environment
 
 - Frontend env vars must start with `VITE_`. See the root [README](../README.md) for details.
-- The contact API reads its settings from app settings, not `VITE_` variables. Locally, copy `api/local.settings.example.json` to `api/local.settings.json` (gitignored) and fill in the values (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`). Install the API with `npm --prefix api ci`; `npm --prefix api run build` compiles it and `npm --prefix api start` runs it with Azure Functions Core Tools (`func start`).
-- To run the site and API together, use the SWA CLI: `swa-cli.config.json` sets `apiLocation` to `api`, and the Vite dev server is allowed to read `api/src/shared`.
+- The contact API reads its settings from app settings, not `VITE_` variables. Locally, copy `api/local.settings.example.json` to `api/local.settings.json` (gitignored) and fill in the values (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`). Install the API with `npm --prefix api ci`. The API scripts are `build`, `test`, `typecheck`, `lint` (ESLint) and `start`; `npm --prefix api start` runs only the API with Azure Functions Core Tools (`func start`).
+- The Vite dev server is allowed to read `api/src/shared` (`server.fs.allow` in `app/vite.config.ts`).
 - Production app settings, the Infrastructure workflow and owner setup are in [deployment.md](deployment.md) and [contact-setup.md](contact-setup.md).
+
+## Run the site and API together
+
+1. Install Azure Functions Core Tools v4: `npm i -g azure-functions-core-tools@4`, or the package for your OS.
+2. Build the API: `npm --prefix api ci && npm --prefix api run build`.
+3. Start the Vite dev server: `npm --prefix app run dev` (`http://localhost:5173`).
+4. From the repository root: `npx @azure/static-web-apps-cli start`.
+
+`swa-cli.config.json` sets `appLocation` to `app`, `apiLocation` to `api`, `outputLocation` to `dist`, `appBuildCommand` to `npm run build`, and `appDevserverUrl` to `http://localhost:5173`. It has no dev server start command, so the SWA CLI proxies the Vite server you started, runs the API with Core Tools, and serves both on `http://localhost:4280`.
 
 ## Clients Logos
 

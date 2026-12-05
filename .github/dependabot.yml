@@ -39,15 +39,25 @@ updates:
         versions:
           - ">=6.1.0"
     groups:
-      # Listed first so it takes precedence over npm-minor-patch for these coupled packages.
-      vite-stack:
+      # Listed first so they take precedence over npm-minor-patch.
+      azure-sdk:
         patterns:
-          - vite
-          - "@vitejs/*"
+          - "@azure/*"
+      typescript-lint:
+        patterns:
+          - typescript
+          - eslint
+          - "@eslint/*"
+          - typescript-eslint
+          - "@typescript-eslint/*"
+        update-types:
+          - major
+          - minor
+          - patch
+      vitest:
+        patterns:
           - vitest
           - "@vitest/*"
-          - vite-plugin-pwa
-          - "@testing-library/jest-dom"
         update-types:
           - major
           - minor

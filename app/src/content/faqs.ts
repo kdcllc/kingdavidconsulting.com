@@ -69,12 +69,12 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Who is King David Consulting for?',
       answer:
-        'King David Consulting works with leaders of Microsoft-, Azure-, and .NET-oriented organizations who want a practical path from AI interest to delivery. An engagement starts with a focused conversation about one business outcome, and a short call is the way to begin.',
+        'King David Consulting works with leaders of Microsoft-, Azure-, and .NET-oriented organizations who want a practical path from AI interest to delivery. An engagement starts with a focused conversation about one business outcome, so send us a message through the contact form to begin.',
     },
     {
       question: 'What does a first engagement look like?',
       answer:
-        'It is built for teams with one concrete use case in mind: a focused review of that use case, the data and platforms behind it, and the guardrails it needs. You leave with a sequenced plan, and a scoping call is where we agree the boundaries.',
+        'It is built for teams with one concrete use case in mind: a focused review of that use case, the data and platforms behind it, and the guardrails it needs. You leave with a sequenced plan, and you can send us a message through the contact form to agree the boundaries.',
     },
     {
       question: 'How do you decide where to start with AI?',
@@ -84,14 +84,14 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'How do I start a conversation?',
       answer:
-        'Any leader or team can use the contact form to send us a message about their situation, and we reply with a suggested next step. If you prefer to write from your own inbox, the next step is to email inquiries@kingdavidconsulting.com.',
+        'Any leader or team can use the contact form to send us a message about their situation, and we reply with a suggested next step. The contact form is the only way to reach us, so there is no separate address to look for.',
     },
   ],
   '/services': [
     {
       question: 'What services does King David Consulting offer?',
       answer:
-        'The services are for organizations and leaders working on AI strategy, Microsoft Copilot readiness, Azure AI agents, Azure or .NET modernization, cost optimization, or ministry technology. Each engagement is mapped to the readiness stages and value drivers it supports, so a call can start with the one closest to your situation.',
+        'The services are for organizations and leaders working on AI strategy, Microsoft Copilot readiness, Azure AI agents, Azure or .NET modernization, cost optimization, or ministry technology. Each engagement is mapped to the readiness stages and value drivers it supports, so send us a message through the contact form about the one closest to your situation.',
     },
     {
       question: 'How do I choose the right service?',
@@ -101,12 +101,12 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Are engagements fixed packages or tailored?',
       answer:
-        'They are tailored for teams at different readiness stages, and most begin with an assessment or a narrow pilot. You can see value before committing to a larger scope, and a call is enough to define the first piece.',
+        'They are tailored for teams at different readiness stages, and most begin with an assessment or a narrow pilot. You can see value before committing to a larger scope, and a message through the contact form is enough to start defining the first piece.',
     },
     {
       question: 'Who typically hires you?',
       answer:
-        'Business and technology leaders at organizations, including nonprofits and ministries, who need senior guidance without a large program office. An engagement is a hands-on advisory relationship, and a short call is the way to confirm fit.',
+        'Business and technology leaders at organizations, including nonprofits and ministries, who need senior guidance without a large program office. An engagement is a hands-on advisory relationship, and the contact form is the way to confirm fit.',
     },
   ],
   '/ai-strategy-roadmap': [
@@ -118,7 +118,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Where does the framework come from?',
       answer:
-        'The stage and driver names follow the AI Strategy Roadmap published by Microsoft, which we cite on this page, and are meant for organizations that want a shared vocabulary. Our engagements apply it in our own words, and a call can show how it fits you.',
+        'The stage and driver names follow the AI Strategy Roadmap published by Microsoft, which we cite on this page, and are meant for organizations that want a shared vocabulary. Our engagements apply it in our own words, and you can send us a message to see how it fits you.',
     },
     {
       question: 'How does the stage self-check work?',
@@ -135,7 +135,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'How does the contact form work?',
       answer:
-        'Any leader or team can fill in the contact form with their name, email, a topic and a short message. You land on a confirmation page, we receive your message, and we reply by email with a suggested next step, so send us a message when it suits you.',
+        'Any leader or team can fill in the contact form with their name, email, a topic and a short message. You see a confirmation that your message was sent, and we reply by email with a suggested next step, so send us a message when it suits you.',
     },
     {
       question: 'What should I include in my message?',
@@ -143,9 +143,9 @@ export const faqsByPath: Record<string, Faq[]> = {
         'In the contact form, organizations only need a few sentences on the outcome they want, the systems or data involved, and any deadline or budget range. Mentioning the people involved in the decision helps us recommend a realistic next step, so send us a message when you are ready.',
     },
     {
-      question: 'Can I email instead of using the form?',
+      question: 'Is there an email address I can write to instead?',
       answer:
-        'Yes, for leaders who prefer to write first: send a note to inquiries@kingdavidconsulting.com describing your organization and the decision you are weighing. We reply with a suggested next step, the same as when you use the contact form.',
+        'No, for leaders and teams the contact form is the only way to reach us, and we do not publish an email address. Send us a message describing your organization and the decision you are weighing, and we reply by email with a suggested next step.',
     },
     {
       question: 'What happens after we talk?',

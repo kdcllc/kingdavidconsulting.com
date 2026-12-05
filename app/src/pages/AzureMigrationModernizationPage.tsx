@@ -117,7 +117,7 @@ export const AzureMigrationModernizationPage = () => (
     <FaqSection faqs={faqsByPath['/azure-migration-modernization']} />
     <PillarCTA
       title="Start with the Azure decision in front of you"
-      description="Share your current environment, priorities, and next decision. Send us a message to talk it through, or email us if you prefer to write first."
+      description="Share your current environment, priorities, and next decision. Send us a message through the contact form to talk it through."
       primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Start an Azure use-case review', href: CONTACT_HREF }}
     />

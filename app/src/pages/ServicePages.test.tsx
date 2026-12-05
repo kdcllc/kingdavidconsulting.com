@@ -63,7 +63,7 @@ describe('ContactPage', () => {
     expect(container.querySelector('form[action="/api/contact"]')).not.toBeNull();
     expect(container.querySelector('iframe')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open booking page' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toHaveAttribute('href', 'mailto:inquiries@kingdavidconsulting.com');
+    expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).toBeNull();
     const summaries = [...container.querySelectorAll('details summary')].map((s) => s.textContent);
     expect(summaries).toEqual(faqsByPath['/contact'].map((f) => f.question));
   });

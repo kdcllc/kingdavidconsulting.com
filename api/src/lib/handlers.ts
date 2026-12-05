@@ -23,7 +23,7 @@ export function fail(req: Req, status: number, error: 'invalid' | 'rate_limited'
 }
 
 export async function handleContact(req: Req, deps: ContactDeps): Promise<Res> {
-  if (req.tooLarge) return fail(req, 413, 'invalid')
+  // Oversized bodies (req.tooLarge) are rejected with 413 by the entry point (index.ts) before this runs.
   if (req.method !== 'POST') return json(405, { ok: false, error: 'invalid' })
   const input = parseBody({ contentType: req.headers?.['content-type'], text: req.text })
   if (isHoneypotFilled(input)) return ok(req)

@@ -175,7 +175,7 @@ export const CONTACT_STATUS_ROUTES: SiteRoute[] = [
   route({
     path: STATUS.error.path,
     title: STATUS.error.title,
-    description: 'We could not send your message to King David Consulting LLC. Please try again later or email us directly.',
+    description: 'We could not send your message to King David Consulting LLC. Please try again in a few minutes.',
     breadcrumb: STATUS.error.title,
     sitemap: { priority: 0, changefreq: 'yearly' },
     kind: 'contact',

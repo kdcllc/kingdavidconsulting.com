@@ -1,6 +1,6 @@
 {
   "service": "kingdavidconsulting.com",
-  "type": "static-api",
+  "type": "managed-functions-api",
   "version": "2026-11-01",
   "description": "Static discovery documents and machine-readable status, plus the contact form endpoint.",
   "formats": [
@@ -18,8 +18,11 @@
     "contact": {
       "path": "/api/contact",
       "method": "POST",
-      "format": "application/json",
-      "description": "Submit the contact form (name, email, topic, message); the site contact page at /contact is the human entry point"
+      "format": [
+        "application/json",
+        "application/x-www-form-urlencoded"
+      ],
+      "description": "Submit the contact form with fields name, email, company (optional), topic, message. JSON requests get a JSON response; form-urlencoded requests get a 303 redirect to /contact/thank-you or /contact/error. The site contact page at /contact is the human entry point"
     },
     "status": {
       "path": "/status.json",
@@ -96,13 +99,12 @@
     "name": "King David Consulting LLC",
     "description": "Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.",
     "contact": {
-      "contact_form": "https://kingdavidconsulting.com/contact",
-      "email": "inquiries@kingdavidconsulting.com"
+      "contact_form": "https://kingdavidconsulting.com/contact"
     }
   },
   "notes": [
     "Discovery documents are static and read-only (GET).",
     "The only write endpoint is POST /api/contact, which backs the contact form.",
-    "To contact the firm, use the contact form or email listed in site_metadata."
+    "To contact the firm, use the contact form listed in site_metadata."
   ]
 }

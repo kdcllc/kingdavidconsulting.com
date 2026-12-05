@@ -44,6 +44,34 @@ describe('ContactForm', () => {
     expect(screen.getByLabelText('Message').tagName).toBe('TEXTAREA');
   });
 
+  it('omits noValidate in server-rendered HTML and sets it after mount', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const html = renderToString(<ContactForm />);
+    expect(html).toMatch(/<form[^>]*action="\/api\/contact"/);
+    expect(html).not.toMatch(/novalidate/i);
+    expect(html).toMatch(/<input[^>]*type="email"[^>]*required/);
+
+    const { container } = setup();
+    expect(container.querySelector('form')).toHaveAttribute('novalidate');
+  });
+
+  it('falls back to the general alert when an invalid response has no known field', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { form: 'invalid' } }));
+    setup();
+    fill();
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+  });
+
+  it('falls back to the general alert when an invalid response has no fields', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid' }));
+    setup();
+    fill();
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your message was not sent.');
+  });
+
   it('has a honeypot field that is off-screen, untabbable and hidden from assistive tech', () => {
     const { container } = setup();
     const trap = container.querySelector(`input[name="${HONEYPOT_FIELD}"]`) as HTMLInputElement;
@@ -114,29 +142,27 @@ describe('ContactForm', () => {
     setup();
     fill();
     submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/too many messages.*try again later/i);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/too many messages.*try again later/i);
+    expect(alert.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
-  it('shows an alert with the mailto fallback on a server error', async () => {
+  it('shows a try-again alert without an email on a server error', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'server' }));
     setup();
     fill();
     submit();
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/could not be sent/i);
-    expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toHaveAttribute(
-      'href',
-      'mailto:inquiries@kingdavidconsulting.com',
-    );
+    expect(alert).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
+    expect(alert.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
-  it('shows the alert with fallback on a network failure', async () => {
+  it('shows the try-again alert on a network failure', async () => {
     fetchMock.mockRejectedValue(new TypeError('network'));
     setup();
     fill();
     submit();
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
   });
 
   it('shows the alert with fallback on a non-JSON response', async () => {
