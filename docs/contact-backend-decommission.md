@@ -63,5 +63,5 @@ call.
 
 `.azure/` is now untracked and git-ignored; the local files remain on disk so `azd` keeps working.
 The Static Web App deployment token and storage account keys that were once committed in
-`.azure/<env>/.env` were rotated, and the repository history is purged per
+`.azure/<env>/.env` were rotated, and the repository history was purged and published as a new repository on 2026-12-04 per
 `docs/go-public-checklist.md`. Treat any copy of the old values as invalid.

@@ -5,10 +5,7 @@ title = "kingdavidconsulting.com gitleaks config"
 [extend]
 useDefault = true
 
-# npm integrity hashes look like high-entropy keys but are public checksums.
-[[allowlists]]
-description = "npm lockfile integrity hashes"
-paths = ['''(^|/)app/package-lock\.json$''']
+# The default gitleaks config already skips lockfiles such as package-lock.json, so no allowlist is needed for them.
 
 # Known historic false positives, each scoped to one rule and one file so a new,
 # different secret in the same file is still caught.
