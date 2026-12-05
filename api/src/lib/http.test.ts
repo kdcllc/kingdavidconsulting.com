@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MAX_BODY_BYTES, clientIp, json, parseBody, redirect, toReq, toResponse, wantsJson } from './http.js'
 
 const mk = (text: string, headers: [string, string][] = [['Accept', 'application/json']]) => ({
@@ -16,6 +16,42 @@ describe('toReq', () => {
     expect(MAX_BODY_BYTES).toBe(32768)
     expect((await toReq(mk('a'.repeat(32769)))).tooLarge).toBe(true)
     expect((await toReq(mk('a'.repeat(32768)))).tooLarge).toBeUndefined()
+  })
+  it('rejects a declared Content-Length over 32 KiB without reading the body', async () => {
+    const text = vi.fn(async () => 'small')
+    const r = await toReq({ method: 'POST', headers: [['Content-Length', '32769']], text })
+    expect(r.tooLarge).toBe(true)
+    expect(text).not.toHaveBeenCalled()
+  })
+  it('reads a streamed body up to the cap and keeps it', async () => {
+    const body = new Blob(['h\u00e9', 'llo']).stream()
+    const text = vi.fn(async () => 'unused')
+    const r = await toReq({ method: 'POST', headers: [['content-length', '6']], body, text })
+    expect(r).toEqual({ method: 'POST', headers: { 'content-length': '6' }, text: 'h\u00e9llo' })
+    expect(text).not.toHaveBeenCalled()
+  })
+  it('accepts a streamed body of exactly 32 KiB', async () => {
+    const r = await toReq({ method: 'POST', headers: [], body: new Blob(['a'.repeat(32768)]).stream(), text: async () => '' })
+    expect(r.tooLarge).toBeUndefined()
+    expect(r.text).toHaveLength(32768)
+  })
+  it('stops reading a streamed body once it exceeds 32 KiB (no or lying Content-Length)', async () => {
+    let pulls = 0
+    let cancelled = false
+    const chunk = new Uint8Array(16 * 1024)
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulls++
+        c.enqueue(chunk) // endless: never closes on its own
+      },
+      cancel() {
+        cancelled = true
+      },
+    }, { highWaterMark: 0 })
+    const r = await toReq({ method: 'POST', headers: [['content-length', '10']], body, text: async () => '' })
+    expect(r).toEqual({ tooLarge: true, headers: { 'content-length': '10' } })
+    expect(cancelled).toBe(true)
+    expect(pulls).toBeLessThanOrEqual(4)
   })
 })
 

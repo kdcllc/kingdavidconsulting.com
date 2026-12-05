@@ -2,7 +2,7 @@
 
 ## Status
 
-The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/`. `/contact` renders a contact form that posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The email `inquiries@kingdavidconsulting.com` remains the fallback when the form cannot send. Without JavaScript the form posts directly and the API answers with a `303` to the prerendered `/contact/thank-you` or `/contact/error` page.
+The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/` (a single function, `contact`). `/contact` renders a contact form that posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The site publishes no email address; the form is the only contact channel. Without JavaScript the form posts directly and the API answers with a `303` to the prerendered `/contact/thank-you` or `/contact/error` page.
 
 > The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Its live Azure, Entra, and GitHub leftovers were removed on 2026-12-05 - see [Contact backend decommission record](contact-backend-decommission.md). The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
 
@@ -23,19 +23,19 @@ The contact form needs an Entra app registration for GitHub OIDC (used by the In
 
 ### Contact API app settings
 
-The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows the email fallback.
+The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows "Your message was not sent. Please try again in a few minutes."
 
 | Setting | Purpose |
 | --- | --- |
 | `ACS_CONNECTION_STRING` | Communication Service connection string used to send mail |
 | `STORAGE_CONNECTION_STRING` | Storage connection string for the `ratelimits` table |
 | `MAIL_FROM` | Sender address (`DoNotReply@kingdavidconsulting.com`) |
-| `CONTACT_TO` | Inbox that receives contact messages; the visitor's address is set as Reply-To |
+| `CONTACT_TO` | Inbox that receives contact messages (`info@kingdavidconsulting.com`); the visitor's address is set as Reply-To |
 | `IP_HASH_SALT` | Salt for hashing visitor IPs before they are stored |
 
 The [Infrastructure workflow](#infrastructure-workflow) sets all five. For local development, see `api/local.settings.example.json`.
 
-Behavior of the API: responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate limited (5 requests per IP per hour, or ACS throttling; the limiter fails open if the table is unavailable), and `500` server. These are the JSON responses; a form post without JavaScript gets a `303` to `/contact/thank-you` or `/contact/error` instead. A filled honeypot field (`kdc_hp`) returns a silent `200` and sends no email. Messages are not stored and logs carry no personal data. No auto-reply is sent.
+Behavior of the API: responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate limited (more than 5 requests per IP per hour) or ACS Email throttled the send (the rate limiter fails open if the table is unavailable), and `500` server. These are the JSON responses; a form post without JavaScript gets a `303` to `/contact/thank-you` or `/contact/error` instead. A filled honeypot field (`kdc_hp`) returns a silent `200` and sends no email. Messages are not stored and logs carry no personal data. No auto-reply is sent.
 
 ### infra/main.json
 
@@ -51,7 +51,9 @@ az bicep build --file infra/main.bicep --outfile infra/main.json
 
 The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.config.json` was deleted); the build copies it into `dist`.
 
-- A `301` redirect for `/azure-consulting-north-carolina`
+- A `301` redirect from `/azure-consulting-north-carolina` to `/azure-migration-modernization`
+- 27 `301` redirects from old `/blog/<slug>` posts to `https://moedim.dev/posts/<slug>/`
+- Rewrites: `/sitemap` serves `/sitemap.json` and `/info` serves `/info.json`
 - `/api/*` responses carry `Cache-Control: no-store`
 - `platform.apiRuntime` is `node:22` for the managed Functions API
 - `responseOverrides` maps `404` to `/404.html` with status 404
@@ -66,37 +68,42 @@ To check a build locally, run these in `app/`: `npm run serve:dist` (serves `app
 
 ## Deployment Steps
 
-### Initial Deployment
+### Site and API (primary path)
+
+Merge to `master`. The [Deploy workflow](#github-deployment) lints, tests and builds `app/` and `api/` and ships both the site and the API to the Static Web App. This is the only path that ships the API.
+
+### Infrastructure changes
+
+Run the [Infrastructure workflow](#infrastructure-workflow) (GitHub Actions > Infrastructure > Run workflow). It deploys `infra/main.bicep` and sets the Static Web App application settings.
+
+`azd provision` is also safe for infrastructure changes. It reads `infra/main.parameters.json`, which maps `environmentName` to `${AZURE_ENV_NAME}`, `location` to `${AZURE_LOCATION}` and `linkEmailDomain` to `${AZURE_LINK_EMAIL_DOMAIN=true}`, so a verified email domain stays linked by default. `azd provision` does not set the application settings; the Infrastructure workflow does.
 
 ```bash
-# 1. Authenticate with Azure
 azd auth login
-
-# 2. Create a new environment
-azd env new
-
-# 3. Provision and deploy
-azd up
-
-# This will:
-# - Provision into the resource group (the template is resource group-scoped)
-# - Reference the existing Static Web App (it must already exist)
-# - Build and deploy the frontend
+azd provision
 ```
+
+### New environment with azd
+
+`infra/main.bicep` references the Static Web App as an `existing` resource, so the Static Web App must already exist. On a brand-new environment the email domain is not verified yet, so turn off linking for the first provision:
+
+```bash
+azd env new
+azd env set AZURE_LINK_EMAIL_DOMAIN false
+azd provision
+# after the domain is verified:
+azd env set AZURE_LINK_EMAIL_DOMAIN true
+azd provision
+```
+
+### azd up and azd deploy (secondary)
+
+`azd up` (provision, then deploy) and `azd deploy` deploy only the `web` service in `azure.yaml`. They do **not** ship the API; use the Deploy workflow for releases.
 
 > **Warnings.**
 >
-> - `azd deploy` and `azd up` deploy only the `web` service (`azure.yaml`). They do **not** ship the API; the Deploy workflow does.
-> - `azd provision` and `azd up` apply `infra/main.bicep` with `linkEmailDomain=false`, which would unlink an already verified email domain. Use the [Infrastructure workflow](#infrastructure-workflow) instead, which keeps a verified link.
+> - `azd deploy` and `azd up` do **not** ship the API; the Deploy workflow does.
 > - The `Microsoft.Communication` resource provider must be registered on the subscription; a Contributor on the resource group cannot register it.
-
-### Updating Configuration
-
-To redeploy after a change:
-
-```bash
-azd deploy
-```
 
 ## Deployment Outputs
 
@@ -112,7 +119,7 @@ After successful provisioning, the Bicep template outputs:
 - `mailFrom` - Sender address (`DoNotReply@<emailDomainName>`)
 - `emailDomainVerificationRecords` - DNS records needed to verify the email domain
 
-Template parameters: `emailDomainName` (default `kingdavidconsulting.com`), `dataLocation` (default `United States`), and `linkEmailDomain` (default `false`).
+Template parameters: `emailDomainName` (default `kingdavidconsulting.com`), `dataLocation` (default `United States`), and `linkEmailDomain` (default `false` in the template; `infra/main.parameters.json` sets it from `AZURE_LINK_EMAIL_DOMAIN`, default `true`, for azd).
 
 ## Infrastructure workflow
 
@@ -124,7 +131,7 @@ What a run does:
 
 - Fails if the Static Web App still has a linked backend (see [decommission step 1](contact-backend-decommission.md)).
 - Keeps the email domain linked once its status is `Verified`, even when `link_email_domain` is `false`.
-- Deploys `infra/main.bicep`, then sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO` (from the `CONTACT_TO` production secret; an existing value is kept if the secret is empty, and the run fails if neither exists), and `IP_HASH_SALT` (generated once, never overwritten).
+- Deploys `infra/main.bicep`, then sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, `CONTACT_TO` from the `CONTACT_TO` production secret (an existing value is kept if the secret is empty, and the run fails if neither exists), and `IP_HASH_SALT` only once (generated when absent, never overwritten).
 - Prints the DNS verification records and the next owner step in the job summary.
 - Never redeploys the Static Web App: `main.bicep` only references it as an `existing` resource, so its GitHub link and settings are left untouched.
 
@@ -140,19 +147,19 @@ Owner one-time steps, in order (details in [Contact form setup](contact-setup.md
 8. Verify the domain in the Azure portal or with `az communication email domain initiate-verification`.
 9. Re-run Infrastructure with `link_email_domain` true; later runs keep the link.
 
-Until the domain is verified and linked, the form returns `server` and shows the email fallback.
+Until the domain is verified and linked, the form returns `server` and shows "Your message was not sent. Please try again in a few minutes."
 
 ## GitHub deployment
 
 Three workflows live in `.github/workflows/`:
 
 - `CI` (`ci.yml`) runs on `pull_request` to `master`/`main` and on `workflow_dispatch`. It has `contents: read` permissions and uses no secrets.
-  - Job `build` (Node 22) first runs the step "Reject tracked PDFs outside app/public" at the repository root, which fails if any tracked PDF exists outside `app/public/`. The remaining steps run in `app/`: `npm ci`, lint, `npm test -- --run`, `npm run build` (typecheck and build), and `npm run verify:dist`. It then runs `npm ci`, typecheck, tests, and build in `api/`.
+  - Job `build` (Node 22) first runs the step "Reject tracked PDFs outside app/public" at the repository root, which fails if any tracked PDF exists outside `app/public/`. The remaining steps run in `app/`: `npm ci`, lint, `npm test -- --run`, `npm run build` (typecheck and build), and `npm run verify:dist`. It then runs `npm ci`, lint, typecheck, tests, and build in `api/`.
   - Job `secret-scan`: gitleaks v8.30.1 (container image, pinned by sha256 digest) with `.gitleaks.toml`, `--redact --no-banner`. On a pull request it scans the PR commit range; on a manual run it scans the full history.
   - `build` and `secret-scan` are the status checks branch protection requires on `master`.
 - `Deploy` (`deploy.yml`) runs on push to `master`/`main` and on `workflow_dispatch`. It is not triggered by pull requests.
   - Concurrency group `deploy-production`; environment `production` (url `https://kingdavidconsulting.com`).
-  - It re-runs `npm ci`, lint and test in `app/`, runs `npm ci`, typecheck, test and build in `api/` and prunes API dev dependencies (`npm prune --omit=dev`), then runs build and `verify:dist` in `app/` and checks that `app/dist/staticwebapp.config.json` exists.
+  - It re-runs `npm ci`, lint and test in `app/`, runs `npm ci`, lint, typecheck, test and build in `api/` and prunes API dev dependencies (`npm prune --omit=dev`), then runs build and `verify:dist` in `app/` and checks that `app/dist/staticwebapp.config.json` exists.
   - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy` (pinned to the v1 commit SHA; action `upload`, `app_location: app/dist`, `api_location: api`, `skip_app_build`, `skip_api_build`).
 - Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. There is no fallback to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
 - `Infrastructure` (`infra.yml`) is described in [Infrastructure workflow](#infrastructure-workflow).
@@ -168,11 +175,11 @@ These are checked on the deployed site; the local servers do not apply Static We
 
 1. **Contact form** - on `/contact`, submit the form and confirm the inline success state and that the email arrives at the `CONTACT_TO` inbox.
 2. `/contact/thank-you` and `/contact/error` return `200`, and their HTML has a `<meta name="robots" content="noindex…">` tag.
-3. `/azure-consulting-north-carolina` returns a `301`.
+3. `/azure-consulting-north-carolina` returns a `301`, and an old `/blog/<slug>` URL returns a `301` to `moedim.dev`.
 4. An unknown path returns the `404.html` page with status `404`.
 5. A trailing-slash URL returns a `301` to the slash-less URL (`trailingSlash: never`).
 
-If the form cannot send, it shows the email fallback (`inquiries@kingdavidconsulting.com`).
+If the form cannot send, it shows "Your message was not sent. Please try again in a few minutes." The site publishes no email address.
 
 ## Local `.azure/` directory
 

@@ -97,10 +97,13 @@ export default defineConfig(({ isSsrBuild }) => ({
     }),
     {
       name: 'copy-staticwebapp-config',
+      // Build-only: without this, closeBundle also fires during vitest runs
+      // and writes into app/dist.
+      apply: 'build',
       closeBundle() {
         copyFileSync(
-          resolve(__dirname, '../staticwebapp.config.json'),
-          resolve(__dirname, 'dist/staticwebapp.config.json')
+          resolve(import.meta.dirname, '../staticwebapp.config.json'),
+          resolve(import.meta.dirname, 'dist/staticwebapp.config.json')
         )
       }
     }
@@ -120,9 +123,9 @@ export default defineConfig(({ isSsrBuild }) => ({
     strictPort: false,
     fs: {
       // Serve only app/'s workspace root plus the shared contact contract
-      // (../api/src/shared). Anchored on __dirname so it holds from any cwd;
+      // (../api/src/shared). Anchored on import.meta.dirname so it holds from any cwd;
       // no `deny` key, so Vite's built-in deny defaults stay in force.
-      allow: [searchForWorkspaceRoot(__dirname), resolve(__dirname, '../api/src/shared')],
+      allow: [searchForWorkspaceRoot(import.meta.dirname), resolve(import.meta.dirname, '../api/src/shared')],
     },
     watch: {
       // Workaround for Linux inotify watcher limits

@@ -11,7 +11,6 @@ import {
   validateContact,
 } from '../site/contactContract';
 import type { ApiResponse, ContactErrors, FieldError, TopicId } from '../site/contactContract';
-import { CONTACT_EMAIL } from '../site/contact';
 
 type FieldName = 'name' | 'email' | 'company' | 'topic' | 'message';
 type Status = 'idle' | 'sending' | 'sent' | 'invalid' | 'rate_limited' | 'error';
@@ -35,12 +34,8 @@ const FIELD_ERROR_TEXT: Partial<Record<FieldName, Partial<Record<FieldError, str
 const errorText = (field: FieldName, code: FieldError): string =>
   FIELD_ERROR_TEXT[field]?.[code] ?? ERROR_TEXT[code];
 
-const EmailFallback = () => (
-  <>
-    {' '}You can also email us at{' '}
-    <a className="contact-direct-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-  </>
-);
+const hasKnownField = (fields: ContactErrors | undefined): fields is ContactErrors =>
+  !!fields && FOCUS_ORDER.some((f) => fields[f]);
 
 const ContactForm = () => {
   const uid = useId();
@@ -56,12 +51,16 @@ const ContactForm = () => {
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState<Status>('idle');
+  // Prerendered HTML omits noValidate so no-JS visitors keep native required/email checks;
+  // once hydrated, the custom validation takes over.
+  const [hydrated, setHydrated] = useState(false);
 
-  // Apply ?topic= only after mount so the first render matches the prerendered HTML.
+  // Apply ?topic= and noValidate only after mount so the first render matches the prerendered HTML.
   useEffect(() => {
-    const topic = new URLSearchParams(window.location.search).get('topic');
-    // Intentional: the query is only readable after hydration, so state cannot be seeded from it.
+    // Intentional: hydration state and the query are only knowable after mount, so they cannot seed state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHydrated(true);
+    const topic = new URLSearchParams(window.location.search).get('topic');
     if (isTopicId(topic)) setValues((v) => ({ ...v, topic }));
   }, []);
 
@@ -103,7 +102,7 @@ const ContactForm = () => {
       }
       if (data?.ok === true) {
         setStatus('sent');
-      } else if (data && data.ok === false && data.error === 'invalid' && data.fields) {
+      } else if (data && data.ok === false && data.error === 'invalid' && hasKnownField(data.fields)) {
         setErrors(data.fields);
         setStatus('invalid');
         focusFirstInvalid(data.fields);
@@ -141,7 +140,7 @@ const ContactForm = () => {
     ) : null;
 
   return (
-    <form className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit} noValidate>
+    <form className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit} noValidate={hydrated}>
       <div className="contact-form__field">
         <label htmlFor={fid('name')}>Name</label>
         <input
@@ -225,13 +224,11 @@ const ContactForm = () => {
       {status === 'rate_limited' && (
         <p className="contact-form__notice" role="alert">
           We received too many messages from your connection. Please try again later.
-          <EmailFallback />
         </p>
       )}
       {status === 'error' && (
         <p className="contact-form__notice" role="alert">
-          Sorry, your message could not be sent.
-          <EmailFallback />
+          Your message was not sent. Please try again in a few minutes.
         </p>
       )}
 

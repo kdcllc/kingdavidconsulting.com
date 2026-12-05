@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MailThrottledError, contactMessage, createMailer } from './mailer.js'
+import { MailThrottledError, contactMessage, createMailer, type EmailClientLike } from './mailer.js'
+
+type SendOptions = Parameters<EmailClientLike['beginSend']>[1]
 
 const input = {
   name: '<script>alert(1)</script>\r\nBcc: x@y.z',
@@ -44,7 +46,7 @@ describe('createMailer', () => {
   it('aborts the poll after the initial POST is accepted and swallows the abort error', async () => {
     let signal: AbortSignal | undefined
     const client = {
-      beginSend: vi.fn(async (_m: unknown, o: any) => {
+      beginSend: vi.fn(async (_m: unknown, o: SendOptions) => {
         signal = o.abortSignal
         o.onResponse({ status: 202, request: { method: 'POST' } })
         throw new Error('aborted')
@@ -55,7 +57,7 @@ describe('createMailer', () => {
   })
   it('does not treat a GET response as accepted', async () => {
     const client = {
-      beginSend: async (_m: unknown, o: any) => {
+      beginSend: async (_m: unknown, o: SendOptions) => {
         o.onResponse({ status: 200, request: { method: 'GET' } })
         throw new Error('boom')
       },

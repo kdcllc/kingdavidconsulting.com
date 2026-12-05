@@ -48,11 +48,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-
       - name: Check Azure sign-in secrets
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -107,7 +102,9 @@ jobs:
           status=""
           if [ -n "$email_service" ]; then
             if ! status=$(az communication email domain show --domain-name "$EMAIL_DOMAIN" --email-service-name "$email_service" -g "$RG" --query verificationStates.Domain.status -o tsv 2>/tmp/domain-show.err); then
-              if grep -qiE 'ResourceNotFound|NotFound|could not be found|was not found' /tmp/domain-show.err; then
+              # Only an absent domain (ResourceNotFound) or email service (ParentResourceNotFound)
+              # counts as "no status"; any other failure stops the run.
+              if grep -qE '(^|[^A-Za-z])(Parent)?ResourceNotFound([^A-Za-z]|$)' /tmp/domain-show.err; then
                 status=""
               else
                 echo "::error::Could not read the email domain status:"
@@ -137,7 +134,19 @@ jobs:
           echo "acs_name=$(jq -r '.communicationServiceName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
           echo "storage_name=$(jq -r '.storageAccountName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
           echo "mail_from=$(jq -r '.mailFrom.value' <<< "$out")" >> "$GITHUB_OUTPUT"
-          jq -c '.emailDomainVerificationRecords.value' <<< "$out" > "$RUNNER_TEMP/verification-records.json"
+          # Written now so the records stay visible even if a later step fails.
+          {
+            echo "### Email domain verification records"
+            echo '```json'
+            jq '.emailDomainVerificationRecords.value' <<< "$out"
+            echo '```'
+            echo
+            echo "Next owner step (only while the domain is unverified): add these DNS records (merge the SPF include into the existing Microsoft 365 SPF record), verify the domain in the Azure portal or with \`az communication email domain initiate-verification\`, then re-run this workflow with \`link_email_domain: true\`."
+            if [ "$LINK" != "true" ]; then
+              echo
+              echo "**The domain is not linked: mail will not send until that re-run.**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fetch connection strings
         env:
@@ -211,15 +220,4 @@ jobs:
             echo "- ACS_CONNECTION_STRING, STORAGE_CONNECTION_STRING: set"
             echo "- linkEmailDomain: $LINK ($LINK_WHY)"
             printf '%s' "$summary"
-            echo
-            echo "### Email domain verification records"
-            echo '```json'
-            jq . "$RUNNER_TEMP/verification-records.json"
-            echo '```'
-            echo
-            echo "Next owner step: add these DNS records (merge the SPF include into the existing Microsoft 365 SPF record), verify the domain in the Azure portal or with \`az communication email domain initiate-verification\`, then re-run this workflow with \`link_email_domain: true\`."
-            if [ "$LINK" != "true" ]; then
-              echo
-              echo "**The domain is not linked: mail will not send until that re-run.**"
-            fi
           } >> "$GITHUB_STEP_SUMMARY"

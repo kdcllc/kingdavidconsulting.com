@@ -1,17 +1,8 @@
 import ContactForm from './ContactForm';
-import { CONTACT_EMAIL } from '../site/contact';
 
 interface ContactProps {
   embed?: boolean;
 }
-
-const DirectContact = () => (
-  <ul className="contact-list">
-    <li>
-      Email: <a className="contact-direct-link" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-    </li>
-  </ul>
-);
 
 const Contact = ({ embed = false }: ContactProps) => (
   <section id="contact" className="contact">
@@ -24,7 +15,7 @@ const Contact = ({ embed = false }: ContactProps) => (
         <p className="section-description">
           {embed
             ? 'Tell us about the business problem, the constraints, and the decision in front of you. We read every message and will reply with a clear next step.'
-            : 'Send us a message about your use case and we will reply with a clear next step, or reach us directly by email.'}
+            : 'Send us a message about your use case and we will reply with a clear next step.'}
         </p>
       </div>
 
@@ -33,8 +24,11 @@ const Contact = ({ embed = false }: ContactProps) => (
           <ContactForm />
         </div>
         <aside className="contact-panel contact-panel--info">
-          <h3>Prefer to reach us directly?</h3>
-          <DirectContact />
+          <h3>What happens next?</h3>
+          <ul className="contact-list">
+            <li>We read every message and reply with a clear next step.</li>
+            <li>Tell us about the decision, the constraints, and your timeline.</li>
+          </ul>
         </aside>
       </div>
     </div>

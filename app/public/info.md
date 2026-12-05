@@ -23,7 +23,7 @@ Organizations, including ministries and faith-based groups, that want to adopt A
 - [Services](https://kingdavidconsulting.com/services): Explore consulting services across business strategy, data readiness, and adoption planning for AI, Azure modernization, and Microsoft platform work.
 - [AI Strategy Roadmap](https://kingdavidconsulting.com/ai-strategy-roadmap): A practical AI strategy roadmap that connects business outcomes, data readiness, and adoption planning into a sequenced plan your team can act on.
 - [About](https://kingdavidconsulting.com/about): Learn about King David Consulting LLC, a focused practice helping organizations with AI strategy, data readiness, and modernization using clear architecture.
-- [Contact](https://kingdavidconsulting.com/contact): Send a message through the contact form or email King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision.
+- [Contact](https://kingdavidconsulting.com/contact): Send a message to King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision. We reply with a clear next step.
 - [Case Studies](https://kingdavidconsulting.com/case-studies): Proof organized by what clients need: how the offer translates into clear priorities, data readiness, and adoption planning, shown as reusable proof patterns.
 - [Projects](https://kingdavidconsulting.com/projects): Selected projects showing how King David Consulting connects business strategy, data readiness, and adoption planning to tangible delivery work.
 - [Clients](https://kingdavidconsulting.com/clients): Organizations that have worked with King David Consulting, with Microsoft-friendly delivery, Azure readiness, and practical implementation patterns.
@@ -37,7 +37,6 @@ Organizations, including ministries and faith-based groups, that want to adopt A
 ## Contact
 
 - Contact form: https://kingdavidconsulting.com/contact
-- Email: inquiries@kingdavidconsulting.com
 
 ## Machine-Readable Resources
 

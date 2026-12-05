@@ -3,7 +3,7 @@ import { RATE_WINDOW_MS, createRateLimiter, type TableLike } from './ratelimit.j
 import { hashIp } from './ip.js'
 
 function fakeTable() {
-  const rows = new Map<string, Record<string, any>>()
+  const rows = new Map<string, Record<string, unknown>>()
   const table: TableLike = {
     async getEntity(_pk, rk) {
       const r = rows.get(rk)
@@ -11,13 +11,13 @@ function fakeTable() {
       return r
     },
     async upsertEntity(e) {
-      rows.set(e.rowKey as string, e as Record<string, any>)
+      rows.set(e.rowKey as string, e)
     },
     async deleteEntity(_pk, rk) {
       rows.delete(rk)
     },
     async *listEntities() {
-      for (const r of [...rows.values()]) yield r as any
+      for (const r of [...rows.values()]) yield r as { partitionKey?: string; rowKey?: string; windowStart?: number }
     },
   }
   return { rows, table }

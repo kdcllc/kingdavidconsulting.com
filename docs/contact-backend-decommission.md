@@ -3,7 +3,7 @@
 This document records how the **old** contact backend was removed. That backend was a linked
 Function App, Table Storage and Microsoft Graph notification, and the repository no longer
 contains it. Contact is now an ACS Email form served by the Static Web App's managed Functions API
-in `api/`; for the one-time setup of that form, see [`contact-setup.md`](contact-setup.md).
+(a single function, `contact`) in `api/`; for the one-time setup of that form, see [`contact-setup.md`](contact-setup.md).
 
 **Status: complete (2026-12-05).** Every step below was done in Azure, Entra ID and GitHub.
 Resource names use `{env}` = `kdcllc-prod` (resource group `rg-kdcllc-prod`).
@@ -29,9 +29,19 @@ The Infrastructure workflow still checks for a linked backend and fails fast if 
 | Application Insights | `appi-kdcllc-prod` | Already absent |
 | Log Analytics workspace | `log-kdcllc-prod` | Already absent |
 
-`rg-kdcllc-prod` now holds only the Static Web App, the ACS Email service and its
-`kingdavidconsulting.com` domain, the Communication Service, and the rate-limit Storage account
-created by [`infra/main.bicep`](../infra/main.bicep).
+`rg-kdcllc-prod` now holds only the Static Web App and the resources created by
+[`infra/main.bicep`](../infra/main.bicep), named by pattern (`<suffix>` is
+`uniqueString(resourceGroup().id)`):
+
+| Resource | Name pattern |
+| --- | --- |
+| Static Web App (existing, not created by the template) | `swa-{env}` |
+| ACS Email service, with the `kingdavidconsulting.com` domain | `email-{env}-<suffix>` |
+| Communication Service | `acs-{env}-<suffix>` |
+| Rate-limit Storage account | `st<suffix>`, the Infrastructure deployment's `storageAccountName` output |
+
+The current Storage account is the `st<suffix>` account from the `storageAccountName` output. Do not
+confuse it with the deleted `stkdcllcprod` or any other older `st...` account.
 
 ## 3. Delete the Entra app registration
 

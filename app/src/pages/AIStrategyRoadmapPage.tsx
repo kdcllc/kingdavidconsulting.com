@@ -4,8 +4,12 @@ import FaqSection from '../components/FaqSection';
 import PageHero from '../components/PageHero';
 import { faqsByPath } from '../content/faqs';
 import { readinessStages, ROADMAP_SOURCE, valueDrivers } from '../content/roadmap';
+import type { TopicId } from '../site/contactContract';
 import { siteRoutes } from '../site/routes';
 import { PageSection, PillarCTA } from './PageComponents';
+
+const TOPIC: TopicId = 'ai-strategy';
+const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 
 const routeTitles = new Map(siteRoutes.map((route) => [route.path, route.title]));
 
@@ -81,7 +85,7 @@ const StageSelfCheck = () => {
           <strong>Next step:</strong> {current.howWeHelp}
         </p>
         {next ? <p className="roadmap-selfcheck-next">After that, the focus moves toward {next.name}.</p> : null}
-        <Link className="cta-button" to="/contact?topic=ai-strategy">
+        <Link className="cta-button" to={CONTACT_HREF}>
           Start a strategy conversation
         </Link>
       </div>
@@ -95,7 +99,7 @@ export const AIStrategyRoadmapPage = () => (
       eyebrow="AI strategy roadmap"
       title="A five-stage AI strategy roadmap for organizations that want results, not experiments."
       description="Find where your organization stands today, see which of five value drivers needs attention first, and leave with a sequenced next step you can act on."
-      primaryAction={{ label: 'Start a strategy conversation', href: '/contact?topic=ai-strategy' }}
+      primaryAction={{ label: 'Start a strategy conversation', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
     />
     {readinessStages.map((stage, index) => (
@@ -180,8 +184,8 @@ export const AIStrategyRoadmapPage = () => (
     </section>
     <PillarCTA
       title="Talk through your stage"
-      description="Bring your self-check result to a short message and leave with a clear next step for your organization."
-      primaryAction={{ label: 'Send us a message', href: '/contact?topic=ai-strategy' }}
+      description="Send us your self-check result and we will reply with a clear next step for your organization."
+      primaryAction={{ label: 'Send us a message', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Review services', href: '/services' }}
     />
   </>

@@ -1,6 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { CONTACT_EMAIL } from '../site/contact';
 import Footer from './Footer';
 
 const renderFooter = () => render(<MemoryRouter><Footer /></MemoryRouter>);
@@ -24,8 +23,9 @@ describe('Footer', () => {
     expect(href('Sitemap')).toBe('/sitemap.xml');
   });
 
-  it('shows the contact email as a mailto link', () => {
-    renderFooter();
-    expect(screen.getByRole('link', { name: CONTACT_EMAIL })).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`);
+  it('publishes no email address', () => {
+    const { container } = renderFooter();
+    expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/inquiries@/);
   });
 });

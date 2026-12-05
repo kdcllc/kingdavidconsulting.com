@@ -1,4 +1,5 @@
 // Wiring test for api/src/index.ts: real handlers + mocked Azure SDKs.
+import type { EmailMessage } from '@azure/communication-email'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Handler = (req: unknown, ctx: unknown) => Promise<{ status: number; headers?: Record<string, string>; jsonBody?: unknown }>
@@ -13,7 +14,7 @@ const ENV = {
 
 const valid = { name: 'Ada Lovelace', email: 'Ada@Example.com', topic: 'copilot', message: 'Hello, I would like to talk.' }
 
-let sends: Array<Record<string, any>>
+let sends: EmailMessage[]
 let handler: Handler
 let log: ReturnType<typeof vi.fn>
 
@@ -26,7 +27,7 @@ async function load(): Promise<void> {
   }))
   vi.doMock('@azure/communication-email', () => ({
     EmailClient: class {
-      async beginSend(message: Record<string, any>) { sends.push(message); return {} }
+      async beginSend(message: EmailMessage) { sends.push(message); return {} }
     },
   }))
   vi.doMock('@azure/data-tables', () => ({
@@ -38,7 +39,7 @@ async function load(): Promise<void> {
           if (!e) throw Object.assign(new Error('nf'), { statusCode: 404 })
           return e
         },
-        async upsertEntity(e: Record<string, any>) { rows.set(`${e.partitionKey}|${e.rowKey}`, e) },
+        async upsertEntity(e: Record<string, unknown>) { rows.set(`${e.partitionKey}|${e.rowKey}`, e) },
         async deleteEntity(pk: string, rk: string) { rows.delete(`${pk}|${rk}`) },
         async *listEntities() {},
       }),
@@ -78,8 +79,8 @@ describe('contact function wiring', () => {
     expect(res.jsonBody).toEqual({ ok: true })
     expect(sends).toHaveLength(1)
     expect(sends[0].senderAddress).toBe(ENV.MAIL_FROM)
-    expect(sends[0].recipients.to[0].address).toBe(ENV.CONTACT_TO)
-    expect(sends[0].replyTo[0].address).toBe('ada@example.com')
+    expect(sends[0].recipients.to?.[0].address).toBe(ENV.CONTACT_TO)
+    expect(sends[0].replyTo?.[0].address).toBe('ada@example.com')
   })
 
   it('redirects a form-urlencoded submission to the thank-you page', async () => {
@@ -127,6 +128,32 @@ describe('contact function wiring', () => {
   it('rejects an oversized body with 413', async () => {
     const res = await call(asJson({ ...valid, message: 'x'.repeat(40 * 1024) }))
     expect(res.status).toBe(413)
+    expect(sends).toHaveLength(0)
+  })
+
+  it('rejects an oversized form post with a redirect to the error page', async () => {
+    const res = await call(request(`message=${'x'.repeat(40 * 1024)}`, 'application/x-www-form-urlencoded', 'text/html'))
+    expect(res.status).toBe(303)
+    expect(res.headers?.Location).toBe('/contact/error')
+    expect(sends).toHaveLength(0)
+  })
+
+  it('rejects an oversized body with 413 even when app settings are missing', async () => {
+    delete process.env.MAIL_FROM
+    const res = await call(asJson({ ...valid, message: 'x'.repeat(40 * 1024) }))
+    expect(res.status).toBe(413)
+    expect(res.jsonBody).toMatchObject({ ok: false, error: 'invalid' })
+  })
+
+  it('stops reading a streamed oversized body and returns 413', async () => {
+    let cancelled = false
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) { c.enqueue(new Uint8Array(16 * 1024)) },
+      cancel() { cancelled = true },
+    }, { highWaterMark: 0 })
+    const res = await call({ ...asJson(valid), body })
+    expect(res.status).toBe(413)
+    expect(cancelled).toBe(true)
     expect(sends).toHaveLength(0)
   })
 })

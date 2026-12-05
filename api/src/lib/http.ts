@@ -19,16 +19,52 @@ export interface Res {
 export interface HttpRequestLike {
   method: string
   headers: Iterable<[string, string]>
+  /** Body stream; when present it is read with a byte cap instead of text(). */
+  body?: ReadableStream<Uint8Array> | null
   text(): Promise<string>
 }
 
-/** Adapt an HttpRequest-shaped object to a plain req. Bodies over 32 KiB are flagged tooLarge. */
+/**
+ * Adapt an HttpRequest-shaped object to a plain req. Bodies over 32 KiB are flagged tooLarge
+ * without buffering them: a declared Content-Length over the cap is rejected before reading,
+ * and the streamed body is read only until the cap is exceeded.
+ */
 export async function toReq(request: HttpRequestLike): Promise<Req> {
   const headers: Record<string, string> = {}
   for (const [k, v] of request.headers) headers[String(k).toLowerCase()] = String(v)
+  const tooLarge: Req = { tooLarge: true, headers }
+  const declared = Number(headers['content-length'])
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return tooLarge
+  if (request.body) {
+    const text = await readCapped(request.body, MAX_BODY_BYTES)
+    if (text === null) return tooLarge
+    return { method: request.method, headers, text }
+  }
   const text = await request.text()
-  if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) return { tooLarge: true, headers }
+  if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) return tooLarge
   return { method: request.method, headers, text }
+}
+
+/** Read a byte stream as UTF-8, stopping (and cancelling the stream) once it exceeds `max` bytes; null when over. */
+async function readCapped(stream: ReadableStream<Uint8Array>, max: number): Promise<string | null> {
+  const reader = stream.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > max) {
+        await reader.cancel().catch(() => {})
+        return null
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  return Buffer.concat(chunks).toString('utf8')
 }
 
 /** Map `{ status, headers?, jsonBody? }` to an HttpResponseInit-shaped object. */

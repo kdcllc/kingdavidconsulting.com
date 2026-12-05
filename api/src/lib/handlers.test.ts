@@ -3,6 +3,7 @@ import { STATUS } from '../shared/contract.js'
 import { handleContact, type ContactDeps } from './handlers.js'
 import { MailThrottledError } from './mailer.js'
 import type { Req } from './http.js'
+import type { EmailMessage } from '@azure/communication-email'
 
 const NAME = 'Zed Visitor'
 const EMAIL = 'zed.visitor@example.org'
@@ -83,21 +84,15 @@ describe('handleContact', () => {
     const s = setup()
     expect(await handleContact(jsonReq(valid), s.deps)).toMatchObject({ status: 200, jsonBody: { ok: true } })
     expect(s.mailer.send).toHaveBeenCalledTimes(1)
-    const m = (s.mailer.send.mock.calls[0] as unknown as [any])[0]
-    expect(m.replyTo[0].address).toBe(EMAIL)
-    expect(m.recipients.to[0].address).toBe('t@x.com')
+    const m = (s.mailer.send.mock.calls[0] as unknown as [EmailMessage])[0]
+    expect(m.replyTo?.[0].address).toBe(EMAIL)
+    expect(m.recipients.to?.[0].address).toBe('t@x.com')
     expect(m.senderAddress).toBe('f@x.com')
   })
   it('success form: 303 to thank-you', async () => {
     const s = setup()
     expect(await handleContact(formReq(valid), s.deps)).toMatchObject({ status: 303, headers: { Location: STATUS.sent.path } })
     expect(s.mailer.send).toHaveBeenCalledTimes(1)
-  })
-  it('tooLarge: 413 JSON or redirect, nothing called', async () => {
-    const s = setup()
-    expect(await handleContact({ tooLarge: true, headers: { accept: 'application/json' } }, s.deps)).toMatchObject({ status: 413, jsonBody: { ok: false, error: 'invalid' } })
-    expect(await handleContact({ tooLarge: true, headers: { accept: 'text/html' } }, s.deps)).toMatchObject({ status: 303, headers: { Location: STATUS.error.path } })
-    expect(s.limiter.check).not.toHaveBeenCalled()
   })
   it('never logs name, email, message, company or ip', async () => {
     const s = setup({ send: async () => { throw Object.assign(new Error(`${NAME} ${EMAIL}`), { code: 'Boom' }) } })

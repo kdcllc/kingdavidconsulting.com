@@ -64,6 +64,11 @@ describe('Navbar', () => {
     fireEvent.click(button);
     expect(document.body.style.overflow).toBe('hidden');
     expect(button).toHaveAttribute('aria-expanded', 'true');
+    const mobile = document.getElementById('mobile-menu') as HTMLElement;
+    const mobileCta = within(mobile).getByRole('link', { name: 'Contact us' });
+    expect(mobileCta).toHaveAttribute('href', '/contact');
+    expect(mobileCta).toHaveClass('nav-cta--mobile');
+    expect(within(mobile).queryByRole('link', { name: 'Book a call' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close navigation menu' }));
     expect(document.body.style.overflow).toBe('');
   });

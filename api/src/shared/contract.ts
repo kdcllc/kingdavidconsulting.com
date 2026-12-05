@@ -99,8 +99,11 @@ export function validateContact(input: unknown): ValidationResult {
   else if (email.length > LIMITS.emailMax) errors.email = 'too_long'
   else if (!isEmail(email)) errors.email = 'invalid'
 
-  const company = typeof input.company === 'string' ? input.company.trim() : ''
-  if (company.length > LIMITS.companyMax) errors.company = 'too_long'
+  // Absent (undefined/null) or blank company is fine; any other non-string is a field error.
+  const rawCompany = input.company
+  const company = typeof rawCompany === 'string' ? rawCompany.trim() : ''
+  if (rawCompany !== undefined && rawCompany !== null && typeof rawCompany !== 'string') errors.company = 'invalid'
+  else if (company.length > LIMITS.companyMax) errors.company = 'too_long'
 
   const topic = input.topic
   if (!isTopicId(topic)) errors.topic = 'invalid'
