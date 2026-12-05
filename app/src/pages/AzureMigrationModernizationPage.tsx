@@ -1,8 +1,11 @@
 import PageHero from '../components/PageHero';
-import { contactDrafts } from '../utils/contactDrafts';
+import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
 import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
+
+const TOPIC: TopicId = 'azure-migration';
+const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 
 export const AzureMigrationModernizationPage = () => (
   <>
@@ -10,8 +13,8 @@ export const AzureMigrationModernizationPage = () => (
       eyebrow="Azure migration and modernization"
       title="Build an Azure foundation that supports modernization, governance, and responsible AI."
       description="King David Consulting LLC helps teams sequence migration, clarify architecture and operating-model decisions, and prepare their Azure environment for reliable delivery."
-      primaryAction={{ label: 'Book a call', href: '/contact' }}
-      secondaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting, variant: 'secondary' }}
+      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'Start an Azure use-case review', href: CONTACT_HREF, variant: 'secondary' }}
     />
     <RoadmapFit path="/azure-migration-modernization" />
     <PageSection
@@ -114,9 +117,9 @@ export const AzureMigrationModernizationPage = () => (
     <FaqSection faqs={faqsByPath['/azure-migration-modernization']} />
     <PillarCTA
       title="Start with the Azure decision in front of you"
-      description="Share your current environment, priorities, and next decision. Book a call to talk it through, or email us if you prefer to write first."
-      primaryAction={{ label: 'Book a call', href: '/contact' }}
-      secondaryAction={{ label: 'Start an Azure use-case review', href: contactDrafts.azureConsulting }}
+      description="Share your current environment, priorities, and next decision. Send us a message to talk it through, or email us if you prefer to write first."
+      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'Start an Azure use-case review', href: CONTACT_HREF }}
     />
   </>
 );

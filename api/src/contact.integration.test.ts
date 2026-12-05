@@ -1,0 +1,132 @@
+// Wiring test for api/src/index.ts: real handlers + mocked Azure SDKs.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+type Handler = (req: unknown, ctx: unknown) => Promise<{ status: number; headers?: Record<string, string>; jsonBody?: unknown }>
+
+const ENV = {
+  ACS_CONNECTION_STRING: 'endpoint=https://acs.invalid/;accesskey=x',
+  STORAGE_CONNECTION_STRING: 'UseDevelopmentStorage=true',
+  MAIL_FROM: 'DoNotReply@example.test',
+  CONTACT_TO: 'inbox@example.test',
+  IP_HASH_SALT: 'salt',
+}
+
+const valid = { name: 'Ada Lovelace', email: 'Ada@Example.com', topic: 'copilot', message: 'Hello, I would like to talk.' }
+
+let sends: Array<Record<string, any>>
+let handler: Handler
+let log: ReturnType<typeof vi.fn>
+
+async function load(): Promise<void> {
+  vi.resetModules()
+  sends = []
+  const rows = new Map<string, Record<string, unknown>>()
+  vi.doMock('@azure/functions', () => ({
+    app: { http: (_name: string, opts: { handler: Handler }) => { handler = opts.handler } },
+  }))
+  vi.doMock('@azure/communication-email', () => ({
+    EmailClient: class {
+      async beginSend(message: Record<string, any>) { sends.push(message); return {} }
+    },
+  }))
+  vi.doMock('@azure/data-tables', () => ({
+    TableClient: {
+      fromConnectionString: () => ({
+        async createTable() {},
+        async getEntity(pk: string, rk: string) {
+          const e = rows.get(`${pk}|${rk}`)
+          if (!e) throw Object.assign(new Error('nf'), { statusCode: 404 })
+          return e
+        },
+        async upsertEntity(e: Record<string, any>) { rows.set(`${e.partitionKey}|${e.rowKey}`, e) },
+        async deleteEntity(pk: string, rk: string) { rows.delete(`${pk}|${rk}`) },
+        async *listEntities() {},
+      }),
+    },
+  }))
+  await import('./index.js')
+}
+
+const request = (body: string, contentType: string, accept: string, ip = '203.0.113.7') => ({
+  method: 'POST',
+  headers: new Headers({ 'content-type': contentType, accept, 'x-azure-clientip': ip }),
+  text: async () => body,
+})
+const asJson = (b: unknown, ip?: string) => request(JSON.stringify(b), 'application/json', 'application/json', ip)
+const call = (req: unknown) => handler(req, { log })
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-01-01T00:10:00Z'))
+  Object.assign(process.env, ENV)
+  log = vi.fn()
+  await load()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.doUnmock('@azure/functions')
+  vi.doUnmock('@azure/communication-email')
+  vi.doUnmock('@azure/data-tables')
+  for (const k of Object.keys(ENV)) delete process.env[k]
+})
+
+describe('contact function wiring', () => {
+  it('registers the handler and sends one correctly addressed email for valid JSON', async () => {
+    const res = await call(asJson(valid))
+    expect(res.status).toBe(200)
+    expect(res.jsonBody).toEqual({ ok: true })
+    expect(sends).toHaveLength(1)
+    expect(sends[0].senderAddress).toBe(ENV.MAIL_FROM)
+    expect(sends[0].recipients.to[0].address).toBe(ENV.CONTACT_TO)
+    expect(sends[0].replyTo[0].address).toBe('ada@example.com')
+  })
+
+  it('redirects a form-urlencoded submission to the thank-you page', async () => {
+    const body = new URLSearchParams(valid).toString()
+    const res = await call(request(body, 'application/x-www-form-urlencoded', 'text/html'))
+    expect(res.status).toBe(303)
+    expect(res.headers?.Location).toBe('/contact/thank-you')
+    expect(sends).toHaveLength(1)
+  })
+
+  it('returns 400 with field errors for an invalid submission and sends nothing', async () => {
+    const res = await call(asJson({ ...valid, email: 'nope' }))
+    expect(res.status).toBe(400)
+    expect(res.jsonBody).toMatchObject({ ok: false, error: 'invalid', fields: { email: 'invalid' } })
+    expect(sends).toHaveLength(0)
+  })
+
+  it('rate limits the 6th request from the same IP within the window', async () => {
+    for (let i = 0; i < 5; i++) expect((await call(asJson(valid))).status).toBe(200)
+    const res = await call(asJson(valid))
+    expect(res.status).toBe(429)
+    expect(res.jsonBody).toMatchObject({ ok: false, error: 'rate_limited' })
+    expect(sends).toHaveLength(5)
+    // a different IP is unaffected
+    expect((await call(asJson(valid, '198.51.100.9'))).status).toBe(200)
+  })
+
+  it('silently accepts a honeypot submission without sending', async () => {
+    const res = await call(asJson({ ...valid, kdc_hp: 'bot' }))
+    expect(res.status).toBe(200)
+    expect(res.jsonBody).toEqual({ ok: true })
+    expect(sends).toHaveLength(0)
+  })
+
+  it('returns 500 server and logs missing settings when configuration is absent', async () => {
+    delete process.env.MAIL_FROM
+    const res = await call(asJson(valid))
+    expect(res.status).toBe(500)
+    expect(res.jsonBody).toMatchObject({ ok: false, error: 'server' })
+    expect(log.mock.calls.some((c) => String(c[0]).includes('missing app setting(s)'))).toBe(true)
+    expect(log.mock.calls.some((c) => String(c[0]).includes('MAIL_FROM'))).toBe(true)
+    expect(sends).toHaveLength(0)
+  })
+
+  it('rejects an oversized body with 413', async () => {
+    const res = await call(asJson({ ...valid, message: 'x'.repeat(40 * 1024) }))
+    expect(res.status).toBe(413)
+    expect(sends).toHaveLength(0)
+  })
+})

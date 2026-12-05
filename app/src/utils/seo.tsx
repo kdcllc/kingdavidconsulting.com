@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { headTagsForRoute } from '../site/head';
-import { NOT_FOUND_ROUTE, getRoute } from '../site/routes';
+import { CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, getRoute } from '../site/routes';
 
 /**
  * Keeps document.head in sync with the site registry on client-side navigation.
@@ -10,7 +10,9 @@ import { NOT_FOUND_ROUTE, getRoute } from '../site/routes';
  */
 export const RouteHead = () => {
   const { pathname } = useLocation();
-  const route = getRoute(pathname) ?? NOT_FOUND_ROUTE;
+  const statusPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  const route =
+    getRoute(pathname) ?? CONTACT_STATUS_ROUTES.find((r) => r.path === statusPath) ?? NOT_FOUND_ROUTE;
 
   useEffect(() => {
     const tags = headTagsForRoute(route);

@@ -1,3 +1,4 @@
+import { STATUS } from './contactContract';
 import type { SiteRoute } from './types';
 
 export const SITE_ORIGIN = 'https://kingdavidconsulting.com';
@@ -50,7 +51,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/contact',
     title: 'Contact King David Consulting',
     description:
-      'Book a call or email King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision.',
+      'Send a message to King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision. We reply with a clear next step.',
     breadcrumb: 'Contact',
     sitemap: { priority: 0.8, changefreq: 'yearly' },
     kind: 'contact',
@@ -159,6 +160,28 @@ export const NOT_FOUND_ROUTE: SiteRoute = route({
   kind: 'info',
   noindex: true,
 });
+
+/** Prerendered, noindex pages the contact API redirects to. Deliberately outside siteRoutes. */
+export const CONTACT_STATUS_ROUTES: SiteRoute[] = [
+  route({
+    path: STATUS.sent.path,
+    title: STATUS.sent.title,
+    description: 'Your message to King David Consulting LLC has been sent. We will reply as soon as we can with a clear next step.',
+    breadcrumb: STATUS.sent.title,
+    sitemap: { priority: 0, changefreq: 'yearly' },
+    kind: 'contact',
+    noindex: true,
+  }),
+  route({
+    path: STATUS.error.path,
+    title: STATUS.error.title,
+    description: 'We could not send your message to King David Consulting LLC. Please try again later or email us directly.',
+    breadcrumb: STATUS.error.title,
+    sitemap: { priority: 0, changefreq: 'yearly' },
+    kind: 'contact',
+    noindex: true,
+  }),
+];
 
 export const getRoute = (path: string): SiteRoute | undefined => {
   const normalized = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;

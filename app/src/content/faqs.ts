@@ -82,9 +82,9 @@ export const faqsByPath: Record<string, Faq[]> = {
         'This is for organizations unsure which gap to close first. We place you on a five-stage readiness path, from Exploring to Realizing, and review five drivers such as business strategy and governance. Take the self-check on the roadmap page to see where you land.',
     },
     {
-      question: 'How do I book a conversation?',
+      question: 'How do I start a conversation?',
       answer:
-        'Any leader or team can use the Book a call button to pick a time on the contact page, no form required, and the call is a short conversation about your situation. If you prefer to write first, the next step is to email inquiries@kingdavidconsulting.com.',
+        'Any leader or team can use the contact form to send us a message about their situation, and we reply with a suggested next step. If you prefer to write from your own inbox, the next step is to email inquiries@kingdavidconsulting.com.',
     },
   ],
   '/services': [
@@ -96,7 +96,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'How do I choose the right service?',
       answer:
-        'This is for leaders who are not sure yet where AI fits. Start with the AI strategy roadmap self-check, then book a strategy call and we will point you to the engagement that matches your stage.',
+        'This is for leaders who are not sure yet where AI fits. Start with the AI strategy roadmap self-check, then send us a message through the contact form and we will point you to the engagement that matches your stage.',
     },
     {
       question: 'Are engagements fixed packages or tailored?',
@@ -113,7 +113,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'What is the AI strategy roadmap?',
       answer:
-        'It is for leaders who want a sequenced plan rather than disconnected AI experiments. We use it to place an organization on five readiness stages, Exploring, Planning, Implementing, Scaling, and Realizing, across five value drivers. Engagements follow that sequence, and you can start with the self-check or book a strategy call.',
+        'It is for leaders who want a sequenced plan rather than disconnected AI experiments. We use it to place an organization on five readiness stages, Exploring, Planning, Implementing, Scaling, and Realizing, across five value drivers. Engagements follow that sequence, and you can start with the self-check or send us a message through the contact form.',
     },
     {
       question: 'Where does the framework come from?',
@@ -123,34 +123,34 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'How does the stage self-check work?',
       answer:
-        'It is for any team or leader: tick the statements that sound like your organization, and the page suggests the stage that fits best and a next step. It runs in your browser and sends nothing anywhere, and a strategy call can confirm the result.',
+        'It is for any team or leader: tick the statements that sound like your organization, and the page suggests the stage that fits best and a next step. It runs in your browser and sends nothing anywhere, and the contact form is the way to confirm the result with us.',
     },
     {
       question: 'What happens after I know my stage?',
       answer:
-        'Organizations at any stage agree with us on one measurable use case and the readiness gaps in its way. The engagement then covers the plan, the pilot or build, and the guardrails. To get started, book a strategy call.',
+        'Organizations at any stage agree with us on one measurable use case and the readiness gaps in its way. The engagement then covers the plan, the pilot or build, and the guardrails. To get started, send us a message through the contact form.',
     },
   ],
   '/contact': [
     {
-      question: 'How does booking a call work?',
+      question: 'How does the contact form work?',
       answer:
-        'Any leader or team can choose an available time in the Microsoft Bookings calendar on the contact page and confirm their details. You receive a calendar invitation, and the call is a short, no-obligation conversation about your goals, so book a time that suits you.',
+        'Any leader or team can fill in the contact form with their name, email, a topic and a short message. You land on a confirmation page, we receive your message, and we reply by email with a suggested next step, so send us a message when it suits you.',
     },
     {
-      question: 'What should I prepare before the call?',
+      question: 'What should I include in my message?',
       answer:
-        'For the call, organizations only need a few sentences on the outcome they want, the systems or data involved, and any deadline or budget range. Bringing the people involved in the decision helps us recommend a realistic next step, so book a call when you are ready.',
+        'In the contact form, organizations only need a few sentences on the outcome they want, the systems or data involved, and any deadline or budget range. Mentioning the people involved in the decision helps us recommend a realistic next step, so send us a message when you are ready.',
     },
     {
-      question: 'Can I email instead of booking a time?',
+      question: 'Can I email instead of using the form?',
       answer:
-        'Yes, for leaders who prefer to write first: send a note to inquiries@kingdavidconsulting.com describing your organization and the decision you are weighing. We reply with a suggested next step, which can be a call.',
+        'Yes, for leaders who prefer to write first: send a note to inquiries@kingdavidconsulting.com describing your organization and the decision you are weighing. We reply with a suggested next step, the same as when you use the contact form.',
     },
     {
       question: 'What happens after we talk?',
       answer:
-        'Teams who speak with us receive a short written recommendation on whether and how we can help, including a suggested first engagement and what it would cover. There is no pressure to proceed, and the next move is yours whenever you are ready to book a call.',
+        'Teams who speak with us receive a short written recommendation on whether and how we can help, including a suggested first engagement and what it would cover. There is no pressure to proceed, and the next move is yours whenever you are ready to send us a message through the contact form.',
     },
   ],
 };

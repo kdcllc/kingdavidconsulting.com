@@ -1,0 +1,128 @@
+# Contact form setup (owner one-time steps)
+
+The `/contact` page is a first-party form that posts to `POST /api/contact`. The API is a set of
+Azure Static Web Apps managed Functions in [`api/`](../api/) (TypeScript, Functions v4). It sends
+one Azure Communication Services (ACS) email per valid submission. This page lists the one-time
+owner steps, in the order they must be done, and how to run the form locally. Deployment in general
+is covered in [deployment.md](deployment.md).
+
+## How it works
+
+- The form has name, email, company (optional), topic and message fields plus a hidden honeypot
+  field named `kdc_hp`. `/contact?topic=<id>` preselects one of the 8 topics.
+- With JavaScript, the form sends JSON to `POST /api/contact` and shows an inline success, field
+  error, rate-limited or error state (with the `inquiries@kingdavidconsulting.com` email fallback).
+  Without JavaScript, the form posts normally and receives a 303 redirect to `/contact/thank-you`
+  or `/contact/error`. Both pages are prerendered and `noindex`, and are not in the sitemap.
+- Responses: `200` ok, `400` invalid input (with field errors), `413` request too large, `429`
+  rate limited, `500` server error. A filled honeypot gets the normal success response and no email is sent.
+- Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to
+  `CONTACT_TO`, with Reply-To set to the visitor. There is no auto-reply.
+- Rate limit: 5 requests per IP per hour. The IP is stored only as a salted hash (salted with
+  `IP_HASH_SALT`) in the `ratelimits` Table Storage table. The limiter fails open if the table is
+  unavailable. Contact messages are not stored, and logs carry no name, email, message or IP.
+- The API reads five Static Web App application settings (runtime settings, not build-time
+  variables): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO` and
+  `IP_HASH_SALT`. If any is missing, the API returns `500` `server`, logs "missing app setting(s)",
+  and the form shows the email fallback.
+
+## Owner one-time steps
+
+Do these in order. They follow the rollout of the contact-form change.
+
+### 1. Unlink the legacy linked backend
+
+Managed Functions cannot coexist with a linked backend. Follow step 1 of
+[contact-backend-decommission.md](contact-backend-decommission.md#1-unlink-the-static-web-app-linked-backend).
+The Infrastructure workflow checks for a linked backend and fails fast if one is still linked.
+
+### 2. Register the `Microsoft.Communication` resource provider
+
+The Azure subscription must have the `Microsoft.Communication` resource provider registered. A
+resource-group Contributor cannot register it.
+
+### 3. Create the OIDC app registration
+
+The Infrastructure workflow signs in to Azure with OIDC (no stored client secret).
+
+1. Create an app registration in Microsoft Entra ID.
+2. Add a federated credential for this GitHub repository with the entity type "Environment" and the
+   environment name `production`.
+3. Assign the app the **Contributor** role on the resource group that holds the Static Web App.
+
+### 4. Add the production environment secrets
+
+In the repository's GitHub `production` environment, add:
+
+- `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` (from the app registration and
+  subscription)
+- `CONTACT_TO`, the inbox that receives contact messages
+
+The workflow stops with an error if any `AZURE_*` secret is missing. `CONTACT_TO` is required on the
+first run; later runs keep the existing `CONTACT_TO` app setting if the secret is empty.
+
+### 5. Merge the pull request
+
+Merging to `master` runs the Deploy workflow, which builds and tests `api/` and ships the form and
+the API. Note that `azd deploy` and `azd up` do **not** ship the API; see
+[Warnings](#warnings).
+
+Until step 8 is finished, the form returns `500` `server` and shows the
+`inquiries@kingdavidconsulting.com` email fallback. This is expected.
+
+### 6. Run the Infrastructure workflow (domain not linked)
+
+The Infrastructure workflow runs only on `master`, so run it after the merge: GitHub Actions >
+Infrastructure > Run workflow. Inputs:
+
+| Input | Value |
+|-------|-------|
+| `resource_group` | The existing resource group that holds the Static Web App |
+| `location` | The Azure region of the existing Static Web App (must match) |
+| `environment_name` | Default `kdcllc-prod` (the Static Web App is `swa-<name>`) |
+| `link_email_domain` | `false` (the default) |
+
+The run deploys [`infra/main.bicep`](../infra/main.bicep) (ACS Email Service with a customer-managed
+`kingdavidconsulting.com` domain, the Communication Service and a Storage account), then sets the five
+application settings on the Static Web App. `IP_HASH_SALT` is generated once and never overwritten.
+Secrets are masked and not printed. The job summary lists the DNS verification records and the next
+owner step. If neither the `CONTACT_TO` secret nor an existing `CONTACT_TO` app setting is present,
+the run fails.
+
+### 7. Add the DNS records
+
+From the job summary, add the Domain, SPF, DKIM and DKIM2 verification records at the DNS host for
+`kingdavidconsulting.com`.
+
+The domain already has a Microsoft 365 SPF record. A domain should have a single SPF record, so
+**merge** the ACS SPF include from the summary into the existing Microsoft 365 SPF record instead of
+adding a second one.
+
+### 8. Verify the domain, then link it
+
+1. Verify the domain in the Azure portal, or with `az communication email domain initiate-verification`.
+2. Re-run the Infrastructure workflow with `link_email_domain` set to `true`. Mail flows after this
+   run.
+
+Later runs keep the link automatically once the domain status is `Verified`, even with
+`link_email_domain` left at `false`.
+
+## Warnings
+
+- `azd deploy` and `azd up` deploy only the `web` service in [`azure.yaml`](../azure.yaml). They do
+  not ship the API; the Deploy workflow does.
+- `azd provision` and `azd up` apply `infra/main.bicep` with `linkEmailDomain` at its default of
+  `false`, which would unlink a verified domain. Use the Infrastructure workflow instead.
+- Every Infrastructure run re-applies the Static Web App resource from `infra/main.bicep`.
+
+## Local development
+
+1. Copy [`api/local.settings.example.json`](../api/local.settings.example.json) to
+   `api/local.settings.json` (gitignored) and fill in the five settings.
+2. Install and build the API: `npm --prefix api ci` and `npm --prefix api run build`.
+3. Run the site with the SWA CLI (`swa-cli.config.json` sets `apiLocation` to `api`). The API scripts
+   are `build`, `test`, `typecheck` and `start` (`func start`) in
+   [`api/package.json`](../api/package.json).
+
+The form and the API share one dependency-free contract, `api/src/shared/contract.ts`. The Vite dev
+server is allowed to read it through `server.fs.allow` in [`app/vite.config.ts`](../app/vite.config.ts).

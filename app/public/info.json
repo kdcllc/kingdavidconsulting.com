@@ -51,9 +51,9 @@
   ],
   "approach": "Meet the organization at its AI readiness stage and deliver the next practical step: a prioritized use case, a readiness plan, a working pilot, or a scaled operating model.",
   "contact": {
-    "booking_url": "https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous",
+    "contact_form": "https://kingdavidconsulting.com/contact",
     "email": "inquiries@kingdavidconsulting.com",
-    "cta": "Book a time to talk through your next decision."
+    "cta": "Send a message to talk through your next decision."
   },
   "pages": [
     {
@@ -150,7 +150,7 @@
     "full": "/llms-full.txt"
   },
   "api_endpoints": {
-    "discovery": "/api",
-    "status": "/api/status.json"
+    "discovery": "/site.json",
+    "status": "/status.json"
   }
 }

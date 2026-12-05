@@ -1,0 +1,12 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "",
+    "ACS_CONNECTION_STRING": "<acs-connection-string>",
+    "STORAGE_CONNECTION_STRING": "<storage-connection-string>",
+    "MAIL_FROM": "DoNotReply@kingdavidconsulting.com",
+    "CONTACT_TO": "<contact-recipient-email>",
+    "IP_HASH_SALT": "<random-salt>"
+  }
+}

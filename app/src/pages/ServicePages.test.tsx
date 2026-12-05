@@ -2,7 +2,6 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { driversForPath, stagesForPath } from '../content/roadmap';
 import { faqsByPath } from '../content/faqs';
-import { contactDrafts } from '../utils/contactDrafts';
 import { AIAgentDevelopmentAzurePage } from './AIAgentDevelopmentAzurePage';
 import { AzureCostOptimizationPage } from './AzureCostOptimizationPage';
 import { AzureMigrationModernizationPage } from './AzureMigrationModernizationPage';
@@ -10,17 +9,18 @@ import { DotnetModernizationPage } from './DotnetModernizationPage';
 import { ForMinistriesPage } from './ForMinistriesPage';
 import { MicrosoftCopilotConsultingPage } from './MicrosoftCopilotConsultingPage';
 import ContactPage from './ContactPage';
+import { TOPICS } from '../site/contactContract';
 
 const pages = [
-  { path: '/azure-migration-modernization', Page: AzureMigrationModernizationPage },
-  { path: '/microsoft-copilot-consulting', Page: MicrosoftCopilotConsultingPage },
-  { path: '/ai-agent-development-azure', Page: AIAgentDevelopmentAzurePage },
-  { path: '/dotnet-modernization', Page: DotnetModernizationPage },
-  { path: '/for-ministries', Page: ForMinistriesPage },
-  { path: '/azure-cost-optimization', Page: AzureCostOptimizationPage },
+  { path: '/azure-migration-modernization', Page: AzureMigrationModernizationPage, topic: 'azure-migration' },
+  { path: '/microsoft-copilot-consulting', Page: MicrosoftCopilotConsultingPage, topic: 'copilot' },
+  { path: '/ai-agent-development-azure', Page: AIAgentDevelopmentAzurePage, topic: 'ai-agents' },
+  { path: '/dotnet-modernization', Page: DotnetModernizationPage, topic: 'dotnet-modernization' },
+  { path: '/for-ministries', Page: ForMinistriesPage, topic: 'ministries' },
+  { path: '/azure-cost-optimization', Page: AzureCostOptimizationPage, topic: 'cost-optimization' },
 ];
 
-describe.each(pages)('service page $path', ({ path, Page }) => {
+describe.each(pages)('service page $path', ({ path, Page, topic }) => {
   const setup = () => render(<MemoryRouter><Page /></MemoryRouter>);
 
   it('renders a single h1 and multiple h2 sections', () => {
@@ -43,30 +43,26 @@ describe.each(pages)('service page $path', ({ path, Page }) => {
     expect(summaries).toEqual(faqsByPath[path].map((f) => f.question));
   });
 
-  it('has Book a call CTAs linking to /contact and a mailto draft link', () => {
+  it('has Contact us CTAs linking to /contact?topic=<id>, with no mailto draft or Book a call', () => {
     setup();
-    const book = screen.getAllByRole('link', { name: 'Book a call' });
-    expect(book.length).toBeGreaterThanOrEqual(1);
-    book.forEach((a) => expect(a).toHaveAttribute('href', '/contact'));
-    const mailtos = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('mailto:inquiries@kingdavidconsulting.com?subject='));
-    expect(mailtos.length).toBeGreaterThanOrEqual(1);
-  });
-});
-
-describe('ForMinistriesPage draft link', () => {
-  it('uses the ministries mailto draft for the stewardship review action', () => {
-    render(<MemoryRouter><ForMinistriesPage /></MemoryRouter>);
-    const links = screen.getAllByRole('link', { name: 'Schedule a Stewardship Technology Review' });
-    expect(links.length).toBe(2);
-    links.forEach((a) => expect(a).toHaveAttribute('href', contactDrafts.ministries));
+    expect(TOPICS.some((t) => t.id === topic)).toBe(true);
+    const cta = screen.getAllByRole('link', { name: 'Contact us' });
+    expect(cta.length).toBeGreaterThanOrEqual(1);
+    cta.forEach((a) => expect(a).toHaveAttribute('href', `/contact?topic=${topic}`));
+    const secondary = screen.getAllByRole('link').filter((a) => a.getAttribute('href') === `/contact?topic=${topic}`);
+    expect(secondary.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('mailto:'))).toHaveLength(0);
+    expect(screen.queryByText(/book a call/i)).toBeNull();
   });
 });
 
 describe('ContactPage', () => {
-  it('renders the hero h1, the booking block and the contact FAQs', () => {
+  it('renders the hero h1, the contact form and the contact FAQs', () => {
     const { container } = render(<MemoryRouter><ContactPage /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1, name: /Start a use-case review/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open booking page' })).toHaveAttribute('target', '_blank');
+    expect(container.querySelector('form[action="/api/contact"]')).not.toBeNull();
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open booking page' })).toBeNull();
     expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toHaveAttribute('href', 'mailto:inquiries@kingdavidconsulting.com');
     const summaries = [...container.querySelectorAll('details summary')].map((s) => s.textContent);
     expect(summaries).toEqual(faqsByPath['/contact'].map((f) => f.question));

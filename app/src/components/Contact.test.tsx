@@ -1,100 +1,29 @@
 import { render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
-import { BOOKINGS_URL } from '../site/contact';
 
-const URL_SET = BOOKINGS_URL as string;
-const SHARED_PAGE = 'https://outlook.office.com/book/KingDavidConsulting@kingdavidconsulting.com/';
+import Contact from './Contact';
 
-describe('Contact with Bookings URL', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.doUnmock('../site/contact');
-  });
+describe('Contact', () => {
+  it.each([
+    ['embed', true],
+    ['inline', false],
+  ])('%s variant renders the contact form, email, no iframe and no phone', (_name, embed) => {
+    const { container } = render(<Contact embed={embed} />);
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
-
-  it('embed renders iframe, new-tab link and email (no phone) for a shared booking page', async () => {
-    vi.stubEnv('VITE_BOOKINGS_URL', SHARED_PAGE);
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    const { default: Contact } = await import('./Contact');
-    const { container } = render(<Contact embed />);
-
-    const iframe = container.querySelector('iframe');
-    expect(iframe).not.toBeNull();
-    expect(iframe).toHaveAttribute('src', SHARED_PAGE);
-    expect(iframe).toHaveAttribute('title', 'Book a call with King David Consulting');
-
-    const link = screen.getByRole('link', { name: 'Open booking page in a new tab' });
-    expect(link).toHaveAttribute('href', SHARED_PAGE);
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-
+    expect(container.querySelector('#contact')).not.toBeNull();
+    expect(container.querySelector('form[action="/api/contact"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument();
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
     expect(screen.getByRole('link', { name: 'inquiries@kingdavidconsulting.com' })).toHaveAttribute(
       'href',
       'mailto:inquiries@kingdavidconsulting.com',
     );
-    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByText(/book a call/i)).toBeNull();
+    expect(screen.queryByText(/pick a time/i)).toBeNull();
   });
 
-  it('embed shows a new-tab booking button instead of an iframe for a Bookings with me page', async () => {
-    const { default: Contact } = await import('./Contact');
-    const { container } = render(<Contact embed />);
-
-    expect(container.querySelector('iframe')).toBeNull();
-    const link = screen.getByRole('link', { name: 'Open booking page' });
-    expect(link).toHaveAttribute('href', URL_SET);
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).not.toBeNull();
-    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
-  });
-
-  it('default (inline) never renders an iframe but shows booking link and email, no phone', async () => {
-    const { default: Contact } = await import('./Contact');
-    const { container } = render(<Contact />);
-
-    expect(container.querySelector('iframe')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Book a call' })).toHaveAttribute('href', URL_SET);
-    expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).not.toBeNull();
-    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
-    expect(container.querySelector('#contact')).not.toBeNull();
-  });
-});
-
-describe('Contact without a Bookings URL', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.doMock('../site/contact', () => ({
-      BOOKINGS_URL: null,
-      BOOKINGS_EMBEDDABLE: false,
-      CONTACT_EMAIL: 'inquiries@kingdavidconsulting.com',
-    }));
-  });
-
-  afterEach(() => {
-    vi.doUnmock('../site/contact');
-  });
-
-  it('embed renders no iframe and the CTA is a mailto link', async () => {
-    const { default: Contact } = await import('./Contact');
-    const { container } = render(<Contact embed />);
-
-    expect(container.querySelector('iframe')).toBeNull();
-    expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).not.toBeNull();
-    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
-  });
-
-  it('BookingCta falls back to Email us', async () => {
-    const { default: BookingCta } = await import('./BookingCta');
-    render(<BookingCta />);
-    expect(screen.getByRole('link', { name: 'Email us' })).toHaveAttribute(
-      'href',
-      'mailto:inquiries@kingdavidconsulting.com',
-    );
+  it('promises a reply in the copy', () => {
+    render(<Contact embed />);
+    expect(screen.getByText(/will reply/i)).toBeInTheDocument();
   });
 });

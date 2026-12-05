@@ -20,7 +20,7 @@ const Hero = () => {
             <p className="hero-supporting-note">Built for Microsoft-, Azure-, and .NET-oriented teams that need a practical path from AI interest to delivery.</p>
             <div className="hero-actions">
               <Link to="/contact" className="cta-button">
-                Book a strategy call
+                Start a strategy conversation
               </Link>
               <Link to="/ai-strategy-roadmap" className="secondary-button">Explore the AI strategy roadmap</Link>
             </div>

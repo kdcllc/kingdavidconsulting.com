@@ -1,12 +1,15 @@
 import PageHero from '../components/PageHero';
-import { contactDrafts } from '../utils/contactDrafts';
+import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
 import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
 
+const TOPIC: TopicId = 'ministries';
+const CONTACT_HREF = `/contact?topic=${TOPIC}`;
+
 export const ForMinistriesPage = () => (
   <>
-    <PageHero eyebrow="Faith-based organizations" title="Technology consulting for ministries that values stewardship, trust, and practical excellence." description="King David Consulting LLC helps ministries use Microsoft technology responsibly, improve operational efficiency, and explore AI in a way that supports mission, people, and long-term stewardship." primaryAction={{ label: 'Book a call', href: '/contact' }} secondaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries, variant: 'secondary' }} />
+    <PageHero eyebrow="Faith-based organizations" title="Technology consulting for ministries that values stewardship, trust, and practical excellence." description="King David Consulting LLC helps ministries use Microsoft technology responsibly, improve operational efficiency, and explore AI in a way that supports mission, people, and long-term stewardship." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Schedule a Stewardship Technology Review', href: CONTACT_HREF, variant: 'secondary' }} />
     <RoadmapFit path="/for-ministries" />
     <PageSection kicker="Stewardship" title="Technology stewardship" description="For ministries, technology decisions should protect trust, respect donor intent, and support the people doing the work.">
       <TwoColumnList leftTitle="Stewardship principles" rightTitle="Practical outcomes" leftItems={['Use technology intentionally and responsibly', 'Avoid complexity that does not serve the mission', 'Protect data, records, and communication channels', 'Choose tools that staff and volunteers can actually use']} rightItems={['Lower friction for staff and volunteer coordination', 'Better visibility into operational work', 'Cleaner donor and contact processes', 'More dependable systems with clearer ownership']} />
@@ -27,6 +30,6 @@ export const ForMinistriesPage = () => (
       <div className="pillar-grid">{['Current tools and process review', 'Governance and ownership mapping', 'Automation opportunity prioritization', 'Practical next-step recommendations'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
     </PageSection>
     <FaqSection faqs={faqsByPath['/for-ministries']} />
-    <PillarCTA title="Schedule a Stewardship Technology Review" description="If your ministry needs clearer systems, safer automation, or a more practical Microsoft strategy, start with a stewardship review." primaryAction={{ label: 'Book a call', href: '/contact' }} secondaryAction={{ label: 'Schedule a Stewardship Technology Review', href: contactDrafts.ministries }} />
+    <PillarCTA title="Schedule a Stewardship Technology Review" description="If your ministry needs clearer systems, safer automation, or a more practical Microsoft strategy, start with a stewardship review." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Schedule a Stewardship Technology Review', href: CONTACT_HREF }} />
   </>
 );

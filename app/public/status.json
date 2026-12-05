@@ -2,7 +2,7 @@
   "status": "ok",
   "service": "King David Consulting LLC",
   "site": "https://kingdavidconsulting.com",
-  "api": "/api/index.json",
+  "api": "/site.json",
   "generatedAt": "2026-11-01T00:00:00Z",
   "mode": "static",
   "pages": 14

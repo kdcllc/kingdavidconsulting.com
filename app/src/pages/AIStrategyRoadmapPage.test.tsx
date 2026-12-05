@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe('AIStrategyRoadmapPage', () => {
-  it('renders one h1, five stage h2s, the driver names, FAQs, a Microsoft citation, and the booking link', () => {
+  it('renders one h1, five stage h2s, the driver names, FAQs, a Microsoft citation, and the contact link', () => {
     renderPage();
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
@@ -33,9 +33,12 @@ describe('AIStrategyRoadmapPage', () => {
     const sourceSection = screen.getByRole('heading', { name: 'Source and attribution' }).closest('section') as HTMLElement;
     expect(within(sourceSection).getByText(/published by Microsoft/)).toBeInTheDocument();
 
-    const booking = screen.getAllByRole('link', { name: 'Book a strategy call' });
+    const booking = screen.getAllByRole('link', { name: 'Start a strategy conversation' });
     expect(booking.length).toBeGreaterThan(0);
-    for (const link of booking) expect(link).toHaveAttribute('href', '/contact');
+    for (const link of booking) expect(link).toHaveAttribute('href', '/contact?topic=ai-strategy');
+    const message = screen.getAllByRole('link', { name: 'Send us a message' });
+    expect(message.length).toBeGreaterThan(0);
+    for (const link of message) expect(link).toHaveAttribute('href', '/contact?topic=ai-strategy');
   });
 
   it('opens the source link safely in a new tab when a url is configured', () => {

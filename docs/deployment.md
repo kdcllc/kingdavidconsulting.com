@@ -2,32 +2,40 @@
 
 ## Status
 
-The site is a static Azure Static Web App. Contact is a Microsoft Bookings booking page that opens in a new tab from `/contact`, plus the email `inquiries@kingdavidconsulting.com`. There is no contact form, no `/api/contact`, and no `/contact/thank-you` page.
+The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/`. `/contact` renders a contact form that posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The email `inquiries@kingdavidconsulting.com` remains the fallback when the form cannot send. Without JavaScript the form posts directly and the API answers with a `303` to the prerendered `/contact/thank-you` or `/contact/error` page.
 
-> The contact backend (Azure Functions `api/`, Table Storage, Microsoft Graph, Application Insights, Log Analytics) has been removed from the repository. Live Azure, Entra, and GitHub leftovers must be removed by hand - see [Contact backend decommission checklist](contact-backend-decommission.md).
+> The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Live Azure, Entra, and GitHub leftovers must be removed by hand - see [Contact backend decommission checklist](contact-backend-decommission.md). The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
 
 ## Overview
 
-This document covers the deployment configuration for the static site: infrastructure provisioning, the GitHub Actions deployment, build-time configuration, Static Web App behaviors, and post-deploy checks.
+This document covers the deployment configuration for the site and its contact API: infrastructure provisioning, the GitHub Actions workflows, Static Web App app settings and behaviors, and post-deploy checks.
 
 ## Prerequisites
 
 ### Azure Resources (Auto-provisioned)
 
-- Azure Static Web App only. `infra/main.bicep` (`targetScope = 'resourceGroup'`) provisions nothing else, and `azure.yaml` defines a single `web` service.
-- The Standard SKU is kept (owner decision), although it is no longer required now that there is no linked backend.
+- Azure Static Web App, plus the contact-form resources. `infra/main.bicep` (`targetScope = 'resourceGroup'`) provisions an Azure Communication Services Email service with the custom domain `kingdavidconsulting.com` (domain management `CustomerManaged`), a Communication Service, and a Storage account (StorageV2, `Standard_LRS`, TLS 1.2) used for the rate-limit table. `azure.yaml` still defines a single `web` service, so `azd deploy` ships only the frontend, not the API (the Deploy workflow does).
+- The Standard SKU is kept (owner decision).
 
-There is nothing to configure in Entra, Microsoft Graph, or Function App settings.
+The contact form needs an Entra app registration for GitHub OIDC (used by the Infrastructure workflow) and five Static Web App application settings (see [Contact API app settings](#contact-api-app-settings)). The step-by-step owner setup is in [Infrastructure workflow](#infrastructure-workflow) and [Contact form setup](contact-setup.md).
 
 ## Configuration
 
-### Bookings URL (`VITE_BOOKINGS_URL`)
+### Contact API app settings
 
-`VITE_BOOKINGS_URL` is optional and is read at **build time** through `import.meta.env` ([`app/src/site/contact.ts`](../app/src/site/contact.ts)). It is **not** a Static Web App application setting.
+The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows the email fallback.
 
-- Default: `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`
-- The URL must be `https` on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`. Anything else is ignored and the site falls back to email.
-- Neither `.github/workflows/deploy.yml` nor `azure.yaml` sets it, so deployed builds use the default.
+| Setting | Purpose |
+| --- | --- |
+| `ACS_CONNECTION_STRING` | Communication Service connection string used to send mail |
+| `STORAGE_CONNECTION_STRING` | Storage connection string for the `ratelimits` table |
+| `MAIL_FROM` | Sender address (`DoNotReply@kingdavidconsulting.com`) |
+| `CONTACT_TO` | Inbox that receives contact messages; the visitor's address is set as Reply-To |
+| `IP_HASH_SALT` | Salt for hashing visitor IPs before they are stored |
+
+The [Infrastructure workflow](#infrastructure-workflow) sets all five. For local development, see `api/local.settings.example.json`.
+
+Behavior of the API: responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate limited (5 requests per IP per hour, or ACS throttling; the limiter fails open if the table is unavailable), and `500` server. These are the JSON responses; a form post without JavaScript gets a `303` to `/contact/thank-you` or `/contact/error` instead. A filled honeypot field (`kdc_hp`) returns a silent `200` and sends no email. Messages are not stored and logs carry no personal data. No auto-reply is sent.
 
 ### infra/main.json
 
@@ -43,14 +51,16 @@ az bicep build --file infra/main.bicep --outfile infra/main.json
 
 The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.config.json` was deleted); the build copies it into `dist`.
 
-- `301` redirects for `/contact/thank-you` and `/azure-consulting-north-carolina`
+- A `301` redirect for `/azure-consulting-north-carolina`
+- `/api/*` responses carry `Cache-Control: no-store`
+- `platform.apiRuntime` is `node:22` for the managed Functions API
 - `responseOverrides` maps `404` to `/404.html` with status 404
 - `trailingSlash: never`; there is no `navigationFallback`
-- The Content Security Policy `frame-src` allows Bookings
+- The Content Security Policy has no `frame-src` directive (the Bookings embed was removed)
 
 ### Build output
 
-The build is `tsc -b && vite build && node scripts/prerender.mjs`. It produces static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
+The build is `tsc -b && vite build && node scripts/prerender.mjs`. It produces static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the contact status pages `/contact/thank-you` and `/contact/error`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
 
 To check a build locally, run these in `app/`: `npm run serve:dist` (serves `app/dist` on port 4173) and `npm run verify:dist` (built-site checks). `serve:dist` does not apply the `staticwebapp.config.json` routes or redirects, and `vite preview` does not serve per-route prerendered HTML, so use `serve:dist`.
 
@@ -74,6 +84,12 @@ azd up
 # - Build and deploy the frontend
 ```
 
+> **Warnings.**
+>
+> - `azd deploy` and `azd up` deploy only the `web` service (`azure.yaml`). They do **not** ship the API; the Deploy workflow does.
+> - `azd provision` and `azd up` apply `infra/main.bicep` with `linkEmailDomain=false`, which would unlink an already verified email domain. Use the [Infrastructure workflow](#infrastructure-workflow) instead, which keeps a verified link.
+> - The `Microsoft.Communication` resource provider must be registered on the subscription; a Contributor on the resource group cannot register it.
+
 ### Updating Configuration
 
 To redeploy after a change:
@@ -91,24 +107,58 @@ After successful provisioning, the Bicep template outputs:
 - `AZURE_STATIC_WEB_APP_NAME` - Name of the Static Web App
 - `AZURE_STATIC_WEB_APP_URL` - URL of your website
 - `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` - the deployment token (secure output)
+- `communicationServiceName` - Name of the Communication Service
+- `storageAccountName` - Name of the Storage account
+- `mailFrom` - Sender address (`DoNotReply@<emailDomainName>`)
+- `emailDomainVerificationRecords` - DNS records needed to verify the email domain
+
+Template parameters: `emailDomainName` (default `kingdavidconsulting.com`), `dataLocation` (default `United States`), and `linkEmailDomain` (default `false`).
+
+## Infrastructure workflow
+
+`Infrastructure` (`.github/workflows/infra.yml`) provisions `infra/main.bicep` and configures the Static Web App application settings. It is manual (`workflow_dispatch`), runs only on `master`, uses the `production` environment, and signs in to Azure with OIDC using the environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID`. It never deploys site content.
+
+Inputs: `resource_group` (existing group holding the Static Web App), `location` (must equal the Static Web App region), `environment_name` (default `kdcllc-prod`; `swa-<name>` is the Static Web App), and `link_email_domain` (default `false`).
+
+What a run does:
+
+- Fails if the Static Web App still has a linked backend (see [decommission step 1](contact-backend-decommission.md)).
+- Keeps the email domain linked once its status is `Verified`, even when `link_email_domain` is `false`.
+- Deploys `infra/main.bicep`, then sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO` (from the `CONTACT_TO` production secret; an existing value is kept if the secret is empty, and the run fails if neither exists), and `IP_HASH_SALT` (generated once, never overwritten).
+- Prints the DNS verification records and the next owner step in the job summary.
+- Re-applies the Static Web App resource from `main.bicep` on every run.
+
+Owner one-time steps, in order (details in [Contact form setup](contact-setup.md)):
+
+1. Unlink the legacy backend ([decommission checklist](contact-backend-decommission.md)).
+2. Register the `Microsoft.Communication` resource provider on the subscription.
+3. Create an Entra app registration with a federated credential (this repository, environment `production`) and give it Contributor on the resource group.
+4. Add the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `CONTACT_TO` to the `production` environment.
+5. Merge to `master` so the Deploy workflow ships the form and the API.
+6. Run Infrastructure with `link_email_domain` false, using the resource group and the Static Web App region.
+7. Add the Domain, SPF, DKIM and DKIM2 records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
+8. Verify the domain in the Azure portal or with `az communication email domain initiate-verification`.
+9. Re-run Infrastructure with `link_email_domain` true; later runs keep the link.
+
+Until the domain is verified and linked, the form returns `server` and shows the email fallback.
 
 ## GitHub deployment
 
-Two workflows live in `.github/workflows/`:
+Three workflows live in `.github/workflows/`:
 
 - `CI` (`ci.yml`) runs on `pull_request` to `master`/`main` and on `workflow_dispatch`. It has `contents: read` permissions and uses no secrets.
-  - Job `build` (Node 22) first runs the step "Reject tracked PDFs outside app/public" at the repository root, which fails if any tracked PDF exists outside `app/public/`. The remaining steps run in `app/`: `npm ci`, lint, `npm test -- --run`, `npm run build` (typecheck and build), and `npm run verify:dist`.
+  - Job `build` (Node 22) first runs the step "Reject tracked PDFs outside app/public" at the repository root, which fails if any tracked PDF exists outside `app/public/`. The remaining steps run in `app/`: `npm ci`, lint, `npm test -- --run`, `npm run build` (typecheck and build), and `npm run verify:dist`. It then runs `npm ci`, typecheck, tests, and build in `api/`.
   - Job `secret-scan`: gitleaks v8.30.1 (container image, pinned by sha256 digest) with `.gitleaks.toml`, `--redact --no-banner`. On a pull request it scans the PR commit range; on a manual run it scans the full history.
   - `build` and `secret-scan` are the status checks branch protection requires on `master`.
 - `Deploy` (`deploy.yml`) runs on push to `master`/`main` and on `workflow_dispatch`. It is not triggered by pull requests.
   - Concurrency group `deploy-production`; environment `production` (url `https://kingdavidconsulting.com`).
-  - It re-runs `npm ci`, lint, test, build and `verify:dist`, then checks that `app/dist/staticwebapp.config.json` exists.
-  - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy` (pinned to the v1 commit SHA; action `upload`, `app_location: app/dist`, `skip_app_build`, `skip_api_build`).
+  - It re-runs `npm ci`, lint and test in `app/`, runs `npm ci`, typecheck, test and build in `api/` and prunes API dev dependencies (`npm prune --omit=dev`), then runs build and `verify:dist` in `app/` and checks that `app/dist/staticwebapp.config.json` exists.
+  - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy` (pinned to the v1 commit SHA; action `upload`, `app_location: app/dist`, `api_location: api`, `skip_app_build`, `skip_api_build`).
 - Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. There is no fallback to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
-- Neither workflow sets `VITE_BOOKINGS_URL`.
-- All workflow actions are pinned to full commit SHAs with a version comment (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `Azure/static-web-apps-deploy` v1), and every checkout sets `persist-credentials: false`.
+- `Infrastructure` (`infra.yml`) is described in [Infrastructure workflow](#infrastructure-workflow).
+- All workflow actions are pinned to full commit SHAs with a version comment (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `Azure/static-web-apps-deploy` v1, `azure/login` v3.1.0), and every checkout sets `persist-credentials: false`.
 - `.github/CODEOWNERS` assigns `/.gitleaks.toml`, `/.github/` and `/SECURITY.md` to the repository owner.
-- `.gitleaks.toml` extends the default gitleaks rules with narrow allowlists. Dependabot (`.github/dependabot.yml`) opens weekly updates for npm in `/app` and for GitHub Actions in `/`.
+- `.gitleaks.toml` extends the default gitleaks rules with narrow allowlists. Dependabot (`.github/dependabot.yml`) opens weekly updates for npm in `/app` and `/api` and for GitHub Actions in `/`.
   - npm updates for the Vite/Vitest toolchain (`vite`, `@vitejs/*`, `vitest`, `@vitest/*`, `vite-plugin-pwa`, `@testing-library/jest-dom`) are grouped in one `vite-stack` PR (major, minor and patch); other npm minor/patch updates go in `npm-minor-patch`.
   - TypeScript 6.1 and newer is ignored because typescript-eslint's peer range does not allow it yet.
 
@@ -116,13 +166,13 @@ Two workflows live in `.github/workflows/`:
 
 These are checked on the deployed site; the local servers do not apply Static Web App routes or redirects.
 
-1. **Bookings** - on `/contact`, click "Open booking page" and confirm the booking page shows meeting times and "Continue as guest". (If `VITE_BOOKINGS_URL` is set to a shared `/book/` page, confirm the embedded calendar loads instead; embeds are blocked over local http.)
-2. `/contact/thank-you` returns a `301`.
+1. **Contact form** - on `/contact`, submit the form and confirm the inline success state and that the email arrives at the `CONTACT_TO` inbox.
+2. `/contact/thank-you` and `/contact/error` return `200`, and their HTML has a `<meta name="robots" content="noindex…">` tag.
 3. `/azure-consulting-north-carolina` returns a `301`.
 4. An unknown path returns the `404.html` page with status `404`.
 5. A trailing-slash URL returns a `301` to the slash-less URL (`trailingSlash: never`).
 
-If the calendar does not load, the email contact path remains available.
+If the form cannot send, it shows the email fallback (`inquiries@kingdavidconsulting.com`).
 
 ## Local `.azure/` directory
 
@@ -136,10 +186,11 @@ To remove all deployed resources:
 azd down
 ```
 
-This removes the Static Web App and the other resources `azd` provisioned for the environment. `infra/main.bicep` is resource group-scoped (`targetScope = 'resourceGroup'`), so whether the resource group itself is deleted is not verified here; check the resource group in Azure afterwards.
+This removes the Static Web App and the other resources `azd` provisioned for the environment. `infra/main.bicep` is resource group-scoped (`targetScope = 'resourceGroup'`), so whether the resource group itself is deleted is not verified here. The template now also defines ACS and Storage resources; check the resource group in Azure afterwards.
 
 ## Additional Resources
 
+- [Contact form setup](contact-setup.md)
 - [Contact backend decommission checklist](contact-backend-decommission.md)
 - [Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/)
 - [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/)

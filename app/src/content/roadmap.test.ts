@@ -70,7 +70,7 @@ describe('faqsByPath', () => {
 
 describe('new FAQ answers name an audience and a next step', () => {
   const audiencePattern = /\b(leaders?|teams?|organi[sz]ations?|nonprofits?|ministr(?:y|ies))\b/i;
-  const nextStepPattern = /\b(?:book(?:ing)? a (?:strategy )?(?:call|time)\b|a (?:short |scoping |strategy )?call|email inquiries@kingdavidconsulting\.com|send a note to info@kingdavidconsulting\.com|self-check|phone number)\b/i;
+  const nextStepPattern = /\b(?:book(?:ing)? a (?:strategy )?(?:call|time)\b|a (?:short |scoping |strategy )?call|email inquiries@kingdavidconsulting\.com|send a note to info@kingdavidconsulting\.com|self-check|phone number|contact form|send us a message|email)\b/i;
 
   it.each(['/', '/services', '/ai-strategy-roadmap', '/contact'])('%s answers include both', (path) => {
     for (const faq of faqsByPath[path]) {

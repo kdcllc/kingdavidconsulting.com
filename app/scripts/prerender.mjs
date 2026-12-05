@@ -28,7 +28,7 @@ await build({
 
 try {
   const entry = await import(pathToFileURL(path.join(distSsr, 'entry-server.js')).href);
-  const { render, siteRoutes, NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, renderHeadTags, renderSitemapXml, htmlToMarkdown } = entry;
+  const { render, siteRoutes, CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, renderHeadTags, renderSitemapXml, htmlToMarkdown } = entry;
 
   const template = await readFile(path.join(dist, 'index.html'), 'utf8');
   if (!HEAD_BLOCK.test(template) || !template.includes(ROOT_DIV)) {
@@ -67,6 +67,20 @@ try {
     markdownDocs.push(markdown);
   }
 
+  // Noindex status pages: HTML only (no markdown, sitemap or llms entry).
+  for (const route of CONTACT_STATUS_ROUTES) {
+    let html;
+    try {
+      html = render(route.path);
+    } catch (error) {
+      console.error(error);
+      fail(`status route ${route.path} failed to render: ${error instanceof Error ? error.message : error}`);
+    }
+    const file = path.join(dist, route.path, 'index.html');
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, compose(route, html));
+  }
+
   let notFoundHtml;
   try {
     notFoundHtml = render('/__not-found__');
@@ -81,7 +95,7 @@ try {
   const header = `# ${SITE_NAME}\n\n> Agentic AI consulting and Azure modernization for Microsoft and .NET teams. Full text of every public page follows, one section per page, in site order.\n\nSite: ${SITE_ORIGIN}/\n`;
   await writeFile(path.join(dist, 'llms-full.txt'), `${header}\n---\n\n${markdownDocs.join('\n---\n\n')}`);
 
-  console.log(`prerender: wrote ${siteRoutes.length} routes, 404.html, sitemap.xml, markdown, llms-full.txt`);
+  console.log(`prerender: wrote ${siteRoutes.length} routes, ${CONTACT_STATUS_ROUTES.length} status pages, 404.html, sitemap.xml, markdown, llms-full.txt`);
 } catch (error) {
   process.exitCode = 1;
   if (!error?.reported) console.error(error);

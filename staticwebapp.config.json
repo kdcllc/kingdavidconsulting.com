@@ -1,8 +1,10 @@
 {
   "routes": [
     {
-      "route": "/api",
-      "rewrite": "/api/index.json"
+      "route": "/api/*",
+      "headers": {
+        "Cache-Control": "no-store"
+      }
     },
     {
       "route": "/sitemap",
@@ -11,11 +13,6 @@
     {
       "route": "/info",
       "rewrite": "/info.json"
-    },
-    {
-      "route": "/contact/thank-you",
-      "redirect": "/contact",
-      "statusCode": 301
     },
     {
       "route": "/azure-consulting-north-carolina",
@@ -158,6 +155,9 @@
       "statusCode": 301
     }
   ],
+  "platform": {
+    "apiRuntime": "node:22"
+  },
   "trailingSlash": "never",
   "responseOverrides": {
     "404": {
@@ -166,7 +166,7 @@
     }
   },
   "globalHeaders": {
-    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https:; font-src 'self' data: https:; frame-src https://bookings.cloud.microsoft https://outlook.office.com https://outlook.office365.com https://login.microsoftonline.com https://*.office.com https://*.microsoft.com;",
+    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https:; font-src 'self' data: https:;",
     "Vary": "Accept,Accept-Encoding",
     "Cache-Control": "public, max-age=3600"
   },

@@ -123,7 +123,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta">
-            Book a call
+            Contact us
           </Link>
         </div>
 
@@ -178,7 +178,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
           </ul>
           <Link to="/contact" className="nav-cta nav-cta--mobile" onClick={closeMenu}>
-            Book a call
+            Contact us
           </Link>
         </div>
       </div>

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { pageTitle } from '../site/head';
-import { NOT_FOUND_ROUTE, absoluteUrl, getRoute } from '../site/routes';
+import { CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, absoluteUrl, getRoute } from '../site/routes';
 import { RouteHead } from './seo';
 
 const Nav = () => {
@@ -61,6 +61,20 @@ describe('RouteHead', () => {
     );
     expect(document.title).toBe(pageTitle(NOT_FOUND_ROUTE));
     expect(meta('meta[name="robots"]')).toBe('noindex, follow');
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+  });
+
+  it.each(['/contact/thank-you', '/contact/error'])('uses the noindex status head for %s', (path) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <RouteHead />
+      </MemoryRouter>,
+    );
+    const route = CONTACT_STATUS_ROUTES.find((r) => r.path === path)!;
+    expect(document.title).toBe(pageTitle(route));
+    expect(document.title).not.toBe(pageTitle(NOT_FOUND_ROUTE));
+    expect(meta('meta[name="robots"]')).toBe('noindex, follow');
+    expect(meta('meta[name="description"]')).toBe(route.description);
     expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
   });
 });
