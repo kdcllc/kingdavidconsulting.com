@@ -15,6 +15,7 @@ output/
 
 # Azure Functions compiled output
 api/**/*.js
+!api/eslint.config.js
 api/**/*.js.map
 api/dist/
 api/**/*.d.ts.map
