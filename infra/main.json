@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "6045383621928698671"
+      "templateHash": "15340256382763609224"
     }
   },
   "parameters": {
@@ -66,21 +66,10 @@
   },
   "resources": {
     "staticWebApp": {
+      "existing": true,
       "type": "Microsoft.Web/staticSites",
       "apiVersion": "2023-01-01",
-      "name": "[format('{0}{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]",
-      "location": "[parameters('location')]",
-      "sku": {
-        "name": "Standard",
-        "tier": "Standard"
-      },
-      "tags": "[union(variables('tags'), createObject('azd-service-name', 'web'))]",
-      "properties": {
-        "buildProperties": {
-          "appLocation": "/app",
-          "outputLocation": "dist"
-        }
-      }
+      "name": "[format('{0}{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]"
     },
     "emailService": {
       "type": "Microsoft.Communication/emailServices",

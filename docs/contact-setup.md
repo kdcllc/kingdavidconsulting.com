@@ -113,7 +113,7 @@ Later runs keep the link automatically once the domain status is `Verified`, eve
   not ship the API; the Deploy workflow does.
 - `azd provision` and `azd up` apply `infra/main.bicep` with `linkEmailDomain` at its default of
   `false`, which would unlink a verified domain. Use the Infrastructure workflow instead.
-- Every Infrastructure run re-applies the Static Web App resource from `infra/main.bicep`.
+- `infra/main.bicep` references the Static Web App as an `existing` resource and never redeploys it, so the Static Web App must already exist.
 
 ## Local development
 

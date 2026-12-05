@@ -77,7 +77,7 @@ kingdavidconsulting.com/
 - [docs/development.md](./docs/development.md) - app scripts, tests, PWA, configuration, client logos
 - [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [docs/contact-setup.md](./docs/contact-setup.md) - owner one-time setup for the contact form (OIDC, secrets, Infrastructure workflow, DNS, domain verification)
-- [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) - manual cleanup of the removed contact backend
+- [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) - record of the completed cleanup of the removed contact backend
 - [docs/go-public-checklist.md](./docs/go-public-checklist.md) - the runbook used to publish the purged history as a new public repository
 - [docs/README.md](./docs/README.md) - index of the docs folder
 
@@ -210,7 +210,7 @@ azd up
 
 # This will:
 # 1. Use the Azure resource group for the resource group-scoped Bicep template
-# 2. Deploy Bicep infrastructure (Static Web App, ACS Email, Communication Service, Storage)
+# 2. Deploy Bicep infrastructure (ACS Email, Communication Service, Storage; the Static Web App must already exist)
 # 3. Build the React app
 # 4. Deploy the web app to Azure Static Web Apps
 ```
@@ -220,7 +220,7 @@ azd up
 > - `azd deploy` and `azd up` deploy only the `web` service (see `azure.yaml`); they do not ship the API. The `Deploy` workflow does.
 > - `azd provision` and `azd up` apply `infra/main.bicep` with `linkEmailDomain=false`, which would unlink an already verified email domain. Use the `Infrastructure` workflow for infrastructure changes (see [Contact form](#-contact-form)).
 > - The `Microsoft.Communication` resource provider must be registered on the subscription (a Contributor role on the resource group cannot register it).
-> - Every `Infrastructure` workflow run re-applies the Static Web App resource from `infra/main.bicep`.
+> - `infra/main.bicep` references the Static Web App as an `existing` resource and never redeploys it, so the Static Web App must already exist before `azd provision`, `azd up` or the `Infrastructure` workflow runs.
 
 ### Manage Environments
 
@@ -320,7 +320,7 @@ Until the domain is verified and linked, the form returns `server` and shows the
 
 Copy `api/local.settings.example.json` to the gitignored `api/local.settings.json` and fill in the values. `swa-cli.config.json` sets `apiLocation` to `api`; the API scripts are `build`, `test`, `typecheck` and `start` in `api/package.json`.
 
-The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. Manual cleanup of the live Azure, Entra, and GitHub leftovers is described in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
+The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. The live Azure, Entra, and GitHub leftovers were removed on 2026-12-05; see [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
 
 ## 🎨 Customization
 
@@ -367,7 +367,7 @@ To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## 📈 Monitoring & Analytics
 
-Site analytics use Microsoft Clarity. No Application Insights or Log Analytics resources are provisioned; leftovers from the removed contact backend are listed in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
+Site analytics use Microsoft Clarity. No Application Insights or Log Analytics resources are provisioned; the removed contact backend's cleanup is recorded in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
 
 ## 💰 Cost Estimate
 
