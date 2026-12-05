@@ -14,7 +14,7 @@ Works with Midjourney, DALL·E / GPT-image, Ideogram, Flux, or Stable Diffusion.
 | `services/dotnet-modernization.webp` | In use (`PageHero image`) |
 | `services/azure-migration-modernization.webp` | In use (`PageHero image`) |
 | `hero-home.webp` | Not used. The home hero keeps the original `jerusalem-bg.jpg` |
-| `services/azure-cost-optimization.webp` | Needs regenerating: collage bands, cut-off subject, blurry |
+| `services/azure-cost-optimization.webp` | In use (`PageHero image`) |
 | `services/for-ministries.webp` | Needs regenerating: collage bands, blurry |
 | `contact-accent.webp` | Needs regenerating: collage bands, upscaled blur |
 
