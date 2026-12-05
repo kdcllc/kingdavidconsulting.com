@@ -10,6 +10,7 @@ const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 export const AzureMigrationModernizationPage = () => (
   <>
     <PageHero
+      image="/images/services/azure-migration-modernization.webp"
       eyebrow="Azure migration and modernization"
       title="Build an Azure foundation that supports modernization, governance, and responsible AI."
       description="King David Consulting LLC helps teams sequence migration, clarify architecture and operating-model decisions, and prepare their Azure environment for reliable delivery."

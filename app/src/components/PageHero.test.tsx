@@ -52,4 +52,16 @@ describe('PageHero', () => {
     );
     expect(screen.getByRole('link', { name: 'File' })).toHaveAttribute('target', '_blank');
   });
+
+  it('adds a decorative background image only when image is given', () => {
+    const { container, rerender } = render(<MemoryRouter><PageHero {...base} /></MemoryRouter>);
+    const plain = container.querySelector('section')!;
+    expect(plain).not.toHaveClass('page-hero--image');
+    expect(plain.getAttribute('style')).toBeNull();
+
+    rerender(<MemoryRouter><PageHero {...base} image="/images/services/x.webp" /></MemoryRouter>);
+    const withImage = container.querySelector('section')!;
+    expect(withImage).toHaveClass('page-hero', 'page-hero--image');
+    expect(withImage.style.getPropertyValue('--page-hero-image')).toBe("url('/images/services/x.webp')");
+  });
 });

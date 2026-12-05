@@ -518,6 +518,36 @@ section {
   max-width: 860px;
 }
 
+/* Decorative illustration, weighted right; cream wash keeps the headline at full contrast. */
+.page-hero--image {
+  background:
+    linear-gradient(90deg, rgba(255, 250, 240, 1) 0%, rgba(255, 250, 240, 0.96) 42%, rgba(255, 250, 240, 0.35) 72%, rgba(255, 250, 240, 0) 100%),
+    var(--page-hero-image) right center / cover no-repeat,
+    var(--bg-light);
+}
+
+@media (max-width: 860px) {
+  .page-hero--image {
+    background:
+      linear-gradient(180deg, rgba(255, 250, 240, 0.9) 0%, rgba(255, 250, 240, 0.94) 100%),
+      var(--page-hero-image) 70% center / cover no-repeat,
+      var(--bg-light);
+  }
+}
+
+.roadmap-illustration {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.roadmap-illustration img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
 .services,
 .case-studies,
 .projects,

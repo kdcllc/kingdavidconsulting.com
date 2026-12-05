@@ -10,6 +10,7 @@ const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 export const MicrosoftCopilotConsultingPage = () => (
   <>
     <PageHero
+      image="/images/services/microsoft-copilot-consulting.webp"
       eyebrow="Microsoft 365 Copilot"
       title="Microsoft Copilot consulting built around readiness, not assumptions."
       description="King David Consulting LLC helps organizations evaluate whether Copilot fits their environment, define the guardrails it needs, and support adoption in a way that people can actually use."

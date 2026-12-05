@@ -45,7 +45,8 @@ export default defineConfig(({ isSsrBuild }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg,webp}'],
-        globIgnores: ['**/node_modules/**/*'],
+        // Page illustrations load on demand; og-default.png is only fetched by link-preview crawlers.
+        globIgnores: ['**/node_modules/**/*', 'images/og-default.png', 'images/roadmap-path.webp', 'images/services/**'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

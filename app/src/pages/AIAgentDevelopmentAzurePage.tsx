@@ -10,6 +10,7 @@ const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 export const AIAgentDevelopmentAzurePage = () => (
   <>
     <PageHero
+      image="/images/services/ai-agent-development-azure.webp"
       eyebrow="Agentic AI"
       title="Azure AI agent development for teams that need automation with guardrails."
       description="King David Consulting LLC helps businesses design AI agents that connect to real systems, handle practical workflows, and stay aligned with governance, observability, and human oversight."

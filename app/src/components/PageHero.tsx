@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 type Action = {
@@ -13,6 +14,8 @@ interface PageHeroProps {
   description: string;
   primaryAction?: Action;
   secondaryAction?: Action;
+  /** Decorative background illustration (public path), weighted to the right of the hero. */
+  image?: string;
 }
 
 const renderAction = (action: Action) => {
@@ -41,9 +44,12 @@ const renderAction = (action: Action) => {
   );
 };
 
-const PageHero = ({ eyebrow, title, description, primaryAction, secondaryAction }: PageHeroProps) => {
+const PageHero = ({ eyebrow, title, description, primaryAction, secondaryAction, image }: PageHeroProps) => {
   return (
-    <section className="page-hero">
+    <section
+      className={image ? 'page-hero page-hero--image' : 'page-hero'}
+      style={image ? ({ '--page-hero-image': `url('${image}')` } as CSSProperties) : undefined}
+    >
       <div className="container">
         <div className="page-hero-content">
           <span className="hero-eyebrow">{eyebrow}</span>

@@ -102,6 +102,16 @@ export const AIStrategyRoadmapPage = () => (
       primaryAction={{ label: 'Start a strategy conversation', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
     />
+    <figure className="roadmap-illustration container">
+      <img
+        src="/images/roadmap-path.webp"
+        alt="A stone path rising across five terraces, each marked by a lantern, toward a sunlit city wall: the five readiness stages."
+        width={1600}
+        height={600}
+        loading="lazy"
+        decoding="async"
+      />
+    </figure>
     {readinessStages.map((stage, index) => (
       <PageSection
         key={stage.id}

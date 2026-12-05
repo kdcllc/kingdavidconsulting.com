@@ -8,10 +8,10 @@ export type HeadTag = {
   text?: string;
 };
 
-const OG_IMAGE = `${SITE_ORIGIN}/images/logos/site-logo-large.png`;
-// Pixel size of public/images/logos/site-logo-large.png.
-const OG_IMAGE_WIDTH = '823';
-const OG_IMAGE_HEIGHT = '543';
+const OG_IMAGE = `${SITE_ORIGIN}/images/og-default.png`;
+// Pixel size of public/images/og-default.png.
+const OG_IMAGE_WIDTH = '1200';
+const OG_IMAGE_HEIGHT = '630';
 
 export const pageTitle = (route: SiteRoute): string =>
   route.title.includes('|') ? route.title : `${route.title} | ${SITE_NAME}`;
