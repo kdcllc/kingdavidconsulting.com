@@ -30,23 +30,12 @@ var tags = {
 // ACS and Storage names are globally unique.
 var suffix = uniqueString(resourceGroup().id)
 
-// Static Web App (static-only: no linked backend).
-// The Standard SKU is kept unchanged (owner decision); it was only required while a
-// Function App backend was linked, so it can be reviewed for a downgrade later.
-resource staticWebApp 'Microsoft.Web/staticSites@2023-01-01' = {
+// Static Web App: referenced, never redeployed. Re-applying it from this template would
+// drop its GitHub link properties (repositoryUrl, branch, provider, deploymentAuthPolicy),
+// so the template only reads it. It must already exist (production: swa-kdcllc-prod,
+// Standard SKU, tagged azd-service-name=web) before this template is deployed.
+resource staticWebApp 'Microsoft.Web/staticSites@2023-01-01' existing = {
   name: '${abbrs.webSitesStaticSites}${environmentName}'
-  location: location
-  sku: {
-    name: 'Standard'
-    tier: 'Standard'
-  }
-  tags: union(tags, { 'azd-service-name': 'web' })
-  properties: {
-    buildProperties: {
-      appLocation: '/app'
-      outputLocation: 'dist'
-    }
-  }
 }
 
 // Azure Communication Services Email with a customer-managed (custom) domain.

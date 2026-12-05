@@ -4,7 +4,7 @@
 
 The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/`. `/contact` renders a contact form that posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The email `inquiries@kingdavidconsulting.com` remains the fallback when the form cannot send. Without JavaScript the form posts directly and the API answers with a `303` to the prerendered `/contact/thank-you` or `/contact/error` page.
 
-> The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Live Azure, Entra, and GitHub leftovers must be removed by hand - see [Contact backend decommission checklist](contact-backend-decommission.md). The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
+> The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Its live Azure, Entra, and GitHub leftovers were removed on 2026-12-05 - see [Contact backend decommission record](contact-backend-decommission.md). The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
 
 ## Overview
 
@@ -14,7 +14,7 @@ This document covers the deployment configuration for the site and its contact A
 
 ### Azure Resources (Auto-provisioned)
 
-- Azure Static Web App, plus the contact-form resources. `infra/main.bicep` (`targetScope = 'resourceGroup'`) provisions an Azure Communication Services Email service with the custom domain `kingdavidconsulting.com` (domain management `CustomerManaged`), a Communication Service, and a Storage account (StorageV2, `Standard_LRS`, TLS 1.2) used for the rate-limit table. `azure.yaml` still defines a single `web` service, so `azd deploy` ships only the frontend, not the API (the Deploy workflow does).
+- Azure Static Web App, plus the contact-form resources. `infra/main.bicep` (`targetScope = 'resourceGroup'`) references the existing Static Web App (an `existing` resource, never redeployed, so it must already exist) and provisions an Azure Communication Services Email service with the custom domain `kingdavidconsulting.com` (domain management `CustomerManaged`), a Communication Service, and a Storage account (StorageV2, `Standard_LRS`, TLS 1.2) used for the rate-limit table. `azure.yaml` still defines a single `web` service, so `azd deploy` ships only the frontend, not the API (the Deploy workflow does).
 - The Standard SKU is kept (owner decision).
 
 The contact form needs an Entra app registration for GitHub OIDC (used by the Infrastructure workflow) and five Static Web App application settings (see [Contact API app settings](#contact-api-app-settings)). The step-by-step owner setup is in [Infrastructure workflow](#infrastructure-workflow) and [Contact form setup](contact-setup.md).
@@ -80,7 +80,7 @@ azd up
 
 # This will:
 # - Provision into the resource group (the template is resource group-scoped)
-# - Deploy Static Web App
+# - Reference the existing Static Web App (it must already exist)
 # - Build and deploy the frontend
 ```
 
@@ -126,11 +126,11 @@ What a run does:
 - Keeps the email domain linked once its status is `Verified`, even when `link_email_domain` is `false`.
 - Deploys `infra/main.bicep`, then sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO` (from the `CONTACT_TO` production secret; an existing value is kept if the secret is empty, and the run fails if neither exists), and `IP_HASH_SALT` (generated once, never overwritten).
 - Prints the DNS verification records and the next owner step in the job summary.
-- Re-applies the Static Web App resource from `main.bicep` on every run.
+- Never redeploys the Static Web App: `main.bicep` only references it as an `existing` resource, so its GitHub link and settings are left untouched.
 
 Owner one-time steps, in order (details in [Contact form setup](contact-setup.md)):
 
-1. Unlink the legacy backend ([decommission checklist](contact-backend-decommission.md)).
+1. Unlink the legacy backend ([decommission record](contact-backend-decommission.md)).
 2. Register the `Microsoft.Communication` resource provider on the subscription.
 3. Create an Entra app registration with a federated credential (this repository, environment `production`) and give it Contributor on the resource group.
 4. Add the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `CONTACT_TO` to the `production` environment.
@@ -191,6 +191,6 @@ This removes the Static Web App and the other resources `azd` provisioned for th
 ## Additional Resources
 
 - [Contact form setup](contact-setup.md)
-- [Contact backend decommission checklist](contact-backend-decommission.md)
+- [Contact backend decommission record](contact-backend-decommission.md)
 - [Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/)
 - [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/)
