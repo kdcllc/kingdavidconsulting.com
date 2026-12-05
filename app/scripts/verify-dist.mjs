@@ -54,7 +54,7 @@ async function loadSite() {
 }
 
 async function main() {
-  const { siteRoutes, absoluteUrl, SITE_ORIGIN, pageTitle } = await loadSite();
+  const { siteRoutes, CONTACT_STATUS_ROUTES, absoluteUrl, SITE_ORIGIN, pageTitle } = await loadSite();
   check(siteRoutes.length > 0, 'siteRoutes is empty');
 
   // Route HTML
@@ -90,6 +90,20 @@ async function main() {
   check(/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/.test(nf), 'dist/404.html: missing noindex robots meta');
   check(nf.includes('Page not found'), 'dist/404.html: missing "Page not found" text');
 
+  // Contact status pages (noindex, prerendered, never in the sitemap)
+  check(CONTACT_STATUS_ROUTES.length > 0, 'CONTACT_STATUS_ROUTES is empty');
+  for (const route of CONTACT_STATUS_ROUTES) {
+    const rel = `${route.path.slice(1)}/index.html`;
+    const doc = parse(await read(rel));
+    check(doc.querySelectorAll('title').length === 1, `dist/${rel}: expected exactly one <title>`);
+    check(
+      /<meta[^>]*name="robots"[^>]*content="[^"]*noindex/.test(await read(rel)),
+      `dist/${rel}: missing noindex robots meta`,
+    );
+    const h1 = doc.querySelector('#root')?.querySelector('h1');
+    check(h1 && h1.text.trim().length > 0, `dist/${rel}: no non-empty <h1> inside #root`);
+  }
+
   // Sitemap
   const sitemap = await read('sitemap.xml');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]));
@@ -97,6 +111,7 @@ async function main() {
   check(locs.length === expected.length && new Set(locs).size === locs.length, `dist/sitemap.xml: expected ${expected.length} distinct <loc>, found ${locs.length}`);
   for (const url of expected) check(locs.includes(url), `dist/sitemap.xml: missing ${url}`);
   for (const url of locs) check(expected.includes(url), `dist/sitemap.xml: unexpected ${url}`);
+  for (const route of CONTACT_STATUS_ROUTES) check(!locs.includes(absoluteUrl(route.path)), `dist/sitemap.xml: must not list ${route.path}`);
 
   // Markdown + llms-full
   const full = await read('llms-full.txt');

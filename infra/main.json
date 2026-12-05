@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "4947656751632560148"
+      "templateHash": "6045383621928698671"
     }
   },
   "parameters": {
@@ -27,18 +27,42 @@
         "description": "Primary location for all resources"
       },
       "minLength": 1
+    },
+    "emailDomainName": {
+      "type": "string",
+      "defaultValue": "kingdavidconsulting.com",
+      "metadata": {
+        "description": "Custom email domain registered with Azure Communication Services Email"
+      }
+    },
+    "dataLocation": {
+      "type": "string",
+      "defaultValue": "United States",
+      "metadata": {
+        "description": "Data location for the Communication and Email services"
+      }
+    },
+    "linkEmailDomain": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Link the email domain to the Communication Service. ACS links only verified custom domains, so the first run creates the domain unlinked."
+      }
     }
   },
   "variables": {
     "$fxv#0": {
       "resourcesResourceGroups": "rg-",
       "webSitesStaticSites": "swa-",
-      "storageStorageAccounts": "st"
+      "storageStorageAccounts": "st",
+      "communicationCommunicationServices": "acs-",
+      "communicationEmailServices": "email-"
     },
     "abbrs": "[variables('$fxv#0')]",
     "tags": {
       "azd-env-name": "[parameters('environmentName')]"
-    }
+    },
+    "suffix": "[uniqueString(resourceGroup().id)]"
   },
   "resources": {
     "staticWebApp": {
@@ -56,6 +80,61 @@
           "appLocation": "/app",
           "outputLocation": "dist"
         }
+      }
+    },
+    "emailService": {
+      "type": "Microsoft.Communication/emailServices",
+      "apiVersion": "2023-04-01",
+      "name": "[format('{0}{1}-{2}', variables('abbrs').communicationEmailServices, take(parameters('environmentName'), 30), variables('suffix'))]",
+      "location": "global",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "dataLocation": "[parameters('dataLocation')]"
+      }
+    },
+    "emailDomain": {
+      "type": "Microsoft.Communication/emailServices/domains",
+      "apiVersion": "2023-04-01",
+      "name": "[format('{0}/{1}', format('{0}{1}-{2}', variables('abbrs').communicationEmailServices, take(parameters('environmentName'), 30), variables('suffix')), parameters('emailDomainName'))]",
+      "location": "global",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "domainManagement": "CustomerManaged",
+        "userEngagementTracking": "Disabled"
+      },
+      "dependsOn": [
+        "emailService"
+      ]
+    },
+    "communicationService": {
+      "type": "Microsoft.Communication/communicationServices",
+      "apiVersion": "2023-04-01",
+      "name": "[format('{0}{1}-{2}', variables('abbrs').communicationCommunicationServices, take(parameters('environmentName'), 30), variables('suffix'))]",
+      "location": "global",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "dataLocation": "[parameters('dataLocation')]",
+        "linkedDomains": "[if(parameters('linkEmailDomain'), createArray(resourceId('Microsoft.Communication/emailServices/domains', format('{0}{1}-{2}', variables('abbrs').communicationEmailServices, take(parameters('environmentName'), 30), variables('suffix')), parameters('emailDomainName'))), createArray())]"
+      },
+      "dependsOn": [
+        "emailDomain"
+      ]
+    },
+    "storageAccount": {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-01-01",
+      "name": "[format('{0}{1}', variables('abbrs').storageStorageAccounts, variables('suffix'))]",
+      "location": "[parameters('location')]",
+      "kind": "StorageV2",
+      "sku": {
+        "name": "Standard_LRS"
+      },
+      "tags": "[variables('tags')]",
+      "properties": {
+        "minimumTlsVersion": "TLS1_2",
+        "allowBlobPublicAccess": false,
+        "supportsHttpsTrafficOnly": true,
+        "allowSharedKeyAccess": true
       }
     }
   },
@@ -79,6 +158,22 @@
     "AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN": {
       "type": "securestring",
       "value": "[listSecrets('staticWebApp', '2023-01-01').properties.apiKey]"
+    },
+    "communicationServiceName": {
+      "type": "string",
+      "value": "[format('{0}{1}-{2}', variables('abbrs').communicationCommunicationServices, take(parameters('environmentName'), 30), variables('suffix'))]"
+    },
+    "storageAccountName": {
+      "type": "string",
+      "value": "[format('{0}{1}', variables('abbrs').storageStorageAccounts, variables('suffix'))]"
+    },
+    "mailFrom": {
+      "type": "string",
+      "value": "[format('DoNotReply@{0}', parameters('emailDomainName'))]"
+    },
+    "emailDomainVerificationRecords": {
+      "type": "object",
+      "value": "[reference('emailDomain').verificationRecords]"
     }
   }
 }

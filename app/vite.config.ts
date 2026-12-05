@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { copyFileSync } from 'fs'
@@ -117,6 +118,12 @@ export default defineConfig(({ isSsrBuild }) => ({
   server: {
     port: 5173,
     strictPort: false,
+    fs: {
+      // Serve only app/'s workspace root plus the shared contact contract
+      // (../api/src/shared). Anchored on __dirname so it holds from any cwd;
+      // no `deny` key, so Vite's built-in deny defaults stay in force.
+      allow: [searchForWorkspaceRoot(__dirname), resolve(__dirname, '../api/src/shared')],
+    },
     watch: {
       // Workaround for Linux inotify watcher limits
       usePolling: true,

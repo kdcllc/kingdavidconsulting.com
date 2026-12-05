@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { faqsByPath } from '../content/faqs';
 import { pageTitle, renderHeadTags } from './head';
-import { NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, absoluteUrl, getRoute, siteRoutes } from './routes';
+import { renderSitemapXml } from './sitemap';
+import { CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, absoluteUrl, getRoute, siteRoutes } from './routes';
 import type { SiteRoute } from './types';
 
 const parseHead = (route: SiteRoute): Document => new DOMParser().parseFromString(`<html><head>${renderHeadTags(route)}</head><body></body></html>`, 'text/html');
@@ -40,6 +41,7 @@ describe('getRoute', () => {
     expect(getRoute('/nope')).toBeUndefined();
     expect(getRoute('/about//')).toBeUndefined();
     expect(getRoute('/contact/thank-you')).toBeUndefined();
+    expect(getRoute('/contact/error')).toBeUndefined();
   });
 });
 
@@ -130,5 +132,26 @@ describe('NOT_FOUND_ROUTE', () => {
     expect(siteRoutes).not.toContain(NOT_FOUND_ROUTE);
     expect(getRoute('/404')).toBeUndefined();
     expect(doc.querySelector('title')?.textContent).toBe(pageTitle(NOT_FOUND_ROUTE));
+  });
+});
+
+describe('CONTACT_STATUS_ROUTES', () => {
+  it('holds the noindex thank-you and error routes outside siteRoutes and the sitemap', () => {
+    expect(CONTACT_STATUS_ROUTES.map((r) => r.path)).toEqual(['/contact/thank-you', '/contact/error']);
+    const sitemap = renderSitemapXml(siteRoutes, '2026-01-01');
+    for (const r of CONTACT_STATUS_ROUTES) {
+      expect(r.noindex).toBe(true);
+      expect(r.kind).toBe('contact');
+      expect(r.description.length).toBeGreaterThanOrEqual(50);
+      expect(r.description.length).toBeLessThanOrEqual(160);
+      expect(siteRoutes.map((s) => s.path)).not.toContain(r.path);
+      expect(sitemap).not.toContain(absoluteUrl(r.path));
+      const doc = parseHead(r);
+      expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+      expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
+    }
+  });
+  it('does not mention booking in the /contact description', () => {
+    expect(getRoute('/contact')!.description).not.toMatch(/book/i);
   });
 });

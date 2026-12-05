@@ -1,0 +1,225 @@
+name: Infrastructure
+
+# Provisions infra/main.bicep (ACS Email, Communication Service, Storage) and configures
+# the Static Web App application settings. Manual only; never deploys site content.
+# Safe to re-run. See docs/contact-backend-decommission.md for the legacy backend step.
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: Existing resource group that holds the Static Web App
+        required: true
+      link_email_domain:
+        description: Link the email domain to the Communication Service (only after the domain is verified)
+        type: boolean
+        default: false
+      environment_name:
+        description: Environment name (swa-<name> is the Static Web App)
+        default: kdcllc-prod
+      location:
+        description: Azure region (must equal the existing Static Web App region)
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: infra
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    name: Provision and configure
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    if: github.ref == 'refs/heads/master'
+    env:
+      RG: ${{ inputs.resource_group }}
+      LOCATION: ${{ inputs.location }}
+      ENV_NAME: ${{ inputs.environment_name }}
+      LINK_INPUT: ${{ inputs.link_email_domain }}
+      EMAIL_DOMAIN: kingdavidconsulting.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Check Azure sign-in secrets
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          missing=""
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
+            if [ -z "${!name}" ]; then
+              missing="${missing:+$missing, }$name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing production environment secret(s): $missing."
+            exit 1
+          fi
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Check resource group
+        run: |
+          if ! exists=$(az group exists --name "$RG"); then
+            echo "::error::Could not check whether resource group $RG exists (az group exists failed). Check the sign-in and the role assignment."
+            exit 1
+          fi
+          if [ "$exists" != "true" ]; then
+            echo "::error::Resource group $RG does not exist; the workflow identity cannot create groups."
+            exit 1
+          fi
+
+      # Managed Functions cannot coexist with a linked backend.
+      - name: Check for a legacy linked backend
+        run: |
+          backend=$(az staticwebapp backends show --name "swa-$ENV_NAME" --resource-group "$RG" --query backendResourceId -o tsv 2>/dev/null || true)
+          if [ -n "$backend" ]; then
+            echo "::error::swa-$ENV_NAME still has a linked backend. Unlink it first: see docs/contact-backend-decommission.md step 1."
+            exit 1
+          fi
+
+      # A run with link_email_domain=false must never unlink a domain that is already verified.
+      - name: Decide domain link
+        id: link
+        run: |
+          set -eu
+          az extension add --name communication --upgrade --yes --only-show-errors
+          email_service=$(az resource list -g "$RG" --resource-type Microsoft.Communication/emailServices --query "[0].name" -o tsv)
+          status=""
+          if [ -n "$email_service" ]; then
+            if ! status=$(az communication email domain show --domain-name "$EMAIL_DOMAIN" --email-service-name "$email_service" -g "$RG" --query verificationStates.Domain.status -o tsv 2>/tmp/domain-show.err); then
+              if grep -qiE 'ResourceNotFound|NotFound|could not be found|was not found' /tmp/domain-show.err; then
+                status=""
+              else
+                echo "::error::Could not read the email domain status:"
+                cat /tmp/domain-show.err
+                exit 1
+              fi
+            fi
+          fi
+          if [ "$LINK_INPUT" = "true" ]; then
+            link=true; why="the link_email_domain input is true"
+          elif [ "$status" = "Verified" ]; then
+            link=true; why="the domain is already Verified (links are sticky)"
+          else
+            link=false; why="the input is false and the domain status is '${status:-absent}'"
+          fi
+          echo "link=$link" >> "$GITHUB_OUTPUT"
+          echo "why=$why" >> "$GITHUB_OUTPUT"
+          echo "linkEmailDomain used: $link ($why)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy infra/main.bicep
+        id: deploy
+        env:
+          LINK: ${{ steps.link.outputs.link }}
+        run: |
+          set -eu
+          out=$(az deployment group create --resource-group "$RG" --template-file infra/main.bicep --parameters environmentName="$ENV_NAME" location="$LOCATION" linkEmailDomain="$LINK" --query properties.outputs --output json)
+          echo "acs_name=$(jq -r '.communicationServiceName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
+          echo "storage_name=$(jq -r '.storageAccountName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
+          echo "mail_from=$(jq -r '.mailFrom.value' <<< "$out")" >> "$GITHUB_OUTPUT"
+          jq -c '.emailDomainVerificationRecords.value' <<< "$out" > "$RUNNER_TEMP/verification-records.json"
+
+      - name: Fetch connection strings
+        env:
+          ACS_NAME: ${{ steps.deploy.outputs.acs_name }}
+          STORAGE_NAME: ${{ steps.deploy.outputs.storage_name }}
+        run: |
+          set -eu
+          acs=$(az communication list-key --name "$ACS_NAME" --resource-group "$RG" --query primaryConnectionString --output tsv)
+          echo "::add-mask::$acs"
+          storage=$(az storage account show-connection-string --name "$STORAGE_NAME" --resource-group "$RG" --query connectionString --output tsv)
+          echo "::add-mask::$storage"
+          echo "ACS_CONNECTION_STRING=$acs" >> "$GITHUB_ENV"
+          echo "STORAGE_CONNECTION_STRING=$storage" >> "$GITHUB_ENV"
+
+      - name: Configure Static Web App settings
+        env:
+          SWA: swa-${{ inputs.environment_name }}
+          MAIL_FROM: ${{ steps.deploy.outputs.mail_from }}
+          ACS_NAME: ${{ steps.deploy.outputs.acs_name }}
+          STORAGE_NAME: ${{ steps.deploy.outputs.storage_name }}
+          CONTACT_TO_SECRET: ${{ secrets.CONTACT_TO }}
+          LINK: ${{ steps.link.outputs.link }}
+          LINK_WHY: ${{ steps.link.outputs.why }}
+        run: |
+          set -eu
+          if [ -n "$CONTACT_TO_SECRET" ]; then echo "::add-mask::$CONTACT_TO_SECRET"; fi
+
+          # Read one existing app setting into $current (empty when absent); mask it at once.
+          read_setting() {
+            current=$(az staticwebapp appsettings list --name "$SWA" --resource-group "$RG" --query "properties.$1" --output tsv)
+            if [ "$current" = "None" ]; then current=""; fi
+            if [ -n "$current" ]; then echo "::add-mask::$current"; fi
+          }
+
+          settings=("ACS_CONNECTION_STRING=$ACS_CONNECTION_STRING" "STORAGE_CONNECTION_STRING=$STORAGE_CONNECTION_STRING" "MAIL_FROM=$MAIL_FROM")
+          summary=""
+
+          # Generated only when absent; never overwritten.
+          read_setting IP_HASH_SALT
+          if [ -n "$current" ]; then
+            summary="$summary- IP_HASH_SALT: kept (already set)"$'\n'
+          else
+            generated=$(openssl rand -base64 32)
+            echo "::add-mask::$generated"
+            settings+=("IP_HASH_SALT=$generated")
+            summary="$summary- IP_HASH_SALT: generated"$'\n'
+          fi
+
+          if [ -n "$CONTACT_TO_SECRET" ]; then
+            settings+=("CONTACT_TO=$CONTACT_TO_SECRET")
+            summary="$summary- CONTACT_TO: set from the production secret"$'\n'
+          else
+            read_setting CONTACT_TO
+            if [ -n "$current" ]; then
+              summary="$summary- CONTACT_TO: kept (already set)"$'\n'
+            else
+              echo "::error::CONTACT_TO is not set. Add it as a production environment secret (inbox for contact messages)."
+              exit 1
+            fi
+          fi
+
+          az staticwebapp appsettings set --name "$SWA" --resource-group "$RG" --setting-names "${settings[@]}" --output none
+
+          {
+            echo "## Infrastructure"
+            echo "- Resource group: $RG"
+            echo "- Static Web App: $SWA"
+            echo "- Communication Service: $ACS_NAME"
+            echo "- Storage account: $STORAGE_NAME"
+            echo "- MAIL_FROM: $MAIL_FROM (set)"
+            echo "- ACS_CONNECTION_STRING, STORAGE_CONNECTION_STRING: set"
+            echo "- linkEmailDomain: $LINK ($LINK_WHY)"
+            printf '%s' "$summary"
+            echo
+            echo "### Email domain verification records"
+            echo '```json'
+            jq . "$RUNNER_TEMP/verification-records.json"
+            echo '```'
+            echo
+            echo "Next owner step: add these DNS records (merge the SPF include into the existing Microsoft 365 SPF record), verify the domain in the Azure portal or with \`az communication email domain initiate-verification\`, then re-run this workflow with \`link_email_domain: true\`."
+            if [ "$LINK" != "true" ]; then
+              echo
+              echo "**The domain is not linked: mail will not send until that re-run.**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

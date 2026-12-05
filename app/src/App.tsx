@@ -20,6 +20,7 @@ import { DotnetModernizationPage } from './pages/DotnetModernizationPage';
 import { ForMinistriesPage } from './pages/ForMinistriesPage';
 import { AzureCostOptimizationPage } from './pages/AzureCostOptimizationPage';
 import ContactPage from './pages/ContactPage';
+import ContactStatusPage from './pages/ContactStatusPage';
 import { AIStrategyRoadmapPage } from './pages/AIStrategyRoadmapPage';
 import FaqSection from './components/FaqSection';
 import { faqsByPath } from './content/faqs';
@@ -47,6 +48,8 @@ function App() {
         <Route path="/ai-strategy-roadmap" element={<AIStrategyRoadmapPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/contact/thank-you" element={<ContactStatusPage variant="sent" />} />
+        <Route path="/contact/error" element={<ContactStatusPage variant="error" />} />
         <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
@@ -89,7 +92,7 @@ function HomePage() {
       <CtaSection
         title="Start with the decision in front of you."
         description="Tell us the outcome you want, the constraints you see, and the next decision you need to make. We will place you on the readiness path from exploring to realizing value."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <CaseStudies />
@@ -97,8 +100,8 @@ function HomePage() {
       <Projects />
       <CtaSection
         title="Ready to pressure-test a real use case?"
-        description="Start with your business outcome, data path, or adoption constraint, and book a call to work out your next step."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        description="Start with your business outcome, data path, or adoption constraint, and send us a message to work out your next step."
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'Explore Azure modernization', href: '/azure-migration-modernization', variant: 'secondary' }}
         variant="light"
       />
@@ -116,7 +119,7 @@ function ServicesPage() {
         eyebrow="Services"
         title="A strategy journey for teams that need the next move to be obvious."
         description="Whether you are exploring, planning, implementing, scaling, or realizing value, define the business outcome first, make data readiness explicit second, and design adoption third."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <DeliveryProcess />
@@ -124,7 +127,7 @@ function ServicesPage() {
       <CtaSection
         title="If the next decision is still fuzzy, start with value-driver clarity."
         description="Share the current workflow, the systems in play, and the strategy decision you need to make across the five value drivers. Compare where you are against the AI strategy roadmap."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'View the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <FaqSection faqs={faqsByPath['/services']} />
@@ -140,14 +143,14 @@ function ProjectsPage() {
         eyebrow="Work"
         title="Real work that makes the offer tangible."
         description="See how the work connects to business strategy, data readiness, and adoption planning."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <Projects />
       <CtaSection
         title="Need similar thinking applied to your environment?"
-        description="Bring the current stack and the business constraint, and book a call to talk through the best fit."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        description="Bring the current stack and the business constraint, and send us a message to talk through the best fit."
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
       />
       <Contact />
     </>
@@ -161,7 +164,7 @@ function CaseStudiesPage() {
         eyebrow="Proof"
         title="Proof organized by what clients need."
         description="This page surfaces proof that shows how the offer translates into clear priorities, data readiness, and adoption planning."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
       <CaseStudies />
@@ -178,7 +181,7 @@ function ClientsPage() {
         eyebrow="Clients"
         title="Organizations that have trusted the work."
         description="Microsoft-friendly delivery, Azure readiness, and practical implementation patterns that support enterprise adoption."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
       <Clients />
@@ -195,7 +198,7 @@ function AboutPage() {
         eyebrow="About"
         title="A focused practice with a practical point of view on modern transformation."
         description="Helping organizations at every readiness stage, from exploring AI to realizing value, with clearer architecture, data readiness, and modernization work."
-        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <About />

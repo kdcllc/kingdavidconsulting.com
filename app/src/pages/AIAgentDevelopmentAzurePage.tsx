@@ -1,8 +1,11 @@
 import PageHero from '../components/PageHero';
-import { contactDrafts } from '../utils/contactDrafts';
+import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
 import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
+
+const TOPIC: TopicId = 'ai-agents';
+const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 
 export const AIAgentDevelopmentAzurePage = () => (
   <>
@@ -10,8 +13,8 @@ export const AIAgentDevelopmentAzurePage = () => (
       eyebrow="Agentic AI"
       title="Azure AI agent development for teams that need automation with guardrails."
       description="King David Consulting LLC helps businesses design AI agents that connect to real systems, handle practical workflows, and stay aligned with governance, observability, and human oversight."
-      primaryAction={{ label: 'Book a call', href: '/contact' }}
-      secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: contactDrafts.aiAgentDevelopment, variant: 'secondary' }}
+      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: CONTACT_HREF, variant: 'secondary' }}
     />
     <RoadmapFit path="/ai-agent-development-azure" />
     <PageSection kicker="Definition" title="What are AI agents?" description="AI agents are systems that can reason over a task, use tools, and move work forward within defined limits. They are useful when a process needs more than a single prompt and response.">
@@ -36,6 +39,6 @@ export const AIAgentDevelopmentAzurePage = () => (
       <div className="pillar-grid">{['Define the business task and success criteria', 'Assess architecture and data readiness', 'Build a pilot with tool access and guardrails', 'Validate outcomes and decide whether to scale'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
     </PageSection>
     <FaqSection faqs={faqsByPath['/ai-agent-development-azure']} />
-    <PillarCTA title="Discuss an AI Agent Pilot" description="If you want to explore agentic AI on Azure, start with one focused use case and a delivery plan that can be validated before scale." primaryAction={{ label: 'Book a call', href: '/contact' }} secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: contactDrafts.aiAgentDevelopment }} />
+    <PillarCTA title="Discuss an AI Agent Pilot" description="If you want to explore agentic AI on Azure, start with one focused use case and a delivery plan that can be validated before scale." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: CONTACT_HREF }} />
   </>
 );

@@ -13,7 +13,7 @@ export function render(url: string): string {
   );
 }
 
-export { siteRoutes, NOT_FOUND_ROUTE, SITE_ORIGIN, SITE_NAME, absoluteUrl } from './site/routes.ts';
+export { siteRoutes, CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_ORIGIN, SITE_NAME, absoluteUrl } from './site/routes.ts';
 export { renderHeadTags } from './site/head.ts';
 export { renderSitemapXml } from './site/sitemap.ts';
 export { htmlToMarkdown } from './site/markdown.ts';

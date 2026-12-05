@@ -21,7 +21,8 @@ describe('Navbar', () => {
     expect(hrefOf('.NET Modernization')).toBe('/dotnet-modernization');
     expect(hrefOf('Technology for Ministries')).toBe('/for-ministries');
     expect(hrefOf('Azure Cost Optimization')).toBe('/azure-cost-optimization');
-    expect(hrefOf('Book a call')).toBe('/contact');
+    expect(within(desktop).getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
+    expect(within(desktop).queryByRole('link', { name: 'Book a call' })).toBeNull();
     const blog = within(desktop).getByRole('link', { name: 'Blog' });
     expect(blog).toHaveAttribute('target', '_blank');
     expect(blog).toHaveAttribute('rel', 'noopener noreferrer');

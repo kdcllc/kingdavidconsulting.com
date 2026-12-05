@@ -81,8 +81,8 @@ const StageSelfCheck = () => {
           <strong>Next step:</strong> {current.howWeHelp}
         </p>
         {next ? <p className="roadmap-selfcheck-next">After that, the focus moves toward {next.name}.</p> : null}
-        <Link className="cta-button" to="/contact">
-          Book a strategy call
+        <Link className="cta-button" to="/contact?topic=ai-strategy">
+          Start a strategy conversation
         </Link>
       </div>
     </div>
@@ -95,7 +95,7 @@ export const AIStrategyRoadmapPage = () => (
       eyebrow="AI strategy roadmap"
       title="A five-stage AI strategy roadmap for organizations that want results, not experiments."
       description="Find where your organization stands today, see which of five value drivers needs attention first, and leave with a sequenced next step you can act on."
-      primaryAction={{ label: 'Book a strategy call', href: '/contact' }}
+      primaryAction={{ label: 'Start a strategy conversation', href: '/contact?topic=ai-strategy' }}
       secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
     />
     {readinessStages.map((stage, index) => (
@@ -180,8 +180,8 @@ export const AIStrategyRoadmapPage = () => (
     </section>
     <PillarCTA
       title="Talk through your stage"
-      description="Bring your self-check result to a short call and leave with a clear next step for your organization."
-      primaryAction={{ label: 'Pick a time to talk', href: '/contact' }}
+      description="Bring your self-check result to a short message and leave with a clear next step for your organization."
+      primaryAction={{ label: 'Send us a message', href: '/contact?topic=ai-strategy' }}
       secondaryAction={{ label: 'Review services', href: '/services' }}
     />
   </>

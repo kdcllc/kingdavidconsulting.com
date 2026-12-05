@@ -1,8 +1,11 @@
 import PageHero from '../components/PageHero';
-import { contactDrafts } from '../utils/contactDrafts';
+import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
 import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
+
+const TOPIC: TopicId = 'copilot';
+const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 
 export const MicrosoftCopilotConsultingPage = () => (
   <>
@@ -10,8 +13,8 @@ export const MicrosoftCopilotConsultingPage = () => (
       eyebrow="Microsoft 365 Copilot"
       title="Microsoft Copilot consulting built around readiness, not assumptions."
       description="King David Consulting LLC helps organizations evaluate whether Copilot fits their environment, define the guardrails it needs, and support adoption in a way that people can actually use."
-      primaryAction={{ label: 'Book a call', href: '/contact' }}
-      secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: contactDrafts.copilotConsulting, variant: 'secondary' }}
+      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: CONTACT_HREF, variant: 'secondary' }}
     />
     <RoadmapFit path="/microsoft-copilot-consulting" />
     <PageSection kicker="Failure modes" title="Why Copilot projects fail" description="The tool is usually not the problem. The process around it is. Many rollouts fail because organizations skip the basic questions that govern trust and adoption.">
@@ -76,8 +79,8 @@ export const MicrosoftCopilotConsultingPage = () => (
     <PillarCTA
       title="Schedule a Copilot Readiness Assessment"
       description="If you are evaluating Microsoft 365 Copilot, start with readiness, use cases, and governance so the rollout is supportable from day one."
-      primaryAction={{ label: 'Book a call', href: '/contact' }}
-      secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: contactDrafts.copilotConsulting }}
+      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: CONTACT_HREF }}
     />
   </>
 );

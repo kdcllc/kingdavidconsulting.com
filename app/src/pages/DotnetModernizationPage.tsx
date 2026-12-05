@@ -1,12 +1,15 @@
 import PageHero from '../components/PageHero';
-import { contactDrafts } from '../utils/contactDrafts';
+import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
 import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
 
+const TOPIC: TopicId = 'dotnet-modernization';
+const CONTACT_HREF = `/contact?topic=${TOPIC}`;
+
 export const DotnetModernizationPage = () => (
   <>
-    <PageHero eyebrow="Modernization" title=".NET modernization services that protect the business while the platform changes." description="King David Consulting LLC helps organizations move older .NET applications toward modern hosting, better maintainability, and cleaner delivery processes without treating modernization as a blind rewrite." primaryAction={{ label: 'Book a call', href: '/contact' }} secondaryAction={{ label: 'Request a Modernization Assessment', href: contactDrafts.dotnetModernization, variant: 'secondary' }} />
+    <PageHero eyebrow="Modernization" title=".NET modernization services that protect the business while the platform changes." description="King David Consulting LLC helps organizations move older .NET applications toward modern hosting, better maintainability, and cleaner delivery processes without treating modernization as a blind rewrite." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Request a Modernization Assessment', href: CONTACT_HREF, variant: 'secondary' }} />
     <RoadmapFit path="/dotnet-modernization" />
     <PageSection kicker="Risk" title="Risks of staying on legacy .NET" description="Older applications often keep working longer than they should, but the hidden cost shows up in maintenance, security, and delivery velocity.">
       <TwoColumnList leftTitle="Typical risks" rightTitle="Why modernization matters" leftItems={['Rising maintenance overhead and specialist dependency', 'Security controls that lag current standards', 'Slow release cycles and fragile deployments', 'Architecture that blocks cloud-native improvements']} rightItems={['Create a sustainable operating model', 'Reduce release friction and operational risk', 'Improve compatibility with Azure services', 'Open the door to observability and automation improvements']} />
@@ -30,6 +33,6 @@ export const DotnetModernizationPage = () => (
       <div className="pillar-grid">{['Inventory and priority ranking', 'Strategy selection and target state definition', 'Pilot implementation and validation', 'Scale-out roadmap and follow-on improvements'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
     </PageSection>
     <FaqSection faqs={faqsByPath['/dotnet-modernization']} />
-    <PillarCTA title="Request a Modernization Assessment" description="If your older .NET application is slowing delivery or creating operational risk, start with an assessment and modernization roadmap." primaryAction={{ label: 'Book a call', href: '/contact' }} secondaryAction={{ label: 'Request a Modernization Assessment', href: contactDrafts.dotnetModernization }} />
+    <PillarCTA title="Request a Modernization Assessment" description="If your older .NET application is slowing delivery or creating operational risk, start with an assessment and modernization roadmap." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Request a Modernization Assessment', href: CONTACT_HREF }} />
   </>
 );

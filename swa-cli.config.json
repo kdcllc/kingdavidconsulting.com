@@ -3,6 +3,7 @@
   "configurations": {
     "kingdavidconsulting": {
       "appLocation": "app",
+      "apiLocation": "api",
       "outputLocation": "dist",
       "appBuildCommand": "npm run build",
       "appDevserverUrl": "http://localhost:5173"

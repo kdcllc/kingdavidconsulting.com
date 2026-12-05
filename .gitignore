@@ -2,6 +2,7 @@
 node_modules/
 package-lock.json
 !app/package-lock.json
+!api/package-lock.json
 
 # SWA CLI
 .swa/
@@ -15,6 +16,7 @@ output/
 # Azure Functions compiled output
 api/**/*.js
 api/**/*.js.map
+api/dist/
 api/**/*.d.ts.map
 
 # Environment variables

@@ -2,7 +2,7 @@ const trustPoints = [
   'Meets you at your current readiness stage and focuses on the next one.',
   'Built for teams that want clearer decisions and stronger delivery outcomes.',
   'Uses a direct, client-facing approach instead of heavy technical noise.',
-  'Keeps the next step simple: book a call and talk it through.',
+  'Keeps the next step simple: send us a message and talk it through.',
 ];
 
 const About = () => {

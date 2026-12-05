@@ -2,7 +2,7 @@
   "service": "kingdavidconsulting.com",
   "type": "static-api",
   "version": "2026-11-01",
-  "description": "Static, read-only API namespace for discovery and machine-readable status.",
+  "description": "Static discovery documents and machine-readable status, plus the contact form endpoint.",
   "formats": [
     "application/json",
     "text/markdown",
@@ -10,13 +10,19 @@
   ],
   "endpoints": {
     "discovery": {
-      "path": "/api",
+      "path": "/site.json",
       "method": "GET",
       "format": "application/json",
-      "description": "API namespace index (you are here)"
+      "description": "Discovery index (you are here)"
+    },
+    "contact": {
+      "path": "/api/contact",
+      "method": "POST",
+      "format": "application/json",
+      "description": "Submit the contact form (name, email, topic, message); the site contact page at /contact is the human entry point"
     },
     "status": {
-      "path": "/api/status.json",
+      "path": "/status.json",
       "method": "GET",
       "format": "application/json",
       "description": "Static site status and metadata"
@@ -90,13 +96,13 @@
     "name": "King David Consulting LLC",
     "description": "Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.",
     "contact": {
-      "booking_url": "https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous",
+      "contact_form": "https://kingdavidconsulting.com/contact",
       "email": "inquiries@kingdavidconsulting.com"
     }
   },
   "notes": [
-    "This namespace is static and read-only.",
-    "Only GET requests are supported; there are no write endpoints.",
-    "To contact the firm, use the booking page or email listed in site_metadata."
+    "Discovery documents are static and read-only (GET).",
+    "The only write endpoint is POST /api/contact, which backs the contact form.",
+    "To contact the firm, use the contact form or email listed in site_metadata."
   ]
 }

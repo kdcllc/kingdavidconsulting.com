@@ -34,7 +34,9 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: |
+            app/package-lock.json
+            api/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -47,6 +49,27 @@ jobs:
       - name: Test
         run: npm test -- --run
         working-directory: app
+
+      - name: Install API dependencies
+        run: npm ci
+        working-directory: api
+
+      - name: Typecheck API
+        run: npm run typecheck
+        working-directory: api
+
+      - name: Test API
+        run: npm test -- --run
+        working-directory: api
+
+      - name: Build API
+        run: npm run build
+        working-directory: api
+
+      # Deploy the tested bytes: ship production dependencies only.
+      - name: Prune API dev dependencies
+        run: npm prune --omit=dev
+        working-directory: api
 
       # app/vite.config.ts copies staticwebapp.config.json into app/dist during
       # the build, so the uploaded artifact carries the SWA routing config.
@@ -74,5 +97,6 @@ jobs:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN }}
           action: upload
           app_location: app/dist
+          api_location: api
           skip_app_build: true
           skip_api_build: true

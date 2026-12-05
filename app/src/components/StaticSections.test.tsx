@@ -23,7 +23,7 @@ describe('Hero', () => {
   it('has the h1, CTA links and a chip per readiness stage', () => {
     const { container } = r(<Hero />);
     expect(screen.getByRole('heading', { level: 1, name: /Know your AI readiness stage/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Book a strategy call' })).toHaveAttribute('href', '/contact');
+    expect(screen.getByRole('link', { name: 'Start a strategy conversation' })).toHaveAttribute('href', '/contact');
     expect(screen.getByRole('link', { name: 'Explore the AI strategy roadmap' })).toHaveAttribute('href', '/ai-strategy-roadmap');
     const chips = within(screen.getByLabelText('Readiness stages')).getAllByText(/.+/);
     expect(chips.map((c) => c.textContent)).toEqual(readinessStages.map((s) => s.name));

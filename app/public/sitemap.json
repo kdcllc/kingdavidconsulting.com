@@ -44,7 +44,7 @@
       "url": "https://kingdavidconsulting.com/contact",
       "path": "/contact",
       "markdown": "https://kingdavidconsulting.com/contact.md",
-      "description": "Book a call or email King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision.",
+      "description": "Send a message through the contact form or email King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision.",
       "priority": 0.8,
       "changefreq": "yearly"
     },
@@ -132,14 +132,14 @@
   ],
   "resources": [
     {
-      "title": "API Namespace Index",
-      "path": "/api",
-      "description": "Machine-readable API discovery endpoint",
+      "title": "Discovery Index",
+      "path": "/site.json",
+      "description": "Machine-readable discovery document",
       "format": "application/json"
     },
     {
       "title": "Site Status",
-      "path": "/api/status.json",
+      "path": "/status.json",
       "description": "Static site status and metadata",
       "format": "application/json"
     },

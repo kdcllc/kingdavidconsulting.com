@@ -1,5 +1,7 @@
 {
   "resourcesResourceGroups": "rg-",
   "webSitesStaticSites": "swa-",
-  "storageStorageAccounts": "st"
+  "storageStorageAccounts": "st",
+  "communicationCommunicationServices": "acs-",
+  "communicationEmailServices": "email-"
 }

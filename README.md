@@ -7,11 +7,11 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact**: Microsoft Bookings booking page (opens in a new tab) on `/contact`, plus email (no form, no backend)
+- **Contact**: contact form on `/contact` posting to `POST /api/contact`, a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; `inquiries@kingdavidconsulting.com` is shown as an email fallback
 - **Pages**: includes an `/ai-strategy-roadmap` page (five readiness stages, five value drivers, self-check, FAQ)
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
-- **Infrastructure**: Bicep + Azure Developer CLI
+- **Infrastructure**: Bicep + Azure Developer CLI (Static Web App, Azure Communication Services Email, Storage)
 - **CI/CD**: GitHub Actions
 - **Styling**: CSS3 with custom properties
 - **PWA**: Installable app manifest; asset precaching via Workbox (no offline page browsing)
@@ -30,6 +30,7 @@ kingdavidconsulting.com/
 │   │   │   ├── Projects.tsx
 │   │   │   ├── About.tsx
 │   │   │   ├── Contact.tsx
+│   │   │   ├── ContactForm.tsx
 │   │   │   └── Footer.tsx
 │   │   ├── content/           # FAQ and roadmap content
 │   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
@@ -42,6 +43,10 @@ kingdavidconsulting.com/
 │   ├── index.html
 │   ├── vite.config.ts
 │   └── package.json
+├── api/                        # Azure Functions (TypeScript, v4) for POST /api/contact
+│   ├── src/                    # index.ts, lib/, shared/contract.ts
+│   ├── local.settings.example.json
+│   └── package.json
 ├── infra/                      # Bicep infrastructure
 │   ├── main.bicep             # Resource group-scoped deployment
 │   ├── main.json              # Compiled ARM template of main.bicep (generated; do not hand-edit)
@@ -50,6 +55,7 @@ kingdavidconsulting.com/
 │   ├── README.md               # Index of the docs
 │   ├── deployment.md
 │   ├── development.md
+│   ├── contact-setup.md
 │   ├── contact-backend-decommission.md
 │   └── go-public-checklist.md
 ├── .github/
@@ -57,7 +63,8 @@ kingdavidconsulting.com/
 │   ├── dependabot.yml
 │   └── workflows/
 │       ├── ci.yml
-│       └── deploy.yml
+│       ├── deploy.yml
+│       └── infra.yml
 ├── SECURITY.md
 ├── .gitleaks.toml
 ├── azure.yaml                  # Azure Developer CLI config
@@ -69,6 +76,7 @@ kingdavidconsulting.com/
 
 - [docs/development.md](./docs/development.md) - app scripts, tests, PWA, configuration, client logos
 - [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
+- [docs/contact-setup.md](./docs/contact-setup.md) - owner one-time setup for the contact form (OIDC, secrets, Infrastructure workflow, DNS, domain verification)
 - [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) - manual cleanup of the removed contact backend
 - [docs/go-public-checklist.md](./docs/go-public-checklist.md) - the runbook used to publish the purged history as a new public repository
 - [docs/README.md](./docs/README.md) - index of the docs folder
@@ -102,9 +110,10 @@ Contributions go through a branch and a pull request to `master`. The site deplo
 
 ```bash
 npm --prefix app install   # or: cd app && npm install
+npm --prefix api install   # or: cd api && npm install (contact API)
 ```
 
-**Note:** There is no root `package.json` — all dependencies are in `app/`.
+**Note:** There is no root `package.json` — `app/` and `api/` each have their own `package.json`.
 
 ### 2. Start Development Server
 
@@ -167,7 +176,7 @@ cd app && npm run build
    cd app && npm test -- --run     # single run
    cd app && npm run test:coverage # with coverage
    ```
-   The `CI` workflow runs lint, tests, build and `verify:dist`, plus a gitleaks secret scan, on pull requests.
+   The `CI` workflow runs lint, tests, build and `verify:dist` for `app/`, typechecks, tests and builds `api/`, plus a gitleaks secret scan, on pull requests.
 
 3. **Start the dev server** and verify locally
    ```bash
@@ -201,10 +210,17 @@ azd up
 
 # This will:
 # 1. Use the Azure resource group for the resource group-scoped Bicep template
-# 2. Deploy Bicep infrastructure (Static Web App)
+# 2. Deploy Bicep infrastructure (Static Web App, ACS Email, Communication Service, Storage)
 # 3. Build the React app
-# 4. Deploy to Azure Static Web Apps
+# 4. Deploy the web app to Azure Static Web Apps
 ```
+
+> **Warnings**
+>
+> - `azd deploy` and `azd up` deploy only the `web` service (see `azure.yaml`); they do not ship the API. The `Deploy` workflow does.
+> - `azd provision` and `azd up` apply `infra/main.bicep` with `linkEmailDomain=false`, which would unlink an already verified email domain. Use the `Infrastructure` workflow for infrastructure changes (see [Contact form](#-contact-form)).
+> - The `Microsoft.Communication` resource provider must be registered on the subscription (a Contributor role on the resource group cannot register it).
+> - Every `Infrastructure` workflow run re-applies the Static Web App resource from `infra/main.bicep`.
 
 ### Manage Environments
 
@@ -242,7 +258,7 @@ azd deploy
    az group create --name rg-kingdavidconsulting --location eastus2
    ```
 
-2. **Deploy Bicep Template**
+2. **Deploy Bicep Template** (this also provisions ACS Email, the Communication Service and a Storage account; `linkEmailDomain` defaults to `false`, so a manual deploy unlinks a verified domain. Prefer the `Infrastructure` workflow, see [Contact form](#-contact-form))
 
    ```bash
    az deployment group create \
@@ -275,19 +291,36 @@ git push -u origin update-website
 gh pr create --base master --fill
 ```
 
-## 📞 Contact (Microsoft Bookings)
+## 📞 Contact form
 
-Contact is a Microsoft Bookings link on `/contact`: the "Open booking page" button opens the booking page in a new tab, alongside email `inquiries@kingdavidconsulting.com`. Other pages show a compact booking panel. There is no contact form, no `/api/contact` endpoint, and no `/contact/thank-you` page.
+`/contact` renders a form with name, email, company (optional), topic, message, and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 8 topics; CTAs across the site link to it. With JavaScript, the form posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state (with the email fallback `inquiries@kingdavidconsulting.com`). Without JavaScript, the form POSTs and is answered with a 303 to `/contact/thank-you` or `/contact/error` (prerendered, noindex, excluded from the sitemap and `llms.txt`).
+
+The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed Functions. Responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate_limited, and `500` server. A filled honeypot gets a silent `200` and no email. Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Messages are not stored and logs carry no personal data. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO`, with the visitor as Reply-To; there is no auto-reply.
+
+### Static Web App app settings
+
+The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`. If any is missing, the API returns `500` `server` and logs "missing app setting(s)". The `Infrastructure` workflow sets them.
+
+### Owner setup (one time)
+
+In order (details in [docs/contact-setup.md](./docs/contact-setup.md)):
+
+1. Unlink the legacy backend from the Static Web App ([docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) step 1); the `Infrastructure` workflow fails while one is linked.
+2. Register the `Microsoft.Communication` resource provider on the subscription.
+3. Create the OIDC app registration with a federated credential (this repo, environment `production`) and Contributor on the resource group.
+4. Add the production environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `CONTACT_TO`.
+5. Merge the PR: the `Deploy` workflow ships the form and the API.
+6. Run the `Infrastructure` workflow (manual, `master` only) with `resource_group` and `location` (the Static Web App region) and `link_email_domain` false.
+7. Add the Domain, SPF, DKIM and DKIM2 DNS records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
+8. Verify the domain (Azure portal or `az communication email domain initiate-verification`), then re-run `Infrastructure` with `link_email_domain` true; later runs keep it linked.
+
+Until the domain is verified and linked, the form returns `server` and shows the email fallback.
+
+### Local development
+
+Copy `api/local.settings.example.json` to the gitignored `api/local.settings.json` and fill in the values. `swa-cli.config.json` sets `apiLocation` to `api`; the API scripts are `build`, `test`, `typecheck` and `start` in `api/package.json`.
 
 The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. Manual cleanup of the live Azure, Entra, and GitHub leftovers is described in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
-
-### Bookings URL
-
-`VITE_BOOKINGS_URL` is optional and is read at **build time** (`import.meta.env`, see `app/src/site/contact.ts`). The default is `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`. The URL must be https on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`; otherwise the site falls back to email. Only shared booking pages (`/book/<page>@<domain>/`) can be embedded; the default "Bookings with me" page (`/bookwithme/...`) only allows Microsoft sites to frame it, so the site links to it instead of embedding it. Setting `VITE_BOOKINGS_URL` to a shared booking page brings back the embedded calendar (iframe) automatically. Neither the deploy workflow nor `azure.yaml` sets it, so deployed builds use the default. It is not a Static Web App app setting.
-
-### Local vs. deployed behavior
-
-With the default "Bookings with me" page there is no iframe, so local and deployed behavior match: the button opens the booking page in a new tab. If you switch to a shared booking page, its embed is blocked over local `http` (Bookings sends `frame-ancestors https:`) and only loads on the deployed https site.
 
 ## 🎨 Customization
 
@@ -310,7 +343,7 @@ Edit CSS variables in [app/src/App.css](app/src/App.css):
 - **Services**: [app/src/components/Services.tsx](app/src/components/Services.tsx)
 - **Projects**: [app/src/components/Projects.tsx](app/src/components/Projects.tsx)
 - **About**: [app/src/components/About.tsx](app/src/components/About.tsx)
-- **Contact (Bookings)**: [app/src/components/Contact.tsx](app/src/components/Contact.tsx)
+- **Contact form**: [app/src/components/ContactForm.tsx](app/src/components/ContactForm.tsx) and the API in [api/](api/)
 
 ### Logos & Images
 
@@ -327,6 +360,8 @@ Place files in `app/public/images/`:
 ### GitHub Secrets Required
 
 - `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` - Deployment token
+- `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` - OIDC sign-in for the `Infrastructure` workflow (`production` environment)
+- `CONTACT_TO` - inbox for contact messages (`production` environment secret)
 
 To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
@@ -336,7 +371,7 @@ Site analytics use Microsoft Clarity. No Application Insights or Log Analytics r
 
 ## 💰 Cost Estimate
 
-- **Static Web App**: Standard SKU (kept by owner decision, though it is no longer required)
+- **Static Web App**: Standard SKU (kept by owner decision); the contact API runs as managed Functions
 
 ## 🐛 Troubleshooting
 
@@ -358,23 +393,22 @@ sudo sysctl fs.inotify.max_user_instances=1024
 echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.conf
 ```
 
-### Bookings Calendar Does Not Load
+### Contact Form Shows an Error
 
-1. Open the booking URL directly. "Some error occurred." means the URL is not a published booking page (for example `/book/<personal mailbox>/`); use the "Bookings with me" meeting link or a shared booking page URL from Microsoft 365 Bookings.
-2. A "Bookings with me" page cannot be embedded (Microsoft only allows its own sites to frame it); the site links to it instead.
-3. A shared booking page embed is blocked over local `http` (Bookings sends `frame-ancestors https:`); this is expected.
-4. Email `inquiries@kingdavidconsulting.com` always remains available.
+1. A `500` `server` response means a required app setting is missing (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`) or the `Infrastructure` workflow has not run yet; the API logs "missing app setting(s)". Until the email domain is verified and linked, the form also shows its error state.
+2. A `429` `rate_limited` response means the IP sent more than 5 requests in the current hour, or ACS Email throttled the send.
+3. Email `inquiries@kingdavidconsulting.com` always remains available.
 
 ## 🚀 Deployment Checklist
 
 - [ ] Test locally with `npm --prefix app run dev`
 - [ ] Update content and branding
 - [ ] Set up `azd` environment
-- [ ] Run `azd up` to deploy
+- [ ] Merge to `master` so the `Deploy` workflow ships the site and the API; use the `Infrastructure` workflow, not `azd up`, for infrastructure (see the warnings above)
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
-- [ ] Confirm "Open booking page" on `/contact` opens the Bookings page with meeting times
-- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/contact/thank-you`, `/azure-consulting-north-carolina` and the `/blog/*` routes), the 404 status and the trailing-slash 301 on the deployed site
+- [ ] Submit the form on `/contact` and confirm the success state and that the email arrives at `CONTACT_TO`
+- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina` and the `/blog/*` routes), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Configure backup/retention policies
 
 ## 📚 Resources

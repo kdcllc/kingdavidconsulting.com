@@ -31,11 +31,11 @@ ALL PAGES
 * Azure Cost Optimization: https://kingdavidconsulting.com/azure-cost-optimization
 
 CONTACT
-Book a time: https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous
+Contact form: https://kingdavidconsulting.com/contact
 Email: inquiries@kingdavidconsulting.com
 
 MACHINE-READABLE RESOURCES
 /info.json, /info.md, /info.txt
 /llms.txt, /llms-full.txt
 /sitemap.json, /sitemap.xml
-/api, /api/status.json
+/site.json, /status.json

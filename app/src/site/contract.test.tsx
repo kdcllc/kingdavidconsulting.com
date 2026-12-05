@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import FaqSection from '../components/FaqSection';
-import { isAllowedBookingsUrl } from './contact';
 import { renderHeadTags } from './head';
 import { NOT_FOUND_ROUTE, getRoute, siteRoutes } from './routes';
 import type { SiteRoute } from './types';
@@ -93,18 +92,6 @@ describe('escaping (AC3)', () => {
     const ld = html.split('<script').slice(1).join('<script');
     expect(ld).toContain('\\u003c/script>');
     expect(ld.match(/<\/script>/g)!.length).toBe(html.split('<script').length - 1);
-  });
-});
-
-describe('isAllowedBookingsUrl (AC4)', () => {
-  it('accepts https Microsoft bookings hosts', () => {
-    expect(isAllowedBookingsUrl('https://bookings.cloud.microsoft/book/x/')).toBe(true);
-    expect(isAllowedBookingsUrl('https://outlook.office365.com/book/x/')).toBe(true);
-  });
-  it('rejects other schemes and hosts', () => {
-    expect(isAllowedBookingsUrl('http://bookings.cloud.microsoft/book/x/')).toBe(false);
-    expect(isAllowedBookingsUrl('https://evil.example/book/x/')).toBe(false);
-    expect(isAllowedBookingsUrl('javascript:alert(1)')).toBe(false);
   });
 });
 

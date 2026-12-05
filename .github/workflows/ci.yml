@@ -42,7 +42,9 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: |
+            app/package-lock.json
+            api/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -59,6 +61,22 @@ jobs:
 
       - name: Verify dist
         run: npm run verify:dist
+
+      - name: Install API dependencies
+        run: npm ci
+        working-directory: api
+
+      - name: Typecheck API
+        run: npm run typecheck
+        working-directory: api
+
+      - name: Test API
+        run: npm test -- --run
+        working-directory: api
+
+      - name: Build API
+        run: npm run build
+        working-directory: api
 
   # Gitleaks runs from the license-free container image. We do not use
   # gitleaks/gitleaks-action because it requires a license key for org repos.
