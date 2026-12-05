@@ -1,8 +1,8 @@
 {
   "service": "kingdavidconsulting.com",
   "type": "static-api",
-  "version": "2026-05-28",
-  "description": "Static API namespace for discovery and machine-readable status.",
+  "version": "2026-11-01",
+  "description": "Static, read-only API namespace for discovery and machine-readable status.",
   "formats": [
     "application/json",
     "text/markdown",
@@ -12,59 +12,91 @@
     "discovery": {
       "path": "/api",
       "method": "GET",
-      "description": "API namespace index and discovery (you are here)"
+      "format": "application/json",
+      "description": "API namespace index (you are here)"
     },
     "status": {
       "path": "/api/status.json",
       "method": "GET",
-      "description": "Static site status and metadata",
-      "format": "application/json"
+      "format": "application/json",
+      "description": "Static site status and metadata"
     },
     "site_info_json": {
       "path": "/info.json",
       "method": "GET",
-      "description": "Site overview and metadata",
-      "format": "application/json"
+      "format": "application/json",
+      "description": "Site overview"
     },
     "site_info_markdown": {
       "path": "/info.md",
       "method": "GET",
-      "description": "Site overview and metadata",
-      "format": "text/markdown"
+      "format": "text/markdown",
+      "description": "Site overview"
     },
     "site_info_text": {
       "path": "/info.txt",
       "method": "GET",
-      "description": "Site overview and metadata",
-      "format": "text/plain"
+      "format": "text/plain",
+      "description": "Site overview"
     },
-    "sitemap": {
+    "sitemap_json": {
       "path": "/sitemap.json",
       "method": "GET",
-      "description": "Structured site map for navigation and discovery",
-      "format": "application/json"
+      "format": "application/json",
+      "description": "Structured site map"
+    },
+    "sitemap_xml": {
+      "path": "/sitemap.xml",
+      "method": "GET",
+      "format": "application/xml",
+      "description": "XML sitemap"
+    },
+    "llms": {
+      "path": "/llms.txt",
+      "method": "GET",
+      "format": "text/plain",
+      "description": "Curated page index for language models"
+    },
+    "llms_full": {
+      "path": "/llms-full.txt",
+      "method": "GET",
+      "format": "text/plain",
+      "description": "All page content in one file"
+    },
+    "page_markdown": {
+      "pattern": "/<page-path>.md (the home page is /index.md)",
+      "method": "GET",
+      "format": "text/markdown",
+      "description": "Markdown version of every page",
+      "examples": [
+        "/index.md",
+        "/services.md",
+        "/ai-strategy-roadmap.md",
+        "/about.md",
+        "/contact.md",
+        "/case-studies.md",
+        "/projects.md",
+        "/clients.md",
+        "/azure-migration-modernization.md",
+        "/microsoft-copilot-consulting.md",
+        "/ai-agent-development-azure.md",
+        "/dotnet-modernization.md",
+        "/for-ministries.md",
+        "/azure-cost-optimization.md"
+      ]
     }
-  },
-  "content_negotiation": {
-    "description": "Site supports content negotiation. Use explicit format endpoints or Accept headers.",
-    "advice": "Request specific format endpoints for guaranteed content type. Agents can discover available formats from this endpoint."
   },
   "site_metadata": {
     "name": "King David Consulting LLC",
-    "tagline": "From Complexity to Clarity",
-    "description": "Expert AI & Software Consulting Services",
-    "services": [
-      "AI & Machine Learning Solutions",
-      "Cloud Architecture & Migration",
-      "Custom Software Development",
-      "Technical Strategy & Advisory"
-    ]
+    "description": "Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.",
+    "contact": {
+      "booking_url": "https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous",
+      "email": "inquiries@kingdavidconsulting.com"
+    }
   },
   "notes": [
     "This namespace is static and read-only.",
-    "No POST, PUT, PATCH, or DELETE operations are implemented.",
-    "All endpoints support GET requests.",
-    "Use explicit format endpoints (/info.json, /info.md, /info.txt) for guaranteed content type.",
-    "The /sitemap.json endpoint provides structured discovery of all site resources."
+    "Only GET requests are supported; there are no write endpoints.",
+    "To contact the firm, use the booking page or email listed in site_metadata."
   ]
 }

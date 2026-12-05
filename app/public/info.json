@@ -1,62 +1,132 @@
 {
   "site": "King David Consulting LLC",
   "domain": "kingdavidconsulting.com",
-  "type": "Professional Services - AI & Software Consulting",
-  "description": "Expert AI & Software Consulting Services. Transform your business with cutting-edge AI solutions, cloud architecture, and custom software development.",
-  "tagline": "From Complexity to Clarity",
-  "established": 2020,
+  "url": "https://kingdavidconsulting.com/",
+  "type": "Professional Services - AI Strategy and Azure Modernization",
+  "description": "Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.",
   "services": [
     {
-      "name": "AI & Machine Learning Solutions",
-      "description": "Design and implement intelligent systems that drive business value, from strategy to production deployment"
+      "name": "Azure Migration and Modernization",
+      "url": "https://kingdavidconsulting.com/azure-migration-modernization",
+      "markdown": "https://kingdavidconsulting.com/azure-migration-modernization.md",
+      "description": "Azure migration and modernization consulting for teams needing cloud architecture, security, cost optimization, governance, and an AI-ready foundation."
     },
     {
-      "name": "Cloud Architecture & Migration",
-      "description": "Plan, architect, and migrate workloads to Azure and other cloud platforms with proven methodologies"
+      "name": "Microsoft Copilot Consulting",
+      "url": "https://kingdavidconsulting.com/microsoft-copilot-consulting",
+      "markdown": "https://kingdavidconsulting.com/microsoft-copilot-consulting.md",
+      "description": "Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning."
     },
     {
-      "name": "Custom Software Development",
-      "description": "Build scalable, maintainable applications tailored to your business needs using modern technologies"
+      "name": "Azure AI Agent Development",
+      "url": "https://kingdavidconsulting.com/ai-agent-development-azure",
+      "markdown": "https://kingdavidconsulting.com/ai-agent-development-azure.md",
+      "description": "Azure AI agent development for businesses exploring agentic AI, workflow automation, Microsoft Agent Framework, Azure OpenAI, and multi-agent systems."
     },
     {
-      "name": "Technical Strategy & Advisory",
-      "description": "Navigate technology decisions with expert guidance on architecture, tools, and organizational alignment"
+      "name": ".NET Modernization Services",
+      "url": "https://kingdavidconsulting.com/dotnet-modernization",
+      "markdown": "https://kingdavidconsulting.com/dotnet-modernization.md",
+      "description": ".NET modernization services for legacy .NET Framework applications: migration strategy, Azure-native architecture, security, and DevOps improvements."
+    },
+    {
+      "name": "Technology Consulting for Ministries",
+      "url": "https://kingdavidconsulting.com/for-ministries",
+      "markdown": "https://kingdavidconsulting.com/for-ministries.md",
+      "description": "Technology consulting for ministries and faith-based groups: stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation."
+    },
+    {
+      "name": "Azure Cost Optimization",
+      "url": "https://kingdavidconsulting.com/azure-cost-optimization",
+      "markdown": "https://kingdavidconsulting.com/azure-cost-optimization.md",
+      "description": "Azure cost optimization services for organizations that need spend analysis, waste reduction, governance improvements, and ongoing cloud cost control."
     }
   ],
-  "expertise_areas": [
-    "Artificial Intelligence & Machine Learning",
-    "Azure Cloud Platform",
-    "Kubernetes & Container Orchestration",
-    "Data Engineering & Analytics",
-    "DevOps & Infrastructure as Code",
-    "Software Architecture",
-    "Technical Leadership & Strategy"
+  "readiness_stages": [
+    "Exploring",
+    "Planning",
+    "Implementing",
+    "Scaling",
+    "Realizing"
   ],
-  "delivery_methodology": {
-    "name": "Structured Readiness Approach",
-    "steps": [
-      {
-        "phase": "Assessment",
-        "description": "Evaluate current state, identify opportunities and blockers"
-      },
-      {
-        "phase": "Strategy",
-        "description": "Define clear objectives, technical requirements, and success metrics"
-      },
-      {
-        "phase": "Implementation",
-        "description": "Execute with proven methodologies, maintaining quality and timeline discipline"
-      },
-      {
-        "phase": "Optimization",
-        "description": "Refine operations, measure outcomes, and plan for continuous improvement"
-      }
-    ]
-  },
+  "approach": "Meet the organization at its AI readiness stage and deliver the next practical step: a prioritized use case, a readiness plan, a working pilot, or a scaled operating model.",
   "contact": {
-    "email": "info@kingdavidconsulting.com",
-    "cta": "Ready to start your transformation? Schedule a readiness conversation."
+    "booking_url": "https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous",
+    "email": "inquiries@kingdavidconsulting.com",
+    "cta": "Book a time to talk through your next decision."
   },
+  "pages": [
+    {
+      "title": "Home",
+      "url": "https://kingdavidconsulting.com/",
+      "markdown": "https://kingdavidconsulting.com/index.md"
+    },
+    {
+      "title": "Services",
+      "url": "https://kingdavidconsulting.com/services",
+      "markdown": "https://kingdavidconsulting.com/services.md"
+    },
+    {
+      "title": "AI Strategy Roadmap",
+      "url": "https://kingdavidconsulting.com/ai-strategy-roadmap",
+      "markdown": "https://kingdavidconsulting.com/ai-strategy-roadmap.md"
+    },
+    {
+      "title": "About",
+      "url": "https://kingdavidconsulting.com/about",
+      "markdown": "https://kingdavidconsulting.com/about.md"
+    },
+    {
+      "title": "Contact",
+      "url": "https://kingdavidconsulting.com/contact",
+      "markdown": "https://kingdavidconsulting.com/contact.md"
+    },
+    {
+      "title": "Case Studies",
+      "url": "https://kingdavidconsulting.com/case-studies",
+      "markdown": "https://kingdavidconsulting.com/case-studies.md"
+    },
+    {
+      "title": "Projects",
+      "url": "https://kingdavidconsulting.com/projects",
+      "markdown": "https://kingdavidconsulting.com/projects.md"
+    },
+    {
+      "title": "Clients",
+      "url": "https://kingdavidconsulting.com/clients",
+      "markdown": "https://kingdavidconsulting.com/clients.md"
+    },
+    {
+      "title": "Azure Migration and Modernization",
+      "url": "https://kingdavidconsulting.com/azure-migration-modernization",
+      "markdown": "https://kingdavidconsulting.com/azure-migration-modernization.md"
+    },
+    {
+      "title": "Microsoft Copilot Consulting",
+      "url": "https://kingdavidconsulting.com/microsoft-copilot-consulting",
+      "markdown": "https://kingdavidconsulting.com/microsoft-copilot-consulting.md"
+    },
+    {
+      "title": "Azure AI Agent Development",
+      "url": "https://kingdavidconsulting.com/ai-agent-development-azure",
+      "markdown": "https://kingdavidconsulting.com/ai-agent-development-azure.md"
+    },
+    {
+      "title": ".NET Modernization Services",
+      "url": "https://kingdavidconsulting.com/dotnet-modernization",
+      "markdown": "https://kingdavidconsulting.com/dotnet-modernization.md"
+    },
+    {
+      "title": "Technology Consulting for Ministries",
+      "url": "https://kingdavidconsulting.com/for-ministries",
+      "markdown": "https://kingdavidconsulting.com/for-ministries.md"
+    },
+    {
+      "title": "Azure Cost Optimization",
+      "url": "https://kingdavidconsulting.com/azure-cost-optimization",
+      "markdown": "https://kingdavidconsulting.com/azure-cost-optimization.md"
+    }
+  ],
   "available_formats": [
     {
       "type": "application/json",
@@ -72,7 +142,12 @@
     }
   ],
   "site_map": {
-    "path": "/sitemap.json"
+    "path": "/sitemap.json",
+    "xml": "/sitemap.xml"
+  },
+  "llms": {
+    "index": "/llms.txt",
+    "full": "/llms-full.txt"
   },
   "api_endpoints": {
     "discovery": "/api",

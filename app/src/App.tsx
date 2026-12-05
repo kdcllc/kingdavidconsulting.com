@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -13,6 +13,16 @@ import About from './components/About';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import PageHero from './components/PageHero';
+import { AzureMigrationModernizationPage } from './pages/AzureMigrationModernizationPage';
+import { MicrosoftCopilotConsultingPage } from './pages/MicrosoftCopilotConsultingPage';
+import { AIAgentDevelopmentAzurePage } from './pages/AIAgentDevelopmentAzurePage';
+import { DotnetModernizationPage } from './pages/DotnetModernizationPage';
+import { ForMinistriesPage } from './pages/ForMinistriesPage';
+import { AzureCostOptimizationPage } from './pages/AzureCostOptimizationPage';
+import ContactPage from './pages/ContactPage';
+import { AIStrategyRoadmapPage } from './pages/AIStrategyRoadmapPage';
+import FaqSection from './components/FaqSection';
+import { faqsByPath } from './content/faqs';
 
 function App() {
   const [scrolled, setScrolled] = useState(false);
@@ -28,18 +38,45 @@ function App() {
 
   return (
     <div className="App">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Navbar scrolled={scrolled} />
+      <main id="main-content">
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServicesPage />} />
+        <Route path="/ai-strategy-roadmap" element={<AIStrategyRoadmapPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/case-studies" element={<CaseStudiesPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/azure-migration-modernization" element={<AzureMigrationModernizationPage />} />
+        <Route path="/azure-consulting-north-carolina" element={<Navigate to="/azure-migration-modernization" replace />} />
+        <Route path="/microsoft-copilot-consulting" element={<MicrosoftCopilotConsultingPage />} />
+        <Route path="/ai-agent-development-azure" element={<AIAgentDevelopmentAzurePage />} />
+        <Route path="/dotnet-modernization" element={<DotnetModernizationPage />} />
+        <Route path="/for-ministries" element={<ForMinistriesPage />} />
+        <Route path="/azure-cost-optimization" element={<AzureCostOptimizationPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </main>
       <Footer />
     </div>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <section className="page-hero">
+      <div className="container">
+        <h1>Page not found</h1>
+        <p>The page you were looking for does not exist or has moved.</p>
+        <div className="cta-band-actions">
+          <Link to="/" className="cta-button">Back to home</Link>
+          <Link to="/contact" className="secondary-button">Contact us</Link>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -50,22 +87,23 @@ function HomePage() {
       <DeliveryProcess />
       <Services />
       <CtaSection
-        title="Not sure what the next step should be yet?"
-        description="Start with the readiness conversation. Use the intake note to outline the workflow, blocker, and whether the immediate need feels like assessment, prioritization, or a controlled pilot."
-        primaryAction={{ label: 'Start the readiness conversation', href: '/contact' }}
-        secondaryAction={{ label: 'Browse the proof library', href: '/case-studies', variant: 'secondary' }}
+        title="Start with the decision in front of you."
+        description="Tell us the outcome you want, the constraints you see, and the next decision you need to make. We will place you on the readiness path from exploring to realizing value."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <CaseStudies />
       <Clients />
       <Projects />
       <CtaSection
-        title="Want repo-backed proof that matches the step you are in?"
-        description="Review the public repos and working proof, then use the intake form to describe what you are assessing, prioritizing, or testing."
-        primaryAction={{ label: 'Start with contact', href: '/contact' }}
-        secondaryAction={{ label: 'Browse projects by step', href: '/projects', variant: 'secondary' }}
+        title="Ready to pressure-test a real use case?"
+        description="Start with your business outcome, data path, or adoption constraint, and book a call to work out your next step."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'Explore Azure modernization', href: '/azure-migration-modernization', variant: 'secondary' }}
         variant="light"
       />
       <About />
+      <FaqSection faqs={faqsByPath['/']} />
       <Contact />
     </>
   );
@@ -76,18 +114,20 @@ function ServicesPage() {
     <>
       <PageHero
         eyebrow="Services"
-        title="A 3-step AI readiness journey for teams that need the next move to be obvious."
-        description="Assess maturity first, prioritize the use case second, and test in a sandbox or pilot third so the service story matches the real buying path."
-        primaryAction={{ label: 'Start with the intake form', href: '/contact' }}
-        secondaryAction={{ label: 'See repo-backed proof', href: '/projects', variant: 'secondary' }}
+        title="A strategy journey for teams that need the next move to be obvious."
+        description="Whether you are exploring, planning, implementing, scaling, or realizing value, define the business outcome first, make data readiness explicit second, and design adoption third."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <DeliveryProcess />
       <Services />
       <CtaSection
-        title="If the next decision is still fuzzy, start with step clarity."
-        description="Use the contact page to share the current workflow, the Microsoft stack in play, and the next decision you need to make across the three readiness steps."
-        primaryAction={{ label: 'Start the conversation', href: '/contact' }}
+        title="If the next decision is still fuzzy, start with value-driver clarity."
+        description="Share the current workflow, the systems in play, and the strategy decision you need to make across the five value drivers. Compare where you are against the AI strategy roadmap."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'View the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
+      <FaqSection faqs={faqsByPath['/services']} />
       <Contact />
     </>
   );
@@ -97,17 +137,17 @@ function ProjectsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Projects"
-        title="Public repos mapped to the 3-step readiness journey."
-        description="See how open-source work supports readiness diagnostics, use-case prioritization, and controlled pilots across Azure, .NET, Microsoft Fabric, and agent workflows."
-        primaryAction={{ label: 'Share your context in an intake message', href: '/contact' }}
-        secondaryAction={{ label: 'Browse proof patterns', href: '/case-studies', variant: 'secondary' }}
+        eyebrow="Work"
+        title="Real work that makes the offer tangible."
+        description="See how the work connects to business strategy, data readiness, and adoption planning."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <Projects />
       <CtaSection
         title="Need similar thinking applied to your environment?"
-        description="Bring the current stack and the business constraint. The conversation can start from readiness, use-case framing, or a pilot that needs structure."
-        primaryAction={{ label: 'Contact King David Consulting', href: '/contact' }}
+        description="Bring the current stack and the business constraint, and book a call to talk through the best fit."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
       />
       <Contact />
     </>
@@ -118,11 +158,11 @@ function CaseStudiesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Proof library"
-        title="Use-case templates and working proof organized by journey stage."
-        description="This page replaces generic case-study framing with repo-backed patterns that show what can be assessed, prioritized, and tested without inventing outcomes."
-        primaryAction={{ label: 'Start the intake process', href: '/contact' }}
-        secondaryAction={{ label: 'View projects by step', href: '/projects', variant: 'secondary' }}
+        eyebrow="Proof"
+        title="Proof organized by what clients need."
+        description="This page surfaces proof that shows how the offer translates into clear priorities, data readiness, and adoption planning."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
       <CaseStudies />
       <Projects />
@@ -135,11 +175,11 @@ function ClientsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Clients and ecosystem"
-        title="Trust signals backed by public work and Microsoft alignment."
-        description="Client logos live alongside the 3-step readiness framework, public repos, and working proof patterns visible across the site."
-        primaryAction={{ label: 'Start a conversation', href: '/contact' }}
-        secondaryAction={{ label: 'See services', href: '/services', variant: 'secondary' }}
+        eyebrow="Clients"
+        title="Organizations that have trusted the work."
+        description="Microsoft-friendly delivery, Azure readiness, and practical implementation patterns that support enterprise adoption."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
       <Clients />
       <About />
@@ -153,26 +193,13 @@ function AboutPage() {
     <>
       <PageHero
         eyebrow="About"
-        title="A focused practice with a practical point of view on modern delivery."
-        description="Helping organizations navigate agentic AI, Azure migration, and modernization work with clearer architecture, stronger proof, and fewer empty claims."
-        primaryAction={{ label: 'Get in touch', href: '/contact' }}
-        secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
+        title="A focused practice with a practical point of view on modern transformation."
+        description="Helping organizations at every readiness stage, from exploring AI to realizing value, with clearer architecture, data readiness, and modernization work."
+        primaryAction={{ label: 'Book a call', href: '/contact' }}
+        secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
       />
       <About />
       <DeliveryProcess />
-      <Contact />
-    </>
-  );
-}
-
-function ContactPage() {
-  return (
-    <>
-      <PageHero
-        eyebrow="Contact"
-        title="Start the intake with your current workflow and next decision."
-        description="Whether you need maturity assessment, use-case prioritization, or a sandbox or pilot, use the 3-step framework to give the message enough context for a useful first call."
-      />
       <Contact />
     </>
   );

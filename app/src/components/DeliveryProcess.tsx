@@ -1,41 +1,36 @@
+import { readinessStages } from '../content/roadmap';
+
 const DeliveryProcess = () => {
-  const steps = [
-    {
-      title: 'Assess AI maturity',
-      description:
-        'Review workflows, systems, data boundaries, governance, and Azure posture so the current state is explicit before anyone picks a tool.',
-      outcomes: ['Current-state readout', 'Readiness blockers and dependencies', 'Clearer definition of what is actually feasible now'],
-    },
-    {
-      title: 'Identify and prioritize use cases',
-      description:
-        'Compare candidate use cases against business pressure, Microsoft stack fit, implementation complexity, and proof potential.',
-      outcomes: ['Prioritized shortlist', 'Use-case templates matched to current systems', 'A recommended path into pilot scope'],
-    },
-    {
-      title: 'Test in sandbox or pilot',
-      description:
-        'Build controlled working proof with repo-backed patterns for hosted agents, governed access, secure config, and isolated execution where needed.',
-      outcomes: ['Pilot or sandbox definition', 'Technical proof tied to public implementation patterns', 'Decision signal for next investment'],
-    },
-  ];
+  const outcomes: Record<string, string[]> = {
+    exploring: ['One use case chosen', 'A shared definition of success', 'A realistic view of feasibility'],
+    planning: ['Data and platform readiness checked', 'Guardrails and owners named', 'A sequenced plan'],
+    implementing: ['A pilot with human review', 'Logging and a testable measure', 'Integrations that hold up'],
+    scaling: ['Reusable patterns', 'Cost and ownership visibility', 'Role-based enablement'],
+    realizing: ['Outcomes reviewed on a rhythm', 'Governance that keeps pace', 'The next opportunities ranked'],
+  };
+  const steps = readinessStages.map((stage) => ({
+    id: stage.id,
+    title: stage.name,
+    description: stage.howWeHelp,
+    outcomes: outcomes[stage.id] ?? [],
+  }));
 
   return (
-    <section className="process">
+    <section id="approach" className="process">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">3-step readiness journey</span>
-          <h2 className="section-title">A scannable path from AI interest to working proof</h2>
+          <span className="section-kicker">How we work</span>
+          <h2 className="section-title">Five readiness stages, one practical path to results</h2>
           <p className="section-description">
-            The journey is intentionally simple: diagnose first, narrow the use case second, then prove it in a controlled
-            environment.
+            Organizations move from Exploring to Realizing one stage at a time. We meet you at your current stage and
+            work on the next one, not all five at once.
           </p>
         </div>
         <div className="process-grid">
           {steps.map((step, index) => (
-            <article key={step.title} className="process-step">
+            <article key={step.id} className="process-step">
               <div className="process-step-number">{`0${index + 1}`}</div>
-              <span className="process-step-tag">{`Step ${index + 1}`}</span>
+              <span className="process-step-tag">{`Stage ${index + 1}`}</span>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
               <ul className="process-step-points">

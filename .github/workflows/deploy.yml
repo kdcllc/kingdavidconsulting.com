@@ -1,0 +1,76 @@
+name: Deploy
+
+# Production deploy: runs only after a merge to master/main (or manually).
+# It never runs for proposed changes, so the deployment token is not exposed to them.
+on:
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Verify and deploy to swa-kdcllc-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://kingdavidconsulting.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: app
+
+      - name: Lint
+        run: npm run lint
+        working-directory: app
+
+      - name: Test
+        run: npm test -- --run
+        working-directory: app
+
+      # app/vite.config.ts copies staticwebapp.config.json into app/dist during
+      # the build, so the uploaded artifact carries the SWA routing config.
+      - name: Build
+        run: npm run build
+        working-directory: app
+
+      - name: Verify dist
+        run: npm run verify:dist
+        working-directory: app
+
+      - name: Check staticwebapp.config.json is in dist
+        run: |
+          test -f app/dist/staticwebapp.config.json || { echo '::error::app/dist/staticwebapp.config.json is missing'; exit 1; }
+
+      - name: Check deployment token is set
+        env:
+          TOKEN: ${{ secrets.AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo '::error::AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN is not set'; exit 1; }
+
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN }}
+          action: upload
+          app_location: app/dist
+          skip_app_build: true
+          skip_api_build: true

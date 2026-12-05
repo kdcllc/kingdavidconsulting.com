@@ -1,0 +1,61 @@
+{
+  "skills": {
+    "agent-kit": {
+      "commit": "7d2c28461ff974fdcf68092a8590bad3193bfa91",
+      "computedHash": "8d277ba1728573283bae7e410bce1fce3af0c5b98dd77adac0b694ada2844d53",
+      "skillPath": "skills/agent-kit/SKILL.md",
+      "source": "kdcllc/skills",
+      "sourceType": "github"
+    },
+    "azure-deploy": {
+      "commit": "38835a02bce7ef1461a27a93e06e7f534dea3aca",
+      "computedHash": "6c12c077960a3470ef789a64aa04a5c86f146e23fbd0262c6ffc1980c5e418eb",
+      "skillPath": "skills/azure-deploy/SKILL.md",
+      "source": "microsoft/azure-skills",
+      "sourceType": "github"
+    },
+    "azure-diagnostics": {
+      "commit": "38835a02bce7ef1461a27a93e06e7f534dea3aca",
+      "computedHash": "14a9787c221c23592f899a05bdf98a95a03309e7b4a75b9de49af1b94a1f5a60",
+      "skillPath": "skills/azure-diagnostics/SKILL.md",
+      "source": "microsoft/azure-skills",
+      "sourceType": "github"
+    },
+    "azure-storage": {
+      "commit": "38835a02bce7ef1461a27a93e06e7f534dea3aca",
+      "computedHash": "f3ce4441a11ad18f35acb93a0401636fdceb033dbad34c43a3ac9384304bfe77",
+      "skillPath": "skills/azure-storage/SKILL.md",
+      "source": "microsoft/azure-skills",
+      "sourceType": "github"
+    },
+    "typescript-advanced-types": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "34c5b3863fde1fc85981ac583ecaf0140471b374d0b7002ac5bc0bea2cf38b24",
+      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
+      "skillPath": "skills/vitest/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

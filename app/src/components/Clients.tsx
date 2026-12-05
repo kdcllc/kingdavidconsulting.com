@@ -55,12 +55,9 @@ const Clients = () => {
     <section id="clients" className="clients">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Trust signals</span>
-          <h2 className="section-title">Client and ecosystem alignment</h2>
-          <p className="section-description">
-            Logos sit alongside public GitHub work and proof patterns to reinforce where the team is already building:
-            Microsoft ecosystems, Azure delivery, and production-ready software.
-          </p>
+          <span className="section-kicker">Clients</span>
+          <h2 className="section-title">Organizations that have trusted the work</h2>
+          <p className="section-description">Selected logos from previous client engagements and related delivery experience.</p>
         </div>
         {error && <p className="clients-error">{error}</p>}
         <div className="clients-grid" aria-label="Client logos">

@@ -15,64 +15,19 @@ param environmentName string
 param location string
 
 var abbrs = loadJsonContent('./abbreviations.json')
-var resourceToken = toLower(uniqueString(subscription().id, environmentName, location))
-var tags = { 
+var tags = {
   'azd-env-name': environmentName
 }
 
-// Storage Account for Static Web App and Blob Storage
-resource storageAccount 'Microsoft.Storage/storageAccounts@2022-09-01' = {
-  name: '${abbrs.storageStorageAccounts}${resourceToken}'
-  location: location
-  tags: tags
-  kind: 'StorageV2'
-  sku: {
-    name: 'Standard_LRS'
-  }
-  properties: {
-    accessTier: 'Hot'
-    allowBlobPublicAccess: true
-    allowSharedKeyAccess: true
-    minimumTlsVersion: 'TLS1_2'
-    supportsHttpsTrafficOnly: true
-  }
-}
-
-// Blob Service
-resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2022-09-01' = {
-  parent: storageAccount
-  name: 'default'
-  properties: {
-    cors: {
-      corsRules: [
-        {
-          allowedOrigins: ['*']
-          allowedMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
-          maxAgeInSeconds: 3600
-          exposedHeaders: ['*']
-          allowedHeaders: ['*']
-        }
-      ]
-    }
-  }
-}
-
-// Contact Submissions Container
-resource contactSubmissionsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2022-09-01' = {
-  parent: blobService
-  name: 'contact-submissions'
-  properties: {
-    publicAccess: 'None'
-  }
-}
-
-// Static Web App
+// Static Web App (static-only: no linked backend).
+// The Standard SKU is kept unchanged (owner decision); it was only required while a
+// Function App backend was linked, so it can be reviewed for a downgrade later.
 resource staticWebApp 'Microsoft.Web/staticSites@2023-01-01' = {
   name: '${abbrs.webSitesStaticSites}${environmentName}'
   location: location
   sku: {
-    name: 'Free'
-    tier: 'Free'
+    name: 'Standard'
+    tier: 'Standard'
   }
   tags: union(tags, { 'azd-service-name': 'web' })
   properties: {
@@ -85,10 +40,6 @@ resource staticWebApp 'Microsoft.Web/staticSites@2023-01-01' = {
 
 output AZURE_LOCATION string = location
 output AZURE_TENANT_ID string = tenant().tenantId
-
-output AZURE_STORAGE_ACCOUNT_NAME string = storageAccount.name
-@secure()
-output AZURE_STORAGE_CONNECTION_STRING string = 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
 
 output AZURE_STATIC_WEB_APP_NAME string = staticWebApp.name
 output AZURE_STATIC_WEB_APP_URL string = 'https://${staticWebApp.properties.defaultHostname}'

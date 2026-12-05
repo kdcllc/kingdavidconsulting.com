@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CONTACT_EMAIL } from '../site/contact';
 
 const Footer = () => {
   return (
@@ -10,22 +11,19 @@ const Footer = () => {
           </div>
           <div>
             <h2>King David Consulting LLC</h2>
-            <p>Agentic AI, Azure migration, and practical modernization work for teams that need a clearer next step.</p>
+            <p>AI strategy, data readiness, and practical modernization work for teams that need a clearer next step.</p>
           </div>
         </div>
-
-        <div className="footer-links">
-          <Link to="/services">Services</Link>
-          <Link to="/case-studies">Proof Library</Link>
-          <Link to="/projects">Projects</Link>
-          <Link to="/contact">Contact</Link>
-          <a href="https://github.com/kdcllc" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-          <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">
-            Tech Blog
-          </a>
-        </div>
+        <nav className="footer-links" aria-label="Footer">
+          <ul>
+            <li><Link to="/ai-strategy-roadmap">AI Strategy Roadmap</Link></li>
+            <li><Link to="/clients">Clients</Link></li>
+            <li><Link to="/contact">Contact</Link></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+            <li><a href="/sitemap.xml">Sitemap</a></li>
+            <li><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
+          </ul>
+        </nav>
       </div>
       <div className="container footer-bottom">
         <p>&copy; 2026 King David Consulting LLC. All rights reserved.</p>

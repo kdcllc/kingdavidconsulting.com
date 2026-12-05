@@ -12,15 +12,26 @@ dist/
 build/
 output/
 
+# Azure Functions compiled output
+api/**/*.js
+api/**/*.js.map
+api/**/*.d.ts.map
+
 # Environment variables
-# .env
-# .env.local
-# .env.production
+.env
+.env.*
+!.env.example
+**/local.settings.json
+*.pem
+*.pfx
+*.publishsettings
+.copilot/mcp-config.json
+docs/reference/
 
 # Azure Developer CLI
 #.azure/**/config.json
 #.azure/**/.env
-@.azure/
+.azure/
 
 # Logs
 *.log
@@ -42,12 +53,10 @@ Thumbs.db
 # Temporary files
 *.tmp
 .cache/
-# Squad: ignore runtime state (logs, inbox, sessions)
-.squad/orchestration-log/
-.squad/log/
-.squad/decisions/inbox/
-.squad/sessions/
-# Squad: SubSquad activation file (local to this machine)
-.squad-workstream
-
 .playwright-mcp/
+api.zip
+api/contact-api.zip
+_kit/
+_memory/.index/
+_memory/raw/
+_memory/work/

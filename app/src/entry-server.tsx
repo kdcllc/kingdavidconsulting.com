@@ -1,0 +1,19 @@
+import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom';
+import App from './App.tsx';
+import { RouteHead } from './utils/seo.tsx';
+
+/** Renders the app for `url` to an HTML string (used by scripts/prerender.mjs). */
+export function render(url: string): string {
+  return renderToString(
+    <StaticRouter location={url}>
+      <RouteHead />
+      <App />
+    </StaticRouter>,
+  );
+}
+
+export { siteRoutes, NOT_FOUND_ROUTE, SITE_ORIGIN, SITE_NAME, absoluteUrl } from './site/routes.ts';
+export { renderHeadTags } from './site/head.ts';
+export { renderSitemapXml } from './site/sitemap.ts';
+export { htmlToMarkdown } from './site/markdown.ts';

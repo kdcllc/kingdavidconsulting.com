@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { faqsByPath } from '../content/faqs';
+import { pageTitle, renderHeadTags } from './head';
+import { NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, absoluteUrl, getRoute, siteRoutes } from './routes';
+import type { SiteRoute } from './types';
+
+const parseHead = (route: SiteRoute): Document => new DOMParser().parseFromString(`<html><head>${renderHeadTags(route)}</head><body></body></html>`, 'text/html');
+
+const jsonLdTypes = (doc: Document): string[] =>
+  Array.from(doc.querySelectorAll('script[type="application/ld+json"]')).flatMap((el) => {
+    const type = (JSON.parse(el.textContent ?? '{}') as { '@type': string | string[] })['@type'];
+    return Array.isArray(type) ? type : [type];
+  });
+
+const expectedTypes = (route: SiteRoute): string[] => {
+  const types: string[] = [];
+  if (route.kind === 'home') types.push('WebSite', 'Organization', 'ProfessionalService');
+  if (route.kind === 'service') types.push('ProfessionalService');
+  if ((faqsByPath[route.path]?.length ?? 0) >= 1) types.push('FAQPage');
+  if (route.path !== '/') types.push('BreadcrumbList');
+  return types;
+};
+
+describe('absoluteUrl', () => {
+  it('formats root with trailing slash and other paths without', () => {
+    expect(absoluteUrl('/')).toBe('https://kingdavidconsulting.com/');
+    expect(absoluteUrl('/about')).toBe('https://kingdavidconsulting.com/about');
+    expect(absoluteUrl('/about/')).toBe('https://kingdavidconsulting.com/about');
+    expect(absoluteUrl('/about').startsWith(SITE_ORIGIN)).toBe(true);
+  });
+});
+
+describe('getRoute', () => {
+  it('finds routes by path and tolerates exactly one trailing slash', () => {
+    expect(getRoute('/about')?.path).toBe('/about');
+    expect(getRoute('/about/')?.path).toBe('/about');
+    expect(getRoute('/')?.path).toBe('/');
+  });
+  it('returns undefined for unknown, double-slash and retired paths', () => {
+    expect(getRoute('/nope')).toBeUndefined();
+    expect(getRoute('/about//')).toBeUndefined();
+    expect(getRoute('/contact/thank-you')).toBeUndefined();
+  });
+});
+
+describe('route titles', () => {
+  it('has 14 routes with distinct page titles', () => {
+    expect(siteRoutes).toHaveLength(14);
+    const titles = siteRoutes.map(pageTitle);
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+  it('appends the site name only when the title has no pipe', () => {
+    expect(pageTitle({ ...siteRoutes[1], title: 'Plain' })).toBe(`Plain | ${SITE_NAME}`);
+    expect(pageTitle({ ...siteRoutes[1], title: 'A | B' })).toBe('A | B');
+  });
+});
+
+describe.each(siteRoutes.map((r) => [r.path, r] as const))('head tags for %s', (_path, route) => {
+  const doc = parseHead(route);
+
+  it('has exactly one title equal to pageTitle', () => {
+    expect(doc.querySelectorAll('title')).toHaveLength(1);
+    expect(doc.querySelector('title')?.textContent).toBe(pageTitle(route));
+  });
+
+  it('has exactly one canonical link element with the absolute URL', () => {
+    const canon = doc.querySelectorAll('link[rel="canonical"]');
+    expect(canon).toHaveLength(1);
+    expect(canon[0].getAttribute('href')).toBe(absoluteUrl(route.path));
+  });
+
+  it('has description, og and robots meta', () => {
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(route.description);
+    expect(doc.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(route.ogTitle ?? route.title);
+    expect(doc.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(route.ogDescription ?? route.description);
+    expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(absoluteUrl(route.path));
+    expect(doc.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('website');
+    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(/^https:\/\/kingdavidconsulting\.com\/.+\.png$/);
+    expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+  });
+
+  it('has og:site_name, og:locale, image size and twitter mirrors of og', () => {
+    const c = (sel: string) => doc.querySelector(sel)?.getAttribute('content');
+    expect(c('meta[property="og:site_name"]')).toBe(SITE_NAME);
+    expect(c('meta[property="og:locale"]')).toBe('en_US');
+    expect(c('meta[property="og:image:width"]')).toBe('823');
+    expect(c('meta[property="og:image:height"]')).toBe('543');
+    expect(c('meta[name="twitter:title"]')).toBe(c('meta[property="og:title"]'));
+    expect(c('meta[name="twitter:description"]')).toBe(c('meta[property="og:description"]'));
+    expect(c('meta[name="twitter:image"]')).toBe(c('meta[property="og:image"]'));
+  });
+
+  it('links the markdown alternate', () => {
+    const alt = doc.querySelector('link[rel="alternate"][type="text/markdown"]');
+    expect(alt?.getAttribute('href')).toBe(route.markdownPath);
+  });
+
+  it('emits the JSON-LD types expected for its kind', () => {
+    expect(jsonLdTypes(doc).sort()).toEqual(expectedTypes(route).sort());
+  });
+});
+
+describe('JSON-LD specifics', () => {
+  it('emits FAQPage only for routes with FAQs', () => {
+    const withFaq = siteRoutes.filter((r) => faqsByPath[r.path]?.length);
+    expect(withFaq.length).toBeGreaterThan(0);
+    for (const r of siteRoutes) {
+      expect(jsonLdTypes(parseHead(r)).includes('FAQPage')).toBe(withFaq.includes(r));
+    }
+  });
+  it('escapes "<" inside JSON-LD so it cannot close the script', () => {
+    const html = renderHeadTags(siteRoutes[0]);
+    const bodies = html.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g) ?? [];
+    expect(bodies.length).toBeGreaterThan(0);
+    for (const b of bodies) expect(b.slice(b.indexOf('>') + 1, -'</script>'.length)).not.toContain('<');
+  });
+});
+
+describe('NOT_FOUND_ROUTE', () => {
+  const doc = parseHead(NOT_FOUND_ROUTE);
+  it('is noindex with no markdown alternate or JSON-LD', () => {
+    expect(NOT_FOUND_ROUTE.noindex).toBe(true);
+    expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
+    expect(doc.querySelector('link[rel="alternate"][type="text/markdown"]')).toBeNull();
+    expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(doc.querySelector('meta[property="og:url"]')).toBeNull();
+    expect(jsonLdTypes(doc)).toEqual([]);
+  });
+  it('is not part of siteRoutes and is not resolvable via getRoute', () => {
+    expect(siteRoutes).not.toContain(NOT_FOUND_ROUTE);
+    expect(getRoute('/404')).toBeUndefined();
+    expect(doc.querySelector('title')?.textContent).toBe(pageTitle(NOT_FOUND_ROUTE));
+  });
+});

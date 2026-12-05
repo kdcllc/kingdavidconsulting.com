@@ -1,76 +1,47 @@
 # King David Consulting LLC
 
-**Expert AI & Software Consulting Services**
+**Agentic AI consulting and Azure modernization for Microsoft and .NET teams.**
 
-From Complexity to Clarity.
+Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.
 
-Transform your business with cutting-edge AI solutions, cloud architecture, and custom software development.
+## Who We Serve
 
----
-
-## About Us
-
-King David Consulting LLC is a professional services firm specializing in AI and software consulting. Since 2020, we have partnered with organizations to navigate complex technology challenges and unlock business value through intelligent solutions.
+Organizations, including ministries and faith-based groups, that want to adopt AI and modernize on Azure with clear architecture and practical delivery. We meet teams at their readiness stage (Exploring, Planning, Implementing, Scaling, Realizing) and focus on the next concrete step.
 
 ## Services
 
-### AI & Machine Learning Solutions
-Design and implement intelligent systems that drive business value, from strategy to production deployment.
+- [Azure Migration and Modernization](https://kingdavidconsulting.com/azure-migration-modernization): Azure migration and modernization consulting for teams needing cloud architecture, security, cost optimization, governance, and an AI-ready foundation.
+- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning.
+- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): Azure AI agent development for businesses exploring agentic AI, workflow automation, Microsoft Agent Framework, Azure OpenAI, and multi-agent systems.
+- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): .NET modernization services for legacy .NET Framework applications: migration strategy, Azure-native architecture, security, and DevOps improvements.
+- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Technology consulting for ministries and faith-based groups: stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation.
+- [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): Azure cost optimization services for organizations that need spend analysis, waste reduction, governance improvements, and ongoing cloud cost control.
 
-### Cloud Architecture & Migration
-Plan, architect, and migrate workloads to Azure and other cloud platforms with proven methodologies.
+## All Pages
 
-### Custom Software Development
-Build scalable, maintainable applications tailored to your business needs using modern technologies.
+- [Home](https://kingdavidconsulting.com/): Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.
+- [Services](https://kingdavidconsulting.com/services): Explore consulting services across business strategy, data readiness, and adoption planning for AI, Azure modernization, and Microsoft platform work.
+- [AI Strategy Roadmap](https://kingdavidconsulting.com/ai-strategy-roadmap): A practical AI strategy roadmap that connects business outcomes, data readiness, and adoption planning into a sequenced plan your team can act on.
+- [About](https://kingdavidconsulting.com/about): Learn about King David Consulting LLC, a focused practice helping organizations with AI strategy, data readiness, and modernization using clear architecture.
+- [Contact](https://kingdavidconsulting.com/contact): Book a call or email King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision.
+- [Case Studies](https://kingdavidconsulting.com/case-studies): Proof organized by what clients need: how the offer translates into clear priorities, data readiness, and adoption planning, shown as reusable proof patterns.
+- [Projects](https://kingdavidconsulting.com/projects): Selected projects showing how King David Consulting connects business strategy, data readiness, and adoption planning to tangible delivery work.
+- [Clients](https://kingdavidconsulting.com/clients): Organizations that have worked with King David Consulting, with Microsoft-friendly delivery, Azure readiness, and practical implementation patterns.
+- [Azure Migration and Modernization](https://kingdavidconsulting.com/azure-migration-modernization): Azure migration and modernization consulting for teams needing cloud architecture, security, cost optimization, governance, and an AI-ready foundation.
+- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning.
+- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): Azure AI agent development for businesses exploring agentic AI, workflow automation, Microsoft Agent Framework, Azure OpenAI, and multi-agent systems.
+- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): .NET modernization services for legacy .NET Framework applications: migration strategy, Azure-native architecture, security, and DevOps improvements.
+- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Technology consulting for ministries and faith-based groups: stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation.
+- [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): Azure cost optimization services for organizations that need spend analysis, waste reduction, governance improvements, and ongoing cloud cost control.
 
-### Technical Strategy & Advisory
-Navigate technology decisions with expert guidance on architecture, tools, and organizational alignment.
+## Contact
 
-## Expertise Areas
+- Book a time: https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous
+- Email: inquiries@kingdavidconsulting.com
 
-- Artificial Intelligence & Machine Learning
-- Azure Cloud Platform
-- Kubernetes & Container Orchestration
-- Data Engineering & Analytics
-- DevOps & Infrastructure as Code
-- Software Architecture
-- Technical Leadership & Strategy
+## Machine-Readable Resources
 
-## Our Delivery Methodology
-
-We follow a structured readiness approach designed to ensure successful outcomes:
-
-1. **Assessment** — Evaluate current state, identify opportunities and blockers
-2. **Strategy** — Define clear objectives, technical requirements, and success metrics
-3. **Implementation** — Execute with proven methodologies, maintaining quality and timeline discipline
-4. **Optimization** — Refine operations, measure outcomes, and plan for continuous improvement
-
-## Getting Started
-
-Ready to start your transformation? Here are your next steps:
-
-- **Explore our case studies** — See how we've helped similar organizations
-- **Review our projects** — Understand the breadth of our technical capabilities
-- **Schedule a readiness conversation** — Let's discuss your specific needs and opportunities
-
-## Contact Us
-
-Email: info@kingdavidconsulting.com
-
-Start the readiness conversation today at kingdavidconsulting.com/contact
-
----
-
-## Available Formats
-
-This information is available in multiple formats for easy consumption:
-
-- **JSON** — `/info.json` for programmatic access
-- **Markdown** — `/info.md` for documentation
-- **Plain Text** — `/info.txt` for simple readability
-
-## API Endpoints
-
-- **API Discovery** — `/api` for endpoint and format information
-- **Site Status** — `/api/status.json` for operational status
-- **Site Map** — `/sitemap.json` for site structure and navigation
+- `/info.json`, `/info.md`, `/info.txt`: this overview
+- `/llms.txt`, `/llms-full.txt`: guidance and full text for language models
+- `/sitemap.json`, `/sitemap.xml`: site structure
+- `/api`, `/api/status.json`: static discovery documents

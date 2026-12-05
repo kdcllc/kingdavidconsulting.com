@@ -1,83 +1,41 @@
 KING DAVID CONSULTING LLC
-Expert AI & Software Consulting Services
-From Complexity to Clarity
+Agentic AI consulting and Azure modernization for Microsoft and .NET teams
 
-Transform your business with cutting-edge AI solutions, cloud architecture, and custom software development.
+Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.
 
-================================================================================
-ABOUT US
-================================================================================
+WHO WE SERVE
+Organizations, including ministries and faith-based groups, that want to adopt AI and modernize on Azure with clear architecture and practical delivery. We meet teams at their readiness stage (Exploring, Planning, Implementing, Scaling, Realizing) and focus on the next concrete step.
 
-King David Consulting LLC is a professional services firm specializing in AI and software consulting. Since 2020, we have partnered with organizations to navigate complex technology challenges and unlock business value through intelligent solutions.
-
-================================================================================
 SERVICES
-================================================================================
+* Azure Migration and Modernization: https://kingdavidconsulting.com/azure-migration-modernization
+* Microsoft Copilot Consulting: https://kingdavidconsulting.com/microsoft-copilot-consulting
+* Azure AI Agent Development: https://kingdavidconsulting.com/ai-agent-development-azure
+* .NET Modernization Services: https://kingdavidconsulting.com/dotnet-modernization
+* Technology Consulting for Ministries: https://kingdavidconsulting.com/for-ministries
+* Azure Cost Optimization: https://kingdavidconsulting.com/azure-cost-optimization
 
-AI & MACHINE LEARNING SOLUTIONS
-Design and implement intelligent systems that drive business value, from strategy to production deployment.
+ALL PAGES
+* Home: https://kingdavidconsulting.com/
+* Services: https://kingdavidconsulting.com/services
+* AI Strategy Roadmap: https://kingdavidconsulting.com/ai-strategy-roadmap
+* About: https://kingdavidconsulting.com/about
+* Contact: https://kingdavidconsulting.com/contact
+* Case Studies: https://kingdavidconsulting.com/case-studies
+* Projects: https://kingdavidconsulting.com/projects
+* Clients: https://kingdavidconsulting.com/clients
+* Azure Migration and Modernization: https://kingdavidconsulting.com/azure-migration-modernization
+* Microsoft Copilot Consulting: https://kingdavidconsulting.com/microsoft-copilot-consulting
+* Azure AI Agent Development: https://kingdavidconsulting.com/ai-agent-development-azure
+* .NET Modernization Services: https://kingdavidconsulting.com/dotnet-modernization
+* Technology Consulting for Ministries: https://kingdavidconsulting.com/for-ministries
+* Azure Cost Optimization: https://kingdavidconsulting.com/azure-cost-optimization
 
-CLOUD ARCHITECTURE & MIGRATION
-Plan, architect, and migrate workloads to Azure and other cloud platforms with proven methodologies.
-
-CUSTOM SOFTWARE DEVELOPMENT
-Build scalable, maintainable applications tailored to your business needs using modern technologies.
-
-TECHNICAL STRATEGY & ADVISORY
-Navigate technology decisions with expert guidance on architecture, tools, and organizational alignment.
-
-================================================================================
-EXPERTISE AREAS
-================================================================================
-
-• Artificial Intelligence & Machine Learning
-• Azure Cloud Platform
-• Kubernetes & Container Orchestration
-• Data Engineering & Analytics
-• DevOps & Infrastructure as Code
-• Software Architecture
-• Technical Leadership & Strategy
-
-================================================================================
-DELIVERY METHODOLOGY
-================================================================================
-
-We follow a structured readiness approach:
-
-1. ASSESSMENT
-   Evaluate current state, identify opportunities and blockers
-
-2. STRATEGY
-   Define clear objectives, technical requirements, and success metrics
-
-3. IMPLEMENTATION
-   Execute with proven methodologies, maintaining quality and timeline discipline
-
-4. OPTIMIZATION
-   Refine operations, measure outcomes, and plan for continuous improvement
-
-================================================================================
-GETTING STARTED
-================================================================================
-
-Ready to start your transformation?
-
-• Explore case studies at: kingdavidconsulting.com/case-studies
-• Review projects at: kingdavidconsulting.com/projects
-• Schedule a readiness conversation: kingdavidconsulting.com/contact
-
-================================================================================
 CONTACT
-================================================================================
+Book a time: https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous
+Email: inquiries@kingdavidconsulting.com
 
-Email: info@kingdavidconsulting.com
-
-Available Formats:
-  JSON: /info.json
-  Markdown: /info.md
-  Plain Text: /info.txt
-
-API Endpoints:
-  API Discovery: /api
-  Site Status: /api/status.json
-  Site Map: /sitemap.json
+MACHINE-READABLE RESOURCES
+/info.json, /info.md, /info.txt
+/llms.txt, /llms-full.txt
+/sitemap.json, /sitemap.xml
+/api, /api/status.json

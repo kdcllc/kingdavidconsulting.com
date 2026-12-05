@@ -1,12 +1,12 @@
 {
-  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "languageVersion": "2.0",
   "contentVersion": "1.0.0.0",
   "metadata": {
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "8976429471768612150"
+      "templateHash": "4947656751632560148"
     }
   },
   "parameters": {
@@ -20,201 +20,43 @@
     },
     "location": {
       "type": "string",
-      "minLength": 1,
       "metadata": {
+        "azd": {
+          "type": "location"
+        },
         "description": "Primary location for all resources"
-      }
+      },
+      "minLength": 1
     }
   },
   "variables": {
     "$fxv#0": {
       "resourcesResourceGroups": "rg-",
-      "storageStorageAccounts": "stkdc",
-      "webSitesStaticSites": "swa-"
+      "webSitesStaticSites": "swa-",
+      "storageStorageAccounts": "st"
     },
     "abbrs": "[variables('$fxv#0')]",
-    "resourceToken": "[toLower(uniqueString(subscription().id, parameters('environmentName'), parameters('location')))]",
     "tags": {
       "azd-env-name": "[parameters('environmentName')]"
     }
   },
   "resources": {
-    "rg": {
-      "type": "Microsoft.Resources/resourceGroups",
-      "apiVersion": "2021-04-01",
-      "name": "[format('{0}{1}', variables('abbrs').resourcesResourceGroups, parameters('environmentName'))]",
+    "staticWebApp": {
+      "type": "Microsoft.Web/staticSites",
+      "apiVersion": "2023-01-01",
+      "name": "[format('{0}{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]",
       "location": "[parameters('location')]",
-      "tags": "[variables('tags')]"
-    },
-    "resources": {
-      "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
-      "name": "resources",
-      "resourceGroup": "[format('{0}{1}', variables('abbrs').resourcesResourceGroups, parameters('environmentName'))]",
-      "properties": {
-        "expressionEvaluationOptions": {
-          "scope": "inner"
-        },
-        "mode": "Incremental",
-        "parameters": {
-          "location": {
-            "value": "[parameters('location')]"
-          },
-          "environmentName": {
-            "value": "[parameters('environmentName')]"
-          },
-          "resourceToken": {
-            "value": "[variables('resourceToken')]"
-          },
-          "tags": {
-            "value": "[variables('tags')]"
-          }
-        },
-        "template": {
-          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-          "languageVersion": "2.0",
-          "contentVersion": "1.0.0.0",
-          "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.39.26.7824",
-              "templateHash": "2049809199635962435"
-            }
-          },
-          "parameters": {
-            "location": {
-              "type": "string"
-            },
-            "environmentName": {
-              "type": "string"
-            },
-            "resourceToken": {
-              "type": "string"
-            },
-            "tags": {
-              "type": "object"
-            }
-          },
-          "variables": {
-            "$fxv#0": {
-              "resourcesResourceGroups": "rg-",
-              "storageStorageAccounts": "stkdc",
-              "webSitesStaticSites": "swa-"
-            },
-            "abbrs": "[variables('$fxv#0')]"
-          },
-          "resources": {
-            "storageAccount": {
-              "type": "Microsoft.Storage/storageAccounts",
-              "apiVersion": "2022-09-01",
-              "name": "[format('{0}{1}', variables('abbrs').storageStorageAccounts, parameters('resourceToken'))]",
-              "location": "[parameters('location')]",
-              "tags": "[parameters('tags')]",
-              "kind": "StorageV2",
-              "sku": {
-                "name": "Standard_LRS"
-              },
-              "properties": {
-                "accessTier": "Hot",
-                "allowBlobPublicAccess": true,
-                "allowSharedKeyAccess": true,
-                "minimumTlsVersion": "TLS1_2",
-                "supportsHttpsTrafficOnly": true
-              }
-            },
-            "blobService": {
-              "type": "Microsoft.Storage/storageAccounts/blobServices",
-              "apiVersion": "2022-09-01",
-              "name": "[format('{0}/{1}', format('{0}{1}', variables('abbrs').storageStorageAccounts, parameters('resourceToken')), 'default')]",
-              "properties": {
-                "cors": {
-                  "corsRules": [
-                    {
-                      "allowedOrigins": [
-                        "*"
-                      ],
-                      "allowedMethods": [
-                        "GET",
-                        "POST",
-                        "PUT",
-                        "DELETE",
-                        "OPTIONS"
-                      ],
-                      "maxAgeInSeconds": 3600,
-                      "exposedHeaders": [
-                        "*"
-                      ],
-                      "allowedHeaders": [
-                        "*"
-                      ]
-                    }
-                  ]
-                }
-              },
-              "dependsOn": [
-                "storageAccount"
-              ]
-            },
-            "contactSubmissionsContainer": {
-              "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
-              "apiVersion": "2022-09-01",
-              "name": "[format('{0}/{1}/{2}', format('{0}{1}', variables('abbrs').storageStorageAccounts, parameters('resourceToken')), 'default', 'contact-submissions')]",
-              "properties": {
-                "publicAccess": "None"
-              },
-              "dependsOn": [
-                "blobService"
-              ]
-            },
-            "staticWebApp": {
-              "type": "Microsoft.Web/staticSites",
-              "apiVersion": "2023-01-01",
-              "name": "[format('{0}{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]",
-              "location": "[parameters('location')]",
-              "tags": "[parameters('tags')]",
-              "properties": {
-                "branch": "main",
-                "buildProperties": {
-                  "appLocation": "/app",
-                  "apiLocation": "api",
-                  "outputLocation": "dist"
-                }
-              }
-            }
-          },
-          "outputs": {
-            "storageAccountName": {
-              "type": "string",
-              "value": "[format('{0}{1}', variables('abbrs').storageStorageAccounts, parameters('resourceToken'))]"
-            },
-            "storageConnectionString": {
-              "type": "securestring",
-              "metadata": {
-                "description": "Storage connection string - contains secrets"
-              },
-              "value": "[format('DefaultEndpointsProtocol=https;AccountName={0};AccountKey={1};EndpointSuffix={2}', format('{0}{1}', variables('abbrs').storageStorageAccounts, parameters('resourceToken')), listKeys('storageAccount', '2022-09-01').keys[0].value, environment().suffixes.storage)]"
-            },
-            "staticWebAppName": {
-              "type": "string",
-              "value": "[format('{0}{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]"
-            },
-            "staticWebAppUrl": {
-              "type": "string",
-              "value": "[format('https://{0}', reference('staticWebApp').defaultHostname)]"
-            },
-            "staticWebAppDeploymentToken": {
-              "type": "securestring",
-              "metadata": {
-                "description": "Static Web App deployment token - contains secrets"
-              },
-              "value": "[listSecrets('staticWebApp', '2023-01-01').properties.apiKey]"
-            }
-          }
-        }
+      "sku": {
+        "name": "Standard",
+        "tier": "Standard"
       },
-      "dependsOn": [
-        "rg"
-      ]
+      "tags": "[union(variables('tags'), createObject('azd-service-name', 'web'))]",
+      "properties": {
+        "buildProperties": {
+          "appLocation": "/app",
+          "outputLocation": "dist"
+        }
+      }
     }
   },
   "outputs": {
@@ -226,29 +68,17 @@
       "type": "string",
       "value": "[tenant().tenantId]"
     },
-    "AZURE_RESOURCE_GROUP": {
-      "type": "string",
-      "value": "[format('{0}{1}', variables('abbrs').resourcesResourceGroups, parameters('environmentName'))]"
-    },
-    "AZURE_STORAGE_ACCOUNT_NAME": {
-      "type": "string",
-      "value": "[reference('resources').outputs.storageAccountName.value]"
-    },
-    "AZURE_STORAGE_CONNECTION_STRING": {
-      "type": "securestring",
-      "value": "[listOutputsWithSecureValues('resources', '2025-04-01').storageConnectionString]"
-    },
     "AZURE_STATIC_WEB_APP_NAME": {
       "type": "string",
-      "value": "[reference('resources').outputs.staticWebAppName.value]"
+      "value": "[format('{0}{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]"
     },
     "AZURE_STATIC_WEB_APP_URL": {
       "type": "string",
-      "value": "[reference('resources').outputs.staticWebAppUrl.value]"
+      "value": "[format('https://{0}', reference('staticWebApp').defaultHostname)]"
     },
     "AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN": {
       "type": "securestring",
-      "value": "[listOutputsWithSecureValues('resources', '2025-04-01').staticWebAppDeploymentToken]"
+      "value": "[listSecrets('staticWebApp', '2023-01-01').properties.apiKey]"
     }
   }
 }

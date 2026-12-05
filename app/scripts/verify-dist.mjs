@@ -1,0 +1,139 @@
+// Verifies the built site in app/dist (run after `npm run build`). Exits 1 naming the first failure.
+// Route data is loaded from the real site modules (bundled to a scratch dir), never duplicated here.
+import { access, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build } from 'vite';
+import { parse } from 'node-html-parser';
+
+const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.join(appRoot, 'dist');
+const scratch = path.join(appRoot, 'dist-verify');
+
+const REQUIRED_BOTS = [
+  'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Claude-SearchBot', 'Claude-User',
+  'Bingbot', 'Googlebot', 'DuckAssistBot', 'Applebot',
+  'GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'meta-externalagent',
+];
+
+const fail = (message) => {
+  console.error(`verify-dist: FAIL - ${message}`);
+  process.exitCode = 1;
+  throw Object.assign(new Error(message), { isVerifyFailure: true });
+};
+const check = (condition, message) => {
+  if (!condition) fail(message);
+};
+const read = async (relative) => {
+  const file = path.join(dist, relative);
+  try {
+    await access(file);
+  } catch {
+    fail(`missing file dist/${relative}`);
+  }
+  return readFile(file, 'utf8');
+};
+const decode = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+async function loadSite() {
+  await rm(scratch, { recursive: true, force: true });
+  await build({
+    root: appRoot,
+    logLevel: 'error',
+    build: {
+      ssr: true,
+      outDir: 'dist-verify',
+      emptyOutDir: true,
+      copyPublicDir: false,
+      rollupOptions: { input: { routes: 'src/site/routes.ts', head: 'src/site/head.ts' } },
+    },
+  });
+  const routes = await import(pathToFileURL(path.join(scratch, 'routes.js')).href);
+  const head = await import(pathToFileURL(path.join(scratch, 'head.js')).href);
+  return { ...routes, pageTitle: head.pageTitle };
+}
+
+async function main() {
+  const { siteRoutes, absoluteUrl, SITE_ORIGIN, pageTitle } = await loadSite();
+  check(siteRoutes.length > 0, 'siteRoutes is empty');
+
+  // Route HTML
+  const titles = [];
+  for (const route of siteRoutes) {
+    const rel = route.path === '/' ? 'index.html' : `${route.path.slice(1)}/index.html`;
+    const doc = parse(await read(rel));
+    const titleEls = doc.querySelectorAll('title');
+    check(titleEls.length === 1, `dist/${rel}: expected exactly one <title>, found ${titleEls.length}`);
+    const title = decode(titleEls[0].text);
+    check(title === pageTitle(route), `dist/${rel}: title "${title}" != expected "${pageTitle(route)}"`);
+    titles.push(title);
+    const canon = doc.querySelectorAll('link[rel="canonical"]');
+    check(canon.length === 1, `dist/${rel}: expected exactly one canonical link, found ${canon.length}`);
+    check(canon[0].getAttribute('href') === absoluteUrl(route.path), `dist/${rel}: canonical "${canon[0].getAttribute('href')}" != "${absoluteUrl(route.path)}"`);
+    const root = doc.querySelector('#root');
+    check(root, `dist/${rel}: no #root element`);
+    const h1 = root.querySelector('h1');
+    check(h1 && h1.text.trim().length > 0, `dist/${rel}: no non-empty <h1> inside #root`);
+    check(doc.querySelectorAll('script[type="application/ld+json"]').length >= 1, `dist/${rel}: no JSON-LD script`);
+    for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        JSON.parse(s.text);
+      } catch {
+        fail(`dist/${rel}: invalid JSON-LD`);
+      }
+    }
+  }
+  check(new Set(titles).size === titles.length, 'route titles are not distinct');
+
+  // 404
+  const nf = await read('404.html');
+  check(/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/.test(nf), 'dist/404.html: missing noindex robots meta');
+  check(nf.includes('Page not found'), 'dist/404.html: missing "Page not found" text');
+
+  // Sitemap
+  const sitemap = await read('sitemap.xml');
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]));
+  const expected = siteRoutes.map((r) => absoluteUrl(r.path));
+  check(locs.length === expected.length && new Set(locs).size === locs.length, `dist/sitemap.xml: expected ${expected.length} distinct <loc>, found ${locs.length}`);
+  for (const url of expected) check(locs.includes(url), `dist/sitemap.xml: missing ${url}`);
+  for (const url of locs) check(expected.includes(url), `dist/sitemap.xml: unexpected ${url}`);
+
+  // Markdown + llms-full
+  const full = await read('llms-full.txt');
+  const llms = await read('llms.txt');
+  for (const route of siteRoutes) {
+    const md = await read(route.markdownPath.slice(1));
+    check(md.startsWith('# '), `dist${route.markdownPath}: does not start with a "# " title`);
+    const url = absoluteUrl(route.path);
+    check(md.split(/\r?\n/).includes(`URL: ${url}`), `dist${route.markdownPath}: missing "URL: ${url}"`);
+    check(md.length > 200, `dist${route.markdownPath}: suspiciously short body`);
+    check(!/<script|<iframe|<nav/i.test(md), `dist${route.markdownPath}: contains stripped HTML tags`);
+    check(full.split(/\r?\n/).includes(`URL: ${url}`), `dist/llms-full.txt: missing canonical URL ${url}`);
+    check(llms.includes(`${SITE_ORIGIN}${route.markdownPath}`), `dist/llms.txt: missing ${SITE_ORIGIN}${route.markdownPath}`);
+  }
+
+  // robots.txt
+  const robots = await read('robots.txt');
+  const groups = robots.split(/\r?\n\s*\r?\n/).map((g) => g.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
+  for (const bot of REQUIRED_BOTS) {
+    const group = groups.find((g) => g.some((l) => l.toLowerCase() === `user-agent: ${bot.toLowerCase()}`));
+    check(group, `dist/robots.txt: no User-agent group for ${bot}`);
+    check(group.includes('Allow: /'), `dist/robots.txt: ${bot} group lacks "Allow: /"`);
+    check(!group.includes('Disallow: /'), `dist/robots.txt: ${bot} group has "Disallow: /"`);
+  }
+  check(robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`), 'dist/robots.txt: missing Sitemap line');
+
+  console.log(`verify-dist: OK - ${siteRoutes.length} routes, 404, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots)`);
+}
+
+try {
+  await main();
+} catch (error) {
+  // fail() already printed its own FAIL line; anything else is unexpected and must not be swallowed
+  if (!(error?.isVerifyFailure)) {
+    console.error(`verify-dist: FAIL - unexpected error: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  process.exitCode = 1;
+} finally {
+  await rm(scratch, { recursive: true, force: true });
+}

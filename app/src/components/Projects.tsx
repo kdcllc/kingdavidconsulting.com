@@ -10,46 +10,43 @@ interface Project {
 
 const projects: Project[] = [
   {
-    stage: 'Step 1 · Assess AI maturity',
-    name: 'agent-framework',
-    description:
-      "Microsoft's open framework for building, orchestrating, and deploying AI agents across Python and .NET, including graph-based workflows, middleware, and observability patterns.",
+    stage: 'Value driver · Business strategy',
+    name: 'Outcome focus',
+    description: 'The strategy begins by narrowing the conversation to one measurable business outcome and one owner for the work.',
     proofPattern:
-      'Useful when readiness depends on understanding the architecture choices, workflow patterns, and migration path before a team commits to a pilot.',
-    technologies: ['Python', 'C#', '.NET', 'Microsoft Agent Framework', 'OpenTelemetry'],
+      'Useful when the organization needs focus before it turns to tools, architecture, or implementation details.',
+    technologies: ['Strategy', 'Alignment', 'Decision', 'Scope'],
     githubUrl: 'https://github.com/microsoft/agent-framework',
     highlights: [
-      'Shows the progression from simple agents to graph-based and multi-agent workflows',
-      'Supports both Python and .NET, which helps assess fit against an existing Microsoft-heavy stack',
-      'Includes migration guidance from Semantic Kernel and AutoGen for teams evaluating how much change a pilot would require',
+      'Turns broad AI interest into one clear use case',
+      'Creates a shared definition of success',
+      'Prevents early overinvestment in disconnected experiments',
     ],
   },
   {
-    stage: 'Step 2 · Identify & prioritize use cases',
-    name: 'Moedim.Mcp.Fabric',
-    description:
-      'A published .NET MCP server that exposes Microsoft Fabric semantic models, dataset metadata, and DAX query execution to AI assistants.',
-    proofPattern: 'Useful when a high-value use case is “chat with governed business data” instead of opening raw database access.',
-    technologies: ['C#', '.NET', 'MCP', 'Microsoft Fabric', 'DAX'],
+    stage: 'Value driver · Technology and data strategy',
+    name: 'Data readiness',
+    description: 'Data readiness determines what can scale, what must be governed, and what should wait.',
+    proofPattern: 'Useful when the work depends on trusted access, context, and boundaries around the data layer.',
+    technologies: ['Data', 'Governance', 'Access', 'Context'],
     githubUrl: 'https://github.com/kdcllc/Moedim.Mcp.Fabric',
     highlights: [
-      'Proves a governed AI pattern over Fabric semantic models instead of raw database access',
-      'Exposes schema, dataset details, refresh history, and DAX execution as explicit tools',
-      'Supports both stdio and HTTP transport modes for local and deployed MCP usage',
+      'Makes the data layer part of the strategy',
+      'Highlights governance and access as first-order concerns',
+      'Keeps the strategy tied to implementation reality',
     ],
   },
   {
-    stage: 'Step 3 · Test in sandbox or pilot',
-    name: 'azure-trust-agents',
-    description:
-      'Hands-on hackathon challenges for building production-ready multi-agent compliance workflows using Microsoft Agent Framework, MCP integration, parallel execution, and OpenTelemetry observability.',
-    proofPattern: 'Useful when a pilot must prove end-to-end multi-agent delivery: orchestration, tool integration, parallel workflows, and enterprise observability without custom scaffolding.',
-    technologies: ['Python', 'Microsoft Agent Framework', 'MCP', 'OpenTelemetry', 'Azure Container Apps'],
+    stage: 'Value driver · Organization and culture',
+    name: 'Human-centered rollout',
+    description: 'Adoption depends on trust, explicit guardrails, and role-based skilling so teams can use the system with confidence.',
+    proofPattern: 'Useful when the rollout must prove people can adopt the change, not just that the model can answer prompts.',
+    technologies: ['Adoption', 'Trust', 'Governance', 'Skilling'],
     githubUrl: 'https://github.com/kdcllc/azure-trust-agents',
     highlights: [
-      'Demonstrates multi-agent orchestration with specialized agents (data, risk, compliance, alerting) in sequential and parallel patterns',
-      'Proves MCP integration pattern for agents to safely interact with external systems and business data',
-      'Includes production observability setup using OpenTelemetry and Azure Application Insights for transparent agent behavior',
+      'Shows why human-in-the-loop design matters',
+      'Connects governance to adoption',
+      'Frames skilling as part of the operating model',
     ],
   },
 ];
@@ -59,12 +56,9 @@ const Projects = () => {
     <section id="projects" className="projects">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Repo-backed trust</span>
-          <h2 className="section-title">Public repos mapped to the 3-step readiness journey</h2>
-          <p className="section-description">
-            Instead of generic proof language, these repositories show how the work maps to readiness diagnostics,
-            use-case prioritization, and controlled pilot execution.
-          </p>
+          <span className="section-kicker">Public delivery examples</span>
+          <h2 className="section-title">Examples that make the delivery approach tangible</h2>
+          <p className="section-description">Public projects and working patterns that show the technical and operational concerns the practice brings to client work.</p>
         </div>
         <div className="projects-grid">
           {projects.map((project) => (
@@ -74,23 +68,13 @@ const Projects = () => {
               </div>
               <div className="project-header">
                 <h3>{project.name}</h3>
-                <a
-                  href={project.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="github-link"
-                  aria-label={`View ${project.name} on GitHub`}
-                >
-                  <svg height="24" width="24" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-                  </svg>
-                </a>
+                <span className="github-link" aria-hidden="true" />
               </div>
               <p className="project-description">{project.description}</p>
               <p className="project-proof-note">{project.proofPattern}</p>
 
               <div className="project-highlights">
-                <h4>What the repo proves</h4>
+                <h4>What this supports</h4>
                 <ul>
                   {project.highlights.map((highlight) => (
                     <li key={`${project.name}-${highlight}`}>{highlight}</li>
