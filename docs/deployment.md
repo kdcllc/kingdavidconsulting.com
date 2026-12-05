@@ -27,7 +27,7 @@ There is nothing to configure in Entra, Microsoft Graph, or Function App setting
 
 - Default: `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`
 - The URL must be `https` on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`. Anything else is ignored and the site falls back to email.
-- Neither `.github/workflows/azure-static-web-apps.yml` nor `azure.yaml` sets it, so deployed builds use the default.
+- Neither `.github/workflows/deploy.yml` nor `azure.yaml` sets it, so deployed builds use the default.
 
 ### infra/main.json
 
@@ -94,9 +94,19 @@ After successful provisioning, the Bicep template outputs:
 
 ## GitHub deployment
 
-The workflow `.github/workflows/azure-static-web-apps.yml` triggers on push to `master`, on `workflow_dispatch`, and on `pull_request` of type `closed` (branch `master`). A push or manual run builds and deploys; for a closed pull request, the `close_pull_request_job` runs the Static Web Apps `close` action only when the pull request was merged. It has no API deploy job.
+Two workflows live in `.github/workflows/`:
 
-- Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. The workflow falls back to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN` if the new one is not set.
+- `CI` (`ci.yml`) runs on `pull_request` to `master`/`main` and on `workflow_dispatch`. It has `contents: read` permissions and uses no secrets.
+  - Job `build` (in `app/`, Node 22): `npm ci`, lint, `npm test -- --run`, `npm run build` (typecheck and build), and `npm run verify:dist`.
+  - Job `secret-scan`: gitleaks v8.30.1 (container image) with `.gitleaks.toml`, `--redact --no-banner`. On a pull request it scans the PR commit range; on a manual run it scans the full history.
+  - The job ids `build` and `secret-scan` are the required status-check contexts.
+- `Deploy` (`deploy.yml`) runs on push to `master`/`main` and on `workflow_dispatch`. It is not triggered by pull requests.
+  - Concurrency group `deploy-production`; environment `production` (url `https://kingdavidconsulting.com`).
+  - It re-runs `npm ci`, lint, test, build and `verify:dist`, then checks that `app/dist/staticwebapp.config.json` exists.
+  - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy@v1` (action `upload`, `app_location: app/dist`, `skip_app_build`, `skip_api_build`).
+- Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. There is no fallback to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+- Neither workflow sets `VITE_BOOKINGS_URL`.
+- `.gitleaks.toml` extends the default gitleaks rules with narrow allowlists. Dependabot (`.github/dependabot.yml`) opens weekly updates for npm in `/app` and for GitHub Actions in `/`.
 
 ## Post-deploy checks
 
@@ -112,7 +122,7 @@ If the calendar does not load, the email contact path remains available.
 
 ## Local `.azure/` directory
 
-`.azure/` is tracked in git (`.gitignore` contains the typo `@.azure/`), and `.azure/kdcllc-prod/.env` holds secrets. Cleaning this up is deferred by the owner - see the "Deferred by owner" section of [contact-backend-decommission.md](contact-backend-decommission.md). Do not commit new files under `.azure/`.
+`.azure/` is gitignored and untracked. It holds local azd state and secrets (for example `.azure/kdcllc-prod/.env`). Never commit it. The earlier tracked-secrets cleanup is recorded in [contact-backend-decommission.md](contact-backend-decommission.md#previously-deferred-tracked-azure-secrets-resolved).
 
 ## Cleanup
 

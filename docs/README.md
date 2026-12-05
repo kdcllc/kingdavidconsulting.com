@@ -3,6 +3,7 @@
 - [development.md](development.md) - app scripts, tests, PWA, configuration, client logos
 - [deployment.md](deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [contact-backend-decommission.md](contact-backend-decommission.md) - manual cleanup checklist for the removed contact backend
-- [reference/](reference/) - internal reference material (the licensed ebook "The AI Strategy Roadmap" PDF)
+- [go-public-checklist.md](go-public-checklist.md) - ordered runbook for publishing the purged history as a new repository
+- `reference/` - internal reference material (the licensed ebook "The AI Strategy Roadmap" PDF); local-only and gitignored, not in the repository
 
-The `reference/` folder is for internal reference only. Never copy it into `app/public` (it must not be deployed) and never quote it.
+The `reference/` folder is local-only and gitignored. It is for internal reference only. Never copy it into `app/public` (it must not be deployed) and never quote it.

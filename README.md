@@ -50,10 +50,14 @@ kingdavidconsulting.com/
 │   ├── deployment.md
 │   ├── development.md
 │   ├── contact-backend-decommission.md
-│   └── reference/              # Internal reference only (never deployed)
-│       └── Ebook-The-AI-Strategy-Roadmap.pdf
-├── .github/workflows/
-│   └── azure-static-web-apps.yml
+│   └── go-public-checklist.md
+├── .github/
+│   ├── dependabot.yml
+│   └── workflows/
+│       ├── ci.yml
+│       └── deploy.yml
+├── SECURITY.md
+├── .gitleaks.toml
 ├── azure.yaml                  # Azure Developer CLI config
 ├── staticwebapp.config.json
 └── swa-cli.config.json
@@ -64,6 +68,7 @@ kingdavidconsulting.com/
 - [docs/development.md](./docs/development.md) - app scripts, tests, PWA, configuration, client logos
 - [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) - manual cleanup of the removed contact backend
+- [docs/go-public-checklist.md](./docs/go-public-checklist.md) - steps for taking the repo public
 - [docs/README.md](./docs/README.md) - index of the docs folder
 
 ## 🚀 Basic Contribution
@@ -76,7 +81,7 @@ npm run dev              # start dev server (http://localhost:5173)
 git add . && git commit -m "your message" && git push  # push changes
 ```
 
-The site deploys automatically to production via GitHub Actions when you push to `master` (the workflow also supports `workflow_dispatch`).
+The site deploys to production through the `Deploy` workflow on a push to `master` or `main` (for example a merged PR), or by `workflow_dispatch`. Pull requests run the `CI` workflow.
 
 ---
 
@@ -157,7 +162,7 @@ cd app && npm run build
    cd app && npm test -- --run     # single run
    cd app && npm run test:coverage # with coverage
    ```
-   CI runs lint and tests before building.
+   The `CI` workflow runs lint, tests, build and `verify:dist`, plus a gitleaks secret scan, on pull requests.
 
 3. **Start the dev server** and verify locally
    ```bash
@@ -249,11 +254,11 @@ azd deploy
 
 4. **Add GitHub Secret**
    - Go to GitHub repo → Settings → Secrets and variables → Actions
-   - Add `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` with the deployment token (the workflow falls back to the legacy `AZURE_STATIC_WEB_APPS_API_TOKEN`)
+   - Add `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` with the deployment token
 
 ### Method 2: GitHub Actions (Automatic)
 
-Push to the `master` branch (or run the workflow manually via `workflow_dispatch`) triggers automatic deployment:
+Push to the `master` or `main` branch (or run the workflow manually via `workflow_dispatch`) triggers automatic deployment:
 
 ```bash
 git add .
@@ -269,7 +274,7 @@ The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Appli
 
 ### Bookings URL
 
-`VITE_BOOKINGS_URL` is optional and is read at **build time** (`import.meta.env`, see `app/src/site/contact.ts`). The default is `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`. The URL must be https on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`; otherwise the site falls back to email. Only shared booking pages (`/book/<page>@<domain>/`) can be embedded; the default "Bookings with me" page (`/bookwithme/...`) only allows Microsoft sites to frame it, so the site links to it instead of embedding it. Setting `VITE_BOOKINGS_URL` to a shared booking page brings back the embedded calendar (iframe) automatically. Neither the GitHub workflow nor `azure.yaml` sets it, so deployed builds use the default. It is not a Static Web App app setting.
+`VITE_BOOKINGS_URL` is optional and is read at **build time** (`import.meta.env`, see `app/src/site/contact.ts`). The default is `https://bookings.cloud.microsoft/bookwithme/user/3adc73b7d73b4d5a9feb5af8cdb2d680@kingdavidconsulting.com/meetingtype/SVRwCe7HMUGxuT6WGxi68g2?anonymous`. The URL must be https on `bookings.cloud.microsoft`, `outlook.office.com`, or `outlook.office365.com`; otherwise the site falls back to email. Only shared booking pages (`/book/<page>@<domain>/`) can be embedded; the default "Bookings with me" page (`/bookwithme/...`) only allows Microsoft sites to frame it, so the site links to it instead of embedding it. Setting `VITE_BOOKINGS_URL` to a shared booking page brings back the embedded calendar (iframe) automatically. Neither the deploy workflow nor `azure.yaml` sets it, so deployed builds use the default. It is not a Static Web App app setting.
 
 ### Local vs. deployed behavior
 
@@ -312,10 +317,9 @@ Place files in `app/public/images/`:
 
 ### GitHub Secrets Required
 
-- `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` - Deployment token (the workflow falls back to the legacy `AZURE_STATIC_WEB_APPS_API_TOKEN` if this is not set)
-- `AZURE_CLIENT_ID` - Service principal (optional, for advanced auth)
-- `AZURE_TENANT_ID` - Tenant ID (optional)
-- `AZURE_SUBSCRIPTION_ID` - Subscription ID (optional)
+- `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` - Deployment token
+
+To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## 📈 Monitoring & Analytics
 

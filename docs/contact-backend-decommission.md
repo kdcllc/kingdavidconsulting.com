@@ -29,8 +29,8 @@ Keep the Static Web App `swa-{env}` and the resource group.
 
 ## 3. Delete the Entra app registration
 
-- Delete the app registration with client id `***REMOVED***` (tenant
-  `***REMOVED***`), including its client secret and the `Mail.Send`
+- Delete the app registration with client id `<client-id>` (tenant
+  `<tenant-id>`), including its client secret and the `Mail.Send`
   application permission and admin consent.
 - Optionally remove any Exchange application access policy that scoped it to the sender mailbox
   `info@kingdavidconsulting.com`.
@@ -50,8 +50,7 @@ Keep `AZURE_STATIC_WEB_APP_*`, `AZURE_LOCATION`, and `AZURE_TENANT_ID`.
 
 - Secret `AZURE_FUNCTIONAPP_PUBLISH_PROFILE`: delete.
 - Variable `FUNCTION_APP_NAME` (if set): delete.
-- Keep `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` (or the legacy `AZURE_STATIC_WEB_APPS_API_TOKEN`);
-  the static deploy workflow still uses it.
+- Keep `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`; the static deploy workflow still uses it.
 
 ## 6. Optional: Static Web App SKU
 
@@ -60,10 +59,9 @@ backend. With the backend gone, the Free tier is enough for a static site. The S
 `infra/main.bicep` was intentionally left at Standard; downgrading is optional and is the owner's
 call.
 
-## Deferred by owner
+## Previously deferred: tracked `.azure` secrets (resolved)
 
-`.azure/kdcllc-prod/.env` is tracked in git and contains the Static Web App deployment token and
-storage account keys. It was left as-is, per the owner decision in the goal Q&A (row 14); the
-`.gitignore` `.azure` entry and the `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` bicep output were also
-left unchanged. When ready, reset the Static Web App deployment token, rotate (or delete with the
-storage account) the storage keys, and untrack the file. Until then treat those secrets as exposed.
+`.azure/` is now untracked and git-ignored; the local files remain on disk so `azd` keeps working.
+The Static Web App deployment token and storage account keys that were once committed in
+`.azure/<env>/.env` were rotated, and the repository history is purged per
+`docs/go-public-checklist.md`. Treat any copy of the old values as invalid.

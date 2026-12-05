@@ -32,7 +32,7 @@ npm test -- --run
 npm run test:coverage
 ```
 
-CI runs lint and tests before building (`.github/workflows/azure-static-web-apps.yml`).
+CI runs lint, tests, build and verify:dist on pull requests (`.github/workflows/ci.yml`), plus a gitleaks secret scan.
 
 `npm run build` generates `sw.js`, the manifest, static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`) and `llms-full.txt`.
 

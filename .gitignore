@@ -18,14 +18,20 @@ api/**/*.js.map
 api/**/*.d.ts.map
 
 # Environment variables
-# .env
-# .env.local
-# .env.production
+.env
+.env.*
+!.env.example
+**/local.settings.json
+*.pem
+*.pfx
+*.publishsettings
+.copilot/mcp-config.json
+docs/reference/
 
 # Azure Developer CLI
 #.azure/**/config.json
 #.azure/**/.env
-@.azure/
+.azure/
 
 # Logs
 *.log
