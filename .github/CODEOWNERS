@@ -1,0 +1,4 @@
+# Security-sensitive paths require review from the repository owner.
+/.gitleaks.toml @kdcllc
+/.github/ @kdcllc
+/SECURITY.md @kdcllc

@@ -5,7 +5,25 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint's peer range does not yet allow TypeScript 6.1 or newer.
+      - dependency-name: typescript
+        versions:
+          - ">=6.1.0"
     groups:
+      # Listed first so it takes precedence over npm-minor-patch for these coupled packages.
+      vite-stack:
+        patterns:
+          - vite
+          - "@vitejs/*"
+          - vitest
+          - "@vitest/*"
+          - vite-plugin-pwa
+          - "@testing-library/jest-dom"
+        update-types:
+          - major
+          - minor
+          - patch
       npm-minor-patch:
         update-types:
           - minor

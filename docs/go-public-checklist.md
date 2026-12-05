@@ -1,5 +1,7 @@
 # Go-public checklist
 
+Status: Completed 2026-12-04; kept as a record of how the public repository was created.
+
 This is the ordered runbook for publishing the purged history as a NEW repository, `kdcllc/kingdavidconsulting.com`. The current private repository is renamed to a private archive.
 
 ## Why a new repository
@@ -23,7 +25,10 @@ Notes:
 
 2. Commit the goal's changes on the feature branch and push it to the current private repo (it becomes the archive):
 
+   Review `git status --short` first, so only intended files are staged:
+
    ```bash
+   git status --short
    git add -A && git commit -m "chore: public-repo CI/CD and history hygiene"
    git push origin feat/upgrade-squad
    ```
@@ -62,8 +67,8 @@ Notes:
    ```bash
    set -o pipefail
    TOKEN=$(az staticwebapp secrets list --name swa-kdcllc-prod --resource-group rg-kdcllc-prod --query properties.apiKey -o tsv)
-   [ -n "$TOKEN" ] || { echo "token is empty" >&2; exit 1; }
-   printf '%s' "$TOKEN" | gh secret set AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN --repo kdcllc/kingdavidconsulting.com
+   { [ -n "$TOKEN" ] || { echo "token is empty" >&2; false; }; } \
+     && printf '%s' "$TOKEN" | gh secret set AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN --repo kdcllc/kingdavidconsulting.com
    unset TOKEN
    ```
 
@@ -71,7 +76,7 @@ Notes:
 
    ```bash
    git remote set-url origin https://github.com/kdcllc/kingdavidconsulting.com.git
-   git fetch origin
+   git fetch origin --prune
    git checkout -B master origin/master
    git checkout -B feat/upgrade-squad origin/feat/upgrade-squad
    gh api -X PUT repos/kdcllc/kingdavidconsulting.com/actions/permissions -F enabled=true
@@ -112,6 +117,12 @@ Notes:
     JSON
     ```
 
-    Follow-up: require review on `.gitleaks.toml` (a CODEOWNERS entry for it plus code-owner review, or a required review) so a pull request cannot quietly widen the secret-scan allowlist.
+    Code-owner review was turned on right after this change merged, with:
+
+    ```bash
+    gh api -X PATCH repos/kdcllc/kingdavidconsulting.com/branches/master/protection/required_pull_request_reviews -F require_code_owner_reviews=true
+    ```
+
+    Follow-up (done): `.github/CODEOWNERS` covers `.gitleaks.toml`, and branch protection on `master` requires code-owner review (`require_code_owner_reviews`), so a pull request cannot quietly widen the secret-scan allowlist.
 
 12. Collaborators re-clone. Delete local backups when satisfied and keep the archive private. Recreate any repo settings the new repo lacks (for example Actions environments such as `copilot`, other secrets and variables). Add required reviewers or a deployment-branch policy (`master`) to the new repo's `production` environment, which the first Deploy run auto-creates unprotected (Settings, Environments, production).

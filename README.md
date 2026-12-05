@@ -44,6 +44,7 @@ kingdavidconsulting.com/
 │   └── package.json
 ├── infra/                      # Bicep infrastructure
 │   ├── main.bicep             # Resource group-scoped deployment
+│   ├── main.json              # Compiled ARM template of main.bicep (generated; do not hand-edit)
 │   └── abbreviations.json     # Resource naming conventions
 ├── docs/                       # Project documentation
 │   ├── README.md               # Index of the docs
@@ -52,6 +53,7 @@ kingdavidconsulting.com/
 │   ├── contact-backend-decommission.md
 │   └── go-public-checklist.md
 ├── .github/
+│   ├── CODEOWNERS
 │   ├── dependabot.yml
 │   └── workflows/
 │       ├── ci.yml
@@ -68,7 +70,7 @@ kingdavidconsulting.com/
 - [docs/development.md](./docs/development.md) - app scripts, tests, PWA, configuration, client logos
 - [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) - manual cleanup of the removed contact backend
-- [docs/go-public-checklist.md](./docs/go-public-checklist.md) - steps for taking the repo public
+- [docs/go-public-checklist.md](./docs/go-public-checklist.md) - the runbook used to publish the purged history as a new public repository
 - [docs/README.md](./docs/README.md) - index of the docs folder
 
 ## 🚀 Basic Contribution
@@ -78,10 +80,13 @@ To contribute to this repo:
 ```bash
 cd app && npm install     # install dependencies
 npm run dev              # start dev server (http://localhost:5173)
-git add . && git commit -m "your message" && git push  # push changes
+git switch -c my-change   # work on a branch, never directly on master
+git add . && git commit -m "your message"
+git push -u origin my-change
+gh pr create --base master --fill   # open a pull request to master
 ```
 
-The site deploys to production through the `Deploy` workflow on a push to `master` or `main` (for example a merged PR), or by `workflow_dispatch`. Pull requests run the `CI` workflow.
+Contributions go through a branch and a pull request to `master`. The site deploys to production through the `Deploy` workflow when the PR merges (a push to `master` or `main`), or by `workflow_dispatch`. Pull requests run the `CI` workflow.
 
 ---
 
@@ -89,7 +94,7 @@ The site deploys to production through the `Deploy` workflow on a push to `maste
 
 ### Prerequisites
 
-- Node.js 20.19+ or 22.13+ and npm (required by Vite 7, ESLint 10 and jsdom 29; `app/package.json` has no `engines` field, and CI uses Node 22)
+- Node.js 22.13+, 24.x or 26+ (22.13 or newer on the 22 line; odd 25.x is excluded by Vitest) and npm (the intersection of the engines of Vite 8, Vitest 5, ESLint 10, jsdom 29 and jest-dom 8; `app/package.json` has no `engines` field, and CI uses Node 22)
 - Azure CLI
 - Azure Developer CLI (`azd`)
 
@@ -186,6 +191,8 @@ azd auth login
 azd init
 ```
 
+Production is the Static Web App `swa-kdcllc-prod` in resource group `rg-kdcllc-prod` (azd environment `kdcllc-prod`); the names in Method 1 below are examples only.
+
 ### Deploy Infrastructure & Application
 
 ```bash
@@ -258,12 +265,14 @@ azd deploy
 
 ### Method 2: GitHub Actions (Automatic)
 
-Push to the `master` or `main` branch (or run the workflow manually via `workflow_dispatch`) triggers automatic deployment:
+Merging a pull request to `master` (a push to `master` or `main`, or a manual `workflow_dispatch` run) triggers automatic deployment. Make the change on a branch and open a PR:
 
 ```bash
+git switch -c update-website
 git add .
 git commit -m "Update website"
-git push origin master
+git push -u origin update-website
+gh pr create --base master --fill
 ```
 
 ## 📞 Contact (Microsoft Bookings)

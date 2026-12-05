@@ -97,16 +97,20 @@ After successful provisioning, the Bicep template outputs:
 Two workflows live in `.github/workflows/`:
 
 - `CI` (`ci.yml`) runs on `pull_request` to `master`/`main` and on `workflow_dispatch`. It has `contents: read` permissions and uses no secrets.
-  - Job `build` (in `app/`, Node 22): `npm ci`, lint, `npm test -- --run`, `npm run build` (typecheck and build), and `npm run verify:dist`.
-  - Job `secret-scan`: gitleaks v8.30.1 (container image) with `.gitleaks.toml`, `--redact --no-banner`. On a pull request it scans the PR commit range; on a manual run it scans the full history.
-  - The job ids `build` and `secret-scan` are the required status-check contexts.
+  - Job `build` (Node 22) first runs the step "Reject tracked PDFs outside app/public" at the repository root, which fails if any tracked PDF exists outside `app/public/`. The remaining steps run in `app/`: `npm ci`, lint, `npm test -- --run`, `npm run build` (typecheck and build), and `npm run verify:dist`.
+  - Job `secret-scan`: gitleaks v8.30.1 (container image, pinned by sha256 digest) with `.gitleaks.toml`, `--redact --no-banner`. On a pull request it scans the PR commit range; on a manual run it scans the full history.
+  - `build` and `secret-scan` are the status checks branch protection requires on `master`.
 - `Deploy` (`deploy.yml`) runs on push to `master`/`main` and on `workflow_dispatch`. It is not triggered by pull requests.
   - Concurrency group `deploy-production`; environment `production` (url `https://kingdavidconsulting.com`).
   - It re-runs `npm ci`, lint, test, build and `verify:dist`, then checks that `app/dist/staticwebapp.config.json` exists.
-  - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy@v1` (action `upload`, `app_location: app/dist`, `skip_app_build`, `skip_api_build`).
+  - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy` (pinned to the v1 commit SHA; action `upload`, `app_location: app/dist`, `skip_app_build`, `skip_api_build`).
 - Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. There is no fallback to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
 - Neither workflow sets `VITE_BOOKINGS_URL`.
+- All workflow actions are pinned to full commit SHAs with a version comment (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `Azure/static-web-apps-deploy` v1), and every checkout sets `persist-credentials: false`.
+- `.github/CODEOWNERS` assigns `/.gitleaks.toml`, `/.github/` and `/SECURITY.md` to the repository owner.
 - `.gitleaks.toml` extends the default gitleaks rules with narrow allowlists. Dependabot (`.github/dependabot.yml`) opens weekly updates for npm in `/app` and for GitHub Actions in `/`.
+  - npm updates for the Vite/Vitest toolchain (`vite`, `@vitejs/*`, `vitest`, `@vitest/*`, `vite-plugin-pwa`, `@testing-library/jest-dom`) are grouped in one `vite-stack` PR (major, minor and patch); other npm minor/patch updates go in `npm-minor-patch`.
+  - TypeScript 6.1 and newer is ignored because typescript-eslint's peer range does not allow it yet.
 
 ## Post-deploy checks
 
