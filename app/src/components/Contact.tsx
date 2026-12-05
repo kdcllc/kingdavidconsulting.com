@@ -24,6 +24,16 @@ const Contact = ({ embed = false }: ContactProps) => (
           <ContactForm />
         </div>
         <aside className="contact-panel contact-panel--info">
+          {embed && (
+            <img
+              src="/images/contact-accent.webp"
+              alt=""
+              className="contact-accent"
+              width={1200}
+              height={900}
+              decoding="async"
+            />
+          )}
           <h3>What happens next?</h3>
           <ul className="contact-list">
             <li>We read every message and reply with a clear next step.</li>

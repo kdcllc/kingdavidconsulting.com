@@ -24,4 +24,14 @@ describe('Contact', () => {
     render(<Contact embed />);
     expect(screen.getByText(/will reply/i)).toBeInTheDocument();
   });
+
+  it('shows the decorative accent image only on the contact page variant', () => {
+    const { container, unmount } = render(<Contact embed />);
+    const img = container.querySelector('img.contact-accent');
+    expect(img).toHaveAttribute('src', '/images/contact-accent.webp');
+    expect(img).toHaveAttribute('alt', '');
+    unmount();
+    const inline = render(<Contact />);
+    expect(inline.container.querySelector('img.contact-accent')).toBeNull();
+  });
 });
