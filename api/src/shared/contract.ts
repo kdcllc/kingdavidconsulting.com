@@ -29,6 +29,24 @@ export const HONEYPOT_FIELD = 'kdc_hp'
 
 export const CONTACT_ENDPOINT = '/api/contact'
 
+/** Math-challenge (spam check) surface. */
+export const CHALLENGE_ENDPOINT = '/api/challenge'
+export const CHALLENGE_TOKEN_FIELD = 'challengeToken'
+export const CHALLENGE_ANSWER_FIELD = 'challengeAnswer'
+
+export const CHALLENGE_LIMITS = {
+  minAgeMs: 3000,
+  maxAgeMs: 7200000,
+  answerMaxLength: 3,
+  questionMax: 200,
+  tokenMax: 1024,
+} as const
+
+export interface ChallengeResponse {
+  question: string
+  token: string
+}
+
 /** Status pages the API redirects to. */
 export const STATUS = {
   sent: {
@@ -51,9 +69,11 @@ export interface ContactInput {
   message: string
 }
 
-export type FieldError = 'required' | 'too_long' | 'too_short' | 'invalid'
+export type FieldError = 'required' | 'too_long' | 'too_short' | 'invalid' | 'expired'
 
-export type ContactErrors = Partial<Record<'name' | 'email' | 'company' | 'topic' | 'message' | 'form', FieldError>>
+export type ContactErrors = Partial<
+  Record<'name' | 'email' | 'company' | 'topic' | 'message' | 'form' | 'challenge', FieldError>
+>
 
 export type ApiResponse =
   | { ok: true }
@@ -123,4 +143,30 @@ export function isHoneypotFilled(input: unknown): boolean {
   if (!isPlainObject(input)) return false
   const v = input[HONEYPOT_FIELD]
   return typeof v === 'string' && v.trim().length > 0
+}
+
+/** Parse a challenge answer: 1..answerMaxLength ASCII digits (string) or a matching non-negative integer; else null. */
+export function parseChallengeAnswer(v: unknown): number | null {
+  if (typeof v === 'string') {
+    const t = v.trim()
+    return /^[0-9]+$/.test(t) && t.length <= CHALLENGE_LIMITS.answerMaxLength ? Number.parseInt(t, 10) : null
+  }
+  if (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && String(v).length <= CHALLENGE_LIMITS.answerMaxLength) {
+    return v
+  }
+  return null
+}
+
+/** True for a plain object with a bounded non-empty question and token. */
+export function isChallengeResponse(v: unknown): v is ChallengeResponse {
+  if (!isPlainObject(v)) return false
+  const { question, token } = v
+  return (
+    typeof question === 'string' &&
+    question.length > 0 &&
+    question.length <= CHALLENGE_LIMITS.questionMax &&
+    typeof token === 'string' &&
+    token.length > 0 &&
+    token.length <= CHALLENGE_LIMITS.tokenMax
+  )
 }

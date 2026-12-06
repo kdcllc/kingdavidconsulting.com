@@ -1,11 +1,32 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONTACT_ENDPOINT, HONEYPOT_FIELD, LIMITS, STATUS } from '../site/contactContract';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  CHALLENGE_ANSWER_FIELD,
+  CHALLENGE_ENDPOINT,
+  CHALLENGE_LIMITS,
+  CHALLENGE_TOKEN_FIELD,
+  CONTACT_ENDPOINT,
+  HONEYPOT_FIELD,
+  LIMITS,
+  STATUS,
+} from '../site/contactContract';
 import ContactForm from './ContactForm';
 
 const fetchMock = vi.fn();
+const postMock = vi.fn();
+const challengeMock = vi.fn();
 
-const jsonResponse = (body: unknown) => ({ json: async () => body }) as unknown as Response;
+const jsonResponse = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as unknown as Response;
+
+let issued = 0;
+const nextChallenge = () => {
+  issued += 1;
+  return jsonResponse({ question: `What is ${issued} + 4?`, token: `tok-${issued}` });
+};
+
+let clock = 1_000_000;
 
 const fill = (overrides: Partial<Record<'name' | 'email' | 'company' | 'message', string>> = {}) => {
   const v = { name: 'Ada Lovelace', email: 'ada@example.com', company: 'Analytical', message: 'We need help with Azure.', ...overrides };
@@ -15,10 +36,39 @@ const fill = (overrides: Partial<Record<'name' | 'email' | 'company' | 'message'
   fireEvent.change(screen.getByLabelText('Message'), { target: { value: v.message } });
 };
 
-const submit = () => fireEvent.click(screen.getByRole('button', { name: /send message|sending/i }));
+const answerInput = () => screen.getByLabelText(/^Quick check/);
+const answer = (value: string) => fireEvent.change(answerInput(), { target: { value } });
+const click = () => fireEvent.click(screen.getByRole('button', { name: /send message|sending/i }));
+
+// Pass the time-trap wait by moving the stubbed clock past minAgeMs + 250.
+const submit = () => {
+  clock += CHALLENGE_LIMITS.minAgeMs + 1000;
+  click();
+};
+
+const readyForm = async () => {
+  const view = setup();
+  await screen.findByLabelText('Quick check: What is 1 + 4?');
+  return view;
+};
+
+beforeEach(() => {
+  issued = 0;
+  clock = 1_000_000;
+  vi.spyOn(Date, 'now').mockImplementation(() => clock);
+  challengeMock.mockImplementation(async () => nextChallenge());
+  postMock.mockResolvedValue(jsonResponse({ ok: true }));
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+    url === CHALLENGE_ENDPOINT ? challengeMock(url, init) : postMock(url, init),
+  );
+});
 
 afterEach(() => {
   fetchMock.mockReset();
+  postMock.mockReset();
+  challengeMock.mockReset();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
@@ -29,8 +79,8 @@ const setup = () => {
 };
 
 describe('ContactForm', () => {
-  it('renders a post form to the endpoint with labelled fields and limits', () => {
-    const { container } = setup();
+  it('renders a post form to the endpoint with labelled fields and limits', async () => {
+    const { container } = await readyForm();
     const form = container.querySelector('form')!;
     expect(form).toHaveAttribute('method', 'post');
     expect(form).toHaveAttribute('action', CONTACT_ENDPOINT);
@@ -45,29 +95,38 @@ describe('ContactForm', () => {
   });
 
   it('omits noValidate in server-rendered HTML and sets it after mount', async () => {
-    const { renderToString } = await import('react-dom/server');
     const html = renderToString(<ContactForm />);
     expect(html).toMatch(/<form[^>]*action="\/api\/contact"/);
     expect(html).not.toMatch(/novalidate/i);
     expect(html).toMatch(/<input[^>]*type="email"[^>]*required/);
 
-    const { container } = setup();
+    const { container } = await readyForm();
     expect(container.querySelector('form')).toHaveAttribute('novalidate');
   });
 
+  it('renders the loading challenge and the noscript notice in server-rendered HTML', () => {
+    const html = renderToString(<ContactForm />);
+    expect(html).toContain('Quick check (loading…)');
+    expect(html).toMatch(/<noscript>.*Please enable JavaScript to send this form\..*<\/noscript>/);
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('falls back to the general alert when an invalid response has no known field', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { form: 'invalid' } }));
-    setup();
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { form: 'invalid' } }));
+    await readyForm();
     fill();
+    answer('5');
     submit();
     expect(await screen.findByRole('alert')).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
-    expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled());
   });
 
   it('falls back to the general alert when an invalid response has no fields', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid' }));
-    setup();
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid' }));
+    await readyForm();
     fill();
+    answer('5');
     submit();
     expect(await screen.findByRole('alert')).toHaveTextContent('Your message was not sent.');
   });
@@ -83,31 +142,33 @@ describe('ContactForm', () => {
     expect(trap.closest('.contact-form__trap')).not.toBeNull();
   });
 
-  it('blocks submit on client validation, shows inline errors and focuses the first invalid field', () => {
-    setup();
+  it('blocks submit on client validation, shows inline errors and focuses the first invalid field', async () => {
+    await readyForm();
     fill({ name: '', email: 'not-an-email', message: 'short' });
     submit();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(postMock).not.toHaveBeenCalled();
     const name = screen.getByLabelText('Name');
     expect(name).toHaveAttribute('aria-invalid', 'true');
     expect(name.getAttribute('aria-describedby')).toBeTruthy();
     expect(document.getElementById(name.getAttribute('aria-describedby')!)).toHaveTextContent('required');
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Message')).toHaveAttribute('aria-invalid', 'true');
+    expect(answerInput()).toHaveAttribute('aria-invalid', 'true');
     expect(document.activeElement).toBe(name);
   });
 
   it('posts JSON on success, shows Sending while in flight, then a status message', async () => {
     let resolve!: (r: Response) => void;
-    fetchMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));
-    setup();
+    postMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    await readyForm();
     fill();
+    answer(' 5 ');
     submit();
 
     const sending = await screen.findByRole('button', { name: 'Sending…' });
     expect(sending).toBeDisabled();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(postMock).toHaveBeenCalledTimes(1);
+    const [url, init] = postMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(CONTACT_ENDPOINT);
     expect(init.method).toBe('POST');
     expect(init.headers).toEqual({ 'content-type': 'application/json', accept: 'application/json' });
@@ -118,6 +179,8 @@ describe('ContactForm', () => {
       topic: 'other',
       message: 'We need help with Azure.',
       [HONEYPOT_FIELD]: '',
+      [CHALLENGE_TOKEN_FIELD]: 'tok-1',
+      [CHALLENGE_ANSWER_FIELD]: '5',
     });
 
     resolve(jsonResponse({ ok: true }));
@@ -127,48 +190,61 @@ describe('ContactForm', () => {
     expect(screen.queryByLabelText('Name')).toBeNull();
   });
 
-  it('shows server field errors for an invalid response', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { email: 'invalid' } }));
-    setup();
+  it('shows server field errors for an invalid response and keeps the challenge and answer', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { email: 'invalid' } }));
+    await readyForm();
     fill();
+    answer('5');
     submit();
     await waitFor(() => expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true'));
     expect(screen.getByText('Please enter a valid email address.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+    expect(challengeMock).toHaveBeenCalledTimes(1);
+    expect(answerInput()).toHaveValue('5');
+    expect(screen.getByLabelText('Quick check: What is 1 + 4?')).toBeInTheDocument();
   });
 
-  it('shows a try-again-later message when rate limited', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'rate_limited' }));
-    setup();
+  it('shows a try-again-later message when rate limited and refetches the challenge', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'rate_limited' }));
+    await readyForm();
     fill();
+    answer('5');
     submit();
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/too many messages.*try again later/i);
     expect(alert.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(await screen.findByLabelText('Quick check: What is 2 + 4?')).toHaveValue('');
+    expect(challengeMock).toHaveBeenCalledTimes(2);
   });
 
-  it('shows a try-again alert without an email on a server error', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: 'server' }));
-    setup();
+  it('shows a try-again alert without an email on a server error and refetches', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'server' }));
+    await readyForm();
     fill();
+    answer('5');
     submit();
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
     expect(alert.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(await screen.findByLabelText('Quick check: What is 2 + 4?')).toHaveValue('');
   });
 
-  it('shows the try-again alert on a network failure', async () => {
-    fetchMock.mockRejectedValue(new TypeError('network'));
-    setup();
+  it('shows the try-again alert on a network failure and refetches', async () => {
+    postMock.mockRejectedValue(new TypeError('network'));
+    await readyForm();
     fill();
+    answer('5');
     submit();
     expect(await screen.findByRole('alert')).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
+    expect(await screen.findByLabelText('Quick check: What is 2 + 4?')).toHaveValue('');
+    expect(challengeMock).toHaveBeenCalledTimes(2);
   });
 
   it('shows the alert with fallback on a non-JSON response', async () => {
-    fetchMock.mockResolvedValue({ json: async () => { throw new SyntaxError('bad'); } } as unknown as Response);
-    setup();
+    postMock.mockResolvedValue({ json: async () => { throw new SyntaxError('bad'); } } as unknown as Response);
+    await readyForm();
     fill();
+    answer('5');
     submit();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
@@ -182,5 +258,199 @@ describe('ContactForm', () => {
     window.history.replaceState(null, '', '/contact?topic=bogus');
     render(<ContactForm />);
     expect(screen.getByLabelText('Topic')).toHaveValue('other');
+  });
+});
+
+describe('ContactForm quick check', () => {
+  it('goes from loading to ready with the question in the label and submit enabled', async () => {
+    let resolve!: (r: Response) => void;
+    challengeMock.mockReturnValueOnce(new Promise<Response>((r) => (resolve = r)));
+    setup();
+    expect(screen.getByLabelText('Quick check (loading…)')).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+
+    resolve(jsonResponse({ question: 'What is 3 + 4?', token: 't' }));
+    const input = await screen.findByLabelText('Quick check: What is 3 + 4?');
+    expect(input).not.toHaveAttribute('readonly');
+    expect(input).toHaveAttribute('name', CHALLENGE_ANSWER_FIELD);
+    expect(input).toHaveAttribute('type', 'text');
+    expect(input).toHaveAttribute('inputmode', 'numeric');
+    expect(input).toHaveAttribute('pattern', '[0-9]*');
+    expect(input).toHaveAttribute('autocomplete', 'off');
+    expect(input).toHaveAttribute('maxlength', String(CHALLENGE_LIMITS.answerMaxLength));
+    expect(input).toBeRequired();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+    expect(challengeMock).toHaveBeenCalledTimes(1);
+    expect(challengeMock.mock.calls[0]).toEqual([CHALLENGE_ENDPOINT, { headers: { accept: 'application/json' }, cache: 'no-store' }]);
+  });
+
+  it('is unavailable for non-2xx, bad JSON, wrong shape and network errors, and Try again refetches', async () => {
+    const bad: Array<() => Promise<unknown>> = [
+      async () => ({ ok: false, status: 500, json: async () => ({ question: 'q', token: 't' }) }),
+      async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad'); } }),
+      async () => jsonResponse({ question: '', token: 't' }),
+      async () => { throw new TypeError('network'); },
+    ];
+    for (const failure of bad) {
+      challengeMock.mockReset();
+      challengeMock.mockImplementationOnce(failure).mockImplementation(async () => nextChallenge());
+      const { unmount } = setup();
+      expect(await screen.findByRole('alert')).toHaveTextContent('We could not load the quick check.');
+      expect(screen.getByLabelText('Quick check (loading…)')).toHaveAttribute('readonly');
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+      const retry = screen.getByRole('button', { name: 'Try again' });
+      expect(retry).toHaveAttribute('type', 'button');
+      fireEvent.click(retry);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(await screen.findByLabelText(/^Quick check: What is/)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(challengeMock).toHaveBeenCalledTimes(2);
+      unmount();
+    }
+  });
+
+  it('ignores a challenge response that arrives after unmount', async () => {
+    let resolve!: (r: Response) => void;
+    challengeMock.mockReturnValueOnce(new Promise<Response>((r) => (resolve = r)));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { unmount } = setup();
+    unmount();
+    vi.mocked(Date.now).mockClear();
+    await act(async () => {
+      resolve(jsonResponse({ question: 'q', token: 't' }));
+    });
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(Date.now).not.toHaveBeenCalled();
+  });
+
+  it('ignores a stale response from an older fetch once a newer one started', async () => {
+    const pending: Array<(r: Response) => void> = [];
+    challengeMock.mockImplementation(() => new Promise<Response>((r) => pending.push(r)));
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <StrictMode>
+        <ContactForm />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(pending).toHaveLength(2));
+    await act(async () => {
+      pending[1](jsonResponse({ question: 'New?', token: 'new' }));
+    });
+    await act(async () => {
+      pending[0](jsonResponse({ question: 'Old?', token: 'old' }));
+    });
+    expect(screen.getByLabelText('Quick check: New?')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Quick check: Old?')).toBeNull();
+  });
+
+  it('requires a numeric answer on the client and sends nothing', async () => {
+    await readyForm();
+    for (const bad of ['', '   ', 'abc', '1.5', '-2']) {
+      fill();
+      answer(bad);
+      submit();
+      expect(postMock).not.toHaveBeenCalled();
+      expect(answerInput()).toHaveAttribute('aria-invalid', 'true');
+      expect(document.getElementById(answerInput().getAttribute('aria-describedby')!)).toHaveTextContent(
+        'Please answer the quick check with a number.',
+      );
+      expect(document.activeElement).toBe(answerInput());
+    }
+  });
+
+  it('on a challenge invalid response shows the error, refetches, clears the answer and focuses it', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { challenge: 'invalid' } }));
+    await readyForm();
+    fill();
+    answer('9');
+    submit();
+    expect(await screen.findByText('That answer was not right. Please answer the new question.')).toBeInTheDocument();
+    const input = await screen.findByLabelText('Quick check: What is 2 + 4?');
+    expect(input).toHaveValue('');
+    expect(challengeMock).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(screen.getByLabelText('Name')).toHaveValue('Ada Lovelace');
+  });
+
+  it('on a challenge expired response shows the expired text and refetches', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { challenge: 'expired' } }));
+    await readyForm();
+    fill();
+    answer('9');
+    submit();
+    expect(await screen.findByText('That check expired. Please answer the new question.')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Quick check: What is 2 + 4?')).toHaveValue('');
+  });
+
+  it('uses the generic expired text for other fields', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { name: 'expired' } }));
+    await readyForm();
+    fill();
+    answer('9');
+    submit();
+    expect(await screen.findByText('This has expired. Please try again.')).toBeInTheDocument();
+    expect(challengeMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ContactForm time-trap guard', () => {
+  const setupFake = async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    vi.setSystemTime(new Date(2026, 0, 1));
+    vi.stubGlobal('fetch', fetchMock);
+    const view = render(<ContactForm />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByLabelText('Quick check: What is 1 + 4?')).toBeInTheDocument();
+    return view;
+  };
+
+  beforeEach(() => {
+    vi.mocked(Date.now).mockRestore();
+  });
+
+  it('waits out the remaining time before posting, showing Sending meanwhile', async () => {
+    await setupFake();
+    fill();
+    answer('5');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    click();
+    expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2249);
+    });
+    expect(postMock).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(postMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('posts at once when the challenge is old enough', async () => {
+    await setupFake();
+    fill();
+    answer('5');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CHALLENGE_LIMITS.minAgeMs + 250);
+    });
+    await act(async () => {
+      click();
+    });
+    expect(postMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the wait on unmount', async () => {
+    const { unmount } = await setupFake();
+    fill();
+    answer('5');
+    click();
+    unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(postMock).not.toHaveBeenCalled();
   });
 });

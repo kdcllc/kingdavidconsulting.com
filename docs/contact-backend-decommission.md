@@ -3,7 +3,7 @@
 This document records how the **old** contact backend was removed. That backend was a linked
 Function App, Table Storage and Microsoft Graph notification, and the repository no longer
 contains it. Contact is now an ACS Email form served by the Static Web App's managed Functions API
-(a single function, `contact`) in `api/`; for the one-time setup of that form, see [`contact-setup.md`](contact-setup.md).
+(its functions include `contact` and `challenge`) in `api/`; for the one-time setup of that form, see [`contact-setup.md`](contact-setup.md).
 
 **Status: complete (2026-12-05).** Every step below was done in Azure, Entra ID and GitHub.
 Resource names use `{env}` = `kdcllc-prod` (resource group `rg-kdcllc-prod`).

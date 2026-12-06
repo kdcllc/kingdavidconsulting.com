@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import App from '../App';
-import { CONTACT_ENDPOINT, STATUS, validateContact } from '../site/contactContract';
+import { CHALLENGE_ENDPOINT, CHALLENGE_LIMITS, CONTACT_ENDPOINT, STATUS, validateContact } from '../site/contactContract';
 import type { ApiResponse } from '../site/contactContract';
 
 type Responder = (body: unknown) => { status: number; body: ApiResponse | null };
@@ -16,6 +16,9 @@ const realLike: Responder = (body) => {
 
 const stubFetch = (responder: Responder) => {
   const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+    if (url === CHALLENGE_ENDPOINT) {
+      return { ok: true, status: 200, json: async () => ({ question: 'What is 3 + 4?', token: 'tok-1' }) } as Response;
+    }
     expect(url).toBe(CONTACT_ENDPOINT);
     const r = responder(JSON.parse(String(init.body)));
     return { ok: r.status < 300, status: r.status, json: async () => r.body } as Response;
@@ -31,11 +34,26 @@ const renderContact = () =>
     </MemoryRouter>,
   );
 
+// Answers the Quick check and moves the clock past the time-trap wait (minAgeMs + 250).
 const fillValid = async (user: ReturnType<typeof userEvent.setup>, email = 'ada@example.com') => {
   await user.type(await screen.findByLabelText('Name'), 'Ada Lovelace');
   await user.type(screen.getByLabelText('Email'), email);
   await user.type(screen.getByLabelText('Message'), 'Hello, I would like to talk.');
+  await user.type(await screen.findByLabelText('Quick check: What is 3 + 4?'), '7');
+  dateNow.mockReturnValue(realNow() + CHALLENGE_LIMITS.minAgeMs + 1000);
 };
+
+const realNow = Date.now.bind(Date);
+let dateNow: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  dateNow = vi.spyOn(Date, 'now').mockImplementation(realNow);
+});
+
+afterEach(() => {
+  dateNow.mockRestore();
+  vi.unstubAllGlobals();
+});
 
 describe('contact flow (browser form <-> API contract)', () => {
   it('shows the success message after a valid submission', async () => {
@@ -46,9 +64,16 @@ describe('contact flow (browser form <-> API contract)', () => {
     await user.click(screen.getByRole('button', { name: 'Send message' }));
 
     expect(await screen.findByText(STATUS.sent.body)).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const sent = JSON.parse(String(fetchMock.mock.calls[0][1].body));
-    expect(sent).toMatchObject({ name: 'Ada Lovelace', email: 'ada@example.com', kdc_hp: '' });
+    const posts = fetchMock.mock.calls.filter(([url]) => url === CONTACT_ENDPOINT);
+    expect(posts).toHaveLength(1);
+    const sent = JSON.parse(String(posts[0][1].body));
+    expect(sent).toMatchObject({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      kdc_hp: '',
+      challengeToken: 'tok-1',
+      challengeAnswer: '7',
+    });
   });
 
   it('renders a server-side field error next to the email input', async () => {

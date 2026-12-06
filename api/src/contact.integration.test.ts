@@ -10,20 +10,44 @@ const ENV = {
   MAIL_FROM: 'DoNotReply@example.test',
   CONTACT_TO: 'inbox@example.test',
   IP_HASH_SALT: 'salt',
+  CHALLENGE_SECRET: 'integration-secret',
 }
 
-const valid = { name: 'Ada Lovelace', email: 'Ada@Example.com', topic: 'copilot', message: 'Hello, I would like to talk.' }
+const base = { name: 'Ada Lovelace', email: 'Ada@Example.com', topic: 'copilot', message: 'Hello, I would like to talk.' }
+let valid: typeof base & { challengeToken: string; challengeAnswer: string }
+
+const getReq = () => ({ method: 'GET', headers: new Headers({ accept: 'application/json' }), text: async () => '' })
+const solveQ = (q: string): string => {
+  const m = /What is (\d+) (plus|minus) (\d+)\?/.exec(q)!
+  return String(m[2] === 'plus' ? Number(m[1]) + Number(m[3]) : Number(m[1]) - Number(m[3]))
+}
+/** Fetch a challenge through the real entry point, solve it, then wait out the time-trap. */
+async function solvedChallenge(): Promise<{ challengeToken: string; challengeAnswer: string }> {
+  const res = await challengeHandler(getReq(), { log })
+  expect(res.status).toBe(200)
+  const b = res.jsonBody as { question: string; token: string }
+  vi.setSystemTime(Date.now() + 3000)
+  return { challengeToken: b.token, challengeAnswer: solveQ(b.question) }
+}
 
 let sends: EmailMessage[]
 let handler: Handler
+let challengeHandler: Handler
+let nonceRows: Set<string>
 let log: ReturnType<typeof vi.fn>
 
 async function load(): Promise<void> {
   vi.resetModules()
   sends = []
   const rows = new Map<string, Record<string, unknown>>()
+  nonceRows = new Set<string>()
   vi.doMock('@azure/functions', () => ({
-    app: { http: (_name: string, opts: { handler: Handler }) => { handler = opts.handler } },
+    app: {
+      http: (name: string, opts: { handler: Handler }) => {
+        if (name === 'challenge') challengeHandler = opts.handler
+        else handler = opts.handler
+      },
+    },
   }))
   vi.doMock('@azure/communication-email', () => ({
     EmailClient: class {
@@ -32,7 +56,15 @@ async function load(): Promise<void> {
   }))
   vi.doMock('@azure/data-tables', () => ({
     TableClient: {
-      fromConnectionString: () => ({
+      fromConnectionString: (_cs: string, table: string) => table === 'challengenonces' ? ({
+        async createTable() {},
+        async createEntity(e: { rowKey: string }) {
+          if (nonceRows.has(e.rowKey)) throw Object.assign(new Error('conflict'), { statusCode: 409 })
+          nonceRows.add(e.rowKey)
+        },
+        async deleteEntity(_pk: string, rk: string) { nonceRows.delete(rk) },
+        async *listEntities() {},
+      }) : ({
         async createTable() {},
         async getEntity(pk: string, rk: string) {
           const e = rows.get(`${pk}|${rk}`)
@@ -62,6 +94,7 @@ beforeEach(async () => {
   Object.assign(process.env, ENV)
   log = vi.fn()
   await load()
+  valid = { ...base, ...(await solvedChallenge()) }
 })
 
 afterEach(() => {
@@ -83,6 +116,42 @@ describe('contact function wiring', () => {
     expect(sends[0].replyTo?.[0].address).toBe('ada@example.com')
   })
 
+  it('serves a challenge, accepts its solution once, and rejects a replay as expired', async () => {
+    const res = await challengeHandler(getReq(), { log })
+    expect(res.headers).toMatchObject({ 'Cache-Control': 'no-store' })
+    const c = await solvedChallenge()
+    const first = await call(asJson({ ...base, ...c }))
+    expect(first.status).toBe(200)
+    expect(sends).toHaveLength(1)
+    const replay = await call(asJson({ ...base, ...c }, '198.51.100.9'))
+    expect(replay.status).toBe(400)
+    expect(replay.jsonBody).toMatchObject({ ok: false, error: 'invalid', fields: { challenge: 'expired' } })
+    expect(sends).toHaveLength(1)
+  })
+
+  it('rejects a wrong answer and a missing challenge without sending', async () => {
+    const wrong = await call(asJson({ ...valid, challengeAnswer: '999' }))
+    expect(wrong.jsonBody).toMatchObject({ fields: { challenge: 'invalid' } })
+    const none = await call(asJson(base))
+    expect(none.jsonBody).toMatchObject({ fields: { challenge: 'expired' } })
+    expect(sends).toHaveLength(0)
+  })
+
+  it('returns 500 server from both endpoints when CHALLENGE_SECRET is missing', async () => {
+    delete process.env.CHALLENGE_SECRET
+    const c = await challengeHandler(getReq(), { log })
+    expect(c).toMatchObject({ status: 500, jsonBody: { ok: false, error: 'server' } })
+    expect(log.mock.calls.some((x) => String(x[0]).includes('CHALLENGE_SECRET'))).toBe(true)
+    const p = await call(asJson(valid))
+    expect(p).toMatchObject({ status: 500, jsonBody: { ok: false, error: 'server' } })
+    expect(sends).toHaveLength(0)
+  })
+
+  it('challenge endpoint answers 500 server when its handler throws', async () => {
+    const res = await challengeHandler({ ...getReq(), headers: null }, { log })
+    expect(res).toMatchObject({ status: 500, jsonBody: { ok: false, error: 'server' } })
+  })
+
   it('redirects a form-urlencoded submission to the thank-you page', async () => {
     const body = new URLSearchParams(valid).toString()
     const res = await call(request(body, 'application/x-www-form-urlencoded', 'text/html'))
@@ -99,13 +168,13 @@ describe('contact function wiring', () => {
   })
 
   it('rate limits the 6th request from the same IP within the window', async () => {
-    for (let i = 0; i < 5; i++) expect((await call(asJson(valid))).status).toBe(200)
+    for (let i = 0; i < 5; i++) expect((await call(asJson({ ...base, ...(await solvedChallenge()) }))).status).toBe(200)
     const res = await call(asJson(valid))
     expect(res.status).toBe(429)
     expect(res.jsonBody).toMatchObject({ ok: false, error: 'rate_limited' })
     expect(sends).toHaveLength(5)
     // a different IP is unaffected
-    expect((await call(asJson(valid, '198.51.100.9'))).status).toBe(200)
+    expect((await call(asJson({ ...base, ...(await solvedChallenge()) }, '198.51.100.9'))).status).toBe(200)
   })
 
   it('silently accepts a honeypot submission without sending', async () => {

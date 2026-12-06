@@ -7,7 +7,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact**: contact form on `/contact` posting to `POST /api/contact`, a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel
+- **Contact**: contact form on `/contact` posting to `POST /api/contact` (after fetching a quick-check question from `GET /api/challenge`), a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel
 - **Pages**: includes an `/ai-strategy-roadmap` page (five readiness stages, five value drivers, self-check, FAQ)
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
@@ -43,7 +43,7 @@ kingdavidconsulting.com/
 │   ├── index.html
 │   ├── vite.config.ts
 │   └── package.json
-├── api/                        # Azure Functions (TypeScript, v4) for POST /api/contact
+├── api/                        # Azure Functions (TypeScript, v4) for POST /api/contact and GET /api/challenge
 │   ├── src/                    # index.ts, lib/, shared/contract.ts
 │   ├── local.settings.example.json
 │   └── package.json
@@ -295,13 +295,13 @@ gh pr create --base master --fill
 
 ## 📞 Contact form
 
-`/contact` renders a form with name, email, company (optional), topic, message, and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 8 topics; CTAs across the site link to it. With JavaScript, the form posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state ("Your message was not sent. Please try again in a few minutes."; there is no email fallback). Without JavaScript, the form POSTs and is answered with a 303 to `/contact/thank-you` or `/contact/error` (prerendered, noindex, excluded from the sitemap and `llms.txt`).
+`/contact` renders a form with name, email, company (optional), topic, message, a "Quick check" numeric field (a small arithmetic question), and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 8 topics; CTAs across the site link to it. With JavaScript, the form fetches the quick-check question from `GET /api/challenge` after it mounts (submit stays disabled until it loads, with a "Try again" button if it fails), then posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state ("Your message was not sent. Please try again in a few minutes."; there is no email fallback). JavaScript is required to send: the prerendered submit button is disabled without it (with a `<noscript>` notice), and a form-encoded POST without a challenge token is answered with a 303 to `/contact/error` (`/contact/thank-you` only for the silent fake success on honeypot or spam hits). Both pages are prerendered, noindex, and excluded from the sitemap and `llms.txt`.
 
-The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as a single Static Web Apps managed function, `contact`. Responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email. Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Messages are not stored and logs carry no personal data. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
+The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions, `contact` and `challenge`. `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Messages are not stored and logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
 
 ### Static Web App app settings
 
-The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`. If any is missing, the API returns `500` `server` and logs "missing app setting(s)". The `Infrastructure` workflow sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, sets `CONTACT_TO` from the secret (keeping an existing value when the secret is empty), and generates `IP_HASH_SALT` only once.
+The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`. A missing `CHALLENGE_SECRET` makes both `GET /api/challenge` and `POST /api/contact` return `500` `server` (a form-encoded contact POST gets a 303 to `/contact/error`); any other missing setting fails only `POST /api/contact`. Both log "missing app setting(s)". The `Infrastructure` workflow sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, sets `CONTACT_TO` from the secret (keeping an existing value when the secret is empty), and generates `IP_HASH_SALT` and `CHALLENGE_SECRET` only once each (never overwritten).
 
 ### Owner setup (one time)
 
@@ -316,7 +316,7 @@ In order (details in [docs/contact-setup.md](./docs/contact-setup.md)):
 7. Add the Domain, SPF, DKIM and DKIM2 DNS records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
 8. Verify the domain (Azure portal or `az communication email domain initiate-verification`), then re-run `Infrastructure` with `link_email_domain` true; later runs keep it linked.
 
-Until the domain is verified and linked, the form returns `server` and shows its error state.
+Until the domain is verified and linked, the form returns `server` and shows its error state. Until the `Infrastructure` workflow has created `CHALLENGE_SECRET` (it must run after the merge), `GET /api/challenge` fails and the form shows "We could not load the quick check." with a "Try again" button; submit stays disabled, so nothing can be sent.
 
 ### Local development
 
@@ -405,7 +405,8 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 
 ### Contact Form Shows an Error
 
-1. A `500` `server` response means a required app setting is missing (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`) or the `Infrastructure` workflow has not run yet; the API logs "missing app setting(s)". Until the email domain is verified and linked, the form also shows its error state.
+1. A `500` `server` response means a required app setting is missing (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`) or the `Infrastructure` workflow has not run yet; the API logs "missing app setting(s)". Until the email domain is verified and linked, the form also shows its error state.
+   If the form instead shows "We could not load the quick check." with a "Try again" button and a disabled submit, `GET /api/challenge` is failing, for example because `CHALLENGE_SECRET` is missing: dispatch the `Infrastructure` workflow on `master`. "Your message was not sent..." appears only once the secret exists and a send then fails.
 2. A `429` `rate_limited` response means the IP sent more than 5 requests in the current hour, or ACS Email throttled the send.
 3. The site publishes no email address; the form is the only contact channel. When sending fails, it shows "Your message was not sent. Please try again in a few minutes."
 
@@ -414,10 +415,10 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Test locally with `npm --prefix app run dev`
 - [ ] Update content and branding
 - [ ] Set up `azd` environment
-- [ ] Merge to `master` so the `Deploy` workflow ships the site and the API; use the `Infrastructure` workflow or `azd provision` for infrastructure (see the warnings above)
+- [ ] Merge to `master` so the `Deploy` workflow ships the site and the API, then dispatch the `Infrastructure` workflow on `master` immediately (until it creates `CHALLENGE_SECRET`, both API endpoints return 500 and the form shows the quick-check failure); use the `Infrastructure` workflow or `azd provision` for infrastructure (see the warnings above)
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
-- [ ] Submit the form on `/contact` and confirm the success state and that the email arrives at `CONTACT_TO`
+- [ ] Submit the form on `/contact` and answer the quick check, confirm the success state and that the email arrives at `CONTACT_TO`
 - [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina` and the `/blog/*` routes), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Configure backup/retention policies
 

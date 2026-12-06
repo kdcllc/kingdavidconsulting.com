@@ -7,6 +7,7 @@
     "STORAGE_CONNECTION_STRING": "<storage-connection-string>",
     "MAIL_FROM": "DoNotReply@kingdavidconsulting.com",
     "CONTACT_TO": "<contact-recipient-email>",
-    "IP_HASH_SALT": "<random-salt>"
+    "IP_HASH_SALT": "<random-salt>",
+    "CHALLENGE_SECRET": "<random-secret>"
   }
 }

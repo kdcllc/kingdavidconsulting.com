@@ -51,7 +51,7 @@ CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflow
 - PWA is configured in `app/vite.config.ts` using `vite-plugin-pwa`.
 - Icons are in `app/public/images/logos/` (`icon192x192.png`, `icon512x512.png`).
 - Key meta tags (theme color, Apple status bar) are in `app/index.html`.
-- Contact is a form (`app/src/components/ContactForm.tsx`) that posts JSON to `POST /api/contact`, served by the single managed function `contact` in `api/`. The shared contract (topics, limits, honeypot field, validation) lives in `api/src/shared/contract.ts` and is re-exported to the app by `app/src/site/contactContract.ts`. Without JavaScript the form posts normally and is redirected to `/contact/thank-you` or `/contact/error`.
+- Contact is a form (`app/src/components/ContactForm.tsx`) that posts JSON to `POST /api/contact`, served by the managed function `contact` in `api/`. Before sending, the form fetches a quick-check question from `GET /api/challenge` (function `challenge`) and posts `challengeToken` and `challengeAnswer` with the message. The shared contract (topics, limits, honeypot field, validation, and the challenge endpoint and fields) lives in `api/src/shared/contract.ts` and is re-exported to the app by `app/src/site/contactContract.ts`. JavaScript is required to send: without it the prerendered submit button is disabled, and a form-encoded POST without a challenge token is redirected to `/contact/error` (`/contact/thank-you` only for the silent fake success on honeypot or spam hits).
 
 ## Analytics
 
@@ -60,7 +60,7 @@ CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflow
 ## Environment
 
 - Frontend env vars must start with `VITE_`. See the root [README](../README.md) for details.
-- The contact API reads its settings from app settings, not `VITE_` variables. Locally, copy `api/local.settings.example.json` to `api/local.settings.json` (gitignored) and fill in the values (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`). Install the API with `npm --prefix api ci`. The API scripts are `build`, `test`, `typecheck`, `lint` (ESLint) and `start`; `npm --prefix api start` runs only the API with Azure Functions Core Tools (`func start`).
+- The contact API reads its settings from app settings, not `VITE_` variables. Locally, copy `api/local.settings.example.json` to `api/local.settings.json` (gitignored) and fill in the values (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`; the example file has `"CHALLENGE_SECRET": "<random-secret>"`). Install the API with `npm --prefix api ci`. The API scripts are `build`, `test`, `typecheck`, `lint` (ESLint) and `start`; `npm --prefix api start` runs only the API with Azure Functions Core Tools (`func start`).
 - The Vite dev server is allowed to read `api/src/shared` (`server.fs.allow` in `app/vite.config.ts`).
 - Production app settings, the Infrastructure workflow and owner setup are in [deployment.md](deployment.md) and [contact-setup.md](contact-setup.md).
 

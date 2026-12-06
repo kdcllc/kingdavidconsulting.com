@@ -1,27 +1,38 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  CHALLENGE_ANSWER_FIELD,
+  CHALLENGE_ENDPOINT,
+  CHALLENGE_LIMITS,
+  CHALLENGE_TOKEN_FIELD,
   CONTACT_ENDPOINT,
   DEFAULT_TOPIC,
   HONEYPOT_FIELD,
   LIMITS,
   STATUS,
   TOPICS,
+  isChallengeResponse,
   isTopicId,
+  parseChallengeAnswer,
   validateContact,
 } from '../site/contactContract';
 import type { ApiResponse, ContactErrors, FieldError, TopicId } from '../site/contactContract';
 
-type FieldName = 'name' | 'email' | 'company' | 'topic' | 'message';
+type FieldName = 'name' | 'email' | 'company' | 'topic' | 'message' | 'challenge';
+type ChallengeState =
+  | { state: 'loading' }
+  | { state: 'ready'; question: string; token: string }
+  | { state: 'unavailable' };
 type Status = 'idle' | 'sending' | 'sent' | 'invalid' | 'rate_limited' | 'error';
 
-const FOCUS_ORDER: FieldName[] = ['name', 'email', 'company', 'topic', 'message'];
+const FOCUS_ORDER: FieldName[] = ['name', 'email', 'company', 'topic', 'message', 'challenge'];
 
 const ERROR_TEXT: Record<FieldError, string> = {
   required: 'This field is required.',
   too_long: 'This is too long.',
   too_short: `Please write at least ${LIMITS.messageMin} characters.`,
   invalid: 'Please check this value.',
+  expired: 'This has expired. Please try again.',
 };
 
 const FIELD_ERROR_TEXT: Partial<Record<FieldName, Partial<Record<FieldError, string>>>> = {
@@ -29,6 +40,11 @@ const FIELD_ERROR_TEXT: Partial<Record<FieldName, Partial<Record<FieldError, str
   name: { too_long: `Please keep your name under ${LIMITS.nameMax} characters.` },
   company: { too_long: `Please keep this under ${LIMITS.companyMax} characters.` },
   message: { too_long: `Please keep your message under ${LIMITS.messageMax} characters.` },
+  challenge: {
+    required: 'Please answer the quick check with a number.',
+    invalid: 'That answer was not right. Please answer the new question.',
+    expired: 'That check expired. Please answer the new question.',
+  },
 };
 
 const errorText = (field: FieldName, code: FieldError): string =>
@@ -54,6 +70,33 @@ const ContactForm = () => {
   // Prerendered HTML omits noValidate so no-JS visitors keep native required/email checks;
   // once hydrated, the custom validation takes over.
   const [hydrated, setHydrated] = useState(false);
+  const [challenge, setChallenge] = useState<ChallengeState>({ state: 'loading' });
+  const [answer, setAnswer] = useState('');
+  const answerRef = useRef<HTMLInputElement>(null);
+  const challengeSeq = useRef(0);
+  const arrivedAt = useRef(0);
+  const focusAnswerWhenReady = useRef(false);
+  const waitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unmounted = useRef(false);
+
+  // Fetch a challenge. A response arriving after unmount or after a newer fetch started is ignored.
+  const loadChallenge = useCallback(async (showLoading: boolean) => {
+    const seq = ++challengeSeq.current;
+    if (showLoading) setChallenge({ state: 'loading' });
+    let next: ChallengeState = { state: 'unavailable' };
+    try {
+      const response = await fetch(CHALLENGE_ENDPOINT, { headers: { accept: 'application/json' }, cache: 'no-store' });
+      if (response.ok) {
+        const data: unknown = await response.json();
+        if (isChallengeResponse(data)) next = { state: 'ready', question: data.question, token: data.token };
+      }
+    } catch {
+      next = { state: 'unavailable' };
+    }
+    if (unmounted.current || seq !== challengeSeq.current) return;
+    if (next.state === 'ready') arrivedAt.current = Date.now();
+    setChallenge(next);
+  }, []);
 
   // Apply ?topic= and noValidate only after mount so the first render matches the prerendered HTML.
   useEffect(() => {
@@ -62,7 +105,27 @@ const ContactForm = () => {
     setHydrated(true);
     const topic = new URLSearchParams(window.location.search).get('topic');
     if (isTopicId(topic)) setValues((v) => ({ ...v, topic }));
-  }, []);
+    unmounted.current = false;
+    void loadChallenge(false);
+    return () => {
+      unmounted.current = true;
+      if (waitTimer.current) clearTimeout(waitTimer.current);
+    };
+  }, [loadChallenge]);
+
+  useEffect(() => {
+    if (challenge.state === 'ready' && focusAnswerWhenReady.current) {
+      focusAnswerWhenReady.current = false;
+      answerRef.current?.focus();
+    }
+  }, [challenge]);
+
+  // The token may have been consumed: drop the answer and fetch a fresh challenge.
+  const resetChallenge = (focusAnswer = false) => {
+    setAnswer('');
+    focusAnswerWhenReady.current = focusAnswer;
+    void loadChallenge(true);
+  };
 
   const setField = (field: FieldName) => (event: { target: { value: string } }) => {
     const value = event.target.value;
@@ -76,23 +139,40 @@ const ContactForm = () => {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (status === 'sending') return;
+    if (status === 'sending' || challenge.state !== 'ready') return;
 
     const result = validateContact(values);
-    if (!result.ok) {
-      setErrors(result.errors);
+    const found: ContactErrors = result.ok ? {} : { ...result.errors };
+    if (parseChallengeAnswer(answer) === null) found.challenge = 'required';
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
       setStatus('invalid');
-      focusFirstInvalid(result.errors);
+      focusFirstInvalid(found);
       return;
     }
 
     setErrors({});
     setStatus('sending');
+    const token = challenge.token;
+    const wait = arrivedAt.current + CHALLENGE_LIMITS.minAgeMs + 250 - Date.now();
+    if (wait > 0) {
+      // The API rejects answers that arrive too soon after the challenge was issued; wait it out.
+      await new Promise<void>((resolve) => {
+        waitTimer.current = setTimeout(resolve, wait);
+      });
+      waitTimer.current = null;
+      if (unmounted.current) return;
+    }
     try {
       const response = await fetch(CONTACT_ENDPOINT, {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ ...values, [HONEYPOT_FIELD]: honeypot }),
+        body: JSON.stringify({
+          ...values,
+          [HONEYPOT_FIELD]: honeypot,
+          [CHALLENGE_TOKEN_FIELD]: token,
+          [CHALLENGE_ANSWER_FIELD]: answer.trim(),
+        }),
       });
       let data: ApiResponse | null = null;
       try {
@@ -100,19 +180,25 @@ const ContactForm = () => {
       } catch {
         data = null;
       }
+      if (unmounted.current) return;
       if (data?.ok === true) {
         setStatus('sent');
       } else if (data && data.ok === false && data.error === 'invalid' && hasKnownField(data.fields)) {
         setErrors(data.fields);
         setStatus('invalid');
-        focusFirstInvalid(data.fields);
+        if (data.fields.challenge) resetChallenge(true);
+        else focusFirstInvalid(data.fields);
       } else if (data && data.ok === false && data.error === 'rate_limited') {
         setStatus('rate_limited');
+        resetChallenge();
       } else {
         setStatus('error');
+        resetChallenge();
       }
     } catch {
+      if (unmounted.current) return;
       setStatus('error');
+      resetChallenge();
     }
   };
 
@@ -126,6 +212,7 @@ const ContactForm = () => {
   }
 
   const sending = status === 'sending';
+  const ready = challenge.state === 'ready';
   const fieldProps = (field: FieldName) => ({
     id: fid(field),
     name: field,
@@ -207,6 +294,27 @@ const ContactForm = () => {
         {fieldError('message')}
       </div>
 
+      <div className="contact-form__field">
+        <label htmlFor={fid('challenge')}>
+          {challenge.state === 'ready' ? `Quick check: ${challenge.question}` : 'Quick check (loading…)'}
+        </label>
+        <input
+          {...fieldProps('challenge')}
+          ref={answerRef}
+          name={CHALLENGE_ANSWER_FIELD}
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="off"
+          required
+          readOnly={!ready}
+          maxLength={CHALLENGE_LIMITS.answerMaxLength}
+          value={answer}
+          onChange={(event) => setAnswer(event.target.value)}
+        />
+        {fieldError('challenge')}
+      </div>
+
       <div className="contact-form__trap" aria-hidden="true">
         <label htmlFor={fid('trap')}>Leave this field empty</label>
         <input
@@ -221,6 +329,14 @@ const ContactForm = () => {
         />
       </div>
 
+      {challenge.state === 'unavailable' && (
+        <p className="contact-form__notice" role="alert">
+          We could not load the quick check.{' '}
+          <button type="button" onClick={() => void loadChallenge(true)}>
+            Try again
+          </button>
+        </p>
+      )}
       {status === 'rate_limited' && (
         <p className="contact-form__notice" role="alert">
           We received too many messages from your connection. Please try again later.
@@ -232,7 +348,11 @@ const ContactForm = () => {
         </p>
       )}
 
-      <button type="submit" className="cta-button" disabled={sending}>
+      <noscript>
+        <p className="contact-form__notice">Please enable JavaScript to send this form.</p>
+      </noscript>
+
+      <button type="submit" className="cta-button" disabled={sending || !ready}>
         {sending ? 'Sending…' : 'Send message'}
       </button>
     </form>

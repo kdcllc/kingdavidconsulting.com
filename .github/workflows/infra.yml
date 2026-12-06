@@ -195,6 +195,17 @@ jobs:
             summary="$summary- IP_HASH_SALT: generated"$'\n'
           fi
 
+          # Generated only when absent; never overwritten.
+          read_setting CHALLENGE_SECRET
+          if [ -n "$current" ]; then
+            summary="$summary- CHALLENGE_SECRET: kept (already set)"$'\n'
+          else
+            generated=$(openssl rand -base64 32)
+            echo "::add-mask::$generated"
+            settings+=("CHALLENGE_SECRET=$generated")
+            summary="$summary- CHALLENGE_SECRET: generated"$'\n'
+          fi
+
           if [ -n "$CONTACT_TO_SECRET" ]; then
             settings+=("CONTACT_TO=$CONTACT_TO_SECRET")
             summary="$summary- CONTACT_TO: set from the production secret"$'\n'
