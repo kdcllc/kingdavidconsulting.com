@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import ActionLink from '../components/ActionLink';
 import { driversForPath, stagesForPath } from '../content/roadmap';
+import { STEWARDSHIP_RATE, getOffer, type OfferId } from '../content/offers';
 
 type SectionProps = {
   id?: string;
@@ -113,5 +114,52 @@ export const RoadmapFit = ({ path }: RoadmapFitProps) => {
         </div>
       </div>
     </section>
+  );
+};
+
+type FitListProps = {
+  forYou: string[];
+  notForYou: string[];
+};
+
+export const FitList = ({ forYou, notForYou }: FitListProps) => (
+  <div className="pillar-two-col">
+    <article className="pillar-card">
+      <h3>This is a fit if</h3>
+      <ul className="pillar-list">
+        {forYou.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </article>
+    <article className="pillar-card">
+      <h3>Probably not a fit if</h3>
+      <ul className="pillar-list">
+        {notForYou.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </article>
+  </div>
+);
+
+type OfferCalloutProps = {
+  offerId: OfferId;
+  nonprofit?: boolean;
+};
+
+export const OfferCallout = ({ offerId, nonprofit = false }: OfferCalloutProps) => {
+  const offer = getOffer(offerId);
+  return (
+    <aside className="pillar-card" aria-label={`Starting offer: ${offer.name}`}>
+      <h3>{offer.name}</h3>
+      <p>
+        <strong>{offer.startingPrice}</strong> · {offer.duration}
+      </p>
+      {nonprofit ? <p>{STEWARDSHIP_RATE}</p> : null}
+      <Link className="roadmap-fit-link" to={`/pricing#${offer.id}`}>
+        See pricing and terms
+      </Link>
+    </aside>
   );
 };

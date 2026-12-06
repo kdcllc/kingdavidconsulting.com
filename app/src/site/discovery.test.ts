@@ -84,6 +84,16 @@ describe('discovery files match routes.ts', () => {
   });
 });
 
+describe('framework wording stays on the roadmap entry', () => {
+  const banned = /readiness[ _]stage|readiness path|value driver|Exploring, Planning/i;
+  const files = { 'llms.txt': llms, 'info.md': infoMd, 'info.txt': infoTxt, 'info.json': JSON.stringify(infoJson, null, 2) };
+
+  it.each(Object.entries(files))('%s has no readiness-stage or value-driver wording outside /ai-strategy-roadmap lines', (_name, text) => {
+    const offending = text.split('\n').filter((line) => !line.includes('/ai-strategy-roadmap') && banned.test(line));
+    expect(offending).toEqual([]);
+  });
+});
+
 describe('index.html head block', () => {
   it('keeps the home description copies in sync with routes.ts', () => {
     const home = siteRoutes.find((r) => r.path === '/');
@@ -93,5 +103,14 @@ describe('index.html head block', () => {
     for (const key of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
       expect(block, key).toContain(`${key} content="${escaped}"`);
     }
+  });
+});
+
+describe('index.html noscript navigation', () => {
+  it('links to the new IA and no removed routes', () => {
+    const noscript = indexHtml.slice(indexHtml.indexOf('<noscript>'), indexHtml.indexOf('</noscript>'));
+    expect(noscript).toContain('href="/pricing"');
+    expect(noscript).toContain('href="/work"');
+    for (const old of ['/case-studies', '/projects', '/clients']) expect(noscript).not.toContain(`href="${old}"`);
   });
 });

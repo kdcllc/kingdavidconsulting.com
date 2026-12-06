@@ -2,48 +2,109 @@ import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
+import OssProof from '../components/OssProof';
 import { faqsByPath } from '../content/faqs';
-import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
+import { RESPONSE_PROMISE } from '../content/offers';
+import { FitList, OfferCallout, PageSection, PillarCTA, TwoColumnList } from './PageComponents';
 
 const TOPIC: TopicId = 'ai-agents';
 const CONTACT_HREF = `/contact?topic=${TOPIC}`;
+
+const deliverables = [
+  'One working agent workflow running in your Azure tenant, in your repos, connected to the real systems it needs.',
+  'Model and orchestration choices on Azure OpenAI and Microsoft Agent Framework, with MCP tool connections where they fit.',
+  'Grounding and retrieval design, so answers come from your documents and data and not from guesswork.',
+  'Evaluation and test measures that show whether the workflow works, run against real examples.',
+  'Human approval points for higher-risk actions, plus logging and observability so every action can be traced.',
+  'A go/no-go decision, runbooks and architecture decision records, and a handover session.',
+];
+
+const steps = [
+  { title: 'Pick one workflow', text: 'We choose a single task with clear input, output and a way to tell whether it worked. If an ordinary app flow solves it faster, we say so.' },
+  { title: 'Design the guardrails', text: 'We decide the tools the agent may call, the data it may read, and where a person must approve before anything happens.' },
+  { title: 'Build and evaluate', text: 'We build in your repos and run the agent against real examples, measuring accuracy and failure cases as we go.' },
+  { title: 'Decide and hand over', text: 'Every pilot ships with evaluation measures and a go/no-go decision. We then hand over code, runbooks and a session for your engineers.' },
+];
 
 export const AIAgentDevelopmentAzurePage = () => (
   <>
     <PageHero
       image="/images/services/ai-agent-development-azure.webp"
       eyebrow="Agentic AI"
-      title="Azure AI agent development for teams that need automation with guardrails."
-      description="King David Consulting LLC helps businesses design AI agents that connect to real systems, handle practical workflows, and stay aligned with governance, observability, and human oversight."
-      primaryAction={{ label: 'Contact us about AI agents', href: CONTACT_HREF }}
-      secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: CONTACT_HREF, variant: 'secondary' }}
+      title="Get one AI workflow working in production on Azure, with a clear go or no-go."
+      description="We build an AI agent that connects to your real systems, keeps a person in the loop where it matters, and proves itself with evaluation measures before you decide to scale it."
+      primaryAction={{ label: 'Talk to us about an agent pilot', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'See Production Pilot pricing', href: '/pricing#production-pilot', variant: 'secondary' }}
     />
-    <RoadmapFit path="/ai-agent-development-azure" />
-    <PageSection kicker="Definition" title="What are AI agents?" description="AI agents are systems that can reason over a task, use tools, and move work forward within defined limits. They are useful when a process needs more than a single prompt and response.">
-      <TwoColumnList leftTitle="Good agent characteristics" rightTitle="Not every problem needs an agent" leftItems={['Structured workflow with clear input and output', 'Need to inspect data or call tools', 'Human review before final action', 'Repeatable work that benefits from orchestration']} rightItems={['Simple content generation requests', 'Tasks with no clear success criteria', 'Work that is faster to solve with a standard app flow', 'Use cases that do not justify system complexity']} />
+    <PageSection kicker="Problems we fix" title="Why agent projects stall" description="Most agent demos work once. Production is the hard part.">
+      <TwoColumnList
+        leftTitle="What we see"
+        rightTitle="What changes"
+        leftItems={[
+          'A demo impresses, then nobody can say how accurate it is',
+          'The agent can call tools, but nobody decided what it must never do',
+          'Support triage, document handling and back-office routing still run on manual follow-up',
+          'Nobody can trace why the agent took an action',
+        ]}
+        rightItems={[
+          'Evaluation measures report accuracy on real examples',
+          'Tool access, data access and approval points are written down and enforced',
+          'One of those workflows runs in production with a person approving risky steps',
+          'Logs and traces explain each action and flag drift or misuse',
+        ]}
+      />
     </PageSection>
-    <PageSection kicker="Business value" title="Business problems AI agents solve" description="AI agents are strongest when they reduce repetitive coordination work and improve the speed and consistency of internal processes.">
-      <div className="pillar-grid">{['Customer support triage and internal routing', 'Document processing and action extraction', 'Policy and knowledge assistance', 'Workflow automation across systems and teams'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Fit" title="Is this for you?">
+      <FitList
+        forYou={[
+          'You have one structured workflow with a clear input and output',
+          'The task needs to read data or call tools, not only write text',
+          'You can name someone who would review the agent before final action',
+          'You want proof in production, not a slide deck',
+        ]}
+        notForYou={[
+          'You need simple content generation, which a prompt can handle',
+          'The task has no clear success criteria',
+          'A standard app flow would solve it faster and more cheaply',
+        ]}
+      />
     </PageSection>
-    <PageSection kicker="Architecture" title="Agent architecture options" description="The right architecture depends on the workflow, the tool surface, and the level of control required.">
-      <div className="pillar-grid">{['Single-agent assistants for bounded tasks', 'Multi-agent systems for decomposed work', 'MCP tool-connected agents for enterprise systems', 'Azure-hosted orchestration with observability and safety controls'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Deliverables" title="What we build and hand over" description="The work happens in your repos and your Azure tenant, and you own it once invoices are paid.">
+      <div className="pillar-grid">
+        {deliverables.map((item) => (
+          <article key={item} className="pillar-card"><p>{item}</p></article>
+        ))}
+      </div>
     </PageSection>
-    <PageSection kicker="Platform" title="Azure OpenAI and Microsoft Agent Framework" description="Azure OpenAI provides model capability, while Microsoft Agent Framework helps structure orchestration, tools, and execution patterns where that is the right fit.">
-      <div className="pillar-grid">{['Prompt and tool orchestration design', 'Grounding and retrieval decisions', 'Safety boundaries and approval points', 'Integration planning for Azure services and Microsoft Fabric'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Platform" title="Azure OpenAI, Microsoft Agent Framework and MCP" description="We choose between a single-agent assistant, a multi-agent design and an MCP tool-connected agent based on the workflow, not on fashion. We plan integration with Azure services and Microsoft Fabric where your data lives there.">
+      <p className="section-description">Prompt and tool orchestration, grounding and retrieval, safety boundaries and observability are designed together, because they decide whether the pilot can be trusted.</p>
     </PageSection>
-    <PageSection kicker="Use cases" title="Common AI agent use cases" description="The best pilots are narrow enough to measure but valuable enough to matter to the business.">
-      <div className="pillar-grid">{['Knowledge retrieval with structured next actions', 'Back-office workflow orchestration', 'Cross-system task completion with human review', 'Multi-step assistant workflows for operations teams'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Our own tooling" title="Our own agent tooling" description="We build agent systems for our own work too, and you can inspect the result.">
+      <OssProof headingLevel={2} />
     </PageSection>
-    <PageSection kicker="Operations" title="Governance and observability" description="Agents should be measurable. That means logging, traceability, error handling, and clear escalation paths are part of the build, not an afterthought.">
-      <div className="pillar-grid">{['Action logging and decision traceability', 'Human approval steps for higher-risk actions', 'Monitoring for drift, failure, and misuse', 'Policy controls for prompts, tools, and data access'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Process" title="How the engagement runs">
+      <div className="pillar-grid">
+        {steps.map((item, index) => (
+          <article key={item.title} className="pillar-card">
+            <span className="pillar-index">0{index + 1}</span>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </article>
+        ))}
+      </div>
     </PageSection>
-    <PageSection kicker="Process" title="Pilot development process" description="Pilots move fastest when the scope is narrow and the learning loop is explicit.">
-      <div className="pillar-grid">{['Define the business task and success criteria', 'Assess architecture and data readiness', 'Build a pilot with tool access and guardrails', 'Validate outcomes and decide whether to scale'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Starting point" title="Where to start">
+      <OfferCallout offerId="production-pilot" />
     </PageSection>
     <PageSection kicker="Related" title="Related service" description="Agents and assistants solve different problems, and many teams need both.">
       <p className="section-description">Compare with <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for rollouts built on Microsoft 365 Copilot.</p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/ai-agent-development-azure']} />
-    <PillarCTA title="Discuss an AI Agent Pilot" description="If you want to explore agentic AI on Azure, start with one focused use case and a delivery plan that can be validated before scale." primaryAction={{ label: 'Contact us about AI agents', href: CONTACT_HREF }} secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: CONTACT_HREF }} />
+    <PillarCTA
+      title="Start with a Production Pilot"
+      description={`Describe the workflow through the contact form and we will tell you whether it suits an agent. ${RESPONSE_PROMISE}`}
+      primaryAction={{ label: 'Talk to us about an agent pilot', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'See pricing', href: '/pricing' }}
+    />
   </>
 );

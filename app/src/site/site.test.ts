@@ -46,8 +46,8 @@ describe('getRoute', () => {
 });
 
 describe('route titles', () => {
-  it('has 14 routes with distinct page titles', () => {
-    expect(siteRoutes).toHaveLength(14);
+  it('has one route per registry entry with distinct page titles', () => {
+    expect(siteRoutes).toHaveLength(13);
     const titles = siteRoutes.map(pageTitle);
     expect(new Set(titles).size).toBe(titles.length);
   });

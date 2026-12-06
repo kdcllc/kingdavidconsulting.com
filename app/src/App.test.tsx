@@ -21,6 +21,8 @@ const readCanonicalPageSources = async () => ({
   ),
 });
 
+const REDIRECT_PATHS = ['/azure-consulting-north-carolina', '/case-studies', '/projects', '/clients'];
+
 const LocationProbe = () => {
   const location = useLocation();
   return <output data-testid="location">{location.pathname}</output>;
@@ -58,7 +60,7 @@ describe('App routes', () => {
 
   it('declares routes that match the siteRoutes path set', () => {
     const declared = [...appSource.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]);
-    const paths = declared.filter((p) => p !== '*' && p !== '/azure-consulting-north-carolina').sort();
+    const paths = declared.filter((p) => p !== '*' && !REDIRECT_PATHS.includes(p)).sort();
     const statusPaths = CONTACT_STATUS_ROUTES.map((r) => r.path);
     expect(paths).toEqual([...siteRoutes.map((r) => r.path), ...statusPaths].sort());
     expect(declared).toContain('*');
@@ -81,7 +83,7 @@ describe('App routes', () => {
 
   it('renders the roadmap page h1 at /ai-strategy-roadmap', () => {
     renderAt('/ai-strategy-roadmap');
-    expect(screen.getByRole('heading', { level: 1, name: /five-stage AI strategy roadmap/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
   it.each([['/'], ['/services']])('shows visible FAQ questions at %s', (path) => {
@@ -148,32 +150,80 @@ describe('App routes', () => {
       scrollTo.mockClear();
       (document.activeElement as HTMLElement).blur();
       fireEvent.click(screen.getByText('go-back'));
-      expect(screen.getByRole('heading', { level: 1, name: /focused AI and Azure consulting practice/ })).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
       expect(scrollTo).not.toHaveBeenCalled();
       expect(document.activeElement).not.toBe(document.getElementById('main-content'));
     });
   });
 
-  it('uses keyword-bearing H1s on /services, /about, /case-studies and /projects', () => {
-    const expected: Record<string, string> = {
-      '/services': 'AI and Azure consulting services mapped to your readiness stage.',
-      '/about': 'A focused AI and Azure consulting practice with a practical point of view.',
-      '/case-studies': 'Reusable AI delivery patterns, organized by the decision you face.',
-      '/projects': 'Working principles behind every AI and Azure engagement.',
-    };
-    for (const [path, h1] of Object.entries(expected)) {
-      const { unmount } = renderAt(path);
-      expect(screen.getByRole('heading', { level: 1, name: h1 })).toBeInTheDocument();
-      unmount();
-    }
-    renderAt('/case-studies');
-    expect(screen.queryByText(/surfaces proof/)).toBeNull();
+  it.each(siteRoutes.map((r) => r.path))('renders exactly one h1 at %s', (path) => {
+    renderAt(path);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('shows AI Roadmap and Contact us in the Navbar', () => {
+  it.each(['/case-studies', '/projects', '/clients'])('redirects the retired %s path to /work', async (path) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/work$/);
+    });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('scrolls the #terms element into view when navigating from / to /pricing#terms', () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      const GoPricing = () => {
+        const navigate = useNavigate();
+        return <button onClick={() => navigate('/pricing#terms')}>go-pricing-terms</button>;
+      };
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <App />
+          <GoPricing />
+        </MemoryRouter>,
+      );
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText('go-pricing-terms'));
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('terms'));
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('does not throw when the hash target exists but scrollIntoView is unsupported (jsdom) or the target is missing', () => {
+    const Go = () => {
+      const navigate = useNavigate();
+      return (
+        <>
+          <button onClick={() => navigate('/pricing#terms')}>go-unsupported</button>
+          <button onClick={() => navigate('/work#no-such-id')}>go-missing</button>
+        </>
+      );
+    };
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+        <Go />
+      </MemoryRouter>,
+    );
+    expect(Element.prototype.scrollIntoView).toBeUndefined();
+    expect(() => fireEvent.click(screen.getByText('go-unsupported'))).not.toThrow();
+    expect(() => fireEvent.click(screen.getByText('go-missing'))).not.toThrow();
+  });
+
+  it('shows the new IA items and Contact us in the Navbar', () => {
     const { container } = renderAt('/about');
     const navbar = within(container.querySelector('nav.navbar') as HTMLElement);
-    expect(navbar.getAllByRole('link', { name: 'AI Roadmap' })[0]).toHaveAttribute('href', '/ai-strategy-roadmap');
+    expect(navbar.getAllByRole('link', { name: 'Pricing' })[0]).toHaveAttribute('href', '/pricing');
+    expect(navbar.getAllByRole('link', { name: 'Work' })[0]).toHaveAttribute('href', '/work');
     expect(navbar.getAllByRole('link', { name: 'Contact us' })[0]).toHaveAttribute('href', '/contact');
   });
 
@@ -201,16 +251,16 @@ describe('App routes', () => {
     const { container } = renderAt('/about');
     const menu = container.querySelector('#mobile-menu') as HTMLElement;
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
-    fireEvent.click(within(menu).getByRole('link', { name: 'Services' }));
+    fireEvent.click(within(menu).getByRole('link', { name: 'About' }));
     expect(menu).toHaveAttribute('inert');
   });
 
-  it('keeps the collapsed mobile Solutions sub-list inert until expanded', () => {
+  it('keeps the collapsed mobile Services sub-list inert until expanded', () => {
     const { container } = renderAt('/about');
     const submenu = container.querySelector('#mobile-solutions-menu') as HTMLElement;
     expect(submenu).toHaveAttribute('inert');
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
-    fireEvent.click(within(container.querySelector('#mobile-menu') as HTMLElement).getByRole('button', { name: 'Solutions' }));
+    fireEvent.click(within(container.querySelector('#mobile-menu') as HTMLElement).getByRole('button', { name: 'Services' }));
     expect(submenu).not.toHaveAttribute('inert');
   });
 });

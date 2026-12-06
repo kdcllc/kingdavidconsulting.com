@@ -46,8 +46,8 @@ describe('cleanup-ux-seo: route-change focus', () => {
     const { container } = renderAt('/services');
     expect(document.activeElement).not.toBe(container.querySelector('#main-content'));
     const footer = container.querySelector('footer') as HTMLElement;
-    fireEvent.click(within(footer).getByRole('link', { name: 'Approach patterns' }));
-    expect(screen.getByRole('heading', { level: 1, name: /Reusable AI delivery patterns/ })).toBeInTheDocument();
+    fireEvent.click(within(footer).getByRole('link', { name: 'Pricing' }));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(document.activeElement).toBe(container.querySelector('#main-content'));
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
   });
@@ -74,10 +74,14 @@ describe('cleanup-ux-seo: external links announce a new tab', () => {
 });
 
 describe('cleanup-ux-seo: footer navigation', () => {
-  it('links to /case-studies and /projects', () => {
+  it('links to the new IA and not to the removed routes', () => {
     const { container } = renderAt('/');
     const footer = within(container.querySelector('footer') as HTMLElement);
-    expect(footer.getByRole('link', { name: 'Approach patterns' })).toHaveAttribute('href', '/case-studies');
-    expect(footer.getByRole('link', { name: 'How we deliver' })).toHaveAttribute('href', '/projects');
+    expect(footer.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+    expect(footer.getByRole('link', { name: 'Work' })).toHaveAttribute('href', '/work');
+    expect(footer.getByRole('link', { name: 'Ministries & Nonprofits' })).toHaveAttribute('href', '/for-ministries');
+    for (const old of ['/case-studies', '/projects', '/clients']) {
+      expect(container.querySelector(`footer a[href="${old}"]`)).toBeNull();
+    }
   });
 });

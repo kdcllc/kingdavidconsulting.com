@@ -86,12 +86,11 @@
       "examples": [
         "/index.md",
         "/services.md",
+        "/pricing.md",
+        "/work.md",
         "/ai-strategy-roadmap.md",
         "/about.md",
         "/contact.md",
-        "/case-studies.md",
-        "/projects.md",
-        "/clients.md",
         "/azure-migration-modernization.md",
         "/microsoft-copilot-consulting.md",
         "/ai-agent-development-azure.md",
@@ -103,7 +102,7 @@
   },
   "site_metadata": {
     "name": "King David Consulting LLC",
-    "description": "Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.",
+    "description": "Senior Azure, .NET and AI engineers who embed with your team and ship production systems. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.",
     "contact": {
       "contact_form": "https://kingdavidconsulting.com/contact"
     }

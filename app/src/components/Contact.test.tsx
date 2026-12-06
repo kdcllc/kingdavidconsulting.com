@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import Contact from './Contact';
+import { RESPONSE_PROMISE } from '../content/offers';
 
 describe('Contact', () => {
   it.each([
@@ -20,9 +21,11 @@ describe('Contact', () => {
     expect(screen.queryByText(/pick a time/i)).toBeNull();
   });
 
-  it('promises a reply in the copy', () => {
-    render(<Contact embed />);
-    expect(screen.getByText(/will reply/i)).toBeInTheDocument();
+  it('states the response promise and 3 next steps', () => {
+    const { container } = render(<Contact embed />);
+    expect(container.textContent).toContain(RESPONSE_PROMISE);
+    expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
+    expect(container.querySelectorAll('ol.contact-steps > li')).toHaveLength(3);
   });
 
   it('shows the decorative accent image only on the contact page variant', () => {

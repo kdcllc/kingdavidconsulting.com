@@ -57,8 +57,8 @@ const Clients = () => {
       <div className="container">
         <div className="section-header section-header--center">
           <span className="section-kicker">Clients</span>
-          <h2 className="section-title">Organizations that have trusted the work</h2>
-          <p className="section-description">Selected logos from previous client engagements and related delivery experience.</p>
+          <h2 className="section-title">Previous client engagements</h2>
+          <p className="section-description">Logos from previous client engagements and related delivery experience.</p>
         </div>
         {error && <p className="clients-error">{error}</p>}
         <ul className="clients-grid" aria-label="Client logos">

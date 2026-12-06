@@ -15,18 +15,18 @@ describe('renderSitemapXml', () => {
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
   });
 
-  it('lists 14 absolute locs matching the routes', () => {
+  it('lists one absolute loc per route matching the routes', () => {
     const locs = Array.from(doc.getElementsByTagName('loc')).map((n) => n.textContent);
-    expect(locs).toHaveLength(14);
+    expect(locs).toHaveLength(siteRoutes.length);
     for (const loc of locs) expect(loc).toMatch(/^https:\/\/kingdavidconsulting\.com(\/|\/[a-z0-9-]+)$/);
-    expect(new Set(locs).size).toBe(14);
+    expect(new Set(locs).size).toBe(siteRoutes.length);
     expect(locs[0]).toBe(`${SITE_ORIGIN}/`);
     expect(locs).toContain(`${SITE_ORIGIN}/about`);
   });
 
   it('uses the given lastmod for every entry and valid priority/changefreq', () => {
     const lastmods = Array.from(doc.getElementsByTagName('lastmod')).map((n) => n.textContent);
-    expect(lastmods).toEqual(Array(14).fill('2026-01-01'));
+    expect(lastmods).toEqual(Array(siteRoutes.length).fill('2026-01-01'));
     expect(doc.getElementsByTagName('priority')[0].textContent).toBe('1.0');
     expect(doc.getElementsByTagName('changefreq')[0].textContent).toBe('weekly');
   });

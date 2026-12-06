@@ -1,0 +1,36 @@
+import { render, screen, within } from '@testing-library/react';
+import OssProof from './OssProof';
+import { ossProjects } from '../content/proof';
+
+describe('OssProof', () => {
+  it('renders the repo link as an accessible external link', () => {
+    render(<OssProof />);
+    const link = screen.getByRole('link', { name: /kdcllc\/skills.*opens in a new tab/i });
+    expect(link).toHaveAttribute('href', 'https://github.com/kdcllc/skills');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('renders name heading, license, install command and every highlight', () => {
+    render(<OssProof />);
+    expect(screen.getByRole('heading', { level: 2, name: 'kdcllc/skills' })).toBeInTheDocument();
+    expect(screen.getByText('License: MIT')).toBeInTheDocument();
+    const code = document.querySelector('code');
+    expect(code?.textContent).toBe('npx skills add kdcllc/skills');
+    for (const h of ossProjects[0].highlights) {
+      const li = screen.getByText(h.name, { selector: 'strong' }).closest('li')!;
+      expect(within(li).getByText(new RegExp(h.proves.slice(0, 20)))).toBeInTheDocument();
+    }
+  });
+
+  it('honours headingLevel 3', () => {
+    render(<OssProof headingLevel={3} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'kdcllc/skills' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+
+  it('shows no star or download counts', () => {
+    const { container } = render(<OssProof />);
+    expect(container.textContent).not.toMatch(/\d+\s*(stars?|downloads?)/i);
+  });
+});

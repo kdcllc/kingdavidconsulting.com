@@ -7,19 +7,19 @@ interface NavbarProps {
 }
 
 const coreMenuItems = [
-  { label: 'Home', href: '/' },
-  { label: 'Services', href: '/services' },
-  { label: 'AI Roadmap', href: '/ai-strategy-roadmap' },
+  { label: 'Ministries', href: '/for-ministries' },
+  { label: 'Pricing', href: '/pricing' },
+  { label: 'Work', href: '/work' },
   { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/contact' },
 ];
 
 const solutionMenuItems = [
+  { label: 'All services', href: '/services' },
   { label: 'Azure Migration & Modernization', href: '/azure-migration-modernization' },
   { label: 'Copilot Consulting', href: '/microsoft-copilot-consulting' },
   { label: 'AI Agent Development', href: '/ai-agent-development-azure' },
   { label: '.NET Modernization', href: '/dotnet-modernization' },
-  { label: 'Technology for Ministries', href: '/for-ministries' },
+  { label: 'Ministries & Nonprofits', href: '/for-ministries' },
   { label: 'Azure Cost Optimization', href: '/azure-cost-optimization' },
 ];
 
@@ -132,18 +132,13 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </div>
             <div>
               <span className="nav-brand-title">King David Consulting LLC</span>
-              <span className="nav-brand-subtitle">AI strategy • Azure modernization</span>
+              <span className="nav-brand-subtitle">Embedded Azure, .NET &amp; AI engineering</span>
             </div>
           </Link>
         </div>
 
         <div className="nav-desktop">
           <ul className="nav-menu">
-            {coreMenuItems.map((item) => (
-              <li key={item.href}>
-                <Link to={item.href} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>{item.label}</Link>
-              </li>
-            ))}
             <li className={`nav-menu-dropdown ${isSolutionPath ? 'current' : ''}`} ref={solutionsRef} onBlur={handleDropdownBlur}>
               <button
                 type="button"
@@ -155,7 +150,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
                 aria-current={isSolutionPath ? 'page' : undefined}
                 onClick={() => setSolutionsOpen((open) => !open)}
               >
-                Solutions
+                Services
               </button>
               <div className={`nav-menu-dropdown-panel ${solutionsOpen ? 'open' : ''}`} id="solutions-menu" ref={panelRef} onKeyDown={handlePanelKeyDown}>
                 {solutionMenuItems.map((item) => (
@@ -165,6 +160,11 @@ const Navbar = ({ scrolled }: NavbarProps) => {
                 ))}
               </div>
             </li>
+            {coreMenuItems.map((item) => (
+              <li key={item.href}>
+                <Link to={item.href} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>{item.label}</Link>
+              </li>
+            ))}
             <li>
               <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">
                 Blog<span className="visually-hidden"> (opens in a new tab)</span>
@@ -194,13 +194,6 @@ const Navbar = ({ scrolled }: NavbarProps) => {
       <div className={`mobile-menu-panel ${menuOpen ? 'open' : ''}`} id="mobile-menu" inert={!menuOpen}>
         <div className="container mobile-menu-inner">
           <ul className="mobile-menu-links">
-            {coreMenuItems.map((item) => (
-              <li key={item.href}>
-                <Link to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
             <li className="mobile-menu-section">
               <button
                 type="button"
@@ -210,7 +203,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
                 aria-current={isSolutionPath ? 'page' : undefined}
                 onClick={() => setSolutionsOpen((open) => !open)}
               >
-                Solutions
+                Services
               </button>
               <div className={`mobile-menu-submenu ${solutionsOpen ? 'open' : ''}`} id="mobile-solutions-menu" inert={!solutionsOpen}>
                 {solutionMenuItems.map((item) => (
@@ -220,6 +213,13 @@ const Navbar = ({ scrolled }: NavbarProps) => {
                 ))}
               </div>
             </li>
+            {coreMenuItems.map((item) => (
+              <li key={item.href}>
+                <Link to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
             <li>
               <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
                 Blog<span className="visually-hidden"> (opens in a new tab)</span>

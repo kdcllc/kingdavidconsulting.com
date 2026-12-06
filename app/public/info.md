@@ -1,38 +1,37 @@
 # King David Consulting LLC
 
-**Agentic AI consulting and Azure modernization for Microsoft and .NET teams.**
+**Senior Azure, .NET and AI engineers who embed with your team and ship production systems.**
 
-Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.
+Senior Azure, .NET and AI engineers who embed with your team and ship production systems. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
 
 ## Who We Serve
 
-Organizations, including ministries and faith-based groups, that want to adopt AI and modernize on Azure with clear architecture and practical delivery. We meet teams at their readiness stage (Exploring, Planning, Implementing, Scaling, Realizing) and focus on the next concrete step.
+Microsoft, Azure and .NET teams (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
 
 ## Services
 
-- [Azure Migration and Modernization](https://kingdavidconsulting.com/azure-migration-modernization): Azure migration and modernization consulting: sequenced migration plans, cloud architecture, security, governance, and an AI-ready foundation on Azure.
-- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft 365 Copilot consulting: readiness assessment, governance, adoption strategy, and training so your Copilot rollout supports real work.
-- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): Azure AI agent development with Microsoft Agent Framework, Azure OpenAI, and MCP: governed agent pilots for workflow automation. Discuss a pilot.
-- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): .NET modernization services for legacy .NET Framework apps: assessment, migration strategy, Azure-native architecture, and DevOps. Request an assessment.
-- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Technology consulting for churches, ministries, and faith-based nonprofits: stewardship, responsible AI, Microsoft nonprofit benefits, and automation.
-- [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): Azure cost optimization: spend analysis, waste reduction, governance, and ongoing cloud cost control without hurting reliability. Request a review.
+- [Azure Migration and Modernization](https://kingdavidconsulting.com/azure-migration-modernization): Senior engineers who plan and run your Azure migration inside your repos and tenant, with architecture, security and governance built in.
+- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft 365 Copilot readiness: a data-oversharing and permissions review, governance guardrails and a pilot plan for named roles.
+- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.
+- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): Senior .NET engineers who modernize legacy .NET Framework apps with you: assessment, migration, Azure-native architecture and DevOps.
+- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Senior Azure, .NET and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.
+- [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.
 
 ## All Pages
 
-- [Home](https://kingdavidconsulting.com/): Agentic AI and Azure modernization consulting for Microsoft and .NET teams: find your AI readiness stage and get a clear, decision-ready next step.
-- [Services](https://kingdavidconsulting.com/services): AI strategy, Microsoft Copilot, Azure AI agents, Azure migration, .NET modernization, and Azure cost optimization services. Find the right starting point.
+- [Home](https://kingdavidconsulting.com/): Senior Azure, .NET and AI engineers who embed with your team and ship production systems. Clear starting prices, and you own everything we build.
+- [Services](https://kingdavidconsulting.com/services): Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.
+- [Pricing](https://kingdavidconsulting.com/pricing): Starting prices, durations and terms for every engagement, from a two-week Diagnostic Sprint to an embedded engineer. You own all code and IP.
+- [Work](https://kingdavidconsulting.com/work): Inspect our work: open-source agent skills you can read in GitHub, plus the organizations we have delivered for in previous client engagements.
 - [AI Strategy Roadmap](https://kingdavidconsulting.com/ai-strategy-roadmap): A five-stage AI strategy roadmap with a quick self-check: find your readiness stage, see which value driver needs attention first, and plan your next step.
-- [About](https://kingdavidconsulting.com/about): King David Consulting LLC is a focused AI and Azure consulting practice for Microsoft and .NET teams: AI strategy, data readiness, and modernization.
-- [Contact](https://kingdavidconsulting.com/contact): Contact King David Consulting about AI strategy, Microsoft Copilot, AI agents on Azure, Azure migration, or .NET modernization. Start with a use-case review.
-- [Approach Patterns](https://kingdavidconsulting.com/case-studies): Reusable AI delivery patterns for business strategy, data readiness, and human-centered adoption, with when to use each one and how it guides delivery.
-- [Projects](https://kingdavidconsulting.com/projects): The working principles King David Consulting brings to AI, Azure, and .NET work: outcome focus, data readiness, and human-centered rollout.
-- [Clients](https://kingdavidconsulting.com/clients): Organizations that have worked with King David Consulting, with Microsoft-friendly delivery, Azure readiness, and practical implementation patterns.
-- [Azure Migration and Modernization](https://kingdavidconsulting.com/azure-migration-modernization): Azure migration and modernization consulting: sequenced migration plans, cloud architecture, security, governance, and an AI-ready foundation on Azure.
-- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft 365 Copilot consulting: readiness assessment, governance, adoption strategy, and training so your Copilot rollout supports real work.
-- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): Azure AI agent development with Microsoft Agent Framework, Azure OpenAI, and MCP: governed agent pilots for workflow automation. Discuss a pilot.
-- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): .NET modernization services for legacy .NET Framework apps: assessment, migration strategy, Azure-native architecture, and DevOps. Request an assessment.
-- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Technology consulting for churches, ministries, and faith-based nonprofits: stewardship, responsible AI, Microsoft nonprofit benefits, and automation.
-- [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): Azure cost optimization: spend analysis, waste reduction, governance, and ongoing cloud cost control without hurting reliability. Request a review.
+- [About](https://kingdavidconsulting.com/about): Senior Azure, .NET and AI engineers who take a small number of engagements at a time, so the engineers you meet are the ones who build.
+- [Contact](https://kingdavidconsulting.com/contact): Tell us what you are building or fixing on Azure, .NET or AI. Use the contact form and we reply within one business day.
+- [Azure Migration and Modernization](https://kingdavidconsulting.com/azure-migration-modernization): Senior engineers who plan and run your Azure migration inside your repos and tenant, with architecture, security and governance built in.
+- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft 365 Copilot readiness: a data-oversharing and permissions review, governance guardrails and a pilot plan for named roles.
+- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.
+- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): Senior .NET engineers who modernize legacy .NET Framework apps with you: assessment, migration, Azure-native architecture and DevOps.
+- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Senior Azure, .NET and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.
+- [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.
 
 ## Contact
 

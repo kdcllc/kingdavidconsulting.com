@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { faqsByPath } from '../content/faqs';
+import { getOffer } from '../content/offers';
 import { readinessStages, ROADMAP_SOURCE, valueDrivers } from '../content/roadmap';
 import AIStrategyRoadmapPage from './AIStrategyRoadmapPage';
 
@@ -39,6 +40,20 @@ describe('AIStrategyRoadmapPage', () => {
     const message = screen.getAllByRole('link', { name: 'Send us a message' });
     expect(message.length).toBeGreaterThan(0);
     for (const link of message) expect(link).toHaveAttribute('href', '/contact?topic=ai-strategy');
+  });
+
+  it('frames the page as a free self-assessment and leads to the Diagnostic Sprint and pricing', () => {
+    renderPage();
+    const sprint = getOffer('diagnostic-sprint');
+
+    expect(screen.getAllByText(/free self-assessment framework/i).length).toBeGreaterThan(0);
+    const plan = screen.getByRole('heading', { level: 2, name: 'Turn your stage into a plan' }).closest('section') as HTMLElement;
+    const callout = within(plan).getByRole('complementary', { name: `Starting offer: ${sprint.name}` });
+    expect(within(callout).getByText(sprint.startingPrice)).toBeInTheDocument();
+    expect(within(callout).getByRole('link', { name: 'See pricing and terms' })).toHaveAttribute('href', '/pricing#diagnostic-sprint');
+
+    const pricing = screen.getByRole('link', { name: 'See pricing' });
+    expect(pricing).toHaveAttribute('href', '/pricing');
   });
 
   it('opens the source link safely in a new tab when a url is configured', () => {

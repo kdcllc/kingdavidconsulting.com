@@ -27,3 +27,16 @@ describe('Services solution discoverability', () => {
     }
   });
 });
+
+describe('Services entry offers', () => {
+  it('names the entry offer for each service', () => {
+    render(<MemoryRouter><Services /></MemoryRouter>);
+    const expected = ['Diagnostic Sprint', 'Copilot Readiness Review', 'Production Pilot', 'Diagnostic Sprint', 'Diagnostic Sprint', 'Azure Cost Review'];
+    const cards = screen.getAllByRole('link', { name: /explore service/i });
+    cards.forEach((card, i) => {
+      expect(card.textContent).toContain(`Start with: ${expected[i]}`);
+    });
+    expect(cards[4].textContent).toContain('20% off every engagement');
+    expect(document.body.textContent).not.toMatch(/driver|stage/i);
+  });
+});

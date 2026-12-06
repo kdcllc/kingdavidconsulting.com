@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { driversForPath, stagesForPath } from '../content/roadmap';
-import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
+import { STEWARDSHIP_RATE, getOffer } from '../content/offers';
+import { FitList, OfferCallout, PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
 
 const r = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -81,5 +82,37 @@ describe('RoadmapFit', () => {
   it('renders nothing for a path with no stages or drivers', () => {
     const { container } = r(<RoadmapFit path="/not-a-service" />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('FitList', () => {
+  it('renders both labelled lists with their items', () => {
+    r(<FitList forYou={['a', 'b']} notForYou={['c']} />);
+    const yes = screen.getByRole('heading', { name: 'This is a fit if' }).closest('article') as HTMLElement;
+    const no = screen.getByRole('heading', { name: 'Probably not a fit if' }).closest('article') as HTMLElement;
+    expect(within(yes).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['a', 'b']);
+    expect(within(no).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['c']);
+  });
+});
+
+describe('OfferCallout', () => {
+  it('renders the offer name, price, duration and a /pricing#id link', () => {
+    r(<OfferCallout offerId="production-pilot" />);
+    const offer = getOffer('production-pilot');
+    expect(screen.getByRole('heading', { name: offer.name })).toBeInTheDocument();
+    expect(screen.getByText(offer.startingPrice)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(offer.duration))).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/pricing#production-pilot');
+  });
+
+  it('shows the stewardship rate only when nonprofit is set', () => {
+    const { unmount } = r(<OfferCallout offerId="advisory" />);
+    expect(screen.queryByText(STEWARDSHIP_RATE)).toBeNull();
+    unmount();
+    r(<OfferCallout offerId="advisory" nonprofit={false} />);
+    expect(screen.queryByText(STEWARDSHIP_RATE)).toBeNull();
+    cleanup();
+    r(<OfferCallout offerId="advisory" nonprofit />);
+    expect(screen.getByText(STEWARDSHIP_RATE)).toBeInTheDocument();
   });
 });

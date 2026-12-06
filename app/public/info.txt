@@ -1,10 +1,10 @@
 KING DAVID CONSULTING LLC
-Agentic AI consulting and Azure modernization for Microsoft and .NET teams
+Senior Azure, .NET and AI engineers who embed with your team and ship production systems.
 
-Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.
+Senior Azure, .NET and AI engineers who embed with your team and ship production systems. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
 
 WHO WE SERVE
-Organizations, including ministries and faith-based groups, that want to adopt AI and modernize on Azure with clear architecture and practical delivery. We meet teams at their readiness stage (Exploring, Planning, Implementing, Scaling, Realizing) and focus on the next concrete step.
+Microsoft, Azure and .NET teams (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
 
 SERVICES
 * Azure Migration and Modernization: https://kingdavidconsulting.com/azure-migration-modernization
@@ -17,12 +17,11 @@ SERVICES
 ALL PAGES
 * Home: https://kingdavidconsulting.com/
 * Services: https://kingdavidconsulting.com/services
+* Pricing: https://kingdavidconsulting.com/pricing
+* Work: https://kingdavidconsulting.com/work
 * AI Strategy Roadmap: https://kingdavidconsulting.com/ai-strategy-roadmap
 * About: https://kingdavidconsulting.com/about
 * Contact: https://kingdavidconsulting.com/contact
-* Approach Patterns: https://kingdavidconsulting.com/case-studies
-* Projects: https://kingdavidconsulting.com/projects
-* Clients: https://kingdavidconsulting.com/clients
 * Azure Migration and Modernization: https://kingdavidconsulting.com/azure-migration-modernization
 * Microsoft Copilot Consulting: https://kingdavidconsulting.com/microsoft-copilot-consulting
 * Azure AI Agent Development: https://kingdavidconsulting.com/ai-agent-development-azure
