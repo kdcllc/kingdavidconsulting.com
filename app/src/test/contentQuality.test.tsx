@@ -27,7 +27,8 @@ const FRAMEWORK_RE = /readiness stage|value driver|\bExploring\b|\bRealizing\b/i
 const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.]+/;
 const FROM_PRICE_RE = /from \$\d{1,3}(?:,\d{3})*(?!,?\d)(\/month)?/g; // spec regex, tightened so a trailing comma in prose is not captured
 const ALLOWED_PRICES = new Set(offers.map((o) => o.startingPrice));
-const GITHUB_PREFIX = 'https://github.com/kdcllc/skills';
+/** Only the kdcllc/skills repo (or a sub-path of it) may be linked on GitHub. */
+const OSS_REPO_PATH_RE = /^\/kdcllc\/skills(?:\/|$)/;
 
 // ---- matcher helpers (also exercised directly by the true-positive tests) ----
 
@@ -53,8 +54,24 @@ export const findUnknownPrices = (text: string): string[] => {
 export const hasUnexplainedForwardDeployed = (text: string): boolean =>
   /forward-deployed/i.test(text) && !/your repos|inside your/i.test(text);
 
+const parseHref = (href: string): URL | null => {
+  try {
+    return new URL(href, 'https://kingdavidconsulting.com');
+  } catch {
+    return null;
+  }
+};
+
+const isGithubHost = (hostname: string): boolean => hostname === 'github.com' || hostname.endsWith('.github.com');
+
+/** Links to GitHub (by parsed hostname) other than the kdcllc/skills repo and its sub-paths. */
 export const findForeignGithubLinks = (hrefs: string[]): string[] =>
-  hrefs.filter((h) => h.includes('github.com') && !h.startsWith(GITHUB_PREFIX));
+  hrefs.filter((h) => {
+    const url = parseHref(h);
+    if (!url || !isGithubHost(url.hostname.toLowerCase())) return false;
+    const allowed = url.protocol === 'https:' && url.hostname.toLowerCase() === 'github.com' && OSS_REPO_PATH_RE.test(url.pathname);
+    return !allowed;
+  });
 
 // ---- rendering ----
 
@@ -230,6 +247,14 @@ describe('content quality: matchers fire on bad fixtures (true positives)', () =
       'https://github.com/kdcllc/other',
     ]);
     expect(findForeignGithubLinks(['https://github.com/kdcllc/skills', '/pricing', 'https://example.com'])).toEqual([]);
+    expect(findForeignGithubLinks(['https://github.com/kdcllc/skills/tree/main', 'https://GitHub.com/kdcllc/skills#readme'])).toEqual([]);
+    expect(
+      findForeignGithubLinks([
+        'https://github.com/kdcllc/skills-evil',
+        'http://github.com/kdcllc/skills',
+        'https://gist.github.com/kdcllc/skills',
+      ]),
+    ).toEqual(['https://github.com/kdcllc/skills-evil', 'http://github.com/kdcllc/skills', 'https://gist.github.com/kdcllc/skills']);
   });
 
   it('renders a bad fixture through the DOM text path and flags it', () => {
