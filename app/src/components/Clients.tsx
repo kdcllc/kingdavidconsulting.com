@@ -40,7 +40,8 @@ const Clients = () => {
         }
       } catch (error: unknown) {
         if (active) {
-          setError(getErrorMessage(error));
+          console.warn('Client logos failed to load:', getErrorMessage(error));
+          setError('Client logos are unavailable right now.');
         }
       }
     };
@@ -60,9 +61,9 @@ const Clients = () => {
           <p className="section-description">Selected logos from previous client engagements and related delivery experience.</p>
         </div>
         {error && <p className="clients-error">{error}</p>}
-        <div className="clients-grid" aria-label="Client logos">
+        <ul className="clients-grid" aria-label="Client logos">
           {logos.map((logo) => (
-            <div key={logo.name} className="client-logo">
+            <li key={logo.name} className="client-logo">
               <img
                 src={logo.src}
                 alt={logo.alt}
@@ -71,9 +72,9 @@ const Clients = () => {
                 loading="lazy"
                 decoding="async"
               />
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

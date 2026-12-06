@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
@@ -10,10 +11,11 @@ const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 export const MicrosoftCopilotConsultingPage = () => (
   <>
     <PageHero
+      image="/images/services/microsoft-copilot-consulting.webp"
       eyebrow="Microsoft 365 Copilot"
       title="Microsoft Copilot consulting built around readiness, not assumptions."
       description="King David Consulting LLC helps organizations evaluate whether Copilot fits their environment, define the guardrails it needs, and support adoption in a way that people can actually use."
-      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      primaryAction={{ label: 'Contact us about Copilot', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: CONTACT_HREF, variant: 'secondary' }}
     />
     <RoadmapFit path="/microsoft-copilot-consulting" />
@@ -75,11 +77,14 @@ export const MicrosoftCopilotConsultingPage = () => (
         ))}
       </div>
     </PageSection>
+    <PageSection kicker="Related" title="Related service" description="Copilot works best alongside purpose-built automation where a task needs more than a prompt.">
+      <p className="section-description">Explore <Link to="/ai-agent-development-azure">Azure AI agent development</Link> for workflows that need tools, guardrails, and human review.</p>
+    </PageSection>
     <FaqSection faqs={faqsByPath['/microsoft-copilot-consulting']} />
     <PillarCTA
       title="Schedule a Copilot Readiness Assessment"
       description="If you are evaluating Microsoft 365 Copilot, start with readiness, use cases, and governance so the rollout is supportable from day one."
-      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      primaryAction={{ label: 'Contact us about Copilot', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Schedule a Copilot Readiness Assessment', href: CONTACT_HREF }}
     />
   </>

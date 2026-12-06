@@ -20,7 +20,7 @@ ALL PAGES
 * AI Strategy Roadmap: https://kingdavidconsulting.com/ai-strategy-roadmap
 * About: https://kingdavidconsulting.com/about
 * Contact: https://kingdavidconsulting.com/contact
-* Case Studies: https://kingdavidconsulting.com/case-studies
+* Approach Patterns: https://kingdavidconsulting.com/case-studies
 * Projects: https://kingdavidconsulting.com/projects
 * Clients: https://kingdavidconsulting.com/clients
 * Azure Migration and Modernization: https://kingdavidconsulting.com/azure-migration-modernization

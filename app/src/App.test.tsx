@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import App from './App';
 import { CONTACT_STATUS_ROUTES, siteRoutes } from './site/routes';
 import { faqsByPath } from './content/faqs';
@@ -89,6 +89,85 @@ describe('App routes', () => {
     for (const faq of faqsByPath[path]) {
       expect(screen.getByText(faq.question)).toBeInTheDocument();
     }
+  });
+
+  describe('route-change focus and scroll', () => {
+    let scrollTo: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      scrollTo = vi.fn();
+      vi.stubGlobal('scrollTo', scrollTo);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const Nav = () => {
+      const navigate = useNavigate();
+      return (
+        <>
+          <button onClick={() => navigate('/services')}>go-services</button>
+          <button onClick={() => navigate('/services#faq')}>go-hash</button>
+          <button onClick={() => navigate(-1)}>go-back</button>
+        </>
+      );
+    };
+    const renderNav = () =>
+      render(
+        <MemoryRouter initialEntries={['/about']}>
+          <App />
+          <Nav />
+        </MemoryRouter>,
+      );
+
+    it('does not scroll or move focus on the first render', () => {
+      renderNav();
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(document.getElementById('main-content'));
+    });
+
+    it('makes main programmatically focusable', () => {
+      const { container } = renderNav();
+      expect(container.querySelector('main#main-content')).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('scrolls to top and focuses main when the pathname changes', () => {
+      const { container } = renderNav();
+      fireEvent.click(screen.getByText('go-services'));
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+      expect(document.activeElement).toBe(container.querySelector('main#main-content'));
+    });
+
+    it('leaves URLs with a hash to the browser', () => {
+      renderNav();
+      fireEvent.click(screen.getByText('go-hash'));
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(document.getElementById('main-content'));
+    });
+
+    it('does not scroll or move focus on back/forward (POP) navigation', () => {
+      renderNav();
+      fireEvent.click(screen.getByText('go-services'));
+      scrollTo.mockClear();
+      (document.activeElement as HTMLElement).blur();
+      fireEvent.click(screen.getByText('go-back'));
+      expect(screen.getByRole('heading', { level: 1, name: /focused AI and Azure consulting practice/ })).toBeInTheDocument();
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(document.getElementById('main-content'));
+    });
+  });
+
+  it('uses keyword-bearing H1s on /services, /about, /case-studies and /projects', () => {
+    const expected: Record<string, string> = {
+      '/services': 'AI and Azure consulting services mapped to your readiness stage.',
+      '/about': 'A focused AI and Azure consulting practice with a practical point of view.',
+      '/case-studies': 'Reusable AI delivery patterns, organized by the decision you face.',
+      '/projects': 'Working principles behind every AI and Azure engagement.',
+    };
+    for (const [path, h1] of Object.entries(expected)) {
+      const { unmount } = renderAt(path);
+      expect(screen.getByRole('heading', { level: 1, name: h1 })).toBeInTheDocument();
+      unmount();
+    }
+    renderAt('/case-studies');
+    expect(screen.queryByText(/surfaces proof/)).toBeNull();
   });
 
   it('shows AI Roadmap and Contact us in the Navbar', () => {

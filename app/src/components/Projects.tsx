@@ -4,7 +4,6 @@ interface Project {
   description: string;
   proofPattern: string;
   technologies: string[];
-  githubUrl: string;
   highlights: string[];
 }
 
@@ -16,7 +15,6 @@ const projects: Project[] = [
     proofPattern:
       'Useful when the organization needs focus before it turns to tools, architecture, or implementation details.',
     technologies: ['Strategy', 'Alignment', 'Decision', 'Scope'],
-    githubUrl: 'https://github.com/microsoft/agent-framework',
     highlights: [
       'Turns broad AI interest into one clear use case',
       'Creates a shared definition of success',
@@ -29,7 +27,6 @@ const projects: Project[] = [
     description: 'Data readiness determines what can scale, what must be governed, and what should wait.',
     proofPattern: 'Useful when the work depends on trusted access, context, and boundaries around the data layer.',
     technologies: ['Data', 'Governance', 'Access', 'Context'],
-    githubUrl: 'https://github.com/kdcllc/Moedim.Mcp.Fabric',
     highlights: [
       'Makes the data layer part of the strategy',
       'Highlights governance and access as first-order concerns',
@@ -42,7 +39,6 @@ const projects: Project[] = [
     description: 'Adoption depends on trust, explicit guardrails, and role-based skilling so teams can use the system with confidence.',
     proofPattern: 'Useful when the rollout must prove people can adopt the change, not just that the model can answer prompts.',
     technologies: ['Adoption', 'Trust', 'Governance', 'Skilling'],
-    githubUrl: 'https://github.com/kdcllc/azure-trust-agents',
     highlights: [
       'Shows why human-in-the-loop design matters',
       'Connects governance to adoption',
@@ -62,13 +58,12 @@ const Projects = () => {
         </div>
         <div className="projects-grid">
           {projects.map((project) => (
-            <article key={project.githubUrl} className="project-card">
+            <article key={project.name} className="project-card">
               <div className="project-meta">
                 <span className="project-stage-badge">{project.stage}</span>
               </div>
               <div className="project-header">
                 <h3>{project.name}</h3>
-                <span className="github-link" aria-hidden="true" />
               </div>
               <p className="project-description">{project.description}</p>
               <p className="project-proof-note">{project.proofPattern}</p>

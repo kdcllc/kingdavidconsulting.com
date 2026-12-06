@@ -10,7 +10,13 @@ const Hero = () => {
         <div className="hero-shell">
           <div className="hero-content">
             <div className="hero-logo-panel">
-              <img src="/images/logos/site-logo-large.png" alt="King David Consulting LLC" className="hero-logo" />
+              <img
+                src="/images/logos/site-logo-large.png"
+                alt="King David Consulting LLC" className="hero-logo"
+                width={823}
+                height={543}
+                fetchPriority="high"
+              />
             </div>
             <span className="hero-eyebrow">AI strategy & delivery</span>
             <h1 className="hero-title">Know your AI readiness stage, then take the next step on Azure.</h1>
@@ -24,11 +30,11 @@ const Hero = () => {
               </Link>
               <Link to="/ai-strategy-roadmap" className="secondary-button">Explore the AI strategy roadmap</Link>
             </div>
-            <div className="hero-chip-row" aria-label="Readiness stages">
+            <ul className="hero-chip-row" aria-label="Readiness stages">
               {readinessStages.map((stage) => (
-                <span key={stage.id} className="hero-chip">{stage.name}</span>
+                <li key={stage.id} className="hero-chip">{stage.name}</li>
               ))}
-            </div>
+            </ul>
           </div>
 
           <div className="hero-proof-grid">

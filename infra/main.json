@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "15340256382763609224"
+      "templateHash": "2166779320401743029"
     }
   },
   "parameters": {
@@ -52,7 +52,6 @@
   },
   "variables": {
     "$fxv#0": {
-      "resourcesResourceGroups": "rg-",
       "webSitesStaticSites": "swa-",
       "storageStorageAccounts": "st",
       "communicationCommunicationServices": "acs-",

@@ -12,15 +12,15 @@ import ContactPage from './ContactPage';
 import { TOPICS } from '../site/contactContract';
 
 const pages = [
-  { path: '/azure-migration-modernization', Page: AzureMigrationModernizationPage, topic: 'azure-migration' },
-  { path: '/microsoft-copilot-consulting', Page: MicrosoftCopilotConsultingPage, topic: 'copilot' },
-  { path: '/ai-agent-development-azure', Page: AIAgentDevelopmentAzurePage, topic: 'ai-agents' },
-  { path: '/dotnet-modernization', Page: DotnetModernizationPage, topic: 'dotnet-modernization' },
-  { path: '/for-ministries', Page: ForMinistriesPage, topic: 'ministries' },
-  { path: '/azure-cost-optimization', Page: AzureCostOptimizationPage, topic: 'cost-optimization' },
+  { path: '/azure-migration-modernization', Page: AzureMigrationModernizationPage, topic: 'azure-migration', primary: 'Plan your Azure migration', related: [['Azure cost optimization services', '/azure-cost-optimization'], ['.NET modernization services', '/dotnet-modernization']] },
+  { path: '/microsoft-copilot-consulting', Page: MicrosoftCopilotConsultingPage, topic: 'copilot', primary: 'Contact us about Copilot', related: [['Azure AI agent development', '/ai-agent-development-azure']] },
+  { path: '/ai-agent-development-azure', Page: AIAgentDevelopmentAzurePage, topic: 'ai-agents', primary: 'Contact us about AI agents', related: [['Microsoft Copilot consulting', '/microsoft-copilot-consulting']] },
+  { path: '/dotnet-modernization', Page: DotnetModernizationPage, topic: 'dotnet-modernization', primary: 'Contact us', related: [['Azure migration and modernization', '/azure-migration-modernization']] },
+  { path: '/for-ministries', Page: ForMinistriesPage, topic: 'ministries', primary: 'Contact us', related: [] as string[][] },
+  { path: '/azure-cost-optimization', Page: AzureCostOptimizationPage, topic: 'cost-optimization', primary: 'Contact us', related: [['Azure migration and modernization', '/azure-migration-modernization']] },
 ];
 
-describe.each(pages)('service page $path', ({ path, Page, topic }) => {
+describe.each(pages)('service page $path', ({ path, Page, topic, primary, related }) => {
   const setup = () => render(<MemoryRouter><Page /></MemoryRouter>);
 
   it('renders a single h1 and multiple h2 sections', () => {
@@ -46,13 +46,29 @@ describe.each(pages)('service page $path', ({ path, Page, topic }) => {
   it('has Contact us CTAs linking to /contact?topic=<id>, with no mailto draft or Book a call', () => {
     setup();
     expect(TOPICS.some((t) => t.id === topic)).toBe(true);
-    const cta = screen.getAllByRole('link', { name: 'Contact us' });
+    const cta = screen.getAllByRole('link', { name: primary });
     expect(cta.length).toBeGreaterThanOrEqual(1);
     cta.forEach((a) => expect(a).toHaveAttribute('href', `/contact?topic=${topic}`));
     const secondary = screen.getAllByRole('link').filter((a) => a.getAttribute('href') === `/contact?topic=${topic}`);
     expect(secondary.length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('mailto:'))).toHaveLength(0);
     expect(screen.queryByText(/book a call/i)).toBeNull();
+  });
+
+  it('links to related services with descriptive anchors', () => {
+    setup();
+    for (const [name, href] of related) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+  });
+});
+
+describe('AzureMigrationModernizationPage keyword focus', () => {
+  it('uses the migration H1 and a cost-control H2 instead of repeating the cost page keyword', () => {
+    render(<MemoryRouter><AzureMigrationModernizationPage /></MemoryRouter>);
+    expect(screen.getByRole('heading', { level: 1, name: 'Azure migration and modernization that builds a foundation for governance and responsible AI.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Cost control during migration' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Azure cost optimization' })).toBeNull();
   });
 });
 

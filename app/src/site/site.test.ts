@@ -85,8 +85,8 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('head tags for %s', (
     const c = (sel: string) => doc.querySelector(sel)?.getAttribute('content');
     expect(c('meta[property="og:site_name"]')).toBe(SITE_NAME);
     expect(c('meta[property="og:locale"]')).toBe('en_US');
-    expect(c('meta[property="og:image:width"]')).toBe('823');
-    expect(c('meta[property="og:image:height"]')).toBe('543');
+    expect(c('meta[property="og:image:width"]')).toBe('1200');
+    expect(c('meta[property="og:image:height"]')).toBe('630');
     expect(c('meta[name="twitter:title"]')).toBe(c('meta[property="og:title"]'));
     expect(c('meta[name="twitter:description"]')).toBe(c('meta[property="og:description"]'));
     expect(c('meta[name="twitter:image"]')).toBe(c('meta[property="og:image"]'));

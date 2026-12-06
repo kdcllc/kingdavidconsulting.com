@@ -98,6 +98,13 @@ const ContactForm = () => {
     setChallenge(next);
   }, []);
 
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+
+  // Move focus to the rate-limit/error notice when it appears so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    if (status === 'rate_limited' || status === 'error') noticeRef.current?.focus();
+  }, [status]);
+
   // Apply ?topic= and noValidate only after mount so the first render matches the prerendered HTML.
   useEffect(() => {
     // Intentional: hydration state and the query are only knowable after mount, so they cannot seed state.
@@ -219,6 +226,9 @@ const ContactForm = () => {
     'aria-invalid': errors[field] ? true : undefined,
     'aria-describedby': errors[field] ? `${fid(field)}-error` : undefined,
   });
+  const messageHintId = `${fid('message')}-hint`;
+  const messageDescribedBy = errors.message ? `${messageHintId} ${fid('message')}-error` : messageHintId;
+  const showCounter = values.message.length > LIMITS.messageMax * 0.8;
   const fieldError = (field: FieldName) =>
     errors[field] ? (
       <p className="contact-form__error" id={`${fid(field)}-error`}>
@@ -227,7 +237,7 @@ const ContactForm = () => {
     ) : null;
 
   return (
-    <form className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit} noValidate={hydrated}>
+    <form className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={onSubmit} noValidate={hydrated} aria-busy={sending}>
       <div className="contact-form__field">
         <label htmlFor={fid('name')}>Name</label>
         <input
@@ -285,12 +295,22 @@ const ContactForm = () => {
         <label htmlFor={fid('message')}>Message</label>
         <textarea
           {...fieldProps('message')}
+          aria-describedby={messageDescribedBy}
           required
+          minLength={LIMITS.messageMin}
           rows={6}
           maxLength={LIMITS.messageMax}
           value={values.message}
           onChange={setField('message')}
         />
+        <p className="contact-form__hint" id={messageHintId}>
+          At least {LIMITS.messageMin} characters.
+        </p>
+        {showCounter && (
+          <p className="contact-form__counter" aria-live="polite">
+            {values.message.length}/{LIMITS.messageMax}
+          </p>
+        )}
         {fieldError('message')}
       </div>
 
@@ -338,12 +358,12 @@ const ContactForm = () => {
         </p>
       )}
       {status === 'rate_limited' && (
-        <p className="contact-form__notice" role="alert">
+        <p className="contact-form__notice" role="alert" tabIndex={-1} ref={noticeRef}>
           We received too many messages from your connection. Please try again later.
         </p>
       )}
       {status === 'error' && (
-        <p className="contact-form__notice" role="alert">
+        <p className="contact-form__notice" role="alert" tabIndex={-1} ref={noticeRef}>
           Your message was not sent. Please try again in a few minutes.
         </p>
       )}

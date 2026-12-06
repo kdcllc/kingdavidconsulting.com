@@ -152,9 +152,53 @@ describe('ContactForm', () => {
     expect(name.getAttribute('aria-describedby')).toBeTruthy();
     expect(document.getElementById(name.getAttribute('aria-describedby')!)).toHaveTextContent('required');
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByLabelText('Message')).toHaveAttribute('aria-invalid', 'true');
+    const message = screen.getByLabelText('Message');
+    expect(message).toHaveAttribute('aria-invalid', 'true');
+    const ids = message.getAttribute('aria-describedby')!.split(/\s+/);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toMatch(/-message-hint$/);
+    expect(ids[1]).toMatch(/-message-error$/);
+    expect(document.getElementById(ids[1])).toBeInTheDocument();
     expect(answerInput()).toHaveAttribute('aria-invalid', 'true');
     expect(document.activeElement).toBe(name);
+  });
+
+  it('states the minimum message length in a hint linked by aria-describedby', () => {
+    setup();
+    const message = screen.getByLabelText('Message');
+    const hintId = message.getAttribute('aria-describedby')!.split(/\s+/)[0];
+    const hint = document.getElementById(hintId)!;
+    expect(hint).toHaveClass('contact-form__hint');
+    expect(hint).toHaveTextContent(`At least ${LIMITS.messageMin} characters.`);
+    expect(message).toHaveAttribute('minlength', String(LIMITS.messageMin));
+  });
+
+  it('shows a live counter only once the message passes 80% of the limit', () => {
+    const { container } = setup();
+    const message = screen.getByLabelText('Message');
+    const threshold = Math.floor(LIMITS.messageMax * 0.8);
+    fireEvent.change(message, { target: { value: 'a'.repeat(threshold) } });
+    expect(container.querySelector('.contact-form__counter')).toBeNull();
+    fireEvent.change(message, { target: { value: 'a'.repeat(threshold + 1) } });
+    const counter = container.querySelector('.contact-form__counter')!;
+    expect(counter).toHaveAttribute('aria-live', 'polite');
+    expect(counter).toHaveTextContent(`${threshold + 1}/${LIMITS.messageMax}`);
+  });
+
+  it('marks the form aria-busy only while sending', async () => {
+    let resolve!: (r: Response) => void;
+    postMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    const { container } = await readyForm();
+    const form = container.querySelector('form')!;
+    expect(form).not.toHaveAttribute('aria-busy', 'true');
+    fill();
+    answer('5');
+    submit();
+    await screen.findByRole('button', { name: 'Sending…' });
+    expect(form).toHaveAttribute('aria-busy', 'true');
+    resolve(jsonResponse({ ok: false, error: 'server' }));
+    await screen.findByRole('alert');
+    expect(form).not.toHaveAttribute('aria-busy', 'true');
   });
 
   it('posts JSON on success, shows Sending while in flight, then a status message', async () => {
@@ -213,6 +257,8 @@ describe('ContactForm', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/too many messages.*try again later/i);
     expect(alert.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(alert).toHaveAttribute('tabindex', '-1');
+    await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(await screen.findByLabelText('Quick check: What is 2 + 4?')).toHaveValue('');
     expect(challengeMock).toHaveBeenCalledTimes(2);
   });
@@ -226,6 +272,8 @@ describe('ContactForm', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Your message was not sent. Please try again in a few minutes.');
     expect(alert.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(alert).toHaveAttribute('tabindex', '-1');
+    await waitFor(() => expect(document.activeElement).toBe(alert));
     expect(await screen.findByLabelText('Quick check: What is 2 + 4?')).toHaveValue('');
   });
 

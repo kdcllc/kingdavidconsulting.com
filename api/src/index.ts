@@ -52,7 +52,7 @@ async function getBase(log: Log): Promise<Base | null> {
   return cached
 }
 
-export async function contactHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+async function contactHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
   const log: Log = (...a) => context.log(...a)
   const req = await toReq(request)
   if (req.tooLarge) return toResponse(fail(req, 413, 'invalid')) as HttpResponseInit

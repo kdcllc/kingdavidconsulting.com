@@ -26,11 +26,3 @@ services:
         run: npm run build
         interactive: false
         continueOnError: false
-
-hooks:
-  postprovision:
-    shell: sh
-    run: |
-      echo "Azure resources provisioned successfully"
-    interactive: false
-    continueOnError: false

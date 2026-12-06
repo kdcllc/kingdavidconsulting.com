@@ -55,9 +55,7 @@ kingdavidconsulting.com/
 │   ├── README.md               # Index of the docs
 │   ├── deployment.md
 │   ├── development.md
-│   ├── contact-setup.md
-│   ├── contact-backend-decommission.md
-│   └── go-public-checklist.md
+│   └── contact-setup.md
 ├── .github/
 │   ├── CODEOWNERS
 │   ├── dependabot.yml
@@ -77,8 +75,6 @@ kingdavidconsulting.com/
 - [docs/development.md](./docs/development.md) - app scripts, tests, PWA, configuration, client logos
 - [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [docs/contact-setup.md](./docs/contact-setup.md) - owner one-time setup for the contact form (OIDC, secrets, Infrastructure workflow, DNS, domain verification)
-- [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) - record of the completed cleanup of the removed contact backend
-- [docs/go-public-checklist.md](./docs/go-public-checklist.md) - the runbook used to publish the purged history as a new public repository
 - [docs/README.md](./docs/README.md) - index of the docs folder
 
 ## 🚀 Basic Contribution
@@ -307,14 +303,13 @@ The API reads these Static Web App application settings (runtime, not build-time
 
 In order (details in [docs/contact-setup.md](./docs/contact-setup.md)):
 
-1. Unlink the legacy backend from the Static Web App ([docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md) step 1); the `Infrastructure` workflow fails while one is linked.
-2. Register the `Microsoft.Communication` resource provider on the subscription.
-3. Create the OIDC app registration with a federated credential (this repo, environment `production`) and Contributor on the resource group.
-4. Add the production environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `CONTACT_TO`.
-5. Merge the PR: the `Deploy` workflow ships the form and the API.
-6. Run the `Infrastructure` workflow (manual, `master` only) with `resource_group` and `location` (the Static Web App region) and `link_email_domain` false.
-7. Add the Domain, SPF, DKIM and DKIM2 DNS records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
-8. Verify the domain (Azure portal or `az communication email domain initiate-verification`), then re-run `Infrastructure` with `link_email_domain` true; later runs keep it linked.
+1. Register the `Microsoft.Communication` resource provider on the subscription.
+2. Create the OIDC app registration with a federated credential (this repo, environment `production`) and Contributor on the resource group.
+3. Add the production environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `CONTACT_TO`.
+4. Merge the PR: the `Deploy` workflow ships the form and the API.
+5. Run the `Infrastructure` workflow (manual, `master` only) with `resource_group` and `location` (the Static Web App region) and `link_email_domain` false.
+6. Add the Domain, SPF, DKIM and DKIM2 DNS records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
+7. Verify the domain (Azure portal or `az communication email domain initiate-verification`), then re-run `Infrastructure` with `link_email_domain` true; later runs keep it linked.
 
 Until the domain is verified and linked, the form returns `server` and shows its error state. Until the `Infrastructure` workflow has created `CHALLENGE_SECRET` (it must run after the merge), `GET /api/challenge` fails and the form shows "We could not load the quick check." with a "Try again" button; submit stays disabled, so nothing can be sent.
 
@@ -330,7 +325,7 @@ npx @azure/static-web-apps-cli start     # from the repo root; site and API on h
 
 `swa-cli.config.json` sets `appLocation` `app`, `apiLocation` `api` and `appDevserverUrl` `http://localhost:5173`. `npm --prefix api start` runs `func start` for the API alone. The API scripts are `build`, `test`, `typecheck`, `lint` and `start` in `api/package.json`. See [docs/development.md](./docs/development.md#run-the-site-and-api-together).
 
-The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. The live Azure, Entra, and GitHub leftovers were removed on 2026-12-05; see [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
+The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. The live Azure, Entra, and GitHub leftovers were removed on 2026-12-05.
 
 ## 🎨 Customization
 
@@ -377,7 +372,7 @@ To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## 📈 Monitoring & Analytics
 
-Site analytics use Microsoft Clarity. No Application Insights or Log Analytics resources are provisioned; the removed contact backend's cleanup is recorded in [docs/contact-backend-decommission.md](./docs/contact-backend-decommission.md).
+Site analytics use Microsoft Clarity. No Application Insights or Log Analytics resources are provisioned.
 
 ## 💰 Cost Estimate
 

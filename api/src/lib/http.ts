@@ -16,7 +16,7 @@ export interface Res {
 }
 
 /** Minimal shape of an @azure/functions v4 HttpRequest. */
-export interface HttpRequestLike {
+interface HttpRequestLike {
   method: string
   headers: Iterable<[string, string]>
   /** Body stream; when present it is read with a byte cap instead of text(). */

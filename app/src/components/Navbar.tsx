@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 
 interface NavbarProps {
@@ -28,7 +29,16 @@ const Navbar = ({ scrolled }: NavbarProps) => {
   const location = useLocation();
   const solutionsRef = useRef<HTMLLIElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const menuOpenRef = useRef(false);
+  const [lastPath, setLastPath] = useState(location.pathname);
+
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    setMenuOpen(false);
+    setSolutionsOpen(false);
+  }
 
   const isCurrentPath = (href: string) => location.pathname === href;
   const isSolutionPath = solutionMenuItems.some((item) => isCurrentPath(item.href));
@@ -48,6 +58,9 @@ const Navbar = ({ scrolled }: NavbarProps) => {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (panelRef.current?.contains(document.activeElement)) {
+          triggerRef.current?.focus();
+        }
         setSolutionsOpen(false);
         if (menuOpenRef.current) {
           setMenuOpen(false);
@@ -75,8 +88,42 @@ const Navbar = ({ scrolled }: NavbarProps) => {
     setSolutionsOpen(false);
   };
 
+  const panelLinks = () => Array.from(panelRef.current?.querySelectorAll<HTMLAnchorElement>('a') ?? []);
+
+  const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const first = panelLinks()[0];
+      // The panel is display:none until .open, so reveal it before focusing.
+      flushSync(() => setSolutionsOpen(true));
+      first?.focus();
+    }
+  };
+
+  const handlePanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const links = panelLinks();
+    const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+    if (index === -1) return;
+    const next = event.key === 'ArrowDown' ? (index + 1) % links.length : (index - 1 + links.length) % links.length;
+    links[next]?.focus();
+  };
+
+  const handleDropdownBlur = (event: FocusEvent<HTMLLIElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setSolutionsOpen(false);
+    }
+  };
+
+  const handleNavBlur = (event: FocusEvent<HTMLElement>) => {
+    if (menuOpenRef.current && !event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setMenuOpen(false);
+    }
+  };
+
   return (
-    <nav aria-label="Main" className={`navbar ${scrolled ? 'scrolled' : ''}`}>
+    <nav aria-label="Main" className={`navbar ${scrolled ? 'scrolled' : ''}`} onBlur={handleNavBlur}>
       <div className="container navbar-shell">
         <div className="nav-brand">
           <Link to="/" className="nav-brand-link" aria-label="King David Consulting LLC home" onClick={closeMenu}>
@@ -97,9 +144,11 @@ const Navbar = ({ scrolled }: NavbarProps) => {
                 <Link to={item.href} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>{item.label}</Link>
               </li>
             ))}
-            <li className={`nav-menu-dropdown ${isSolutionPath ? 'current' : ''}`} ref={solutionsRef}>
+            <li className={`nav-menu-dropdown ${isSolutionPath ? 'current' : ''}`} ref={solutionsRef} onBlur={handleDropdownBlur}>
               <button
                 type="button"
+                ref={triggerRef}
+                onKeyDown={handleTriggerKeyDown}
                 className="nav-menu-dropdown-trigger"
                 aria-expanded={solutionsOpen}
                 aria-controls="solutions-menu"
@@ -108,7 +157,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
               >
                 Solutions
               </button>
-              <div className={`nav-menu-dropdown-panel ${solutionsOpen ? 'open' : ''}`} id="solutions-menu">
+              <div className={`nav-menu-dropdown-panel ${solutionsOpen ? 'open' : ''}`} id="solutions-menu" ref={panelRef} onKeyDown={handlePanelKeyDown}>
                 {solutionMenuItems.map((item) => (
                   <Link key={item.href} to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
                     {item.label}
@@ -118,7 +167,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
             <li>
               <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer">
-                Blog
+                Blog<span className="visually-hidden"> (opens in a new tab)</span>
               </a>
             </li>
           </ul>
@@ -173,7 +222,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
             <li>
               <a href="https://tech.kingdavidconsulting.com/" target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
-                Blog
+                Blog<span className="visually-hidden"> (opens in a new tab)</span>
               </a>
             </li>
           </ul>

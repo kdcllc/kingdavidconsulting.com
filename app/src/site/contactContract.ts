@@ -11,18 +11,13 @@ export {
   parseChallengeAnswer,
   isChallengeResponse,
   STATUS,
-  normalizeEmail,
-  isEmail,
   validateContact,
-  isHoneypotFilled,
   isTopicId,
 } from '../../../api/src/shared/contract.ts'
 export type {
   TopicId,
-  ContactInput,
   FieldError,
   ContactErrors,
   ApiResponse,
-  ValidationResult,
   ChallengeResponse,
 } from '../../../api/src/shared/contract.ts'

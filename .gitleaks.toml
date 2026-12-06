@@ -11,20 +11,9 @@ useDefault = true
 # different secret in the same file is still caught.
 
 [[allowlists]]
-description = "infra/main.bicep: Entra credential keyId default, an identifier and not a secret"
-targetRules = ["generic-api-key"]
-paths = ['''(^|/)infra/main\.bicep$''']
-
-[[allowlists]]
-description = "api/contact/storage.ts: Azurite well-known public dev storage key"
-targetRules = ["generic-api-key"]
-paths = ['''(^|/)api/contact/storage\.ts$''']
-
-[[allowlists]]
 description = "secret-handling skill docs: private-key regex examples, not real keys"
 targetRules = ["private-key"]
 paths = [
-  '''(^|/)\.github/skills/secret-handling/SKILL\.md$''',
   '''(^|/)\.copilot/skills/secret-handling/SKILL\.md$''',
   '''(^|/)\.squad/templates/skills/secret-handling/SKILL\.md$''',
 ]

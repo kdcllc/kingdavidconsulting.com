@@ -2,7 +2,7 @@ name: Infrastructure
 
 # Provisions infra/main.bicep (ACS Email, Communication Service, Storage) and configures
 # the Static Web App application settings. Manual only; never deploys site content.
-# Safe to re-run. See docs/contact-backend-decommission.md for the legacy backend step.
+# Safe to re-run.
 
 on:
   workflow_dispatch:
@@ -80,15 +80,6 @@ jobs:
           fi
           if [ "$exists" != "true" ]; then
             echo "::error::Resource group $RG does not exist; the workflow identity cannot create groups."
-            exit 1
-          fi
-
-      # Managed Functions cannot coexist with a linked backend.
-      - name: Check for a legacy linked backend
-        run: |
-          backend=$(az staticwebapp backends show --name "swa-$ENV_NAME" --resource-group "$RG" --query backendResourceId -o tsv 2>/dev/null || true)
-          if [ -n "$backend" ]; then
-            echo "::error::swa-$ENV_NAME still has a linked backend. Unlink it first: see docs/contact-backend-decommission.md step 1."
             exit 1
           fi
 

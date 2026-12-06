@@ -94,6 +94,6 @@ To display client logos consistently, the site includes a `Clients` section that
 ```
 
 Notes:
-- Logos are rendered in a consistent rail height (60px) with grayscale-to-color hover effect.
+- Logos are rendered in a consistent rail height (60px). On screens 768px and wider they are grayscale and turn to color on hover (on devices that support hover); on narrower screens they show in color.
 - Use transparent backgrounds for best results.
 - Recommended dimensions: 200x60px (or maintain 3.33 aspect ratio).
