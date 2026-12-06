@@ -3,8 +3,6 @@
 - [development.md](development.md) - app scripts, tests, PWA, configuration, client logos
 - [deployment.md](deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [contact-setup.md](contact-setup.md) - owner one-time setup for the ACS contact form: OIDC, secrets, Infrastructure workflow, DNS/SPF records, domain verification, local development
-- [contact-backend-decommission.md](contact-backend-decommission.md) - record of the completed cleanup of the removed contact backend
-- [go-public-checklist.md](go-public-checklist.md) - ordered runbook for publishing the purged history as a new repository
 - `reference/` - internal reference material (the licensed ebook "The AI Strategy Roadmap" PDF); local-only and gitignored, not in the repository
 
 The `reference/` folder is local-only and gitignored. It is for internal reference only. Never copy it into `app/public` (it must not be deployed) and never quote it.

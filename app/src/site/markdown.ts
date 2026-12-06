@@ -1,7 +1,7 @@
 import { parse, type HTMLElement, type Node } from 'node-html-parser';
 import { SITE_ORIGIN } from './routes';
 
-export type MarkdownMeta = { url: string; title: string; description: string };
+type MarkdownMeta = { url: string; title: string; description: string };
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'NOSCRIPT', 'NAV', 'FOOTER', 'FORM', 'BUTTON', 'SVG', 'INPUT', 'TEXTAREA', 'SELECT', 'TEMPLATE']);
 const BLOCK_TAGS = new Set(['DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'MAIN', 'FIGURE', 'FIGCAPTION', 'DETAILS', 'DL', 'DT', 'DD', 'BLOCKQUOTE', 'TABLE', 'TR']);

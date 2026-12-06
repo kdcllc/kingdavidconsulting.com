@@ -9,37 +9,37 @@
       "name": "Azure Migration and Modernization",
       "url": "https://kingdavidconsulting.com/azure-migration-modernization",
       "markdown": "https://kingdavidconsulting.com/azure-migration-modernization.md",
-      "description": "Azure migration and modernization consulting for teams needing cloud architecture, security, cost optimization, governance, and an AI-ready foundation."
+      "description": "Azure migration and modernization consulting: sequenced migration plans, cloud architecture, security, governance, and an AI-ready foundation on Azure."
     },
     {
       "name": "Microsoft Copilot Consulting",
       "url": "https://kingdavidconsulting.com/microsoft-copilot-consulting",
       "markdown": "https://kingdavidconsulting.com/microsoft-copilot-consulting.md",
-      "description": "Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning."
+      "description": "Microsoft 365 Copilot consulting: readiness assessment, governance, adoption strategy, and training so your Copilot rollout supports real work."
     },
     {
       "name": "Azure AI Agent Development",
       "url": "https://kingdavidconsulting.com/ai-agent-development-azure",
       "markdown": "https://kingdavidconsulting.com/ai-agent-development-azure.md",
-      "description": "Azure AI agent development for businesses exploring agentic AI, workflow automation, Microsoft Agent Framework, Azure OpenAI, and multi-agent systems."
+      "description": "Azure AI agent development with Microsoft Agent Framework, Azure OpenAI, and MCP: governed agent pilots for workflow automation. Discuss a pilot."
     },
     {
       "name": ".NET Modernization Services",
       "url": "https://kingdavidconsulting.com/dotnet-modernization",
       "markdown": "https://kingdavidconsulting.com/dotnet-modernization.md",
-      "description": ".NET modernization services for legacy .NET Framework applications: migration strategy, Azure-native architecture, security, and DevOps improvements."
+      "description": ".NET modernization services for legacy .NET Framework apps: assessment, migration strategy, Azure-native architecture, and DevOps. Request an assessment."
     },
     {
       "name": "Technology Consulting for Ministries",
       "url": "https://kingdavidconsulting.com/for-ministries",
       "markdown": "https://kingdavidconsulting.com/for-ministries.md",
-      "description": "Technology consulting for ministries and faith-based groups: stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation."
+      "description": "Technology consulting for churches, ministries, and faith-based nonprofits: stewardship, responsible AI, Microsoft nonprofit benefits, and automation."
     },
     {
       "name": "Azure Cost Optimization",
       "url": "https://kingdavidconsulting.com/azure-cost-optimization",
       "markdown": "https://kingdavidconsulting.com/azure-cost-optimization.md",
-      "description": "Azure cost optimization services for organizations that need spend analysis, waste reduction, governance improvements, and ongoing cloud cost control."
+      "description": "Azure cost optimization: spend analysis, waste reduction, governance, and ongoing cloud cost control without hurting reliability. Request a review."
     }
   ],
   "readiness_stages": [
@@ -81,7 +81,7 @@
       "markdown": "https://kingdavidconsulting.com/contact.md"
     },
     {
-      "title": "Case Studies",
+      "title": "Approach Patterns",
       "url": "https://kingdavidconsulting.com/case-studies",
       "markdown": "https://kingdavidconsulting.com/case-studies.md"
     },

@@ -62,7 +62,7 @@ const CaseStudies = () => {
         <div className="case-studies-grid">
           {proofPatterns.map((pattern) => (
             <article key={pattern.title} className="case-study-card">
-              <div className="case-study-icon">{pattern.icon}</div>
+              <div className="case-study-icon" aria-hidden="true">{pattern.icon}</div>
               <span className="case-study-stage">{pattern.stage}</span>
               <h3 className="case-study-title">{pattern.title}</h3>
 

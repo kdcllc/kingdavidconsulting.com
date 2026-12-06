@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -27,6 +27,19 @@ import { faqsByPath } from './content/faqs';
 
 function App() {
   const [scrolled, setScrolled] = useState(false);
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  const mainRef = useRef<HTMLElement>(null);
+  const previousPathname = useRef(pathname);
+
+  useEffect(() => {
+    if (previousPathname.current === pathname) return;
+    previousPathname.current = pathname;
+    // Leave hash links and back/forward navigations to the browser (scroll restoration).
+    if (hash || navigationType === 'POP') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    mainRef.current?.focus({ preventScroll: true });
+  }, [pathname, hash, navigationType]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -41,7 +54,7 @@ function App() {
     <div className="App">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <Navbar scrolled={scrolled} />
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1} ref={mainRef}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServicesPage />} />
@@ -117,7 +130,7 @@ function ServicesPage() {
     <>
       <PageHero
         eyebrow="Services"
-        title="A strategy journey for teams that need the next move to be obvious."
+        title="AI and Azure consulting services mapped to your readiness stage."
         description="Whether you are exploring, planning, implementing, scaling, or realizing value, define the business outcome first, make data readiness explicit second, and design adoption third."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
@@ -141,7 +154,7 @@ function ProjectsPage() {
     <>
       <PageHero
         eyebrow="Work"
-        title="Real work that makes the offer tangible."
+        title="Working principles behind every AI and Azure engagement."
         description="See how the work connects to business strategy, data readiness, and adoption planning."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}
@@ -161,9 +174,9 @@ function CaseStudiesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Proof"
-        title="Proof organized by what clients need."
-        description="This page surfaces proof that shows how the offer translates into clear priorities, data readiness, and adoption planning."
+        eyebrow="Approach patterns"
+        title="Reusable AI delivery patterns, organized by the decision you face."
+        description="These approach patterns show how the offer translates into clear priorities, data readiness, and adoption planning."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'View services', href: '/services', variant: 'secondary' }}
       />
@@ -196,7 +209,7 @@ function AboutPage() {
     <>
       <PageHero
         eyebrow="About"
-        title="A focused practice with a practical point of view on modern transformation."
+        title="A focused AI and Azure consulting practice with a practical point of view."
         description="Helping organizations at every readiness stage, from exploring AI to realizing value, with clearer architecture, data readiness, and modernization work."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'See the AI strategy roadmap', href: '/ai-strategy-roadmap', variant: 'secondary' }}

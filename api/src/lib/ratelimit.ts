@@ -1,7 +1,7 @@
 // Table-backed fixed-window rate limiter. SDK-free: `table` is a TableClient subset.
 
 export const RATE_WINDOW_MS = 3600000
-export const RATE_LIMIT = 5
+const RATE_LIMIT = 5
 const PK = 'rl'
 const CLEAN_MAX = 25
 

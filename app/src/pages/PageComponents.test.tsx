@@ -50,8 +50,8 @@ describe('PillarCTA', () => {
 
   it('opens http and https links in a new tab; works without a secondary action', () => {
     r(<PillarCTA title="t" description="d" primaryAction={{ label: 'Ext', href: 'http://example.com' }} />);
-    expect(screen.getByRole('link', { name: 'Ext' })).toHaveAttribute('target', '_blank');
-    expect(screen.getByRole('link', { name: 'Ext' })).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByRole('link', { name: /^Ext\s*\(opens in a new tab\)$/ })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: /^Ext\s*\(opens in a new tab\)$/ })).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });

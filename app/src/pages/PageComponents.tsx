@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import ActionLink from '../components/ActionLink';
 import { driversForPath, stagesForPath } from '../content/roadmap';
 
 type SectionProps = {
@@ -30,27 +31,6 @@ type CTAProps = {
   secondaryAction?: { label: string; href: string };
 };
 
-const renderAction = (label: string, href: string, variant: 'primary' | 'secondary' = 'primary') => {
-  const className = variant === 'secondary' ? 'secondary-button' : 'cta-button';
-
-  if (href.startsWith('mailto:') || href.startsWith('http://') || href.startsWith('https://')) {
-    const target = href.startsWith('mailto:') ? undefined : '_blank';
-    const rel = target ? 'noopener noreferrer' : undefined;
-
-    return (
-      <a key={label} className={className} href={href} target={target} rel={rel}>
-        {label}
-      </a>
-    );
-  }
-
-  return (
-    <Link key={label} className={className} to={href}>
-      {label}
-    </Link>
-  );
-};
-
 export const PillarCTA = ({ title, description, primaryAction, secondaryAction }: CTAProps) => (
   <section className="pillar-cta">
     <div className="container">
@@ -61,8 +41,10 @@ export const PillarCTA = ({ title, description, primaryAction, secondaryAction }
           <p className="pillar-cta-description">{description}</p>
         </div>
         <div className="pillar-cta-actions">
-          {renderAction(primaryAction.label, primaryAction.href)}
-          {secondaryAction ? renderAction(secondaryAction.label, secondaryAction.href, 'secondary') : null}
+          <ActionLink label={primaryAction.label} href={primaryAction.href} />
+          {secondaryAction ? (
+            <ActionLink label={secondaryAction.label} href={secondaryAction.href} variant="secondary" />
+          ) : null}
         </div>
       </div>
     </div>

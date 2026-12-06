@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
@@ -10,10 +11,11 @@ const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 export const AIAgentDevelopmentAzurePage = () => (
   <>
     <PageHero
+      image="/images/services/ai-agent-development-azure.webp"
       eyebrow="Agentic AI"
       title="Azure AI agent development for teams that need automation with guardrails."
       description="King David Consulting LLC helps businesses design AI agents that connect to real systems, handle practical workflows, and stay aligned with governance, observability, and human oversight."
-      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      primaryAction={{ label: 'Contact us about AI agents', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: CONTACT_HREF, variant: 'secondary' }}
     />
     <RoadmapFit path="/ai-agent-development-azure" />
@@ -38,7 +40,10 @@ export const AIAgentDevelopmentAzurePage = () => (
     <PageSection kicker="Process" title="Pilot development process" description="Pilots move fastest when the scope is narrow and the learning loop is explicit.">
       <div className="pillar-grid">{['Define the business task and success criteria', 'Assess architecture and data readiness', 'Build a pilot with tool access and guardrails', 'Validate outcomes and decide whether to scale'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
     </PageSection>
+    <PageSection kicker="Related" title="Related service" description="Agents and assistants solve different problems, and many teams need both.">
+      <p className="section-description">Compare with <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for rollouts built on Microsoft 365 Copilot.</p>
+    </PageSection>
     <FaqSection faqs={faqsByPath['/ai-agent-development-azure']} />
-    <PillarCTA title="Discuss an AI Agent Pilot" description="If you want to explore agentic AI on Azure, start with one focused use case and a delivery plan that can be validated before scale." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: CONTACT_HREF }} />
+    <PillarCTA title="Discuss an AI Agent Pilot" description="If you want to explore agentic AI on Azure, start with one focused use case and a delivery plan that can be validated before scale." primaryAction={{ label: 'Contact us about AI agents', href: CONTACT_HREF }} secondaryAction={{ label: 'Discuss an AI Agent Pilot', href: CONTACT_HREF }} />
   </>
 );

@@ -73,14 +73,16 @@ const StageSelfCheck = () => {
           </fieldset>
         ))}
       </div>
-      <div className="roadmap-selfcheck-result" aria-live="polite" data-testid="selfcheck-result">
+      <div className="roadmap-selfcheck-result" data-testid="selfcheck-result">
         <span className="section-kicker">Suggested current stage</span>
-        <p className="roadmap-selfcheck-stage">{current.name}</p>
-        <p>
-          {count === 0
-            ? 'Tick the statements that sound like your organization. Until then, Exploring is the natural place to begin.'
-            : `You selected ${totalSelected} statement${totalSelected === 1 ? '' : 's'}; ${count} match${count === 1 ? 'es' : ''} ${current.name}.${tied ? ' Ties go to the earlier stage.' : ''}`}
-        </p>
+        <div aria-live="polite" aria-atomic="true">
+          <p className="roadmap-selfcheck-stage">{current.name}</p>
+          <p>
+            {count === 0
+              ? 'Tick the statements that sound like your organization. Until then, Exploring is the natural place to begin.'
+              : `You selected ${totalSelected} statement${totalSelected === 1 ? '' : 's'}; ${count} match${count === 1 ? 'es' : ''} ${current.name}.${tied ? ' Ties go to the earlier stage.' : ''}`}
+          </p>
+        </div>
         <p>
           <strong>Next step:</strong> {current.howWeHelp}
         </p>
@@ -102,6 +104,16 @@ export const AIStrategyRoadmapPage = () => (
       primaryAction={{ label: 'Start a strategy conversation', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}
     />
+    <figure className="roadmap-illustration container">
+      <img
+        src="/images/roadmap-path.webp"
+        alt="A stone path rising across five terraces, each marked by a lantern, toward a sunlit city wall: the five readiness stages."
+        width={1600}
+        height={600}
+        loading="lazy"
+        decoding="async"
+      />
+    </figure>
     {readinessStages.map((stage, index) => (
       <PageSection
         key={stage.id}
@@ -173,6 +185,7 @@ export const AIStrategyRoadmapPage = () => (
           {ROADMAP_SOURCE.url ? (
             <a href={ROADMAP_SOURCE.url} target="_blank" rel="noopener noreferrer">
               {ROADMAP_SOURCE.title}
+              <span className="visually-hidden"> (opens in a new tab)</span>
             </a>
           ) : (
             <cite>{ROADMAP_SOURCE.title}</cite>
