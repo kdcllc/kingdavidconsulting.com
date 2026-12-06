@@ -73,7 +73,9 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Not found');
   } catch (error) {
-    res.writeHead(500, { 'Content-Type': 'text/plain' });
-    res.end(String(error));
+    // Log details locally; never send error text or stack traces to the client.
+    console.error(error);
+    if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain' });
+    res.end('Internal server error');
   }
 }).listen(port, () => console.log(`serving ${dist} at http://localhost:${port}`));
