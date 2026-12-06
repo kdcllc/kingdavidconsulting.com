@@ -1,32 +1,47 @@
 # Contact form setup (owner one-time steps)
 
-The `/contact` page is a first-party form that posts to `POST /api/contact`. The API is a single
-Azure Static Web Apps managed function, `contact`, in [`api/`](../api/) (TypeScript, Functions v4). It sends
-one Azure Communication Services (ACS) email per valid submission. This page lists the one-time
+The `/contact` page is a first-party form that posts to `POST /api/contact`. The API is a pair of
+Azure Static Web Apps managed functions, `contact` and `challenge`, in [`api/`](../api/) (TypeScript, Functions v4). It sends
+at most one Azure Communication Services (ACS) email per valid submission (content heuristics drop some; see below). This page lists the one-time
 owner steps, in the order they must be done, and how to run the form locally. Deployment in general
 is covered in [deployment.md](deployment.md).
 
 ## How it works
 
-- The form has name, email, company (optional), topic and message fields plus a hidden honeypot
-  field named `kdc_hp`. `/contact?topic=<id>` preselects one of the 8 topics.
-- With JavaScript, the form sends JSON to `POST /api/contact` and shows an inline success, field
+- The form has name, email, company (optional), topic and message fields, a "Quick check" numeric
+  field, plus a hidden honeypot field named `kdc_hp`. `/contact?topic=<id>` preselects one of the 8 topics.
+- With JavaScript, the form fetches a quick-check question from `GET /api/challenge` after it
+  mounts (submit stays disabled until it loads; a "Try again" button appears if it fails), waits at
+  least 3.25 s after the load before posting, sends JSON to `POST /api/contact` and shows an inline success, field
   error, rate-limited or error state. The site publishes no email address; the form is the only
   contact channel. When sending fails, the form shows "Your message was not sent. Please try again
   in a few minutes."
-  Without JavaScript, the form posts normally and receives a 303 redirect to `/contact/thank-you`
-  or `/contact/error`. Both pages are prerendered and `noindex`, and are not in the sitemap.
-- Responses: `200` ok, `400` invalid input (with field errors), `413` request too large, `429`
-  rate limited or ACS Email throttled the send, `500` server error. A filled honeypot gets the normal success response and no email is sent.
+  JavaScript is required to send: without it the prerendered submit button is disabled, and a
+  form-encoded POST without a challenge token receives a 303 redirect to `/contact/error`
+  (`/contact/thank-you` only for the silent fake success on honeypot or spam hits). Both pages are prerendered and `noindex`, and are not in the sitemap.
+- Responses: `200` ok, `400` invalid input (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413` request too large, `429`
+  rate limited or ACS Email throttled the send, `500` server error. A filled honeypot gets the normal success response and no email is sent. Spam content heuristics (more than 2 links in the message, a link in name or
+  company, or HTML/BBCode markup) also get the normal success response and no email.
+- `GET /api/challenge` returns `{ question, token }` with `Cache-Control: no-store`: a question like
+  "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed token. `POST /api/contact` must
+  carry `challengeToken` and `challengeAnswer`. A token must be 3 s to 2 h old and is single-use; a
+  missing, forged, too-fast, stale or replayed token is `expired`, a wrong answer is `invalid` (and
+  burns the token), and a missing or non-numeric answer is `required` (the token is not burned).
+  Single-use nonces live in the Table Storage table `challengenonces` (same
+  `STORAGE_CONNECTION_STRING`); a store error fails open. Rejections log only
+  `contact: rejected <reason>`.
 - Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to
   `CONTACT_TO`, with Reply-To set to the visitor. There is no auto-reply.
 - Rate limit: 5 requests per IP per hour. The IP is stored only as a salted hash (salted with
   `IP_HASH_SALT`) in the `ratelimits` Table Storage table. The limiter fails open if the table is
   unavailable. Contact messages are not stored, and logs carry no name, email, message or IP.
-- The API reads five Static Web App application settings (runtime settings, not build-time
-  variables): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO` and
-  `IP_HASH_SALT`. If any is missing, the API returns `500` `server`, logs "missing app setting(s)",
-  and the form shows the error state.
+- The API reads six Static Web App application settings (runtime settings, not build-time
+  variables): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`,
+  `IP_HASH_SALT` and `CHALLENGE_SECRET`. If any is missing, `POST /api/contact` returns `500`
+  `server`, logs "missing app setting(s)", and the form shows the error state. A missing
+  `CHALLENGE_SECRET` also makes `GET /api/challenge` return `500` `server` (a form-encoded contact
+  POST gets a 303 to `/contact/error`); the form instead shows "We could not load the quick check."
+  with a "Try again" button and a disabled submit, so nothing can be sent.
 
 ## Owner one-time steps
 
@@ -63,8 +78,10 @@ Merging to `master` runs the Deploy workflow, which lints, builds and tests `api
 form and the API. Note that `azd deploy` and `azd up` do **not** ship the API; see
 [Warnings](#warnings).
 
-Until step 7 is finished, the form returns `500` `server` and shows "Your message was not sent.
-Please try again in a few minutes." This is expected.
+Until step 5 has created `CHALLENGE_SECRET`, both endpoints return `500` and the form shows "We could
+not load the quick check." with a disabled submit. **Dispatch the Infrastructure workflow on `master`
+immediately after merging.** Until step 7 is finished, the form returns `500` `server` on send and shows "Your message was not sent.
+Please try again in a few minutes." Both are expected.
 
 ### 5. Run the Infrastructure workflow (domain not linked)
 
@@ -85,7 +102,8 @@ application settings on the Static Web App:
 - `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` are set on every run.
 - `CONTACT_TO` is set from the `CONTACT_TO` secret; if the secret is empty, an existing
   `CONTACT_TO` app setting is kept.
-- `IP_HASH_SALT` is generated only once (when it is not yet set) and never overwritten.
+- `IP_HASH_SALT` and `CHALLENGE_SECRET` are each generated only once (when not yet set) and never
+  overwritten. `CHALLENGE_SECRET` comes from `openssl rand -base64 32` and is masked.
 
 Secrets are masked and not printed. The job summary lists the DNS verification records and the next
 owner step. If neither the `CONTACT_TO` secret nor an existing `CONTACT_TO` app setting is present,
@@ -126,7 +144,7 @@ Later runs keep the link automatically once the domain status is `Verified`, eve
 1. Install Azure Functions Core Tools v4 (`npm i -g azure-functions-core-tools@4`, or the package
    for your OS). The SWA CLI uses it to run the API.
 2. Copy [`api/local.settings.example.json`](../api/local.settings.example.json) to
-   `api/local.settings.json` (gitignored) and fill in the five settings.
+   `api/local.settings.json` (gitignored) and fill in the six settings (`CHALLENGE_SECRET` is `"<random-secret>"` in the example).
 3. Install and build the API: `npm --prefix api ci && npm --prefix api run build`.
 4. Start the Vite dev server: `npm --prefix app run dev` (port `5173`).
 5. From the repository root, run `npx @azure/static-web-apps-cli start`. It reads

@@ -2,7 +2,7 @@
 
 ## Status
 
-The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/` (a single function, `contact`). `/contact` renders a contact form that posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The site publishes no email address; the form is the only contact channel. Without JavaScript the form posts directly and the API answers with a `303` to the prerendered `/contact/thank-you` or `/contact/error` page.
+The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/` (two functions, `contact` and `challenge`). `/contact` renders a contact form that fetches a quick-check question from `GET /api/challenge` and posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The site publishes no email address; the form is the only contact channel. JavaScript is required to send: without it the submit button is disabled, and a form-encoded post without a challenge token gets a `303` to the prerendered `/contact/error` page (`/contact/thank-you` only for the silent fake success on honeypot or spam hits).
 
 > The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Its live Azure, Entra, and GitHub leftovers were removed on 2026-12-05. The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
 
@@ -14,28 +14,29 @@ This document covers the deployment configuration for the site and its contact A
 
 ### Azure Resources (Auto-provisioned)
 
-- Azure Static Web App, plus the contact-form resources. `infra/main.bicep` (`targetScope = 'resourceGroup'`) references the existing Static Web App (an `existing` resource, never redeployed, so it must already exist) and provisions an Azure Communication Services Email service with the custom domain `kingdavidconsulting.com` (domain management `CustomerManaged`), a Communication Service, and a Storage account (StorageV2, `Standard_LRS`, TLS 1.2) used for the rate-limit table. `azure.yaml` still defines a single `web` service, so `azd deploy` ships only the frontend, not the API (the Deploy workflow does).
+- Azure Static Web App, plus the contact-form resources. `infra/main.bicep` (`targetScope = 'resourceGroup'`) references the existing Static Web App (an `existing` resource, never redeployed, so it must already exist) and provisions an Azure Communication Services Email service with the custom domain `kingdavidconsulting.com` (domain management `CustomerManaged`), a Communication Service, and a Storage account (StorageV2, `Standard_LRS`, TLS 1.2) used for the rate-limit table (`ratelimits`) and the challenge nonce table (`challengenonces`). `azure.yaml` still defines a single `web` service, so `azd deploy` ships only the frontend, not the API (the Deploy workflow does).
 - The Standard SKU is kept (owner decision).
 
-The contact form needs an Entra app registration for GitHub OIDC (used by the Infrastructure workflow) and five Static Web App application settings (see [Contact API app settings](#contact-api-app-settings)). The step-by-step owner setup is in [Infrastructure workflow](#infrastructure-workflow) and [Contact form setup](contact-setup.md).
+The contact form needs an Entra app registration for GitHub OIDC (used by the Infrastructure workflow) and six Static Web App application settings (see [Contact API app settings](#contact-api-app-settings)). The step-by-step owner setup is in [Infrastructure workflow](#infrastructure-workflow) and [Contact form setup](contact-setup.md).
 
 ## Configuration
 
 ### Contact API app settings
 
-The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows "Your message was not sent. Please try again in a few minutes."
+The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows "Your message was not sent. Please try again in a few minutes." A missing `CHALLENGE_SECRET` also makes `GET /api/challenge` return `500` (a form-encoded contact post gets a `303` to `/contact/error`); the form instead shows "We could not load the quick check." with a "Try again" button and a disabled submit.
 
 | Setting | Purpose |
 | --- | --- |
 | `ACS_CONNECTION_STRING` | Communication Service connection string used to send mail |
-| `STORAGE_CONNECTION_STRING` | Storage connection string for the `ratelimits` table |
+| `STORAGE_CONNECTION_STRING` | Storage connection string for the `ratelimits` and `challengenonces` tables |
 | `MAIL_FROM` | Sender address (`DoNotReply@kingdavidconsulting.com`) |
 | `CONTACT_TO` | Inbox that receives contact messages (`info@kingdavidconsulting.com`); the visitor's address is set as Reply-To |
 | `IP_HASH_SALT` | Salt for hashing visitor IPs before they are stored |
+| `CHALLENGE_SECRET` | Secret that signs the quick-check challenge tokens (HMAC-SHA256) |
 
-The [Infrastructure workflow](#infrastructure-workflow) sets all five. For local development, see `api/local.settings.example.json`.
+The [Infrastructure workflow](#infrastructure-workflow) sets all six. For local development, see `api/local.settings.example.json`.
 
-Behavior of the API: responses are `200` ok, `400` invalid (with field errors), `413`, `429` rate limited (more than 5 requests per IP per hour) or ACS Email throttled the send (the rate limiter fails open if the table is unavailable), and `500` server. These are the JSON responses; a form post without JavaScript gets a `303` to `/contact/thank-you` or `/contact/error` instead. A filled honeypot field (`kdc_hp`) returns a silent `200` and sends no email. Messages are not stored and logs carry no personal data. No auto-reply is sent.
+Behavior of the API: `GET /api/challenge` returns `{ question, token }` (`Cache-Control: no-store`), and the `POST /api/contact` JSON body must carry `challengeToken` and `challengeAnswer`. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate limited (more than 5 requests per IP per hour) or ACS Email throttled the send (the rate limiter fails open if the table is unavailable), and `500` server. These are the JSON responses; a form post without JavaScript gets a `303` to `/contact/thank-you` or `/contact/error` instead. A filled honeypot field (`kdc_hp`) returns a silent `200` and sends no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Rejections log only `contact: rejected <reason>`. Messages are not stored and logs carry no personal data. No auto-reply is sent.
 
 ### infra/main.json
 
@@ -130,7 +131,7 @@ Inputs: `resource_group` (existing group holding the Static Web App), `location`
 What a run does:
 
 - Keeps the email domain linked once its status is `Verified`, even when `link_email_domain` is `false`.
-- Deploys `infra/main.bicep`, then sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, `CONTACT_TO` from the `CONTACT_TO` production secret (an existing value is kept if the secret is empty, and the run fails if neither exists), and `IP_HASH_SALT` only once (generated when absent, never overwritten).
+- Deploys `infra/main.bicep`, then sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, `CONTACT_TO` from the `CONTACT_TO` production secret (an existing value is kept if the secret is empty, and the run fails if neither exists), and `IP_HASH_SALT` and `CHALLENGE_SECRET` only once each (generated when absent, never overwritten; `CHALLENGE_SECRET` uses `openssl rand -base64 32`, masked).
 - Prints the DNS verification records and the next owner step in the job summary.
 - Never redeploys the Static Web App: `main.bicep` only references it as an `existing` resource, so its GitHub link and settings are left untouched.
 
@@ -139,13 +140,13 @@ Owner one-time steps, in order (details in [Contact form setup](contact-setup.md
 1. Register the `Microsoft.Communication` resource provider on the subscription.
 2. Create an Entra app registration with a federated credential (this repository, environment `production`) and give it Contributor on the resource group.
 3. Add the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `CONTACT_TO` to the `production` environment.
-4. Merge to `master` so the Deploy workflow ships the form and the API.
+4. Merge to `master` so the Deploy workflow ships the form and the API, then dispatch Infrastructure on `master` immediately (until it creates `CHALLENGE_SECRET`, both API endpoints return `500` and the form shows the quick-check failure).
 5. Run Infrastructure with `link_email_domain` false, using the resource group and the Static Web App region.
 6. Add the Domain, SPF, DKIM and DKIM2 records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
 7. Verify the domain in the Azure portal or with `az communication email domain initiate-verification`.
 8. Re-run Infrastructure with `link_email_domain` true; later runs keep the link.
 
-Until the domain is verified and linked, the form returns `server` and shows "Your message was not sent. Please try again in a few minutes."
+Until the domain is verified and linked, the form returns `server` and shows "Your message was not sent. Please try again in a few minutes." Until `CHALLENGE_SECRET` exists, the form instead shows "We could not load the quick check." with a disabled submit.
 
 ## GitHub deployment
 
@@ -171,13 +172,13 @@ Three workflows live in `.github/workflows/`:
 
 These are checked on the deployed site; the local servers do not apply Static Web App routes or redirects.
 
-1. **Contact form** - on `/contact`, submit the form and confirm the inline success state and that the email arrives at the `CONTACT_TO` inbox.
+1. **Contact form** - on `/contact`, answer the quick check, submit the form and confirm the inline success state and that the email arrives at the `CONTACT_TO` inbox.
 2. `/contact/thank-you` and `/contact/error` return `200`, and their HTML has a `<meta name="robots" content="noindex…">` tag.
 3. `/azure-consulting-north-carolina` returns a `301`, and an old `/blog/<slug>` URL returns a `301` to `moedim.dev`.
 4. An unknown path returns the `404.html` page with status `404`.
 5. A trailing-slash URL returns a `301` to the slash-less URL (`trailingSlash: never`).
 
-If the form cannot send, it shows "Your message was not sent. Please try again in a few minutes." The site publishes no email address.
+If the challenge cannot load (for example `CHALLENGE_SECRET` is missing), the form shows "We could not load the quick check." with a "Try again" button and a disabled submit. If the form cannot send, it shows "Your message was not sent. Please try again in a few minutes." The site publishes no email address.
 
 ## Local `.azure/` directory
 

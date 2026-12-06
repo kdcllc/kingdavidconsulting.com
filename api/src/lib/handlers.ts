@@ -1,16 +1,40 @@
 // HTTP handlers with injected dependencies. SDK-free.
-import { STATUS, isHoneypotFilled, validateContact, type ContactErrors } from '../shared/contract.js'
+import {
+  CHALLENGE_ANSWER_FIELD,
+  CHALLENGE_TOKEN_FIELD,
+  STATUS,
+  isHoneypotFilled,
+  parseChallengeAnswer,
+  validateContact,
+  type ContactErrors,
+} from '../shared/contract.js'
+import { answerMatches, createChallenge, readToken, type TokenFailure } from './challenge.js'
 import { clientIp, json, parseBody, redirect, wantsJson, type Req, type Res } from './http.js'
 import { hashIp } from './ip.js'
 import { MailThrottledError, contactMessage, type Mailer } from './mailer.js'
+import type { NonceStore } from './nonces.js'
 import type { Limiter } from './ratelimit.js'
+import { spamReason, type SpamReason } from './spam.js'
 
 export interface ContactDeps {
   mailer: Mailer
   limiter: Limiter
-  config: { mailFrom: string; contactTo: string; ipSalt: string }
+  nonces: NonceStore
+  now: () => number
+  config: { mailFrom: string; contactTo: string; ipSalt: string; challengeSecret: string }
   log?: (...a: unknown[]) => void
 }
+
+export type RejectReason =
+  | 'honeypot'
+  | 'rate_limited'
+  | 'invalid'
+  | TokenFailure
+  | 'challenge_answer_missing'
+  | 'challenge_reused'
+  | 'challenge_wrong'
+  | SpamReason
+  | 'nonce_store_error'
 
 const ok = (req: Req): Res =>
   wantsJson(req.headers?.accept) ? json(200, { ok: true }) : redirect(STATUS.sent.path)
@@ -22,15 +46,61 @@ export function fail(req: Req, status: number, error: 'invalid' | 'rate_limited'
   return json(status, body)
 }
 
+export function handleChallenge(req: Req, deps: { secret: string; now: () => number }): Res {
+  if (req.method !== 'GET') return json(405, { ok: false, error: 'invalid' })
+  return {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    jsonBody: createChallenge({ secret: deps.secret, now: deps.now() }),
+  }
+}
+
 export async function handleContact(req: Req, deps: ContactDeps): Promise<Res> {
   // Oversized bodies (req.tooLarge) are rejected with 413 by the entry point (index.ts) before this runs.
   if (req.method !== 'POST') return json(405, { ok: false, error: 'invalid' })
+  // Reason codes only: never the input, token, nonce or answer.
+  const reject = (reason: RejectReason): void => deps.log?.('contact: rejected', reason)
   const input = parseBody({ contentType: req.headers?.['content-type'], text: req.text })
-  if (isHoneypotFilled(input)) return ok(req)
+  if (isHoneypotFilled(input)) {
+    reject('honeypot')
+    return ok(req)
+  }
   const ipKey = hashIp(clientIp(req.headers), deps.config.ipSalt)
-  if (!(await deps.limiter.check(`c:${ipKey}`))) return fail(req, 429, 'rate_limited')
+  if (!(await deps.limiter.check(`c:${ipKey}`))) {
+    reject('rate_limited')
+    return fail(req, 429, 'rate_limited')
+  }
   const v = validateContact(input)
-  if (!v.ok) return fail(req, 400, 'invalid', v.errors)
+  if (!v.ok) {
+    reject('invalid')
+    return fail(req, 400, 'invalid', v.errors)
+  }
+  const secret = deps.config.challengeSecret
+  const token = readToken({ secret, token: input[CHALLENGE_TOKEN_FIELD], now: deps.now() })
+  if (!token.ok) {
+    reject(token.reason)
+    return fail(req, 400, 'invalid', { challenge: 'expired' })
+  }
+  const answer = input[CHALLENGE_ANSWER_FIELD]
+  if (parseChallengeAnswer(answer) === null) {
+    reject('challenge_answer_missing')
+    return fail(req, 400, 'invalid', { challenge: 'required' })
+  }
+  const consumed = await deps.nonces.consume(token.nonce, token.expiresAt)
+  if (consumed === 'reused') {
+    reject('challenge_reused')
+    return fail(req, 400, 'invalid', { challenge: 'expired' })
+  }
+  if (consumed === 'error') reject('nonce_store_error') // fail open
+  if (!answerMatches({ secret, nonce: token.nonce, answerHash: token.answerHash, answer })) {
+    reject('challenge_wrong')
+    return fail(req, 400, 'invalid', { challenge: 'invalid' })
+  }
+  const spam = spamReason(v.value)
+  if (spam) {
+    reject(spam)
+    return ok(req)
+  }
   try {
     await deps.mailer.send(contactMessage({ from: deps.config.mailFrom, to: deps.config.contactTo, input: v.value }))
   } catch (err) {

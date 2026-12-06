@@ -22,7 +22,13 @@
         "application/json",
         "application/x-www-form-urlencoded"
       ],
-      "description": "Submit the contact form with fields name, email, company (optional), topic, message. JSON requests get a JSON response; form-urlencoded requests get a 303 redirect to /contact/thank-you or /contact/error. The site contact page at /contact is the human entry point"
+      "description": "Submit the contact form with fields name, email, company (optional), topic, message. JSON requests get a JSON response; form-urlencoded requests get a 303 redirect to /contact/thank-you or /contact/error. JSON submissions must also carry challengeToken and challengeAnswer from GET /api/challenge; form-urlencoded posts without them are redirected to /contact/error. The site contact page at /contact is the human entry point"
+    },
+    "challenge": {
+      "path": "/api/challenge",
+      "method": "GET",
+      "format": "application/json",
+      "description": "Get a one-time math question and signed token for the contact form; answer it at least 3 seconds and at most 2 hours after issue"
     },
     "status": {
       "path": "/status.json",

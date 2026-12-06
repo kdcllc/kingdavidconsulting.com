@@ -4,6 +4,12 @@ export {
   LIMITS,
   HONEYPOT_FIELD,
   CONTACT_ENDPOINT,
+  CHALLENGE_ENDPOINT,
+  CHALLENGE_TOKEN_FIELD,
+  CHALLENGE_ANSWER_FIELD,
+  CHALLENGE_LIMITS,
+  parseChallengeAnswer,
+  isChallengeResponse,
   STATUS,
   validateContact,
   isTopicId,
@@ -13,4 +19,5 @@ export type {
   FieldError,
   ContactErrors,
   ApiResponse,
+  ChallengeResponse,
 } from '../../../api/src/shared/contract.ts'
