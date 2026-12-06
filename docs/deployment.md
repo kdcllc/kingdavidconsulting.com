@@ -4,7 +4,7 @@
 
 The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/` (a single function, `contact`). `/contact` renders a contact form that posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The site publishes no email address; the form is the only contact channel. Without JavaScript the form posts directly and the API answers with a `303` to the prerendered `/contact/thank-you` or `/contact/error` page.
 
-> The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Its live Azure, Entra, and GitHub leftovers were removed on 2026-12-05 - see [Contact backend decommission record](contact-backend-decommission.md). The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
+> The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Its live Azure, Entra, and GitHub leftovers were removed on 2026-12-05. The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
 
 ## Overview
 
@@ -129,7 +129,6 @@ Inputs: `resource_group` (existing group holding the Static Web App), `location`
 
 What a run does:
 
-- Fails if the Static Web App still has a linked backend (see [decommission step 1](contact-backend-decommission.md)).
 - Keeps the email domain linked once its status is `Verified`, even when `link_email_domain` is `false`.
 - Deploys `infra/main.bicep`, then sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, `CONTACT_TO` from the `CONTACT_TO` production secret (an existing value is kept if the secret is empty, and the run fails if neither exists), and `IP_HASH_SALT` only once (generated when absent, never overwritten).
 - Prints the DNS verification records and the next owner step in the job summary.
@@ -137,15 +136,14 @@ What a run does:
 
 Owner one-time steps, in order (details in [Contact form setup](contact-setup.md)):
 
-1. Unlink the legacy backend ([decommission record](contact-backend-decommission.md)).
-2. Register the `Microsoft.Communication` resource provider on the subscription.
-3. Create an Entra app registration with a federated credential (this repository, environment `production`) and give it Contributor on the resource group.
-4. Add the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `CONTACT_TO` to the `production` environment.
-5. Merge to `master` so the Deploy workflow ships the form and the API.
-6. Run Infrastructure with `link_email_domain` false, using the resource group and the Static Web App region.
-7. Add the Domain, SPF, DKIM and DKIM2 records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
-8. Verify the domain in the Azure portal or with `az communication email domain initiate-verification`.
-9. Re-run Infrastructure with `link_email_domain` true; later runs keep the link.
+1. Register the `Microsoft.Communication` resource provider on the subscription.
+2. Create an Entra app registration with a federated credential (this repository, environment `production`) and give it Contributor on the resource group.
+3. Add the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `CONTACT_TO` to the `production` environment.
+4. Merge to `master` so the Deploy workflow ships the form and the API.
+5. Run Infrastructure with `link_email_domain` false, using the resource group and the Static Web App region.
+6. Add the Domain, SPF, DKIM and DKIM2 records from the job summary (merge the ACS SPF include into the existing Microsoft 365 SPF record).
+7. Verify the domain in the Azure portal or with `az communication email domain initiate-verification`.
+8. Re-run Infrastructure with `link_email_domain` true; later runs keep the link.
 
 Until the domain is verified and linked, the form returns `server` and shows "Your message was not sent. Please try again in a few minutes."
 
@@ -165,7 +163,7 @@ Three workflows live in `.github/workflows/`:
 - `Infrastructure` (`infra.yml`) is described in [Infrastructure workflow](#infrastructure-workflow).
 - All workflow actions are pinned to full commit SHAs with a version comment (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `Azure/static-web-apps-deploy` v1, `azure/login` v3.1.0), and every checkout sets `persist-credentials: false`.
 - `.github/CODEOWNERS` assigns `/.gitleaks.toml`, `/.github/` and `/SECURITY.md` to the repository owner.
-- `.gitleaks.toml` extends the default gitleaks rules with narrow allowlists. Dependabot (`.github/dependabot.yml`) opens weekly updates for npm in `/app` and `/api` and for GitHub Actions in `/`.
+- `.gitleaks.toml` extends the default gitleaks rules with a narrow allowlist. Dependabot (`.github/dependabot.yml`) opens weekly updates for npm in `/app` and `/api` and for GitHub Actions in `/`.
   - npm updates for the Vite/Vitest toolchain (`vite`, `@vitejs/*`, `vitest`, `@vitest/*`, `vite-plugin-pwa`, `@testing-library/jest-dom`) are grouped in one `vite-stack` PR (major, minor and patch); other npm minor/patch updates go in `npm-minor-patch`.
   - TypeScript 6.1 and newer is ignored because typescript-eslint's peer range does not allow it yet.
 
@@ -183,7 +181,7 @@ If the form cannot send, it shows "Your message was not sent. Please try again i
 
 ## Local `.azure/` directory
 
-`.azure/` is gitignored and untracked. It holds local azd state and secrets (for example `.azure/kdcllc-prod/.env`). Never commit it. The earlier tracked-secrets cleanup is recorded in [contact-backend-decommission.md](contact-backend-decommission.md#previously-deferred-tracked-azure-secrets-resolved).
+`.azure/` is gitignored and untracked. It holds local azd state and secrets (for example `.azure/kdcllc-prod/.env`). Never commit it.
 
 ## Cleanup
 
@@ -198,6 +196,5 @@ This removes the Static Web App and the other resources `azd` provisioned for th
 ## Additional Resources
 
 - [Contact form setup](contact-setup.md)
-- [Contact backend decommission record](contact-backend-decommission.md)
 - [Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/)
 - [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/)

@@ -15,61 +15,61 @@ export const siteRoutes: SiteRoute[] = [
     path: '/',
     title: 'King David Consulting LLC | Agentic AI & Azure Modernization',
     description:
-      'Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.',
+      'Agentic AI and Azure modernization consulting for Microsoft and .NET teams: find your AI readiness stage and get a clear, decision-ready next step.',
     breadcrumb: 'Home',
     sitemap: { priority: 1.0, changefreq: 'weekly' },
     kind: 'home',
   }),
   route({
     path: '/services',
-    title: 'AI Strategy and Azure Services',
+    title: 'AI & Azure Consulting Services',
     description:
-      'Explore consulting services across business strategy, data readiness, and adoption planning for AI, Azure modernization, and Microsoft platform work.',
+      'AI strategy, Microsoft Copilot, Azure AI agents, Azure migration, .NET modernization, and Azure cost optimization services. Find the right starting point.',
     breadcrumb: 'Services',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'info',
   }),
   route({
     path: '/ai-strategy-roadmap',
-    title: 'AI Strategy Roadmap',
+    title: 'AI Strategy Roadmap in 5 Stages',
     description:
-      'A practical AI strategy roadmap that connects business outcomes, data readiness, and adoption planning into a sequenced plan your team can act on.',
+      'A five-stage AI strategy roadmap with a quick self-check: find your readiness stage, see which value driver needs attention first, and plan your next step.',
     breadcrumb: 'AI Strategy Roadmap',
     sitemap: { priority: 0.8, changefreq: 'monthly' },
     kind: 'roadmap',
   }),
   route({
     path: '/about',
-    title: 'About King David Consulting',
+    title: 'About Our AI & Azure Practice',
     description:
-      'Learn about King David Consulting LLC, a focused practice helping organizations with AI strategy, data readiness, and modernization using clear architecture.',
+      'King David Consulting LLC is a focused AI and Azure consulting practice for Microsoft and .NET teams: AI strategy, data readiness, and modernization.',
     breadcrumb: 'About',
     sitemap: { priority: 0.6, changefreq: 'yearly' },
     kind: 'info',
   }),
   route({
     path: '/contact',
-    title: 'Contact King David Consulting',
+    title: 'Contact Us About AI & Azure',
     description:
-      'Send a message to King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision. We reply with a clear next step.',
+      'Contact King David Consulting about AI strategy, Microsoft Copilot, AI agents on Azure, Azure migration, or .NET modernization. Start with a use-case review.',
     breadcrumb: 'Contact',
     sitemap: { priority: 0.8, changefreq: 'yearly' },
     kind: 'contact',
   }),
   route({
     path: '/case-studies',
-    title: 'Case Studies',
+    title: 'AI Delivery Approach Patterns',
     description:
-      'Proof organized by what clients need: how the offer translates into clear priorities, data readiness, and adoption planning, shown as reusable proof patterns.',
-    breadcrumb: 'Case Studies',
+      'Reusable AI delivery patterns for business strategy, data readiness, and human-centered adoption, with when to use each one and how it guides delivery.',
+    breadcrumb: 'Approach Patterns',
     sitemap: { priority: 0.6, changefreq: 'monthly' },
     kind: 'info',
   }),
   route({
     path: '/projects',
-    title: 'Projects and Selected Work',
+    title: 'How We Deliver AI & Azure Work',
     description:
-      'Selected projects showing how King David Consulting connects business strategy, data readiness, and adoption planning to tangible delivery work.',
+      'The working principles King David Consulting brings to AI, Azure, and .NET work: outcome focus, data readiness, and human-centered rollout.',
     breadcrumb: 'Projects',
     sitemap: { priority: 0.6, changefreq: 'monthly' },
     kind: 'info',
@@ -85,9 +85,9 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/azure-migration-modernization',
-    title: 'Azure Migration and Modernization',
+    title: 'Azure Migration & Modernization',
     description:
-      'Azure migration and modernization consulting for teams needing cloud architecture, security, cost optimization, governance, and an AI-ready foundation.',
+      'Azure migration and modernization consulting: sequenced migration plans, cloud architecture, security, governance, and an AI-ready foundation on Azure.',
     ogDescription: 'Practical Azure migration, modernization, governance, cost optimization, and AI-ready architecture planning.',
     breadcrumb: 'Azure Migration and Modernization',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
@@ -98,7 +98,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/microsoft-copilot-consulting',
     title: 'Microsoft Copilot Consulting',
     description:
-      'Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning.',
+      'Microsoft 365 Copilot consulting: readiness assessment, governance, adoption strategy, and training so your Copilot rollout supports real work.',
     ogDescription: 'Copilot readiness, governance, adoption strategy, and enablement for Microsoft 365 organizations.',
     breadcrumb: 'Microsoft Copilot Consulting',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
@@ -109,7 +109,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/ai-agent-development-azure',
     title: 'Azure AI Agent Development',
     description:
-      'Azure AI agent development for businesses exploring agentic AI, workflow automation, Microsoft Agent Framework, Azure OpenAI, and multi-agent systems.',
+      'Azure AI agent development with Microsoft Agent Framework, Azure OpenAI, and MCP: governed agent pilots for workflow automation. Discuss a pilot.',
     ogDescription: 'Build practical AI agent pilots on Azure with Microsoft Agent Framework, MCP, Azure OpenAI, and observability.',
     breadcrumb: 'Azure AI Agent Development',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
@@ -120,7 +120,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/dotnet-modernization',
     title: '.NET Modernization Services',
     description:
-      '.NET modernization services for legacy .NET Framework applications: migration strategy, Azure-native architecture, security, and DevOps improvements.',
+      '.NET modernization services for legacy .NET Framework apps: assessment, migration strategy, Azure-native architecture, and DevOps. Request an assessment.',
     ogDescription: 'Modernize legacy .NET applications with migration planning, Azure-native architecture, and DevOps improvements.',
     breadcrumb: '.NET Modernization Services',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
@@ -129,9 +129,9 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/for-ministries',
-    title: 'Technology Consulting for Ministries',
+    title: 'Ministry Technology Consulting',
     description:
-      'Technology consulting for ministries and faith-based groups: stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation.',
+      'Technology consulting for churches, ministries, and faith-based nonprofits: stewardship, responsible AI, Microsoft nonprofit benefits, and automation.',
     ogDescription: 'Support churches, ministries, and faith-based organizations with responsible technology stewardship and practical automation.',
     breadcrumb: 'Technology Consulting for Ministries',
     sitemap: { priority: 0.7, changefreq: 'monthly' },
@@ -140,9 +140,9 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/azure-cost-optimization',
-    title: 'Azure Cost Optimization',
+    title: 'Azure Cost Optimization Services',
     description:
-      'Azure cost optimization services for organizations that need spend analysis, waste reduction, governance improvements, and ongoing cloud cost control.',
+      'Azure cost optimization: spend analysis, waste reduction, governance, and ongoing cloud cost control without hurting reliability. Request a review.',
     ogDescription: 'Reduce Azure costs with a practical review of waste patterns, governance, and ongoing optimization.',
     breadcrumb: 'Azure Cost Optimization',
     sitemap: { priority: 0.9, changefreq: 'monthly' },

@@ -6,20 +6,20 @@ King David Consulting serves organizations, including ministries and faith-based
 
 ## Pages
 
-- [King David Consulting LLC | Agentic AI & Azure Modernization](https://kingdavidconsulting.com/index.md): Agentic AI consulting and Azure modernization for Microsoft and .NET teams that need practical delivery, clear architecture, and a decision-ready next step.
-- [AI Strategy and Azure Services](https://kingdavidconsulting.com/services.md): Explore consulting services across business strategy, data readiness, and adoption planning for AI, Azure modernization, and Microsoft platform work.
-- [AI Strategy Roadmap](https://kingdavidconsulting.com/ai-strategy-roadmap.md): A practical AI strategy roadmap that connects business outcomes, data readiness, and adoption planning into a sequenced plan your team can act on.
-- [About King David Consulting](https://kingdavidconsulting.com/about.md): Learn about King David Consulting LLC, a focused practice helping organizations with AI strategy, data readiness, and modernization using clear architecture.
-- [Contact King David Consulting](https://kingdavidconsulting.com/contact.md): Send a message to King David Consulting LLC to talk through your AI strategy, Azure, or modernization decision. We reply with a clear next step.
-- [Case Studies](https://kingdavidconsulting.com/case-studies.md): Proof organized by what clients need: how the offer translates into clear priorities, data readiness, and adoption planning, shown as reusable proof patterns.
-- [Projects and Selected Work](https://kingdavidconsulting.com/projects.md): Selected projects showing how King David Consulting connects business strategy, data readiness, and adoption planning to tangible delivery work.
+- [King David Consulting LLC | Agentic AI & Azure Modernization](https://kingdavidconsulting.com/index.md): Agentic AI and Azure modernization consulting for Microsoft and .NET teams: find your AI readiness stage and get a clear, decision-ready next step.
+- [AI & Azure Consulting Services](https://kingdavidconsulting.com/services.md): AI strategy, Microsoft Copilot, Azure AI agents, Azure migration, .NET modernization, and Azure cost optimization services. Find the right starting point.
+- [AI Strategy Roadmap in 5 Stages](https://kingdavidconsulting.com/ai-strategy-roadmap.md): A five-stage AI strategy roadmap with a quick self-check: find your readiness stage, see which value driver needs attention first, and plan your next step.
+- [About Our AI & Azure Practice](https://kingdavidconsulting.com/about.md): King David Consulting LLC is a focused AI and Azure consulting practice for Microsoft and .NET teams: AI strategy, data readiness, and modernization.
+- [Contact Us About AI & Azure](https://kingdavidconsulting.com/contact.md): Contact King David Consulting about AI strategy, Microsoft Copilot, AI agents on Azure, Azure migration, or .NET modernization. Start with a use-case review.
+- [AI Delivery Approach Patterns](https://kingdavidconsulting.com/case-studies.md): Reusable AI delivery patterns for business strategy, data readiness, and human-centered adoption, with when to use each one and how it guides delivery.
+- [How We Deliver AI & Azure Work](https://kingdavidconsulting.com/projects.md): The working principles King David Consulting brings to AI, Azure, and .NET work: outcome focus, data readiness, and human-centered rollout.
 - [Clients and Organizations Served](https://kingdavidconsulting.com/clients.md): Organizations that have worked with King David Consulting, with Microsoft-friendly delivery, Azure readiness, and practical implementation patterns.
-- [Azure Migration and Modernization](https://kingdavidconsulting.com/azure-migration-modernization.md): Azure migration and modernization consulting for teams needing cloud architecture, security, cost optimization, governance, and an AI-ready foundation.
-- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting.md): Microsoft Copilot consulting for organizations that need readiness assessment, governance, adoption strategy, training, and practical AI productivity planning.
-- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure.md): Azure AI agent development for businesses exploring agentic AI, workflow automation, Microsoft Agent Framework, Azure OpenAI, and multi-agent systems.
-- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization.md): .NET modernization services for legacy .NET Framework applications: migration strategy, Azure-native architecture, security, and DevOps improvements.
-- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries.md): Technology consulting for ministries and faith-based groups: stewardship, responsible AI, Microsoft nonprofit benefits, and workflow automation.
-- [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization.md): Azure cost optimization services for organizations that need spend analysis, waste reduction, governance improvements, and ongoing cloud cost control.
+- [Azure Migration & Modernization](https://kingdavidconsulting.com/azure-migration-modernization.md): Azure migration and modernization consulting: sequenced migration plans, cloud architecture, security, governance, and an AI-ready foundation on Azure.
+- [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting.md): Microsoft 365 Copilot consulting: readiness assessment, governance, adoption strategy, and training so your Copilot rollout supports real work.
+- [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure.md): Azure AI agent development with Microsoft Agent Framework, Azure OpenAI, and MCP: governed agent pilots for workflow automation. Discuss a pilot.
+- [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization.md): .NET modernization services for legacy .NET Framework apps: assessment, migration strategy, Azure-native architecture, and DevOps. Request an assessment.
+- [Ministry Technology Consulting](https://kingdavidconsulting.com/for-ministries.md): Technology consulting for churches, ministries, and faith-based nonprofits: stewardship, responsible AI, Microsoft nonprofit benefits, and automation.
+- [Azure Cost Optimization Services](https://kingdavidconsulting.com/azure-cost-optimization.md): Azure cost optimization: spend analysis, waste reduction, governance, and ongoing cloud cost control without hurting reliability. Request a review.
 
 ## Contact
 

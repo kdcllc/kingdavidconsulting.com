@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
@@ -31,6 +32,9 @@ export const DotnetModernizationPage = () => (
     </PageSection>
     <PageSection kicker="Roadmap" title="Modernization roadmap" description="The roadmap should show which changes happen first, what depends on them, and how the business will know the work is improving the platform.">
       <div className="pillar-grid">{['Inventory and priority ranking', 'Strategy selection and target state definition', 'Pilot implementation and validation', 'Scale-out roadmap and follow-on improvements'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    </PageSection>
+    <PageSection kicker="Related" title="Related service" description="Application modernization often runs alongside the move to Azure.">
+      <p className="section-description">See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for landing zone, governance, and migration sequencing support.</p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/dotnet-modernization']} />
     <PillarCTA title="Request a Modernization Assessment" description="If your older .NET application is slowing delivery or creating operational risk, start with an assessment and modernization roadmap." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Request a Modernization Assessment', href: CONTACT_HREF }} />

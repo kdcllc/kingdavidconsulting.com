@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
@@ -28,6 +29,9 @@ export const AzureCostOptimizationPage = () => (
     </PageSection>
     <PageSection kicker="Cadence" title="Ongoing optimization" description="The best savings are the ones that stay in place. That requires a cadence of review and action.">
       <div className="pillar-grid">{['Monthly or quarterly spend reviews', 'Operational ownership for remediation', 'Trend tracking by workload and environment', 'A repeatable process for approving exceptions'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    </PageSection>
+    <PageSection kicker="Related" title="Related service" description="Cost control is easiest to build in while the platform is changing.">
+      <p className="section-description">See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for cost control during migration.</p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/azure-cost-optimization']} />
     <PillarCTA title="Request an Azure Cost Review" description="If your Azure bill has grown faster than expected, start with a review that identifies the highest-value opportunities to reduce waste." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Request an Azure Cost Review', href: CONTACT_HREF }} />

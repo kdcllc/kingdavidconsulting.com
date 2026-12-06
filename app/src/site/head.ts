@@ -2,7 +2,7 @@ import { jsonLdForRoute } from './jsonLd';
 import { SITE_NAME, SITE_ORIGIN, absoluteUrl } from './routes';
 import type { SiteRoute } from './types';
 
-export type HeadTag = {
+type HeadTag = {
   tag: 'title' | 'meta' | 'link' | 'script';
   attrs: Record<string, string>;
   text?: string;

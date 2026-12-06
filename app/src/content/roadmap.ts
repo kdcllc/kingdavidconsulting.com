@@ -1,4 +1,4 @@
-export type ReadinessStage = {
+type ReadinessStage = {
   id: string;
   name: string;
   signals: string[];
@@ -6,7 +6,7 @@ export type ReadinessStage = {
   relatedServicePaths: string[];
 };
 
-export type ValueDriver = {
+type ValueDriver = {
   id: string;
   name: string;
   summary: string;

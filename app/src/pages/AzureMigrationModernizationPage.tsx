@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
@@ -12,9 +13,9 @@ export const AzureMigrationModernizationPage = () => (
     <PageHero
       image="/images/services/azure-migration-modernization.webp"
       eyebrow="Azure migration and modernization"
-      title="Build an Azure foundation that supports modernization, governance, and responsible AI."
+      title="Azure migration and modernization that builds a foundation for governance and responsible AI."
       description="King David Consulting LLC helps teams sequence migration, clarify architecture and operating-model decisions, and prepare their Azure environment for reliable delivery."
-      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      primaryAction={{ label: 'Plan your Azure migration', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Start an Azure use-case review', href: CONTACT_HREF, variant: 'secondary' }}
     />
     <RoadmapFit path="/azure-migration-modernization" />
@@ -56,6 +57,7 @@ export const AzureMigrationModernizationPage = () => (
       </div>
     </PageSection>
     <PageSection kicker="Modernization" title="Azure migration and modernization" description="Migration works best when it is sequenced around risk, dependencies, and business continuity. That is especially true for organizations with older applications and mixed infrastructure.">
+      <p className="section-description">Application-level work is covered in our <Link to="/dotnet-modernization">.NET modernization services</Link>.</p>
       <div className="pillar-grid">
         {[
           'Application assessment and migration sequencing',
@@ -67,7 +69,8 @@ export const AzureMigrationModernizationPage = () => (
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="FinOps" title="Azure cost optimization" description="Cloud cost control should be built into architecture and operations, not added after the budget is already strained.">
+    <PageSection kicker="FinOps" title="Cost control during migration" description="Cloud cost control should be built into architecture and operations, not added after the budget is already strained.">
+      <p className="section-description"><Link to="/azure-cost-optimization">Azure cost optimization services</Link> cover spend reviews beyond the migration itself.</p>
       <div className="pillar-grid">
         {[
           'Spend analysis and waste pattern review',
@@ -119,7 +122,7 @@ export const AzureMigrationModernizationPage = () => (
     <PillarCTA
       title="Start with the Azure decision in front of you"
       description="Share your current environment, priorities, and next decision. Send us a message through the contact form to talk it through."
-      primaryAction={{ label: 'Contact us', href: CONTACT_HREF }}
+      primaryAction={{ label: 'Plan your Azure migration', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Start an Azure use-case review', href: CONTACT_HREF }}
     />
   </>

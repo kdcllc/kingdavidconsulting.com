@@ -32,18 +32,12 @@ is covered in [deployment.md](deployment.md).
 
 Do these in order. They follow the rollout of the contact-form change.
 
-### 1. Unlink the legacy linked backend
-
-Managed Functions cannot coexist with a linked backend. Follow step 1 of
-[contact-backend-decommission.md](contact-backend-decommission.md#1-unlink-the-static-web-app-linked-backend).
-The Infrastructure workflow checks for a linked backend and fails fast if one is still linked.
-
-### 2. Register the `Microsoft.Communication` resource provider
+### 1. Register the `Microsoft.Communication` resource provider
 
 The Azure subscription must have the `Microsoft.Communication` resource provider registered. A
 resource-group Contributor cannot register it.
 
-### 3. Create the OIDC app registration
+### 2. Create the OIDC app registration
 
 The Infrastructure workflow signs in to Azure with OIDC (no stored client secret).
 
@@ -52,7 +46,7 @@ The Infrastructure workflow signs in to Azure with OIDC (no stored client secret
    environment name `production`.
 3. Assign the app the **Contributor** role on the resource group that holds the Static Web App.
 
-### 4. Add the production environment secrets
+### 3. Add the production environment secrets
 
 In the repository's GitHub `production` environment, add:
 
@@ -63,16 +57,16 @@ In the repository's GitHub `production` environment, add:
 The workflow stops with an error if any `AZURE_*` secret is missing. `CONTACT_TO` is required on the
 first run; later runs keep the existing `CONTACT_TO` app setting if the secret is empty.
 
-### 5. Merge the pull request
+### 4. Merge the pull request
 
 Merging to `master` runs the Deploy workflow, which lints, builds and tests `api/` and ships the
 form and the API. Note that `azd deploy` and `azd up` do **not** ship the API; see
 [Warnings](#warnings).
 
-Until step 8 is finished, the form returns `500` `server` and shows "Your message was not sent.
+Until step 7 is finished, the form returns `500` `server` and shows "Your message was not sent.
 Please try again in a few minutes." This is expected.
 
-### 6. Run the Infrastructure workflow (domain not linked)
+### 5. Run the Infrastructure workflow (domain not linked)
 
 The Infrastructure workflow runs only on `master`, so run it after the merge: GitHub Actions >
 Infrastructure > Run workflow. Inputs:
@@ -97,7 +91,7 @@ Secrets are masked and not printed. The job summary lists the DNS verification r
 owner step. If neither the `CONTACT_TO` secret nor an existing `CONTACT_TO` app setting is present,
 the run fails.
 
-### 7. Add the DNS records
+### 6. Add the DNS records
 
 From the job summary, add the Domain, SPF, DKIM and DKIM2 verification records at the DNS host for
 `kingdavidconsulting.com`.
@@ -106,7 +100,7 @@ The domain already has a Microsoft 365 SPF record. A domain should have a single
 **merge** the ACS SPF include from the summary into the existing Microsoft 365 SPF record instead of
 adding a second one.
 
-### 8. Verify the domain, then link it
+### 7. Verify the domain, then link it
 
 1. Verify the domain in the Azure portal, or with `az communication email domain initiate-verification`.
 2. Re-run the Infrastructure workflow with `link_email_domain` set to `true`. Mail flows after this

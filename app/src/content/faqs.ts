@@ -8,7 +8,7 @@ export const faqsByPath: Record<string, Faq[]> = {
         'Engagements begin with the current environment, business priorities, and delivery constraints. The work can then cover modernization sequencing, architecture, governance, cost control, security, and the data foundation for AI.',
     },
     {
-      question: 'What is included in an Azure consulting engagement?',
+      question: 'How does an Azure migration engagement start?',
       answer:
         'Engagements typically begin with an assessment of your current environment, then move into migration priorities, cost controls, security posture, architecture options, and an implementation plan.',
     },
@@ -25,7 +25,7 @@ export const faqsByPath: Record<string, Faq[]> = {
   ],
   '/microsoft-copilot-consulting': [
     {
-      question: 'What makes Copilot projects fail?',
+      question: 'Why do Microsoft Copilot rollouts fail?',
       answer: 'Most failures come from poor readiness, weak governance, missing enablement, or trying to launch without a defined business use case.',
     },
     {
@@ -62,7 +62,7 @@ export const faqsByPath: Record<string, Faq[]> = {
   '/azure-cost-optimization': [
     { question: 'Why do Azure costs increase over time?', answer: 'Costs often rise because resources are left running, environments are overprovisioned, governance is weak, or usage grows without review and optimization.' },
     { question: 'Do you help reduce Azure spend without hurting reliability?', answer: 'Yes. Cost work should be tied to workload behavior, operational needs, and governance so savings do not create unnecessary risk.' },
-    { question: 'Is this a one-time audit or ongoing service?', answer: 'It can be either. Many organizations start with a cost review and then move into ongoing monitoring and optimization cadences.' },
+    { question: 'Is Azure cost optimization a one-time audit or an ongoing service?', answer: 'It can be either. Many organizations start with a cost review and then move into ongoing monitoring and optimization cadences.' },
     { question: 'Can you help with Azure cost management and spend analysis?', answer: 'Yes. The engagement can include spend analysis, common waste pattern detection, governance improvements, and action-oriented recommendations.' },
   ],
   '/': [

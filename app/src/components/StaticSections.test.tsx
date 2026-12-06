@@ -25,8 +25,14 @@ describe('Hero', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Know your AI readiness stage/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start a strategy conversation' })).toHaveAttribute('href', '/contact');
     expect(screen.getByRole('link', { name: 'Explore the AI strategy roadmap' })).toHaveAttribute('href', '/ai-strategy-roadmap');
-    const chips = within(screen.getByLabelText('Readiness stages')).getAllByText(/.+/);
+    const chipList = screen.getByRole('list', { name: 'Readiness stages' });
+    expect(chipList.tagName).toBe('UL');
+    expect(chipList).toHaveClass('hero-chip-row');
+    const chips = within(chipList).getAllByRole('listitem');
     expect(chips.map((c) => c.textContent)).toEqual(readinessStages.map((s) => s.name));
+    expect(container.querySelector('img.hero-logo')).toHaveAttribute('width', '823');
+    expect(container.querySelector('img.hero-logo')).toHaveAttribute('height', '543');
+    expect(container.querySelector('img.hero-logo')).toHaveAttribute('fetchpriority', 'high');
     const cards = container.querySelectorAll('.hero-proof-card h2');
     expect([...cards].map((c) => c.textContent)).toEqual(valueDrivers.slice(0, 3).map((d) => d.name));
   });
@@ -60,6 +66,7 @@ describe('CaseStudies', () => {
       expect(c.querySelector('h3')?.textContent).toBeTruthy();
       expect(c.querySelectorAll('.case-study-tag').length).toBeGreaterThan(0);
       expect(c).toHaveTextContent(/Based on:/);
+      expect(c.querySelector('.case-study-icon')).toHaveAttribute('aria-hidden', 'true');
     });
   });
 });
@@ -74,6 +81,7 @@ describe('Projects', () => {
     cards.forEach((c) => {
       expect(c.querySelectorAll('.project-highlights li')).toHaveLength(3);
       expect(c.querySelectorAll('.tech-badge')).toHaveLength(4);
+      expect(c.querySelector('.github-link')).toBeNull();
     });
   });
 });

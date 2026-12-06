@@ -5,7 +5,7 @@ import type { Faq, SiteRoute } from './types';
 const CONTEXT = 'https://schema.org';
 const LOGO_URL = `${SITE_ORIGIN}/images/logos/site-logo-large.png`;
 
-export const organizationJsonLd = () => ({
+const organizationJsonLd = () => ({
   '@context': CONTEXT,
   '@type': ['Organization', 'ProfessionalService'],
   name: SITE_NAME,
@@ -15,14 +15,14 @@ export const organizationJsonLd = () => ({
   knowsAbout: ['AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization'],
 });
 
-export const websiteJsonLd = () => ({
+const websiteJsonLd = () => ({
   '@context': CONTEXT,
   '@type': 'WebSite',
   name: SITE_NAME,
   url: `${SITE_ORIGIN}/`,
 });
 
-export const serviceJsonLd = (route: SiteRoute) => ({
+const serviceJsonLd = (route: SiteRoute) => ({
   '@context': CONTEXT,
   '@type': 'ProfessionalService',
   name: route.serviceName ?? route.title,
@@ -36,7 +36,7 @@ export const serviceJsonLd = (route: SiteRoute) => ({
   },
 });
 
-export const faqJsonLd = (name: string, faqs: Faq[]) => ({
+const faqJsonLd = (name: string, faqs: Faq[]) => ({
   '@context': CONTEXT,
   '@type': 'FAQPage',
   name,
@@ -47,7 +47,7 @@ export const faqJsonLd = (name: string, faqs: Faq[]) => ({
   })),
 });
 
-export const breadcrumbJsonLd = (route: SiteRoute) => {
+const breadcrumbJsonLd = (route: SiteRoute) => {
   const items = [{ name: 'Home', url: absoluteUrl('/') }];
   if (route.path !== '/') items.push({ name: route.breadcrumb, url: absoluteUrl(route.path) });
   return {

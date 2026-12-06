@@ -1,0 +1,83 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, vi } from 'vitest';
+import App from '../App';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const appCss = readFileSync(resolve(import.meta.dirname, '../App.css'), 'utf8');
+
+// Cross-task regression tests for the cleanup-ux-seo goal. No network access.
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]')));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('cleanup-ux-seo: App.css contract', () => {
+  it.each(['--focus-ring', '.visually-hidden', '.contact-form__hint', '.contact-form__counter', 'main:focus'])(
+    'defines %s',
+    (token) => {
+      expect(appCss).toContain(token);
+    },
+  );
+
+  it('no longer contains .contact-direct-link', () => {
+    expect(appCss).not.toContain('.contact-direct-link');
+  });
+});
+
+describe('cleanup-ux-seo: route-change focus', () => {
+  beforeEach(() => {
+    vi.stubGlobal('scrollTo', vi.fn());
+  });
+
+  it('moves focus to #main-content after navigating from /services via a footer link', () => {
+    const { container } = renderAt('/services');
+    expect(document.activeElement).not.toBe(container.querySelector('#main-content'));
+    const footer = container.querySelector('footer') as HTMLElement;
+    fireEvent.click(within(footer).getByRole('link', { name: 'Approach patterns' }));
+    expect(screen.getByRole('heading', { level: 1, name: /Reusable AI delivery patterns/ })).toBeInTheDocument();
+    expect(document.activeElement).toBe(container.querySelector('#main-content'));
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+  });
+});
+
+describe('cleanup-ux-seo: external links announce a new tab', () => {
+  it.each(['/', '/ai-strategy-roadmap', '/azure-migration-modernization'])('every target=_blank link at %s says it opens in a new tab', (path) => {
+    const { container } = renderAt(path);
+    const blank = [...container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
+    expect(blank.length).toBeGreaterThan(0);
+    for (const a of blank) {
+      expect(a.getAttribute('rel') ?? '').toContain('noopener');
+      expect(a, a.outerHTML).toHaveAccessibleName(/opens in a new tab/i);
+      expect(a.querySelector('.visually-hidden'), a.outerHTML).not.toBeNull();
+    }
+  });
+
+  it('exposes the hint in the accessible name of the Blog links', () => {
+    renderAt('/');
+    const blogLinks = screen.getAllByRole('link', { name: /Blog/ });
+    expect(blogLinks.length).toBeGreaterThan(0);
+    for (const l of blogLinks) expect(l).toHaveAccessibleName(/opens in a new tab/i);
+  });
+});
+
+describe('cleanup-ux-seo: footer navigation', () => {
+  it('links to /case-studies and /projects', () => {
+    const { container } = renderAt('/');
+    const footer = within(container.querySelector('footer') as HTMLElement);
+    expect(footer.getByRole('link', { name: 'Approach patterns' })).toHaveAttribute('href', '/case-studies');
+    expect(footer.getByRole('link', { name: 'How we deliver' })).toHaveAttribute('href', '/projects');
+  });
+});

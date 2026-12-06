@@ -43,7 +43,7 @@ describe('AIStrategyRoadmapPage', () => {
 
   it('opens the source link safely in a new tab when a url is configured', () => {
     renderPage();
-    const source = screen.queryByRole('link', { name: /The AI Strategy Roadmap: How organizations/ });
+    const source = screen.queryByRole('link', { name: /The AI Strategy Roadmap: How organizations.*\(opens in a new tab\)$/ });
     if (ROADMAP_SOURCE.url !== null) {
       expect(source).not.toBeNull();
       expect(source).toHaveAttribute('href', ROADMAP_SOURCE.url);
@@ -52,6 +52,17 @@ describe('AIStrategyRoadmapPage', () => {
     } else {
       expect(source).toBeNull();
     }
+  });
+
+  it('scopes the live region to the stage name and count sentence only', () => {
+    renderPage();
+    const result = screen.getByTestId('selfcheck-result');
+    expect(result).not.toHaveAttribute('aria-live');
+    const live = result.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(live).toHaveAttribute('aria-atomic', 'true');
+    expect(within(live).getByText('Exploring', { selector: 'p' })).toBeInTheDocument();
+    expect(within(live).queryByRole('link')).toBeNull();
+    expect(within(live).queryByText(/Next step:/)).toBeNull();
   });
 
   it('updates the suggested stage from self-check selections without calling fetch', () => {

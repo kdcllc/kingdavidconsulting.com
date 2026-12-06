@@ -39,7 +39,7 @@ describe('PageHero', () => {
         <PageHero {...base} primaryAction={{ label: 'Out', href: 'https://example.com' }} />
       </MemoryRouter>,
     );
-    const out = screen.getByRole('link', { name: 'Out' });
+    const out = screen.getByRole('link', { name: /^Out\s*\(opens in a new tab\)$/ });
     expect(out).toHaveAttribute('target', '_blank');
     expect(out).toHaveAttribute('rel', 'noopener noreferrer');
   });
@@ -50,7 +50,7 @@ describe('PageHero', () => {
         <PageHero {...base} primaryAction={{ label: 'File', href: '/a.pdf', external: true }} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'File' })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: /^File\s*\(opens in a new tab\)$/ })).toHaveAttribute('target', '_blank');
   });
 
   it('adds a decorative background image only when image is given', () => {

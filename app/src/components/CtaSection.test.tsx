@@ -36,7 +36,7 @@ describe('CtaSection', () => {
       primaryAction: { label: 'Ext', href: 'https://example.com/x' },
       secondaryAction: { label: 'Mail', href: 'mailto:a@b.co' },
     });
-    const ext = screen.getByRole('link', { name: 'Ext' });
+    const ext = screen.getByRole('link', { name: /^Ext\s*\(opens in a new tab\)$/ });
     expect(ext).toHaveAttribute('target', '_blank');
     expect(ext).toHaveAttribute('rel', 'noopener noreferrer');
     const mail = screen.getByRole('link', { name: 'Mail' });
@@ -47,6 +47,6 @@ describe('CtaSection', () => {
 
   it('treats a flagged external relative href as external', () => {
     renderCta({ primaryAction: { label: 'Flag', href: '/files/x.pdf', external: true } });
-    expect(screen.getByRole('link', { name: 'Flag' })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: /^Flag\s*\(opens in a new tab\)$/ })).toHaveAttribute('target', '_blank');
   });
 });

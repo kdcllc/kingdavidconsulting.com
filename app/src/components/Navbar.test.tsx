@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter } from 'react-router-dom';
 import Navbar from './Navbar';
 
 const renderAt = (path: string, scrolled = false) =>
@@ -23,7 +23,7 @@ describe('Navbar', () => {
     expect(hrefOf('Azure Cost Optimization')).toBe('/azure-cost-optimization');
     expect(within(desktop).getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
     expect(within(desktop).queryByRole('link', { name: 'Book a call' })).toBeNull();
-    const blog = within(desktop).getByRole('link', { name: 'Blog' });
+    const blog = within(desktop).getByRole('link', { name: /^Blog/ });
     expect(blog).toHaveAttribute('target', '_blank');
     expect(blog).toHaveAttribute('rel', 'noopener noreferrer');
   });
@@ -78,5 +78,87 @@ describe('Navbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
     unmount();
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('Escape closes the dropdown and returns focus to the trigger when focus was in the panel', () => {
+    const { container } = renderAt('/');
+    const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;
+    fireEvent.click(trigger);
+    const first = container.querySelector('#solutions-menu a') as HTMLElement;
+    first.focus();
+    fireEvent.keyDown(first, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+  });
+
+  it('closes the dropdown when focus leaves it (Tab out)', () => {
+    const { container } = renderAt('/');
+    const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;
+    fireEvent.click(trigger);
+    const outside = container.querySelector('.nav-cta') as HTMLElement;
+    fireEvent.blur(trigger, { relatedTarget: outside });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps the dropdown open when focus moves within it', () => {
+    const { container } = renderAt('/');
+    const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;
+    fireEvent.click(trigger);
+    const first = container.querySelector('#solutions-menu a') as HTMLElement;
+    fireEvent.blur(trigger, { relatedTarget: first });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('ArrowDown on the closed trigger opens the panel and focuses the first link; arrows move between links', () => {
+    const { container } = renderAt('/');
+    const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;
+    const panel = container.querySelector('#solutions-menu') as HTMLElement;
+    const links = Array.from(panel.querySelectorAll('a'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toHaveClass('open');
+    expect(links[0]).toHaveFocus();
+    fireEvent.keyDown(links[0], { key: 'ArrowDown' });
+    expect(links[1]).toHaveFocus();
+    fireEvent.keyDown(links[1], { key: 'ArrowUp' });
+    expect(links[0]).toHaveFocus();
+    expect(panel.getAttribute('role')).toBeNull();
+  });
+
+  it('closes the dropdown and mobile menu when the route changes', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <Navbar scrolled={false} />
+        <Link to="/about" data-testid="go">go</Link>
+      </MemoryRouter>,
+    );
+    const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;
+    const button = screen.getByRole('button', { name: 'Open navigation menu' });
+    fireEvent.click(trigger);
+    fireEvent.click(button);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByTestId('go'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Open navigation menu' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes the mobile menu when focus leaves the nav', () => {
+    const { container } = renderAt('/');
+    const button = screen.getByRole('button', { name: 'Open navigation menu' });
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.blur(button, { relatedTarget: document.body });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('#mobile-menu')).not.toHaveClass('open');
+  });
+
+  it('announces that the Blog links open in a new tab', () => {
+    renderAt('/');
+    const blogs = screen.getAllByRole('link', { name: /Blog/ });
+    expect(blogs.length).toBe(2);
+    blogs.forEach((blog) => expect(blog).toHaveAccessibleName(/opens in a new tab/));
   });
 });
