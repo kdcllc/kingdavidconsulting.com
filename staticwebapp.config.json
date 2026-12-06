@@ -20,6 +20,36 @@
       "statusCode": 301
     },
     {
+      "route": "/case-studies",
+      "redirect": "/work",
+      "statusCode": 301
+    },
+    {
+      "route": "/projects",
+      "redirect": "/work",
+      "statusCode": 301
+    },
+    {
+      "route": "/clients",
+      "redirect": "/work",
+      "statusCode": 301
+    },
+    {
+      "route": "/case-studies.md",
+      "redirect": "/work.md",
+      "statusCode": 301
+    },
+    {
+      "route": "/projects.md",
+      "redirect": "/work.md",
+      "statusCode": 301
+    },
+    {
+      "route": "/clients.md",
+      "redirect": "/work.md",
+      "statusCode": 301
+    },
+    {
       "route": "/blog/discovering-moses-burning-bush",
       "redirect": "https://moedim.dev/posts/discovering-moses-burning-bush/",
       "statusCode": 301

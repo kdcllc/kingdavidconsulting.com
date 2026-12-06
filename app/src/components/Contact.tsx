@@ -1,21 +1,25 @@
 import ContactForm from './ContactForm';
+import { RESPONSE_PROMISE } from '../content/offers';
+import './Home.css';
 
 interface ContactProps {
   embed?: boolean;
 }
+
+const nextSteps = [
+  'We get back to you within one business day.',
+  'A short call to confirm fit and scope.',
+  'A written proposal with scope and price for the entry offer.',
+];
 
 const Contact = ({ embed = false }: ContactProps) => (
   <section id="contact" className="contact">
     <div className="container">
       <div className="section-header section-header--center">
         <span className="section-kicker">Contact</span>
-        <h2 className="section-title">
-          {embed ? 'Send a message to King David Consulting.' : 'Talk through the decision in front of you.'}
-        </h2>
+        <h2 className="section-title">Tell us about your project.</h2>
         <p className="section-description">
-          {embed
-            ? 'Tell us about the business problem, the constraints, and the decision in front of you. We read every message and will reply with a clear next step.'
-            : 'Send us a message about your use case and we will reply with a clear next step.'}
+          Describe the problem, your systems and your timeline. {RESPONSE_PROMISE}
         </p>
       </div>
 
@@ -34,11 +38,12 @@ const Contact = ({ embed = false }: ContactProps) => (
               decoding="async"
             />
           )}
-          <h3>What happens next?</h3>
-          <ul className="contact-list">
-            <li>We read every message and reply with a clear next step.</li>
-            <li>Tell us about the decision, the constraints, and your timeline.</li>
-          </ul>
+          <h3>What happens next</h3>
+          <ol className="contact-steps">
+            {nextSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
         </aside>
       </div>
     </div>

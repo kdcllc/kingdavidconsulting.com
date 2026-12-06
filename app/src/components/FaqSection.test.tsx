@@ -23,6 +23,17 @@ describe('FaqSection', () => {
     });
   });
 
+  it.each(['/pricing', '/work'])('renders every FAQ for %s', (path) => {
+    const faqs = faqsByPath[path];
+    const { container } = render(<FaqSection faqs={faqs} />);
+    const items = container.querySelectorAll('details');
+    expect(items).toHaveLength(faqs.length);
+    faqs.forEach((faq, i) => {
+      expect(items[i].querySelector('summary')).toHaveTextContent(faq.question);
+      expect(items[i].querySelector('p')).toHaveTextContent(faq.answer);
+    });
+  });
+
   it('uses a custom heading', () => {
     render(<FaqSection heading="Questions" faqs={[{ question: 'Q?', answer: 'A.' }]} />);
     expect(screen.getByRole('heading', { name: 'Questions' })).toBeInTheDocument();

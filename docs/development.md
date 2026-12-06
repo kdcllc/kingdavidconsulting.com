@@ -75,7 +75,7 @@ CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflow
 
 ## Clients Logos
 
-To display client logos consistently, the site includes a `Clients` section that loads logos from `app/public/images/clients-logos`.
+To display client logos consistently, the site includes a `Clients` section (`app/src/components/Clients.tsx`) that loads logos from `app/public/images/clients-logos` (via `logos.json`, fetched at runtime). It renders only on the `/work` page (`WorkPage`), under the heading "Previous client engagements".
 
 ### Add or Update Logos
 

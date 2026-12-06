@@ -8,7 +8,7 @@
       "url": "https://kingdavidconsulting.com/",
       "path": "/",
       "markdown": "https://kingdavidconsulting.com/index.md",
-      "description": "Agentic AI and Azure modernization consulting for Microsoft and .NET teams: find your AI readiness stage and get a clear, decision-ready next step.",
+      "description": "Senior Azure, .NET and AI engineers who embed with your team and ship production systems. Clear starting prices, and you own everything we build.",
       "priority": 1,
       "changefreq": "weekly"
     },
@@ -17,8 +17,26 @@
       "url": "https://kingdavidconsulting.com/services",
       "path": "/services",
       "markdown": "https://kingdavidconsulting.com/services.md",
-      "description": "AI strategy, Microsoft Copilot, Azure AI agents, Azure migration, .NET modernization, and Azure cost optimization services. Find the right starting point.",
+      "description": "Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.",
       "priority": 0.9,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Pricing",
+      "url": "https://kingdavidconsulting.com/pricing",
+      "path": "/pricing",
+      "markdown": "https://kingdavidconsulting.com/pricing.md",
+      "description": "Starting prices, durations and terms for every engagement, from a two-week Diagnostic Sprint to an embedded engineer. You own all code and IP.",
+      "priority": 0.8,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Work",
+      "url": "https://kingdavidconsulting.com/work",
+      "path": "/work",
+      "markdown": "https://kingdavidconsulting.com/work.md",
+      "description": "Inspect our work: open-source agent skills you can read in GitHub, plus the organizations we have delivered for in previous client engagements.",
+      "priority": 0.8,
       "changefreq": "monthly"
     },
     {
@@ -35,7 +53,7 @@
       "url": "https://kingdavidconsulting.com/about",
       "path": "/about",
       "markdown": "https://kingdavidconsulting.com/about.md",
-      "description": "King David Consulting LLC is a focused AI and Azure consulting practice for Microsoft and .NET teams: AI strategy, data readiness, and modernization.",
+      "description": "Senior Azure, .NET and AI engineers who take a small number of engagements at a time, so the engineers you meet are the ones who build.",
       "priority": 0.6,
       "changefreq": "yearly"
     },
@@ -44,35 +62,8 @@
       "url": "https://kingdavidconsulting.com/contact",
       "path": "/contact",
       "markdown": "https://kingdavidconsulting.com/contact.md",
-      "description": "Contact King David Consulting about AI strategy, Microsoft Copilot, AI agents on Azure, Azure migration, or .NET modernization. Start with a use-case review.",
+      "description": "Tell us what you are building or fixing on Azure, .NET or AI. Use the contact form and we reply within one business day.",
       "priority": 0.8,
-      "changefreq": "yearly"
-    },
-    {
-      "title": "Approach Patterns",
-      "url": "https://kingdavidconsulting.com/case-studies",
-      "path": "/case-studies",
-      "markdown": "https://kingdavidconsulting.com/case-studies.md",
-      "description": "Reusable AI delivery patterns for business strategy, data readiness, and human-centered adoption, with when to use each one and how it guides delivery.",
-      "priority": 0.6,
-      "changefreq": "monthly"
-    },
-    {
-      "title": "Projects",
-      "url": "https://kingdavidconsulting.com/projects",
-      "path": "/projects",
-      "markdown": "https://kingdavidconsulting.com/projects.md",
-      "description": "The working principles King David Consulting brings to AI, Azure, and .NET work: outcome focus, data readiness, and human-centered rollout.",
-      "priority": 0.6,
-      "changefreq": "monthly"
-    },
-    {
-      "title": "Clients",
-      "url": "https://kingdavidconsulting.com/clients",
-      "path": "/clients",
-      "markdown": "https://kingdavidconsulting.com/clients.md",
-      "description": "Organizations that have worked with King David Consulting, with Microsoft-friendly delivery, Azure readiness, and practical implementation patterns.",
-      "priority": 0.5,
       "changefreq": "yearly"
     },
     {
@@ -80,7 +71,7 @@
       "url": "https://kingdavidconsulting.com/azure-migration-modernization",
       "path": "/azure-migration-modernization",
       "markdown": "https://kingdavidconsulting.com/azure-migration-modernization.md",
-      "description": "Azure migration and modernization consulting: sequenced migration plans, cloud architecture, security, governance, and an AI-ready foundation on Azure.",
+      "description": "Senior engineers who plan and run your Azure migration inside your repos and tenant, with architecture, security and governance built in.",
       "priority": 0.9,
       "changefreq": "monthly"
     },
@@ -89,7 +80,7 @@
       "url": "https://kingdavidconsulting.com/microsoft-copilot-consulting",
       "path": "/microsoft-copilot-consulting",
       "markdown": "https://kingdavidconsulting.com/microsoft-copilot-consulting.md",
-      "description": "Microsoft 365 Copilot consulting: readiness assessment, governance, adoption strategy, and training so your Copilot rollout supports real work.",
+      "description": "Microsoft 365 Copilot readiness: a data-oversharing and permissions review, governance guardrails and a pilot plan for named roles.",
       "priority": 0.9,
       "changefreq": "monthly"
     },
@@ -98,7 +89,7 @@
       "url": "https://kingdavidconsulting.com/ai-agent-development-azure",
       "path": "/ai-agent-development-azure",
       "markdown": "https://kingdavidconsulting.com/ai-agent-development-azure.md",
-      "description": "Azure AI agent development with Microsoft Agent Framework, Azure OpenAI, and MCP: governed agent pilots for workflow automation. Discuss a pilot.",
+      "description": "We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.",
       "priority": 0.9,
       "changefreq": "monthly"
     },
@@ -107,7 +98,7 @@
       "url": "https://kingdavidconsulting.com/dotnet-modernization",
       "path": "/dotnet-modernization",
       "markdown": "https://kingdavidconsulting.com/dotnet-modernization.md",
-      "description": ".NET modernization services for legacy .NET Framework apps: assessment, migration strategy, Azure-native architecture, and DevOps. Request an assessment.",
+      "description": "Senior .NET engineers who modernize legacy .NET Framework apps with you: assessment, migration, Azure-native architecture and DevOps.",
       "priority": 0.9,
       "changefreq": "monthly"
     },
@@ -116,7 +107,7 @@
       "url": "https://kingdavidconsulting.com/for-ministries",
       "path": "/for-ministries",
       "markdown": "https://kingdavidconsulting.com/for-ministries.md",
-      "description": "Technology consulting for churches, ministries, and faith-based nonprofits: stewardship, responsible AI, Microsoft nonprofit benefits, and automation.",
+      "description": "Senior Azure, .NET and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.",
       "priority": 0.7,
       "changefreq": "monthly"
     },
@@ -125,7 +116,7 @@
       "url": "https://kingdavidconsulting.com/azure-cost-optimization",
       "path": "/azure-cost-optimization",
       "markdown": "https://kingdavidconsulting.com/azure-cost-optimization.md",
-      "description": "Azure cost optimization: spend analysis, waste reduction, governance, and ongoing cloud cost control without hurting reliability. Request a review.",
+      "description": "A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.",
       "priority": 0.9,
       "changefreq": "monthly"
     }

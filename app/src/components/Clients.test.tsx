@@ -14,7 +14,7 @@ describe('Clients', () => {
     );
     render(<Clients />);
 
-    expect(screen.getByRole('heading', { level: 2, name: /trusted the work/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /previous client engagements/i })).toBeInTheDocument();
     const acme = await screen.findByRole('img', { name: 'Acme Corp' });
     expect(acme).toHaveAttribute('src', '/images/clients-logos/a.png');
     expect(acme).toHaveAttribute('width', '100');
@@ -27,6 +27,8 @@ describe('Clients', () => {
     expect(list).toHaveClass('clients-grid');
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     expect(acme).toHaveAttribute('height', '50');
+    expect(document.querySelector('section.clients')).toHaveAttribute('id', 'clients');
+    expect(screen.getByText('Logos from previous client engagements and related delivery experience.')).toBeInTheDocument();
   });
 
   it('renders an empty grid for an empty manifest', async () => {

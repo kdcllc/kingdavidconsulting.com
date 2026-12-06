@@ -15,7 +15,7 @@ export default defineConfig(({ isSsrBuild }) => ({
       manifest: {
         name: 'King David Consulting LLC',
         short_name: 'KDCLLC',
-        description: 'Expert AI & Software Consulting Services. Transform your business with cutting-edge AI solutions, cloud architecture, and custom software development.',
+        description: 'Senior Azure, .NET and AI engineers who embed with your team and ship production systems.',
         theme_color: '#1e40af',
         background_color: '#ffffff',
         display: 'standalone',

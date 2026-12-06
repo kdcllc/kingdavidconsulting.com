@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom';
-import { readinessStages, valueDrivers } from '../content/roadmap';
-
-const driverHighlights = valueDrivers.slice(0, 3);
+import { CAPACITY_LINE } from '../content/offers';
+import './Home.css';
 
 const Hero = () => {
   return (
     <section id="home" className="hero">
       <div className="container">
-        <div className="hero-shell">
+        <div className="hero-shell hero-shell--single">
           <div className="hero-content">
             <div className="hero-logo-panel">
               <img
@@ -18,33 +17,18 @@ const Hero = () => {
                 fetchPriority="high"
               />
             </div>
-            <span className="hero-eyebrow">AI strategy & delivery</span>
-            <h1 className="hero-title">Know your AI readiness stage, then take the next step on Azure.</h1>
+            <span className="hero-eyebrow">Forward-deployed engineering for Microsoft, Azure and .NET teams</span>
+            <h1 className="hero-title">Senior Azure, .NET and AI engineering, embedded with your team and shipping to production.</h1>
             <p className="hero-subtitle">
-              We help you place your organization on a five-stage path from Exploring to Realizing, close the gap in the area that matters most, and deliver one measurable use case at a time.
+              We work inside your repos, standups and Azure tenant. We build and deploy, then hand everything over, and you own it.
             </p>
-            <p className="hero-supporting-note">Built for Microsoft-, Azure-, and .NET-oriented teams that need a practical path from AI interest to delivery.</p>
+            <p className="hero-capacity">{CAPACITY_LINE}</p>
             <div className="hero-actions">
               <Link to="/contact" className="cta-button">
-                Start a strategy conversation
+                Tell us about your project
               </Link>
-              <Link to="/ai-strategy-roadmap" className="secondary-button">Explore the AI strategy roadmap</Link>
+              <Link to="/pricing" className="secondary-button">See pricing</Link>
             </div>
-            <ul className="hero-chip-row" aria-label="Readiness stages">
-              {readinessStages.map((stage) => (
-                <li key={stage.id} className="hero-chip">{stage.name}</li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="hero-proof-grid">
-            {driverHighlights.map((driver, index) => (
-              <article key={driver.id} className="hero-proof-card">
-                <span className="hero-proof-card-step">{`Driver ${index + 1}`}</span>
-                <h2>{driver.name}</h2>
-                <p>{driver.summary}</p>
-              </article>
-            ))}
           </div>
         </div>
       </div>

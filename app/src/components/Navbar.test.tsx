@@ -6,20 +6,22 @@ const renderAt = (path: string, scrolled = false) =>
   render(<MemoryRouter initialEntries={[path]}><Navbar scrolled={scrolled} /></MemoryRouter>);
 
 describe('Navbar', () => {
-  it('lists the core links and Solutions links with registry hrefs', () => {
+  it('lists the core links and Services dropdown links with registry hrefs', () => {
     const { container } = renderAt('/');
     const desktop = container.querySelector('.nav-desktop') as HTMLElement;
     const hrefOf = (name: string) => within(desktop).getByRole('link', { name }).getAttribute('href');
-    expect(hrefOf('Home')).toBe('/');
-    expect(hrefOf('Services')).toBe('/services');
-    expect(hrefOf('AI Roadmap')).toBe('/ai-strategy-roadmap');
+    expect(hrefOf('Ministries')).toBe('/for-ministries');
+    expect(hrefOf('Pricing')).toBe('/pricing');
+    expect(hrefOf('Work')).toBe('/work');
     expect(hrefOf('About')).toBe('/about');
-    expect(hrefOf('Contact')).toBe('/contact');
+    expect(within(desktop).queryByRole('link', { name: 'Home' })).toBeNull();
+    expect(within(desktop).queryByRole('link', { name: 'AI Roadmap' })).toBeNull();
+    expect(hrefOf('All services')).toBe('/services');
     expect(hrefOf('Azure Migration & Modernization')).toBe('/azure-migration-modernization');
     expect(hrefOf('Copilot Consulting')).toBe('/microsoft-copilot-consulting');
     expect(hrefOf('AI Agent Development')).toBe('/ai-agent-development-azure');
     expect(hrefOf('.NET Modernization')).toBe('/dotnet-modernization');
-    expect(hrefOf('Technology for Ministries')).toBe('/for-ministries');
+    expect(hrefOf('Ministries & Nonprofits')).toBe('/for-ministries');
     expect(hrefOf('Azure Cost Optimization')).toBe('/azure-cost-optimization');
     expect(within(desktop).getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
     expect(within(desktop).queryByRole('link', { name: 'Book a call' })).toBeNull();
@@ -28,15 +30,43 @@ describe('Navbar', () => {
     expect(blog).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('marks the current page with aria-current and toggles the scrolled class', () => {
-    const { container } = renderAt('/services', true);
-    expect(container.querySelector('nav')).toHaveClass('scrolled');
-    const desktop = container.querySelector('.nav-desktop') as HTMLElement;
-    expect(within(desktop).getByRole('link', { name: 'Services' })).toHaveAttribute('aria-current', 'page');
-    expect(within(desktop).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+  it('makes All services the first dropdown item, followed by the 6 service pages', () => {
+    const { container } = renderAt('/');
+    const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('#solutions-menu a'));
+    expect(links).toHaveLength(7);
+    expect(links[0]).toHaveTextContent('All services');
+    expect(links[0]).toHaveAttribute('href', '/services');
   });
 
-  it('marks Solutions as current on a solution page', () => {
+  it('shows the embedded-engineering brand subtitle', () => {
+    renderAt('/');
+    expect(screen.getByText('Embedded Azure, .NET & AI engineering')).toHaveClass('nav-brand-subtitle');
+  });
+
+  it('keeps Blog as the last item in the desktop and mobile lists', () => {
+    const { container } = renderAt('/');
+    for (const selector of ['.nav-menu', '.mobile-menu-links']) {
+      const items = container.querySelectorAll(`${selector} > li`);
+      expect(items[items.length - 1]).toHaveTextContent(/^Blog/);
+    }
+  });
+
+  it('marks the current page with aria-current and toggles the scrolled class', () => {
+    const { container } = renderAt('/pricing', true);
+    expect(container.querySelector('nav')).toHaveClass('scrolled');
+    const desktop = container.querySelector('.nav-desktop') as HTMLElement;
+    expect(within(desktop).getByRole('link', { name: 'Pricing' })).toHaveAttribute('aria-current', 'page');
+    expect(within(desktop).getByRole('link', { name: 'Work' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('marks the Services trigger and All services as current on /services', () => {
+    const { container } = renderAt('/services');
+    const desktop = container.querySelector('.nav-desktop') as HTMLElement;
+    expect(container.querySelector('.nav-menu-dropdown-trigger')).toHaveAttribute('aria-current', 'page');
+    expect(within(desktop).getByRole('link', { name: 'All services' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('marks Services as current on a solution page', () => {
     const { container } = renderAt('/dotnet-modernization');
     const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;
     expect(trigger).toHaveAttribute('aria-current', 'page');

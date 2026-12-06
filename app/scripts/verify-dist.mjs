@@ -16,6 +16,14 @@ const REQUIRED_BOTS = [
   'GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'meta-externalagent',
 ];
 
+// Banned phrases from copy-brief.md (case-insensitive), plus the retired tagline. Defined once.
+const BANNED_PHRASES = [
+  'digital transformation', 'unlock value', 'holistic', 'end-to-end solutions', 'readiness journey',
+  'cutting-edge', 'best-in-class', 'partner on your journey', 'proven track record', 'heavy technical noise',
+  'Agentic AI consulting',
+];
+const findBanned = (text) => BANNED_PHRASES.find((phrase) => text.toLowerCase().includes(phrase.toLowerCase()));
+
 const fail = (message) => {
   console.error(`verify-dist: FAIL - ${message}`);
   process.exitCode = 1;
@@ -126,6 +134,20 @@ async function main() {
     check(full.split(/\r?\n/).includes(`URL: ${url}`), `dist/llms-full.txt: missing canonical URL ${url}`);
     check(llms.includes(`${SITE_ORIGIN}${route.markdownPath}`), `dist/llms.txt: missing ${SITE_ORIGIN}${route.markdownPath}`);
   }
+
+  // Generated header and PWA manifest copy must not regress to banned phrases or the old tagline
+  const fullHead = full.split(/\r?\n/).slice(0, 5).join('\n');
+  const bannedInHead = findBanned(fullHead);
+  check(!bannedInHead, `dist/llms-full.txt: header contains banned phrase "${bannedInHead}"`);
+  let manifest;
+  try {
+    manifest = JSON.parse(await read('manifest.webmanifest'));
+  } catch (error) {
+    if (error?.isVerifyFailure) throw error;
+    fail('dist/manifest.webmanifest: invalid JSON');
+  }
+  const bannedInManifest = findBanned(String(manifest.description ?? ''));
+  check(!bannedInManifest, `dist/manifest.webmanifest: description contains banned phrase "${bannedInManifest}"`);
 
   // robots.txt
   const robots = await read('robots.txt');

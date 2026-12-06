@@ -3,40 +3,103 @@ import PageHero from '../components/PageHero';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
-import { PageSection, PillarCTA, RoadmapFit, TwoColumnList } from './PageComponents';
+import { RESPONSE_PROMISE } from '../content/offers';
+import { FitList, OfferCallout, PageSection, PillarCTA, TwoColumnList } from './PageComponents';
 
 const TOPIC: TopicId = 'dotnet-modernization';
 const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 
+const handover = [
+  'Your application moved from .NET Framework to modern .NET in your repository, in reviewable increments rather than one large rewrite',
+  'Automated build, test and deployment pipelines with predictable approvals and environment configuration kept out of code',
+  'Managed identity, secret and certificate handling that replaces passwords in config files',
+  'Logging, metrics and diagnostics so the next production incident is easier to trace',
+  'Runbooks, architecture decision records and a handover session so your developers can carry on without us',
+];
+
+const steps = [
+  { title: '1. Read the code', body: 'We review framework versions, dependencies, integrations and hosting, and write down what is risky and what is simply old.' },
+  { title: '2. Pick the path', body: 'Upgrade in place, extract services, rewrite one part or replatform with little code change. We recommend one and say why.' },
+  { title: '3. Prove it on one slice', body: 'We modernize a single module end to end, deploy it through the new pipeline and let your team review it before we scale out.' },
+  { title: '4. Scale and hand over', body: 'We work through the remaining modules in priority order, then hand over documentation and the pipeline.' },
+];
+
 export const DotnetModernizationPage = () => (
   <>
-    <PageHero image="/images/services/dotnet-modernization.webp" eyebrow="Modernization" title=".NET modernization services that protect the business while the platform changes." description="King David Consulting LLC helps organizations move older .NET applications toward modern hosting, better maintainability, and cleaner delivery processes without treating modernization as a blind rewrite." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Request a Modernization Assessment', href: CONTACT_HREF, variant: 'secondary' }} />
-    <RoadmapFit path="/dotnet-modernization" />
-    <PageSection kicker="Risk" title="Risks of staying on legacy .NET" description="Older applications often keep working longer than they should, but the hidden cost shows up in maintenance, security, and delivery velocity.">
-      <TwoColumnList leftTitle="Typical risks" rightTitle="Why modernization matters" leftItems={['Rising maintenance overhead and specialist dependency', 'Security controls that lag current standards', 'Slow release cycles and fragile deployments', 'Architecture that blocks cloud-native improvements']} rightItems={['Create a sustainable operating model', 'Reduce release friction and operational risk', 'Improve compatibility with Azure services', 'Open the door to observability and automation improvements']} />
+    <PageHero
+      image="/images/services/dotnet-modernization.webp"
+      eyebrow="Modernization"
+      title="Get your older .NET application off the critical path without a blind rewrite."
+      description="Our senior .NET engineers work in your repository, upgrade the application in steps your team can review, and fix the release process that slows every change."
+      primaryAction={{ label: 'Talk to us about your .NET app', href: CONTACT_HREF }}
+      secondaryAction={{ label: 'See the Diagnostic Sprint', href: '/pricing#diagnostic-sprint', variant: 'secondary' }}
+    />
+    <PageSection
+      kicker="Problems we fix"
+      title="Legacy .NET is cheap to keep until it is not"
+      description="Older applications often keep working longer than they should. The cost shows up in maintenance, security and slow releases."
+    >
+      <TwoColumnList
+        leftTitle="What you are seeing"
+        rightTitle="What changes"
+        leftItems={[
+          'Only one or two people understand how the application builds and deploys',
+          'A .NET Framework version that no longer gets the security updates you need',
+          'Releases that take a weekend and break something nobody tested',
+          'Architecture that prevents you from using managed Azure services',
+        ]}
+        rightItems={[
+          'Knowledge moves into pipelines, tests and written decisions in your repo',
+          'A supported modern .NET runtime with a dependency list you can audit',
+          'Automated build and test with a deployment you can repeat on a Tuesday',
+          'Hosting that fits the workload, with identity and secrets handled by the platform',
+        ]}
+      />
     </PageSection>
-    <PageSection kicker="Assessment" title="Modernization assessment" description="A useful assessment identifies the real constraints before the team commits to a strategy.">
-      <div className="pillar-grid">{['Codebase and framework version review', 'Dependency and integration mapping', 'Hosting and infrastructure analysis', 'Risk-based modernization recommendations'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Fit" title="Is this the right engagement for you?">
+      <FitList
+        forYou={[
+          'You own a business-critical .NET Framework application and cannot take it offline for a rewrite',
+          'Your team can review code and wants to learn the new patterns while we build',
+          'You want hosting, DevOps and security improved together, not as three projects',
+        ]}
+        notForYou={[
+          'You want the application replaced by a packaged product',
+          'You need a large offshore team to run a multi-year program',
+          'The application is being retired within the year',
+        ]}
+      />
     </PageSection>
-    <PageSection kicker="Strategy" title="Migration strategies" description="Not every modernization path is the same. The right approach depends on risk tolerance, budget, and the state of the application.">
-      <div className="pillar-grid">{['Incremental upgrade of the existing application', 'Refactor and extract services over time', 'Partial rewrite where the value is clear', 'Replatform to Azure with minimal code change where appropriate'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Deliverables" title="What we build and hand over" description="All work happens in your repositories, build system and Azure tenant.">
+      <ul className="pillar-list">
+        {handover.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
     </PageSection>
-    <PageSection kicker="Architecture" title="Azure-native architecture" description="Modernized applications usually benefit from a cleaner division of responsibilities and more managed services.">
-      <div className="pillar-grid">{['App hosting choices aligned to workload shape', 'Managed identity and secret handling patterns', 'Logging, metrics, and diagnostics from day one', 'Support for resilient integration patterns'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Process" title="How the engagement runs" description="We prove the approach on a small piece before committing the whole application.">
+      <div className="pillar-grid">
+        {steps.map((step) => (
+          <article key={step.title} className="pillar-card">
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </article>
+        ))}
+      </div>
     </PageSection>
-    <PageSection kicker="Delivery" title="DevOps modernization" description="Release engineering is usually part of the modernization story because old deployment habits often become the bottleneck.">
-      <div className="pillar-grid">{['Automated build and test workflows', 'Predictable deployment approvals', 'Branching and release hygiene improvements', 'Environment configuration management'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
+    <PageSection kicker="Start here" title="Start with the Diagnostic Sprint" description="It ends with findings on your codebase, an architecture and risk review, and a scoped and priced next step.">
+      <OfferCallout offerId="diagnostic-sprint" />
     </PageSection>
-    <PageSection kicker="Controls" title="Security and compliance" description="Modernization should improve security posture rather than preserve old weaknesses in a new hosting environment.">
-      <div className="pillar-grid">{['Identity and access modernization', 'Secrets, certificates, and configuration handling', 'Auditability and change traceability', 'Azure governance and least privilege planning'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
-    </PageSection>
-    <PageSection kicker="Roadmap" title="Modernization roadmap" description="The roadmap should show which changes happen first, what depends on them, and how the business will know the work is improving the platform.">
-      <div className="pillar-grid">{['Inventory and priority ranking', 'Strategy selection and target state definition', 'Pilot implementation and validation', 'Scale-out roadmap and follow-on improvements'].map((item) => <article key={item} className="pillar-card"><p>{item}</p></article>)}</div>
-    </PageSection>
-    <PageSection kicker="Related" title="Related service" description="Application modernization often runs alongside the move to Azure.">
-      <p className="section-description">See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for landing zone, governance, and migration sequencing support.</p>
+    <PageSection kicker="Related" title="Related service">
+      <p className="section-description">
+        See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for landing zone, governance and migration sequencing support.
+      </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/dotnet-modernization']} />
-    <PillarCTA title="Request a Modernization Assessment" description="If your older .NET application is slowing delivery or creating operational risk, start with an assessment and modernization roadmap." primaryAction={{ label: 'Contact us', href: CONTACT_HREF }} secondaryAction={{ label: 'Request a Modernization Assessment', href: CONTACT_HREF }} />
+    <PillarCTA
+      title="Send us the application that worries you"
+      description={`Tell us what it does, how it is hosted and what hurts, through the contact form. ${RESPONSE_PROMISE}`}
+      primaryAction={{ label: 'Talk to us about your .NET app', href: CONTACT_HREF }}
+    />
   </>
 );

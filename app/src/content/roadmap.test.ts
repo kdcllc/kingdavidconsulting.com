@@ -1,5 +1,6 @@
 import { siteRoutes } from '../site/routes';
 import { faqsByPath } from './faqs';
+import { getOffer, STEWARDSHIP_RATE } from './offers';
 import { driversForPath, readinessStages, ROADMAP_SOURCE, stagesForPath, valueDrivers } from './roadmap';
 
 const routePaths = new Set(siteRoutes.map((route) => route.path));
@@ -46,7 +47,7 @@ describe('roadmap content', () => {
 });
 
 describe('faqsByPath', () => {
-  const required = ['/', '/services', '/ai-strategy-roadmap', '/contact', ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path)];
+  const required = ['/', '/services', '/pricing', '/work', '/ai-strategy-roadmap', '/contact', ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path)];
 
   it.each(required)('has answer-ready FAQs for %s', (path) => {
     const faqs = faqsByPath[path];
@@ -70,12 +71,80 @@ describe('faqsByPath', () => {
 
 describe('new FAQ answers name an audience and a next step', () => {
   const audiencePattern = /\b(leaders?|teams?|organi[sz]ations?|nonprofits?|ministr(?:y|ies))\b/i;
-  const nextStepPattern = /\b(?:contact form|send us a message|self-check)\b/i;
+  const nextStepPattern = /\b(?:contact form|send us a message|self-check|pricing page|Diagnostic Sprint)\b/i;
 
-  it.each(['/', '/services', '/ai-strategy-roadmap', '/contact'])('%s answers include both', (path) => {
+  it.each(['/', '/services', '/pricing', '/work', '/ai-strategy-roadmap', '/contact'])('%s answers include both', (path) => {
     for (const faq of faqsByPath[path]) {
       expect(faq.answer).toMatch(audiencePattern);
       expect(faq.answer).toMatch(nextStepPattern);
     }
+  });
+});
+
+describe('FAQ copy rules', () => {
+  const allPaths = Object.keys(faqsByPath);
+
+  it('covers exactly the 12 expected paths with no removed paths', () => {
+    expect(allPaths.sort()).toEqual(
+      [
+        '/',
+        '/services',
+        '/pricing',
+        '/work',
+        '/ai-strategy-roadmap',
+        '/contact',
+        ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path),
+      ].sort(),
+    );
+    for (const path of allPaths) expect(routePaths.has(path)).toBe(true);
+  });
+
+  it('keeps readiness-stage and value-driver wording on /ai-strategy-roadmap only', () => {
+    for (const [path, faqs] of Object.entries(faqsByPath)) {
+      if (path === '/ai-strategy-roadmap') continue;
+      for (const faq of faqs) {
+        expect(`${faq.question} ${faq.answer}`).not.toMatch(/readiness stage|value driver/i);
+      }
+    }
+  });
+
+  it('contains no banned phrases', () => {
+    const banned =
+      /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
+    for (const faqs of Object.values(faqsByPath)) {
+      for (const faq of faqs) {
+        const text = `${faq.question} ${faq.answer}`;
+        expect(text).not.toMatch(banned);
+      }
+    }
+  });
+
+  it('templates the offers.ts starting prices where required', () => {
+    const home = faqsByPath['/'].map((f) => f.answer).join(' ');
+    expect(home).toContain(getOffer('diagnostic-sprint').startingPrice);
+    expect(home).toContain(getOffer('production-pilot').startingPrice);
+    expect(home).toContain(STEWARDSHIP_RATE);
+    const pricing = faqsByPath['/pricing'].map((f) => f.answer).join(' ');
+    expect(pricing).toContain(getOffer('azure-cost-review').startingPrice);
+    expect(pricing).toContain(getOffer('embedded-engineer').startingPrice);
+    expect(pricing).toContain(STEWARDSHIP_RATE);
+  });
+
+  it('only prints dollar amounts that exist in offers.ts', () => {
+    const known = new Set(
+      ['diagnostic-sprint', 'copilot-readiness', 'azure-cost-review', 'production-pilot', 'embedded-engineer', 'advisory'].map((id) =>
+        getOffer(id as Parameters<typeof getOffer>[0]).startingPrice.replace(/^from /, ''),
+      ),
+    );
+    for (const faqs of Object.values(faqsByPath)) {
+      for (const faq of faqs) {
+        for (const match of faq.answer.matchAll(/\$\d[\d,]*\d(?:\/month)?/g)) expect(known.has(match[0])).toBe(true);
+      }
+    }
+  });
+
+  it('states the one-business-day reply and the 30-day retainer notice', () => {
+    expect(faqsByPath['/contact'].map((f) => f.answer).join(' ')).toMatch(/within one business day/i);
+    expect(faqsByPath['/pricing'].map((f) => f.answer).join(' ')).toMatch(/30 days' notice/);
   });
 });

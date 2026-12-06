@@ -53,6 +53,7 @@ az bicep build --file infra/main.bicep --outfile infra/main.json
 The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.config.json` was deleted); the build copies it into `dist`.
 
 - A `301` redirect from `/azure-consulting-north-carolina` to `/azure-migration-modernization`
+- `301` redirects from `/case-studies`, `/projects` and `/clients` to `/work`, and from `/case-studies.md`, `/projects.md` and `/clients.md` to `/work.md`
 - 27 `301` redirects from old `/blog/<slug>` posts to `https://moedim.dev/posts/<slug>/`
 - Rewrites: `/sitemap` serves `/sitemap.json` and `/info` serves `/info.json`
 - `/api/*` responses carry `Cache-Control: no-store`
@@ -174,7 +175,7 @@ These are checked on the deployed site; the local servers do not apply Static We
 
 1. **Contact form** - on `/contact`, answer the quick check, submit the form and confirm the inline success state and that the email arrives at the `CONTACT_TO` inbox.
 2. `/contact/thank-you` and `/contact/error` return `200`, and their HTML has a `<meta name="robots" content="noindex…">` tag.
-3. `/azure-consulting-north-carolina` returns a `301`, and an old `/blog/<slug>` URL returns a `301` to `moedim.dev`.
+3. `/azure-consulting-north-carolina` returns a `301`, `/case-studies` (or `/projects` or `/clients`) returns a `301` to `/work`, `/case-studies.md` returns a `301` to `/work.md`, and an old `/blog/<slug>` URL returns a `301` to `moedim.dev`.
 4. An unknown path returns the `404.html` page with status `404`.
 5. A trailing-slash URL returns a `301` to the slash-less URL (`trailingSlash: never`).
 

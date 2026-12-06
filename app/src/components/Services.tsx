@@ -1,18 +1,53 @@
 import { Link } from 'react-router-dom';
-import { driversForPath, stagesForPath, valueDrivers } from '../content/roadmap';
+import { getOffer, STEWARDSHIP_RATE, type OfferId } from '../content/offers';
+import './Home.css';
 
-const driverCards = valueDrivers.map((driver, index) => ({
-  ...driver,
-  step: `Driver ${index + 1}`,
-}));
+type Solution = {
+  title: string;
+  description: string;
+  href: string;
+  offerId: OfferId;
+  note?: string;
+};
 
-const solutions = [
-  { title: 'Azure migration and modernization', description: 'Create a practical path for cloud migration, modernization, governance, cost control, and AI-ready architecture.', href: '/azure-migration-modernization' },
-  { title: 'Microsoft Copilot consulting and rollout', description: 'Evaluate readiness, establish guardrails, and plan adoption around real work.', href: '/microsoft-copilot-consulting' },
-  { title: 'AI agent development on Azure', description: 'Design governed agents around a focused business process and human review.', href: '/ai-agent-development-azure' },
-  { title: '.NET modernization', description: 'Reduce legacy application risk with a clear modernization roadmap and Azure fit.', href: '/dotnet-modernization' },
-  { title: 'Technology for ministries and nonprofits', description: 'Improve stewardship, systems, and practical automation for mission-led organizations.', href: '/for-ministries' },
-  { title: 'Azure cost optimization', description: 'Find waste patterns and build cost-control practices that support performance.', href: '/azure-cost-optimization' },
+const solutions: Solution[] = [
+  {
+    title: 'Azure migration and modernization',
+    description: 'Legacy workloads are costly to run and hard to change. We move and modernize them on Azure.',
+    href: '/azure-migration-modernization',
+    offerId: 'diagnostic-sprint',
+  },
+  {
+    title: 'Microsoft Copilot consulting and rollout',
+    description: 'You want Copilot without exposing data it should not see. We check permissions and set guardrails first.',
+    href: '/microsoft-copilot-consulting',
+    offerId: 'copilot-readiness',
+  },
+  {
+    title: 'AI agent development on Azure',
+    description: 'You have a workflow worth automating and need it working in production. We build governed agents with human review.',
+    href: '/ai-agent-development-azure',
+    offerId: 'production-pilot',
+  },
+  {
+    title: '.NET modernization',
+    description: 'An aging .NET application is slowing delivery. We modernize it step by step.',
+    href: '/dotnet-modernization',
+    offerId: 'diagnostic-sprint',
+  },
+  {
+    title: 'Technology for ministries and nonprofits',
+    description: 'Your ministry needs reliable systems on a stewardship budget. We bring the same engineering at a reduced rate.',
+    href: '/for-ministries',
+    offerId: 'diagnostic-sprint',
+    note: STEWARDSHIP_RATE,
+  },
+  {
+    title: 'Azure cost optimization',
+    description: 'Your Azure bill keeps growing. We find the waste and put cost controls in place.',
+    href: '/azure-cost-optimization',
+    offerId: 'azure-cost-review',
+  },
 ];
 
 const Services = () => {
@@ -20,38 +55,21 @@ const Services = () => {
     <section id="services" className="services">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">Five value drivers</span>
-          <h2 className="section-title">Every service maps to a readiness stage and a value driver</h2>
+          <span className="section-kicker">Services</span>
+          <h2 className="section-title">Do we solve your problem in your stack?</h2>
           <p className="section-description">
-            Progress with AI depends on five areas moving together. Each service below is tagged with the stages it suits
-            and the drivers it strengthens, so you can start where your organization is.
+            Pick the problem that sounds like yours. Each service starts with a priced entry offer, so you know the first step, the cost and the timeline before we begin.
           </p>
-        </div>
-        <div className="services-grid">
-          {driverCards.map((driver) => (
-            <article key={driver.id} className="service-card">
-              <div className="service-card-header">
-                <span className="service-stage">{driver.step}</span>
-              </div>
-              <h3>{driver.name}</h3>
-              <p>{driver.summary}</p>
-            </article>
-          ))}
-        </div>
-        <div className="solutions-header">
-          <h3>Explore the work by the stage you are in</h3>
-          <p>Each service starts with the next practical decision for your stage, then connects strategy, data, architecture, and adoption.</p>
         </div>
         <div className="solutions-grid">
           {solutions.map((solution) => (
             <Link key={solution.href} to={solution.href} className="solution-link-card">
               <h3>{solution.title}</h3>
               <p>{solution.description}</p>
-              <p className="solution-tags">
-                <strong>Stages:</strong> {stagesForPath(solution.href).map((stage) => stage.name).join(', ')}
-                <br />
-                <strong>Drivers:</strong> {driversForPath(solution.href).map((driver) => driver.name).join(', ')}
+              <p className="solution-start">
+                <strong>Start with:</strong> {getOffer(solution.offerId).name}
               </p>
+              {solution.note ? <p className="solution-start">{solution.note}</p> : null}
               <span>Explore service</span>
             </Link>
           ))}

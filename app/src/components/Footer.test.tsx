@@ -18,13 +18,29 @@ describe('Footer', () => {
     renderFooter();
     const nav = screen.getByRole('navigation', { name: 'Footer' });
     const href = (name: string) => within(nav).getByRole('link', { name }).getAttribute('href');
-    expect(href('AI Strategy Roadmap')).toBe('/ai-strategy-roadmap');
-    expect(href('Approach patterns')).toBe('/case-studies');
-    expect(href('How we deliver')).toBe('/projects');
-    expect(href('Clients')).toBe('/clients');
+    expect(href('Services')).toBe('/services');
+    expect(href('Pricing')).toBe('/pricing');
+    expect(href('Work')).toBe('/work');
+    expect(href('Ministries & Nonprofits')).toBe('/for-ministries');
+    expect(href('AI strategy roadmap')).toBe('/ai-strategy-roadmap');
+    expect(href('About')).toBe('/about');
     expect(href('Contact')).toBe('/contact');
     expect(href('llms.txt')).toBe('/llms.txt');
     expect(href('Sitemap')).toBe('/sitemap.xml');
+  });
+
+  it('does not link to the removed case-studies, projects or clients routes', () => {
+    renderFooter();
+    const nav = screen.getByRole('navigation', { name: 'Footer' });
+    const hrefs = within(nav).getAllByRole('link').map((a) => a.getAttribute('href'));
+    for (const old of ['/case-studies', '/projects', '/clients']) expect(hrefs).not.toContain(old);
+  });
+
+  it('states the embedded-engineering positioning with no readiness-stage wording', () => {
+    const { container } = renderFooter();
+    const tagline = container.querySelector('.footer-brand p') as HTMLElement;
+    expect(tagline).toHaveTextContent(/Azure, \.NET and AI engineers who embed with your team and ship production systems/);
+    expect(tagline.textContent).not.toMatch(/readiness|value driver/i);
   });
 
   it('publishes no email address', () => {

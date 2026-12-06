@@ -1,19 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import FaqSection from '../components/FaqSection';
-import { renderHeadTags } from './head';
+import { pageTitle, renderHeadTags } from './head';
 import { NOT_FOUND_ROUTE, getRoute, siteRoutes } from './routes';
 import type { SiteRoute } from './types';
 
 const EXPECTED_PATHS = [
   '/',
   '/services',
+  '/pricing',
+  '/work',
   '/ai-strategy-roadmap',
   '/about',
   '/contact',
-  '/case-studies',
-  '/projects',
-  '/clients',
   '/azure-migration-modernization',
   '/microsoft-copilot-consulting',
   '/ai-agent-development-azure',
@@ -23,10 +22,11 @@ const EXPECTED_PATHS = [
 ];
 
 describe('site registry (AC1)', () => {
-  it('lists exactly the 14 indexable paths', () => {
+  it('lists exactly the 13 indexable paths', () => {
     expect(siteRoutes.map((r) => r.path).sort()).toEqual([...EXPECTED_PATHS].sort());
     expect(siteRoutes.map((r) => r.path)).not.toContain('/contact/thank-you');
     expect(siteRoutes.map((r) => r.path)).not.toContain('/azure-consulting-north-carolina');
+    for (const old of ['/case-studies', '/projects', '/clients']) expect(siteRoutes.map((r) => r.path)).not.toContain(old);
   });
 
   it('has unique titles and unique 50-160 char descriptions', () => {
@@ -53,7 +53,7 @@ describe('renderHeadTags (AC2)', () => {
     expect(html).toContain('<link rel="canonical" href="https://kingdavidconsulting.com/microsoft-copilot-consulting"');
     expect(html).toContain('<meta property="og:site_name" content="King David Consulting LLC"');
     expect(html).toContain('<meta name="twitter:title"');
-    expect(html).toContain('Microsoft Copilot Consulting | King David Consulting LLC');
+    expect(html).toContain(pageTitle(getRoute('/microsoft-copilot-consulting')!));
     expect(html).toContain('FAQPage');
     expect(html).toContain('BreadcrumbList');
     expect(html).toContain('index, follow');

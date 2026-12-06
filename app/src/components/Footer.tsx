@@ -10,15 +10,17 @@ const Footer = () => {
           </div>
           <div>
             <h2>King David Consulting LLC</h2>
-            <p>AI strategy, data readiness, and practical modernization work for teams that need a clearer next step.</p>
+            <p>Senior Azure, .NET and AI engineers who embed with your team and ship production systems.</p>
           </div>
         </div>
         <nav className="footer-links" aria-label="Footer">
           <ul>
-            <li><Link to="/ai-strategy-roadmap">AI Strategy Roadmap</Link></li>
-            <li><Link to="/case-studies">Approach patterns</Link></li>
-            <li><Link to="/projects">How we deliver</Link></li>
-            <li><Link to="/clients">Clients</Link></li>
+            <li><Link to="/services">Services</Link></li>
+            <li><Link to="/pricing">Pricing</Link></li>
+            <li><Link to="/work">Work</Link></li>
+            <li><Link to="/for-ministries">Ministries &amp; Nonprofits</Link></li>
+            <li><Link to="/ai-strategy-roadmap">AI strategy roadmap</Link></li>
+            <li><Link to="/about">About</Link></li>
             <li><Link to="/contact">Contact</Link></li>
             <li><a href="/llms.txt">llms.txt</a></li>
             <li><a href="/sitemap.xml">Sitemap</a></li>

@@ -1,46 +1,60 @@
-import { readinessStages } from '../content/roadmap';
+import { ENGAGEMENT_TERMS } from '../content/offers';
+import './Home.css';
+
+const steps = [
+  {
+    title: 'Diagnose',
+    description: 'We look at your current systems, risks and goals before proposing anything.',
+    get: 'Findings and a scoped, priced next step.',
+  },
+  {
+    title: 'Build in your systems',
+    description: 'We work in your repos, standups and tenant, alongside your team.',
+    get: 'Working changes in the systems you already run.',
+  },
+  {
+    title: 'Ship to production',
+    description: 'We deploy, measure and fix until it works for real users.',
+    get: 'A running production workflow with test and evaluation measures.',
+  },
+  {
+    title: 'Hand over',
+    description: 'We document what we built and walk your team through it.',
+    get: 'Runbooks, architecture decision records and a handover session.',
+  },
+];
 
 const DeliveryProcess = () => {
-  const outcomes: Record<string, string[]> = {
-    exploring: ['One use case chosen', 'A shared definition of success', 'A realistic view of feasibility'],
-    planning: ['Data and platform readiness checked', 'Guardrails and owners named', 'A sequenced plan'],
-    implementing: ['A pilot with human review', 'Logging and a testable measure', 'Integrations that hold up'],
-    scaling: ['Reusable patterns', 'Cost and ownership visibility', 'Role-based enablement'],
-    realizing: ['Outcomes reviewed on a rhythm', 'Governance that keeps pace', 'The next opportunities ranked'],
-  };
-  const steps = readinessStages.map((stage) => ({
-    id: stage.id,
-    title: stage.name,
-    description: stage.howWeHelp,
-    outcomes: outcomes[stage.id] ?? [],
-  }));
-
   return (
     <section id="approach" className="process">
       <div className="container">
         <div className="section-header section-header--center">
           <span className="section-kicker">How we work</span>
-          <h2 className="section-title">Five readiness stages, one practical path to results</h2>
+          <h2 className="section-title">How embedded engineering works</h2>
           <p className="section-description">
-            Organizations move from Exploring to Realizing one stage at a time. We meet you at your current stage and
-            work on the next one, not all five at once.
+            Forward-deployed means we work inside your team, not beside it. Four steps, and you keep everything at the end.
           </p>
         </div>
-        <div className="process-grid">
+        <ol className="process-grid">
           {steps.map((step, index) => (
-            <article key={step.id} className="process-step">
+            <li key={step.title} className="process-step">
               <div className="process-step-number">{`0${index + 1}`}</div>
-              <span className="process-step-tag">{`Stage ${index + 1}`}</span>
               <h3>{step.title}</h3>
               <p>{step.description}</p>
-              <ul className="process-step-points">
-                {step.outcomes.map((outcome) => (
-                  <li key={outcome}>{outcome}</li>
-                ))}
-              </ul>
-            </article>
+              <p className="process-step-get">
+                <strong>You get:</strong> {step.get}
+              </p>
+            </li>
           ))}
-        </div>
+        </ol>
+        <ul className="process-terms" aria-label="Engagement terms">
+          {ENGAGEMENT_TERMS.map((term) => (
+            <li key={term.id}>
+              <h3>{term.title}</h3>
+              <p>{term.detail}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

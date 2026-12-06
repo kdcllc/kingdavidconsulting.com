@@ -13,20 +13,38 @@ const route = (input: RouteInput): SiteRoute => ({ ...input, markdownPath: markd
 export const siteRoutes: SiteRoute[] = [
   route({
     path: '/',
-    title: 'King David Consulting LLC | Agentic AI & Azure Modernization',
+    title: 'Embedded Azure & AI Engineers | King David Consulting LLC',
     description:
-      'Agentic AI and Azure modernization consulting for Microsoft and .NET teams: find your AI readiness stage and get a clear, decision-ready next step.',
+      'Senior Azure, .NET and AI engineers who embed with your team and ship production systems. Clear starting prices, and you own everything we build.',
     breadcrumb: 'Home',
     sitemap: { priority: 1.0, changefreq: 'weekly' },
     kind: 'home',
   }),
   route({
     path: '/services',
-    title: 'AI & Azure Consulting Services',
+    title: 'Azure, .NET & AI Services',
     description:
-      'AI strategy, Microsoft Copilot, Azure AI agents, Azure migration, .NET modernization, and Azure cost optimization services. Find the right starting point.',
+      'Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.',
     breadcrumb: 'Services',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
+    kind: 'info',
+  }),
+  route({
+    path: '/pricing',
+    title: 'Pricing and Engagement Terms',
+    description:
+      'Starting prices, durations and terms for every engagement, from a two-week Diagnostic Sprint to an embedded engineer. You own all code and IP.',
+    breadcrumb: 'Pricing',
+    sitemap: { priority: 0.8, changefreq: 'monthly' },
+    kind: 'info',
+  }),
+  route({
+    path: '/work',
+    title: 'Work and Open-Source Proof',
+    description:
+      'Inspect our work: open-source agent skills you can read in GitHub, plus the organizations we have delivered for in previous client engagements.',
+    breadcrumb: 'Work',
+    sitemap: { priority: 0.8, changefreq: 'monthly' },
     kind: 'info',
   }),
   route({
@@ -40,55 +58,28 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/about',
-    title: 'About Our AI & Azure Practice',
+    title: 'About King David Consulting',
     description:
-      'King David Consulting LLC is a focused AI and Azure consulting practice for Microsoft and .NET teams: AI strategy, data readiness, and modernization.',
+      'Senior Azure, .NET and AI engineers who take a small number of engagements at a time, so the engineers you meet are the ones who build.',
     breadcrumb: 'About',
     sitemap: { priority: 0.6, changefreq: 'yearly' },
     kind: 'info',
   }),
   route({
     path: '/contact',
-    title: 'Contact Us About AI & Azure',
+    title: 'Contact Us About Your Project',
     description:
-      'Contact King David Consulting about AI strategy, Microsoft Copilot, AI agents on Azure, Azure migration, or .NET modernization. Start with a use-case review.',
+      'Tell us what you are building or fixing on Azure, .NET or AI. Use the contact form and we reply within one business day.',
     breadcrumb: 'Contact',
     sitemap: { priority: 0.8, changefreq: 'yearly' },
     kind: 'contact',
   }),
   route({
-    path: '/case-studies',
-    title: 'AI Delivery Approach Patterns',
-    description:
-      'Reusable AI delivery patterns for business strategy, data readiness, and human-centered adoption, with when to use each one and how it guides delivery.',
-    breadcrumb: 'Approach Patterns',
-    sitemap: { priority: 0.6, changefreq: 'monthly' },
-    kind: 'info',
-  }),
-  route({
-    path: '/projects',
-    title: 'How We Deliver AI & Azure Work',
-    description:
-      'The working principles King David Consulting brings to AI, Azure, and .NET work: outcome focus, data readiness, and human-centered rollout.',
-    breadcrumb: 'Projects',
-    sitemap: { priority: 0.6, changefreq: 'monthly' },
-    kind: 'info',
-  }),
-  route({
-    path: '/clients',
-    title: 'Clients and Organizations Served',
-    description:
-      'Organizations that have worked with King David Consulting, with Microsoft-friendly delivery, Azure readiness, and practical implementation patterns.',
-    breadcrumb: 'Clients',
-    sitemap: { priority: 0.5, changefreq: 'yearly' },
-    kind: 'info',
-  }),
-  route({
     path: '/azure-migration-modernization',
     title: 'Azure Migration & Modernization',
     description:
-      'Azure migration and modernization consulting: sequenced migration plans, cloud architecture, security, governance, and an AI-ready foundation on Azure.',
-    ogDescription: 'Practical Azure migration, modernization, governance, cost optimization, and AI-ready architecture planning.',
+      'Senior engineers who plan and run your Azure migration inside your repos and tenant, with architecture, security and governance built in.',
+    ogDescription: 'Embedded engineers for Azure migration, modernization, governance and cost control, with a full handover.',
     breadcrumb: 'Azure Migration and Modernization',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'service',
@@ -96,10 +87,10 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/microsoft-copilot-consulting',
-    title: 'Microsoft Copilot Consulting',
+    title: 'Copilot Readiness Consulting',
     description:
-      'Microsoft 365 Copilot consulting: readiness assessment, governance, adoption strategy, and training so your Copilot rollout supports real work.',
-    ogDescription: 'Copilot readiness, governance, adoption strategy, and enablement for Microsoft 365 organizations.',
+      'Microsoft 365 Copilot readiness: a data-oversharing and permissions review, governance guardrails and a pilot plan for named roles.',
+    ogDescription: 'Copilot permissions review, governance guardrails and a pilot plan for Microsoft 365 organizations.',
     breadcrumb: 'Microsoft Copilot Consulting',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'service',
@@ -109,8 +100,8 @@ export const siteRoutes: SiteRoute[] = [
     path: '/ai-agent-development-azure',
     title: 'Azure AI Agent Development',
     description:
-      'Azure AI agent development with Microsoft Agent Framework, Azure OpenAI, and MCP: governed agent pilots for workflow automation. Discuss a pilot.',
-    ogDescription: 'Build practical AI agent pilots on Azure with Microsoft Agent Framework, MCP, Azure OpenAI, and observability.',
+      'We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.',
+    ogDescription: 'Production AI agent pilots on Azure with Microsoft Agent Framework, MCP, Azure OpenAI and observability.',
     breadcrumb: 'Azure AI Agent Development',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'service',
@@ -120,8 +111,8 @@ export const siteRoutes: SiteRoute[] = [
     path: '/dotnet-modernization',
     title: '.NET Modernization Services',
     description:
-      '.NET modernization services for legacy .NET Framework apps: assessment, migration strategy, Azure-native architecture, and DevOps. Request an assessment.',
-    ogDescription: 'Modernize legacy .NET applications with migration planning, Azure-native architecture, and DevOps improvements.',
+      'Senior .NET engineers who modernize legacy .NET Framework apps with you: assessment, migration, Azure-native architecture and DevOps.',
+    ogDescription: 'Modernize legacy .NET applications with embedded engineers, Azure-native architecture and DevOps improvements.',
     breadcrumb: '.NET Modernization Services',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'service',
@@ -129,10 +120,10 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/for-ministries',
-    title: 'Ministry Technology Consulting',
+    title: 'Engineering for Ministries',
     description:
-      'Technology consulting for churches, ministries, and faith-based nonprofits: stewardship, responsible AI, Microsoft nonprofit benefits, and automation.',
-    ogDescription: 'Support churches, ministries, and faith-based organizations with responsible technology stewardship and practical automation.',
+      'Senior Azure, .NET and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.',
+    ogDescription: 'Embedded Azure and AI engineering for ministries and nonprofits, with a stewardship rate for 501(c)(3) organizations.',
     breadcrumb: 'Technology Consulting for Ministries',
     sitemap: { priority: 0.7, changefreq: 'monthly' },
     kind: 'service',
@@ -140,10 +131,10 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/azure-cost-optimization',
-    title: 'Azure Cost Optimization Services',
+    title: 'Azure Cost Optimization',
     description:
-      'Azure cost optimization: spend analysis, waste reduction, governance, and ongoing cloud cost control without hurting reliability. Request a review.',
-    ogDescription: 'Reduce Azure costs with a practical review of waste patterns, governance, and ongoing optimization.',
+      'A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.',
+    ogDescription: 'Find and fix Azure waste with a ranked savings review and a practical cost-control plan.',
     breadcrumb: 'Azure Cost Optimization',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'service',

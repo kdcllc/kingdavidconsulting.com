@@ -8,7 +8,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 
 - **Frontend**: React 19 + TypeScript + Vite
 - **Contact**: contact form on `/contact` posting to `POST /api/contact` (after fetching a quick-check question from `GET /api/challenge`), a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel
-- **Pages**: includes an `/ai-strategy-roadmap` page (five readiness stages, five value drivers, self-check, FAQ)
+- **Pages**: 13 routes: home, services, pricing, work, about, contact, six service pages (Azure migration and modernization, Microsoft Copilot consulting, AI agent development on Azure, .NET modernization, ministries, Azure cost optimization) and `/ai-strategy-roadmap`, a free self-assessment (five readiness stages, five value drivers, self-check, FAQ). The old `/case-studies`, `/projects` and `/clients` URLs 301 to `/work`
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
 - **Infrastructure**: Bicep + Azure Developer CLI (Static Web App, Azure Communication Services Email, Storage)
@@ -27,12 +27,16 @@ kingdavidconsulting.com/
 │   │   │   ├── Navbar.tsx
 │   │   │   ├── Hero.tsx
 │   │   │   ├── Services.tsx
-│   │   │   ├── Projects.tsx
+│   │   │   ├── Offers.tsx      # Offer cards (data from content/offers.ts)
+│   │   │   ├── OssProof.tsx    # Open-source proof (data from content/proof.ts)
+│   │   │   ├── ProofStrip.tsx, Outcomes.tsx, Handover.tsx, MinistriesBand.tsx
+│   │   │   ├── Clients.tsx     # Previous client engagements (logos, rendered on /work)
 │   │   │   ├── About.tsx
 │   │   │   ├── Contact.tsx
 │   │   │   ├── ContactForm.tsx
 │   │   │   └── Footer.tsx
-│   │   ├── content/           # FAQ and roadmap content
+│   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, service pages)
+│   │   ├── content/           # offers.ts (prices, terms), proof.ts, faqs.ts, roadmap.ts
 │   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
 │   │   ├── App.tsx            # Main app component
 │   │   ├── App.css            # Component styles
@@ -346,7 +350,9 @@ Edit CSS variables in [app/src/App.css](app/src/App.css):
 
 - **Hero Section**: [app/src/components/Hero.tsx](app/src/components/Hero.tsx)
 - **Services**: [app/src/components/Services.tsx](app/src/components/Services.tsx)
-- **Projects**: [app/src/components/Projects.tsx](app/src/components/Projects.tsx)
+- **Offers, prices and engagement terms**: [app/src/content/offers.ts](app/src/content/offers.ts) (single source; do not hard-code prices elsewhere)
+- **Proof**: [app/src/content/proof.ts](app/src/content/proof.ts), [app/src/pages/WorkPage.tsx](app/src/pages/WorkPage.tsx) and [app/src/components/Clients.tsx](app/src/components/Clients.tsx)
+- **Page copy**: the modules in [app/src/pages/](app/src/pages/)
 - **About**: [app/src/components/About.tsx](app/src/components/About.tsx)
 - **Contact form**: [app/src/components/ContactForm.tsx](app/src/components/ContactForm.tsx) and the API in [api/](api/)
 
@@ -414,7 +420,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
 - [ ] Submit the form on `/contact` and answer the quick check, confirm the success state and that the email arrives at `CONTACT_TO`
-- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina` and the `/blog/*` routes), the 404 status and the trailing-slash 301 on the deployed site
+- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina`, the `/blog/*` routes, and `/case-studies`, `/projects` and `/clients` plus their `.md` variants, which 301 to `/work` and `/work.md`), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Configure backup/retention policies
 
 ## 📚 Resources

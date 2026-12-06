@@ -1,30 +1,39 @@
-const trustPoints = [
-  'Meets you at your current readiness stage and focuses on the next one.',
-  'Built for teams that want clearer decisions and stronger delivery outcomes.',
-  'Uses a direct, client-facing approach instead of heavy technical noise.',
-  'Keeps the next step simple: send us a message and talk it through.',
+import { Link } from 'react-router-dom';
+import { CAPACITY_LINE } from '../content/offers';
+import './Home.css';
+
+const points = [
+  'Senior engineers who build in Azure, .NET and AI.',
+  CAPACITY_LINE,
+  'Vendor-neutral: we recommend what fits, not what pays us.',
+  'We work from your systems: your repos, your standups, your tenant.',
 ];
 
-const About = () => {
+type AboutProps = {
+  linkToAbout?: boolean;
+};
+
+const About = ({ linkToAbout = false }: AboutProps) => {
   return (
     <section id="about" className="about">
       <div className="container">
         <div className="about-layout">
           <div className="about-copy">
             <span className="section-kicker">About the practice</span>
-            <h2 className="section-title section-title--left">Practical enough to guide adoption. Clear enough to move work forward.</h2>
+            <h2 className="section-title section-title--left">Who does the work</h2>
             <p>
-              King David Consulting LLC helps organizations make better technical decisions and build solutions that fit the real need.
+              King David Consulting LLC is a small practice of senior engineers. We build and ship in your environment rather than advising from the outside.
             </p>
-            <p>
-              The work is organized around five readiness stages and five value drivers: business strategy, technology and data strategy, AI strategy and experience, organization and culture, and AI governance and security.
-            </p>
+            <div className="about-links">
+              {linkToAbout ? <Link to="/about">How we work and on what terms</Link> : null}
+              <Link to="/work">See our work and proof</Link>
+            </div>
           </div>
 
           <div className="about-trust-panel">
-            <h3>Why clients choose this work</h3>
+            <h3>What to expect</h3>
             <ul className="about-points">
-              {trustPoints.map((point) => (
+              {points.map((point) => (
                 <li key={point}>{point}</li>
               ))}
             </ul>
