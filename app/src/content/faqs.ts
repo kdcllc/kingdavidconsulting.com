@@ -101,7 +101,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Why are there no named client case studies or outcome numbers yet?',
       answer:
-        'We do not publish case studies or results that we cannot verify, so this page shows only what teams can inspect today: our open-source skills, and logos from previous client engagements and related delivery experience. Teams who want to see how we work can start with the Diagnostic Sprint.',
+        'We do not publish case studies or results that we cannot verify, so this page shows only what teams can inspect today: what our embedded engineers deliver, our open-source projects on GitHub, the ministries we have served, and logos from previous client engagements and related delivery experience. Teams who want to see how we work can start with the Diagnostic Sprint.',
     },
     {
       question: 'What is kdcllc/skills and how do we inspect it?',

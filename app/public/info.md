@@ -22,7 +22,7 @@ Azure and Microsoft teams building in .NET, Python, Rust or TypeScript (CTOs, en
 - [Home](https://kingdavidconsulting.com/): Senior Azure and AI engineers who embed with your team and ship in .NET, Python, Rust and TypeScript. Clear starting prices; you own what we build.
 - [Services](https://kingdavidconsulting.com/services): Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.
 - [Pricing](https://kingdavidconsulting.com/pricing): Starting prices, durations and terms for every engagement, from a two-week Diagnostic Sprint to an embedded engineer. You own all code and IP.
-- [Work](https://kingdavidconsulting.com/work): Inspect our work: open-source agent skills you can read in GitHub, plus the organizations we have delivered for in previous client engagements.
+- [Work](https://kingdavidconsulting.com/work): Inspect our work: what our embedded engineers deliver, open-source projects on GitHub, ministries we have served, and past client logos.
 - [AI Strategy Roadmap](https://kingdavidconsulting.com/ai-strategy-roadmap): A five-stage AI strategy roadmap with a quick self-check: find your readiness stage, see which value driver needs attention first, and plan your next step.
 - [About](https://kingdavidconsulting.com/about): Senior Azure and AI engineers working in .NET, Python, Rust and TypeScript, taking a small number of engagements at a time.
 - [Contact](https://kingdavidconsulting.com/contact): Tell us what you are building or fixing on Azure or AI, in .NET, Python, Rust or TypeScript. Use the contact form; we reply within one business day.

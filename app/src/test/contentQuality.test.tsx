@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { CAPACITY_LINE, RESPONSE_PROMISE, STEWARDSHIP_RATE, offers } from '../content/offers';
+import { capabilities } from '../content/capabilities';
 import { outcomes } from '../content/proof';
 import { CHALLENGE_ENDPOINT } from '../site/contactContract';
 import { siteRoutes } from '../site/routes';
@@ -27,8 +28,15 @@ const FRAMEWORK_RE = /readiness stage|value driver|\bExploring\b|\bRealizing\b/i
 const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.]+/;
 const FROM_PRICE_RE = /from \$\d{1,3}(?:,\d{3})*(?!,?\d)(\/month)?/g; // spec regex, tightened so a trailing comma in prose is not captured
 const ALLOWED_PRICES = new Set(offers.map((o) => o.startingPrice));
-/** Only the kdcllc/skills repo (or a sub-path of it) may be linked on GitHub. */
+/** Only the kdcllc org root, kdcllc/skills and the repos cited in capabilities.ts (or sub-paths of them) may be linked on GitHub. */
 const OSS_REPO_PATH_RE = /^\/kdcllc\/skills(?:\/|$)/;
+const CITED_REPO_NAMES = new Set(capabilities.flatMap((c) => c.repos.map((r) => r.name)));
+const isAllowedGithubPath = (pathname: string): boolean => {
+  if (OSS_REPO_PATH_RE.test(pathname)) return true;
+  if (pathname === '/kdcllc' || pathname === '/kdcllc/') return true;
+  const [, org, repo] = pathname.split('/');
+  return org === 'kdcllc' && repo !== undefined && CITED_REPO_NAMES.has(repo);
+};
 
 // ---- matcher helpers (also exercised directly by the true-positive tests) ----
 
@@ -64,12 +72,12 @@ const parseHref = (href: string): URL | null => {
 
 const isGithubHost = (hostname: string): boolean => hostname === 'github.com' || hostname.endsWith('.github.com');
 
-/** Links to GitHub (by parsed hostname) other than the kdcllc/skills repo and its sub-paths. */
+/** Links to GitHub (by parsed hostname) other than the kdcllc org root and the cited kdcllc repos (and sub-paths). */
 export const findForeignGithubLinks = (hrefs: string[]): string[] =>
   hrefs.filter((h) => {
     const url = parseHref(h);
     if (!url || !isGithubHost(url.hostname.toLowerCase())) return false;
-    const allowed = url.protocol === 'https:' && url.hostname.toLowerCase() === 'github.com' && OSS_REPO_PATH_RE.test(url.pathname);
+    const allowed = url.protocol === 'https:' && url.hostname.toLowerCase() === 'github.com' && isAllowedGithubPath(url.pathname);
     return !allowed;
   });
 
@@ -144,7 +152,7 @@ describe.each(paths)('content quality guards at %s', (path) => {
     expect(findUnknownPrices(mainText(container)), `route ${path}`).toEqual([]);
   });
 
-  it(`[${path}] links only to kdcllc/skills on GitHub`, () => {
+  it(`[${path}] links only to kdcllc org repos we cite on GitHub`, () => {
     const { container } = renderAt(path);
     const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href') ?? '');
     expect(findForeignGithubLinks(hrefs), `route ${path}`).toEqual([]);
@@ -239,6 +247,32 @@ describe('content quality: matchers fire on bad fixtures (true positives)', () =
     expect(hasUnexplainedForwardDeployed('We do forward-deployed engineering.')).toBe(true);
     expect(hasUnexplainedForwardDeployed('Forward-deployed: we work inside your repos.')).toBe(false);
     expect(hasUnexplainedForwardDeployed('We work in your repos.')).toBe(false);
+  });
+
+  it('github matcher accepts the org root and cited repos and flags the rest', () => {
+    expect(
+      findForeignGithubLinks([
+        'https://github.com/kdcllc',
+        'https://github.com/kdcllc/',
+        'https://github.com/kdcllc/CronScheduler.AspNetCore',
+        'https://github.com/kdcllc/Moedim.ACA.Sessions/tree/master',
+      ]),
+    ).toEqual([]);
+    expect(
+      findForeignGithubLinks([
+        'https://github.com/kdcllc/CronScheduler.AspNetCore-evil',
+        'http://github.com/kdcllc/Moedim.ACA.Sessions',
+        'https://gist.github.com/kdcllc',
+        'https://github.com/kdcllc/Moedim.Edgar',
+        'https://github.com/kdcllc/Bet.AspNetCorex',
+      ]),
+    ).toEqual([
+      'https://github.com/kdcllc/CronScheduler.AspNetCore-evil',
+      'http://github.com/kdcllc/Moedim.ACA.Sessions',
+      'https://gist.github.com/kdcllc',
+      'https://github.com/kdcllc/Moedim.Edgar',
+      'https://github.com/kdcllc/Bet.AspNetCorex',
+    ]);
   });
 
   it('github matcher flags other repos and accepts kdcllc/skills', () => {

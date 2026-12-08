@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { STEWARDSHIP_RATE } from '../content/offers';
+import MinistriesServed from './MinistriesServed';
 import './Home.css';
 
 const MinistriesBand = () => (
@@ -14,6 +15,7 @@ const MinistriesBand = () => (
           Ministries get the same embedded engineering at the stewardship rate, so more of your giving goes to the mission. We also check which Microsoft nonprofit grants and discounts you qualify for.
         </p>
         <p className="ministries-band-rate">{STEWARDSHIP_RATE}</p>
+        <MinistriesServed variant="compact" headingLevel={3} />
         <p>
           <Link to="/for-ministries">Technology for ministries and nonprofits</Link>
         </p>

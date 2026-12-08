@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
 import ActionLink from '../components/ActionLink';
 import type { TopicId } from '../site/contactContract';
+import MinistriesServed from '../components/MinistriesServed';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
 import { RESPONSE_PROMISE, STEWARDSHIP_RATE } from '../content/offers';
@@ -54,6 +55,7 @@ export const ForMinistriesPage = () => (
         ]}
       />
     </PageSection>
+    <MinistriesServed />
     <PageSection kicker="Fit" title="Is this for you?">
       <FitList
         forYou={[

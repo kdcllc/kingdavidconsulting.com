@@ -77,6 +77,15 @@ describe('/for-ministries specifics', () => {
     expect(container.querySelector('a[href="https://www.microsoft.com/en-us/nonprofits"]')).not.toBeNull();
   });
 
+  it('places the Ministries we have served h2 between the problems and fit headings', () => {
+    setup(ForMinistriesPage);
+    const problems = screen.getByRole('heading', { name: 'What lean ministry teams run into' });
+    const served = screen.getByRole('heading', { level: 2, name: 'Ministries we have served' });
+    const fit = screen.getByRole('heading', { name: 'Is this for you?' });
+    expect(problems.compareDocumentPosition(served) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(served.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('hero no longer names .NET', () => {
     setup(ForMinistriesPage);
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).not.toHaveTextContent('.NET');

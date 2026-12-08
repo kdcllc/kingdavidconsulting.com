@@ -1,7 +1,9 @@
+import Capabilities from '../components/Capabilities';
 import Clients from '../components/Clients';
 import Contact from '../components/Contact';
 import FaqSection from '../components/FaqSection';
 import Handover from '../components/Handover';
+import MinistriesServed from '../components/MinistriesServed';
 import OssProof from '../components/OssProof';
 import Outcomes from '../components/Outcomes';
 import PageHero from '../components/PageHero';
@@ -14,10 +16,12 @@ export function WorkPage() {
       <PageHero
         eyebrow="Work"
         title="Work you can inspect, from open-source code to what you keep after an engagement."
-        description="Open-source work you can read in the repository, logos from previous client engagements, and the list of what you receive when an engagement ends."
+        description="What our embedded engineers deliver, open-source code you can read on GitHub, the ministries we have served, and what you keep after an engagement."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
         secondaryAction={{ label: 'View pricing', href: '/pricing', variant: 'secondary' }}
       />
+      <Capabilities />
+      <MinistriesServed />
       <OssProof />
       <Outcomes />
       <Clients />

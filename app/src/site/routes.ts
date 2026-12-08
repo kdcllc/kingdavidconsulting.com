@@ -42,7 +42,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/work',
     title: 'Work and Open-Source Proof',
     description:
-      'Inspect our work: open-source agent skills you can read in GitHub, plus the organizations we have delivered for in previous client engagements.',
+      'Inspect our work: what our embedded engineers deliver, open-source projects on GitHub, ministries we have served, and past client logos.',
     breadcrumb: 'Work',
     sitemap: { priority: 0.8, changefreq: 'monthly' },
     kind: 'info',
