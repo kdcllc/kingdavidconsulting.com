@@ -15,8 +15,9 @@ describe('HomePage', () => {
   it('renders the exact H1', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Senior Azure, .NET and AI engineering, embedded with your team and shipping to production.',
+      'Senior Azure and AI engineering, embedded with your team and shipping to production.',
     );
+    expect(screen.getByText('Forward-deployed engineering for Azure and Microsoft teams')).toBeInTheDocument();
   });
 
   it('orders the sections as specified', () => {

@@ -22,6 +22,13 @@ describe('About', () => {
     expect(container.querySelector('a[href="/about"]')).not.toBeNull();
     expect(container.textContent).not.toMatch(/\b(I|my)\b|\d+\+? years|certified/i);
   });
+
+  it('opens the What to expect list with the platform and languages point', () => {
+    const { container } = r(<About />);
+    expect(container.querySelector('.about-points li')?.textContent).toBe(
+      'Senior engineers who build on Azure and AI in .NET, Python, Rust and TypeScript.',
+    );
+  });
 });
 
 describe('Hero', () => {
@@ -37,9 +44,12 @@ describe('Hero', () => {
   it('has the exact H1, eyebrow, CTAs, capacity line and no stage chips or driver cards', () => {
     const { container } = r(<Hero />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Senior Azure, .NET and AI engineering, embedded with your team and shipping to production.',
+      'Senior Azure and AI engineering, embedded with your team and shipping to production.',
     );
-    expect(screen.getByText('Forward-deployed engineering for Microsoft, Azure and .NET teams')).toBeInTheDocument();
+    expect(screen.getByText('Forward-deployed engineering for Azure and Microsoft teams')).toBeInTheDocument();
+    expect(container.querySelector('.hero-subtitle')?.textContent?.trim()).toBe(
+      'We work inside your repos, standups and Azure tenant, in .NET, Python, Rust and TypeScript. We build and deploy, then hand everything over, and you own it.',
+    );
     expect(screen.getByRole('link', { name: 'Tell us about your project' })).toHaveAttribute('href', '/contact');
     expect(screen.getByRole('link', { name: 'See pricing' })).toHaveAttribute('href', '/pricing');
     expect(screen.getByText(CAPACITY_LINE)).toBeInTheDocument();

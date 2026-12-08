@@ -30,4 +30,15 @@ describe('ServicesPage', () => {
     expect(screen.getByRole('complementary', { name: 'Starting offer: Diagnostic Sprint' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
+
+  it('renders the new h1 and places the stack section after the last service card', () => {
+    const { container } = setup();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Services for Azure and Microsoft teams, built and shipped by embedded engineers in the language you run.',
+    );
+    const cards = screen.getAllByRole('link', { name: /explore service/i });
+    const stack = container.querySelector('section#stack') as Element;
+    expect(stack).not.toBeNull();
+    expect(Boolean(cards[cards.length - 1].compareDocumentPosition(stack) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
 });

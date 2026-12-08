@@ -32,7 +32,7 @@ export const ForMinistriesPage = () => (
       image="/images/services/for-ministries.webp"
       eyebrow="Ministries and nonprofits"
       title="Dependable technology for ministries, with the stewardship of every dollar in mind."
-      description={`We bring senior Azure, .NET and AI engineers to lean ministry teams, and we work alongside your staff and volunteer IT. ${STEWARDSHIP_RATE}`}
+      description={`We bring senior Azure and AI engineers to lean ministry teams, and we work alongside your staff and volunteer IT. ${STEWARDSHIP_RATE}`}
       primaryAction={{ label: 'Talk to us about your ministry', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See Diagnostic Sprint pricing', href: '/pricing#diagnostic-sprint', variant: 'secondary' }}
     />

@@ -12,7 +12,7 @@ const organizationJsonLd = () => ({
   url: `${SITE_ORIGIN}/`,
   logo: LOGO_URL,
   areaServed: 'United States',
-  knowsAbout: ['AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization'],
+  knowsAbout: ['AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization', 'Python', 'Rust', 'TypeScript'],
 });
 
 const websiteJsonLd = () => ({

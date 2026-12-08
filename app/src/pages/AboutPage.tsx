@@ -1,5 +1,6 @@
 import About from '../components/About';
 import DeliveryProcess from '../components/DeliveryProcess';
+import OperatingRules from '../components/OperatingRules';
 import OssProof from '../components/OssProof';
 import MinistriesBand from '../components/MinistriesBand';
 import Contact from '../components/Contact';
@@ -16,6 +17,7 @@ export function AboutPage() {
         secondaryAction={{ label: 'See pricing', href: '/pricing', variant: 'secondary' }}
       />
       <About />
+      <OperatingRules />
       <DeliveryProcess />
       <OssProof headingLevel={2} />
       <MinistriesBand />

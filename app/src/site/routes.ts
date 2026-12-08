@@ -15,14 +15,14 @@ export const siteRoutes: SiteRoute[] = [
     path: '/',
     title: 'Embedded Azure & AI Engineers | King David Consulting LLC',
     description:
-      'Senior Azure, .NET and AI engineers who embed with your team and ship production systems. Clear starting prices, and you own everything we build.',
+      'Senior Azure and AI engineers who embed with your team and ship in .NET, Python, Rust and TypeScript. Clear starting prices; you own what we build.',
     breadcrumb: 'Home',
     sitemap: { priority: 1.0, changefreq: 'weekly' },
     kind: 'home',
   }),
   route({
     path: '/services',
-    title: 'Azure, .NET & AI Services',
+    title: 'Azure & AI Engineering Services',
     description:
       'Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.',
     breadcrumb: 'Services',
@@ -60,7 +60,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/about',
     title: 'About King David Consulting',
     description:
-      'Senior Azure, .NET and AI engineers who take a small number of engagements at a time, so the engineers you meet are the ones who build.',
+      'Senior Azure and AI engineers working in .NET, Python, Rust and TypeScript, taking a small number of engagements at a time.',
     breadcrumb: 'About',
     sitemap: { priority: 0.6, changefreq: 'yearly' },
     kind: 'info',
@@ -69,7 +69,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/contact',
     title: 'Contact Us About Your Project',
     description:
-      'Tell us what you are building or fixing on Azure, .NET or AI. Use the contact form and we reply within one business day.',
+      'Tell us what you are building or fixing on Azure or AI, in .NET, Python, Rust or TypeScript. Use the contact form; we reply within one business day.',
     breadcrumb: 'Contact',
     sitemap: { priority: 0.8, changefreq: 'yearly' },
     kind: 'contact',
@@ -101,7 +101,7 @@ export const siteRoutes: SiteRoute[] = [
     title: 'Azure AI Agent Development',
     description:
       'We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.',
-    ogDescription: 'Production AI agent pilots on Azure with Microsoft Agent Framework, MCP, Azure OpenAI and observability.',
+    ogDescription: 'Production AI agent pilots on Azure in Python or .NET, with Agent Framework, Semantic Kernel or LangGraph, MCP and observability.',
     breadcrumb: 'Azure AI Agent Development',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'service',
@@ -122,7 +122,7 @@ export const siteRoutes: SiteRoute[] = [
     path: '/for-ministries',
     title: 'Engineering for Ministries',
     description:
-      'Senior Azure, .NET and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.',
+      'Senior Azure and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.',
     ogDescription: 'Embedded Azure and AI engineering for ministries and nonprofits, with a stewardship rate for 501(c)(3) organizations.',
     breadcrumb: 'Technology Consulting for Ministries',
     sitemap: { priority: 0.7, changefreq: 'monthly' },

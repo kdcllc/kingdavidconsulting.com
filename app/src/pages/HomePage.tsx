@@ -1,6 +1,7 @@
 import Hero from '../components/Hero';
 import ProofStrip from '../components/ProofStrip';
 import Services from '../components/Services';
+import StackSection from '../components/StackSection';
 import DeliveryProcess from '../components/DeliveryProcess';
 import Offers from '../components/Offers';
 import OssProof from '../components/OssProof';
@@ -19,6 +20,7 @@ export function HomePage() {
       <Hero />
       <ProofStrip />
       <Services />
+      <StackSection />
       <DeliveryProcess />
       <section id="offers" className="home-offers-section">
         <div className="container">

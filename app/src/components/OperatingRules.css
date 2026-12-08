@@ -1,0 +1,36 @@
+.operating-rules {
+  padding: clamp(2rem, 5vw, 4rem) 0;
+}
+
+.operating-rules-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1fr;
+}
+
+.operating-rule {
+  background: var(--bg-white);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.operating-rule h3 {
+  margin: 0 0 0.5rem;
+  color: var(--primary-color);
+}
+
+.operating-rule p {
+  margin: 0;
+  color: var(--text-dark);
+}
+
+@media (min-width: 640px) {
+  .operating-rules-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

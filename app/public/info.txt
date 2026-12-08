@@ -1,10 +1,10 @@
 KING DAVID CONSULTING LLC
-Senior Azure, .NET and AI engineers who embed with your team and ship production systems.
+Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.
 
-Senior Azure, .NET and AI engineers who embed with your team and ship production systems. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
+Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
 
 WHO WE SERVE
-Microsoft, Azure and .NET teams (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
+Azure and Microsoft teams building in .NET, Python, Rust or TypeScript (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
 
 SERVICES
 * Azure Migration and Modernization: https://kingdavidconsulting.com/azure-migration-modernization

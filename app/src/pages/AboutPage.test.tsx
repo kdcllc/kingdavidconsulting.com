@@ -19,6 +19,15 @@ describe('AboutPage', () => {
     expect(container.textContent).not.toMatch(/\b(I|my)\b/);
   });
 
+  it('renders the operating rules directly before the delivery process', () => {
+    const { container } = setup();
+    const rules = container.querySelector('#how-we-work');
+    const process = container.querySelector('#approach');
+    expect(rules).not.toBeNull();
+    expect(process).not.toBeNull();
+    expect(rules!.nextElementSibling).toBe(process);
+  });
+
   it('links to /work', () => {
     const { container } = setup();
     expect(container.querySelector('a[href="/work"]')).not.toBeNull();
