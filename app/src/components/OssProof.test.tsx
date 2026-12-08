@@ -29,6 +29,17 @@ describe('OssProof', () => {
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });
 
+  it('frames the proof as reusable IP', () => {
+    render(<OssProof />);
+    expect(screen.getByText('Reusable IP, in the open')).toBeInTheDocument();
+    expect(screen.queryByText('Open source')).toBeNull();
+    expect(
+      screen.getByText(
+        'The same building blocks we reuse on client work: agent orchestration, evaluation gates and Azure Terraform skills.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows no star or download counts', () => {
     const { container } = render(<OssProof />);
     expect(container.textContent).not.toMatch(/\d+\s*(stars?|downloads?)/i);

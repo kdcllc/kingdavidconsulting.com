@@ -38,9 +38,9 @@ describe('Navbar', () => {
     expect(links[0]).toHaveAttribute('href', '/services');
   });
 
-  it('shows the embedded-engineering brand subtitle', () => {
+  it('shows the forward-deployed brand subtitle', () => {
     renderAt('/');
-    expect(screen.getByText('Embedded Azure, .NET & AI engineering')).toHaveClass('nav-brand-subtitle');
+    expect(screen.getByText('Forward-deployed engineers on your projects')).toHaveClass('nav-brand-subtitle');
   });
 
   it('keeps Blog as the last item in the desktop and mobile lists', () => {

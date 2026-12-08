@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { STEWARDSHIP_RATE, getOffer, offers, type OfferId } from '../content/offers';
 import { AIAgentDevelopmentAzurePage } from './AIAgentDevelopmentAzurePage';
 import { ForMinistriesPage } from './ForMinistriesPage';
+import { AI_STACK_LINE, aiFrameworks } from '../content/stack';
 import { MicrosoftCopilotConsultingPage } from './MicrosoftCopilotConsultingPage';
 
 const BANNED = [
@@ -76,6 +77,11 @@ describe('/for-ministries specifics', () => {
     expect(container.querySelector('a[href="https://www.microsoft.com/en-us/nonprofits"]')).not.toBeNull();
   });
 
+  it('hero no longer names .NET', () => {
+    setup(ForMinistriesPage);
+    expect(screen.getByRole('heading', { level: 1 }).closest('section')).not.toHaveTextContent('.NET');
+  });
+
   it('shows the stewardship rate in the offer callout and in the hero area', () => {
     setup(ForMinistriesPage);
     expect(screen.getByLabelText('Starting offer: Diagnostic Sprint')).toHaveTextContent(STEWARDSHIP_RATE);
@@ -91,6 +97,12 @@ describe('/for-ministries specifics', () => {
 });
 
 describe('/ai-agent-development-azure specifics', () => {
+  it('renders AI_STACK_LINE and every framework name', () => {
+    const { container } = setup(AIAgentDevelopmentAzurePage);
+    expect(container.textContent).toContain(AI_STACK_LINE);
+    for (const name of aiFrameworks) expect(container.textContent).toContain(name);
+  });
+
   it('renders the kdcllc/skills repo link', () => {
     const { container } = setup(AIAgentDevelopmentAzurePage);
     expect(container.querySelector('a[href="https://github.com/kdcllc/skills"]')).not.toBeNull();

@@ -48,7 +48,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'What do you actually do?',
       answer:
-        'We provide senior Azure, .NET and AI engineers who embed with your team and ship production systems, across six service areas. Leaders can pick the closest match or send us a message through the contact form.',
+        'We provide senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust or TypeScript, across six service areas. Leaders can pick the closest match or send us a message through the contact form.',
     },
     {
       question: 'How do we choose where to start?',
@@ -62,12 +62,17 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Do you only work on AI?',
       answer:
-        'No. Azure, .NET and AI work sit side by side, and we stay vendor-neutral across all of it. Teams can send us a message through the contact form to describe the system they need help with.',
+        'No. Azure platform work, application engineering and AI sit side by side, and we stay vendor-neutral across all of it. Teams can send us a message through the contact form to describe the system they need help with.',
     },
     {
       question: 'Who typically hires you?',
       answer:
         'CTOs, engineering managers and IT directors at Microsoft-oriented small and mid-sized teams, plus ministries and faith-based nonprofits at the stewardship rate. Send us a message through the contact form to confirm fit.',
+    },
+    {
+      question: 'Do you only work in .NET?',
+      answer:
+        'No. We ship in .NET, Python, Rust and TypeScript, and the language follows your codebase and the problem. Teams can send us a message through the contact form to tell us what they run.',
     },
   ],
   '/pricing': [
@@ -209,7 +214,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Which frameworks and models do you use?',
       answer:
-        'Whatever fits your architecture. Microsoft Agent Framework, MCP-based tool access and Azure OpenAI are options when they suit the target design, and we stay vendor-neutral.',
+        'Whatever fits your architecture. We build in Python or .NET on Microsoft Agent Framework, Semantic Kernel, LangGraph, the OpenAI Agents SDK or the Claude Agent SDK, with MCP for tool access, and we stay vendor-neutral across models.',
     },
     {
       question: 'What if the pilot ends in a no-go?',

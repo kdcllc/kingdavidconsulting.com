@@ -23,7 +23,7 @@ export const offers: Offer[] = [
     name: 'Diagnostic Sprint',
     startingPrice: 'from $4,500',
     duration: '2 weeks',
-    summary: 'A two-week look at your current Azure, .NET or AI estate that ends with a scoped and priced next step.',
+    summary: 'A two-week look at your current Azure or AI estate and codebase that ends with a scoped and priced next step.',
     deliverables: [
       'Current-state findings',
       'Architecture and risk review',
@@ -85,7 +85,7 @@ export const offers: Offer[] = [
       'Shipping on your roadmap',
     ],
     priceDrivers: 'The price depends on scope, the systems involved, and team size.',
-    forWho: 'Engineering teams that need senior Azure, .NET or AI capacity inside the team.',
+    forWho: 'Engineering teams that need senior Azure and AI capacity inside the team, in .NET, Python, Rust or TypeScript.',
   },
   {
     id: 'advisory',

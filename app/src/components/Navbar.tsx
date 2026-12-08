@@ -132,7 +132,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </div>
             <div>
               <span className="nav-brand-title">King David Consulting LLC</span>
-              <span className="nav-brand-subtitle">Embedded Azure, .NET &amp; AI engineering</span>
+              <span className="nav-brand-subtitle">Forward-deployed engineers on your projects</span>
             </div>
           </Link>
         </div>

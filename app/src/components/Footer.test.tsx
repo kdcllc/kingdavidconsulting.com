@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Footer from './Footer';
+import { POSITIONING_LINE } from '../content/stack';
 
 const renderFooter = () => render(<MemoryRouter><Footer /></MemoryRouter>);
 
@@ -39,7 +40,7 @@ describe('Footer', () => {
   it('states the embedded-engineering positioning with no readiness-stage wording', () => {
     const { container } = renderFooter();
     const tagline = container.querySelector('.footer-brand p') as HTMLElement;
-    expect(tagline).toHaveTextContent(/Azure, \.NET and AI engineers who embed with your team and ship production systems/);
+    expect(tagline).toHaveTextContent(POSITIONING_LINE);
     expect(tagline.textContent).not.toMatch(/readiness|value driver/i);
   });
 

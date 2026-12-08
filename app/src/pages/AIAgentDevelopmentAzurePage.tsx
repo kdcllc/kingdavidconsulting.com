@@ -5,6 +5,7 @@ import FaqSection from '../components/FaqSection';
 import OssProof from '../components/OssProof';
 import { faqsByPath } from '../content/faqs';
 import { RESPONSE_PROMISE } from '../content/offers';
+import { AI_STACK_LINE } from '../content/stack';
 import { FitList, OfferCallout, PageSection, PillarCTA, TwoColumnList } from './PageComponents';
 
 const TOPIC: TopicId = 'ai-agents';
@@ -12,7 +13,7 @@ const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 
 const deliverables = [
   'One working agent workflow running in your Azure tenant, in your repos, connected to the real systems it needs.',
-  'Model and orchestration choices on Azure OpenAI and Microsoft Agent Framework, with MCP tool connections where they fit.',
+  'Model and orchestration choices across Azure OpenAI and other models, built in Python or .NET on the agent framework that fits, with MCP tool connections where they fit.',
   'Grounding and retrieval design, so answers come from your documents and data and not from guesswork.',
   'Evaluation and test measures that show whether the workflow works, run against real examples.',
   'Human approval points for higher-risk actions, plus logging and observability so every action can be traced.',
@@ -76,7 +77,7 @@ export const AIAgentDevelopmentAzurePage = () => (
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="Platform" title="Azure OpenAI, Microsoft Agent Framework and MCP" description="We choose between a single-agent assistant, a multi-agent design and an MCP tool-connected agent based on the workflow, not on fashion. We plan integration with Azure services and Microsoft Fabric where your data lives there.">
+    <PageSection kicker="Platform" title="Frameworks, models and MCP" description={`We choose between a single-agent assistant, a multi-agent design and an MCP tool-connected agent based on the workflow, not on fashion. We plan integration with Azure services and Microsoft Fabric where your data lives there. ${AI_STACK_LINE}`}>
       <p className="section-description">Prompt and tool orchestration, grounding and retrieval, safety boundaries and observability are designed together, because they decide whether the pilot can be trusted.</p>
     </PageSection>
     <PageSection kicker="Our own tooling" title="Our own agent tooling" description="We build agent systems for our own work too, and you can inspect the result.">

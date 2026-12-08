@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Services from '../components/Services';
+import StackSection from '../components/StackSection';
 import Contact from '../components/Contact';
 import PageHero from '../components/PageHero';
 import FaqSection from '../components/FaqSection';
@@ -12,12 +13,13 @@ export function ServicesPage() {
     <>
       <PageHero
         eyebrow="Services"
-        title="Services for Microsoft, Azure and .NET teams, built and shipped by embedded engineers."
+        title="Services for Azure and Microsoft teams, built and shipped by embedded engineers in the language you run."
         description="Choose the problem closest to yours. Each service has a priced entry offer, and our engineers work inside your repos and tenant to deliver it."
         primaryAction={{ label: 'Tell us about your project', href: '/contact' }}
         secondaryAction={{ label: 'See pricing', href: '/pricing', variant: 'secondary' }}
       />
       <Services />
+      <StackSection />
       <section id="not-sure" className="services-not-sure">
         <div className="container">
           <h2 className="section-title section-title--left">Not sure where to start?</h2>

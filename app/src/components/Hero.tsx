@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CAPACITY_LINE } from '../content/offers';
+import { LANGUAGES_LABEL } from '../content/stack';
 import './Home.css';
 
 const Hero = () => {
@@ -17,10 +18,10 @@ const Hero = () => {
                 fetchPriority="high"
               />
             </div>
-            <span className="hero-eyebrow">Forward-deployed engineering for Microsoft, Azure and .NET teams</span>
-            <h1 className="hero-title">Senior Azure, .NET and AI engineering, embedded with your team and shipping to production.</h1>
+            <span className="hero-eyebrow">Forward-deployed engineering for Azure and Microsoft teams</span>
+            <h1 className="hero-title">Senior Azure and AI engineering, embedded with your team and shipping to production.</h1>
             <p className="hero-subtitle">
-              We work inside your repos, standups and Azure tenant. We build and deploy, then hand everything over, and you own it.
+              We work inside your repos, standups and Azure tenant, in {LANGUAGES_LABEL}. We build and deploy, then hand everything over, and you own it.
             </p>
             <p className="hero-capacity">{CAPACITY_LINE}</p>
             <div className="hero-actions">

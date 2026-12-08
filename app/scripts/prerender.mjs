@@ -92,7 +92,7 @@ try {
 
   await writeFile(path.join(dist, 'sitemap.xml'), renderSitemapXml(siteRoutes, lastmod));
 
-  const header = `# ${SITE_NAME}\n\n> Senior Azure, .NET and AI engineers who embed with your team and ship production systems. Full text of every public page follows, one section per page, in site order.\n\nSite: ${SITE_ORIGIN}/\n`;
+  const header = `# ${SITE_NAME}\n\n> Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. Full text of every public page follows, one section per page, in site order.\n\nSite: ${SITE_ORIGIN}/\n`;
   await writeFile(path.join(dist, 'llms-full.txt'), `${header}\n---\n\n${markdownDocs.join('\n---\n\n')}`);
 
   console.log(`prerender: wrote ${siteRoutes.length} routes, ${CONTACT_STATUS_ROUTES.length} status pages, 404.html, sitemap.xml, markdown, llms-full.txt`);

@@ -8,7 +8,7 @@
       "url": "https://kingdavidconsulting.com/",
       "path": "/",
       "markdown": "https://kingdavidconsulting.com/index.md",
-      "description": "Senior Azure, .NET and AI engineers who embed with your team and ship production systems. Clear starting prices, and you own everything we build.",
+      "description": "Senior Azure and AI engineers who embed with your team and ship in .NET, Python, Rust and TypeScript. Clear starting prices; you own what we build.",
       "priority": 1,
       "changefreq": "weekly"
     },
@@ -53,7 +53,7 @@
       "url": "https://kingdavidconsulting.com/about",
       "path": "/about",
       "markdown": "https://kingdavidconsulting.com/about.md",
-      "description": "Senior Azure, .NET and AI engineers who take a small number of engagements at a time, so the engineers you meet are the ones who build.",
+      "description": "Senior Azure and AI engineers working in .NET, Python, Rust and TypeScript, taking a small number of engagements at a time.",
       "priority": 0.6,
       "changefreq": "yearly"
     },
@@ -62,7 +62,7 @@
       "url": "https://kingdavidconsulting.com/contact",
       "path": "/contact",
       "markdown": "https://kingdavidconsulting.com/contact.md",
-      "description": "Tell us what you are building or fixing on Azure, .NET or AI. Use the contact form and we reply within one business day.",
+      "description": "Tell us what you are building or fixing on Azure or AI, in .NET, Python, Rust or TypeScript. Use the contact form; we reply within one business day.",
       "priority": 0.8,
       "changefreq": "yearly"
     },
@@ -107,7 +107,7 @@
       "url": "https://kingdavidconsulting.com/for-ministries",
       "path": "/for-ministries",
       "markdown": "https://kingdavidconsulting.com/for-ministries.md",
-      "description": "Senior Azure, .NET and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.",
+      "description": "Senior Azure and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.",
       "priority": 0.7,
       "changefreq": "monthly"
     },

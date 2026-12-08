@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { POSITIONING_LINE } from '../content/stack';
 
 const Footer = () => {
   return (
@@ -10,7 +11,7 @@ const Footer = () => {
           </div>
           <div>
             <h2>King David Consulting LLC</h2>
-            <p>Senior Azure, .NET and AI engineers who embed with your team and ship production systems.</p>
+            <p>{POSITIONING_LINE}</p>
           </div>
         </div>
         <nav className="footer-links" aria-label="Footer">
