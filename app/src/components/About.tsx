@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
+import { EXPERIENCE_LINE } from '../content/capabilities';
 import { CAPACITY_LINE } from '../content/offers';
 import { LANGUAGES_LABEL, PLATFORM_LABEL } from '../content/stack';
 import './Home.css';
 
 const points = [
   `Senior engineers who build on ${PLATFORM_LABEL} in ${LANGUAGES_LABEL}.`,
+  EXPERIENCE_LINE,
   CAPACITY_LINE,
   'Vendor-neutral: we recommend what fits, not what pays us.',
   'We work from your systems: your repos, your standups, your tenant.',

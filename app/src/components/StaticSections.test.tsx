@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import About from './About';
 import DeliveryProcess from './DeliveryProcess';
 import Hero from './Hero';
+import { EXPERIENCE_LINE } from '../content/capabilities';
 import { CAPACITY_LINE, ENGAGEMENT_TERMS } from '../content/offers';
 
 const r = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -20,7 +21,7 @@ describe('About', () => {
     expect(screen.getByText(CAPACITY_LINE)).toBeInTheDocument();
     expect(container.querySelector('a[href="/work"]')).not.toBeNull();
     expect(container.querySelector('a[href="/about"]')).not.toBeNull();
-    expect(container.textContent).not.toMatch(/\b(I|my)\b|\d+\+? years|certified/i);
+    expect((container.textContent ?? '').replace(EXPERIENCE_LINE, '')).not.toMatch(/\b(I|my)\b|\d+\+? years|certified/i);
   });
 
   it('opens the What to expect list with the platform and languages point', () => {
@@ -28,6 +29,16 @@ describe('About', () => {
     expect(container.querySelector('.about-points li')?.textContent).toBe(
       'Senior engineers who build on Azure and AI in .NET, Python, Rust and TypeScript.',
     );
+  });
+});
+
+describe('About experience point', () => {
+  it('is the 2nd What to expect item, byte-exact', () => {
+    const { container } = r(<About />);
+    expect(container.querySelectorAll('.about-points li')[1]?.textContent).toBe(
+      'Our engineers bring more than 25 years of hands-on experience building, shipping and running production software, from .NET Framework systems to AI agents on Azure.',
+    );
+    expect(container.querySelectorAll('.about-points li')[1]?.textContent).toBe(EXPERIENCE_LINE);
   });
 });
 
