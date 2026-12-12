@@ -17,9 +17,9 @@ const termDetail = (id: (typeof ENGAGEMENT_TERMS)[number]['id']) => {
 export const faqsByPath: Record<string, Faq[]> = {
   '/': [
     {
-      question: 'What does "forward-deployed engineering" mean here?',
+      question: 'What does "forward-deployed engineering" (FDE) mean here?',
       answer:
-        'It means senior engineers work inside your repos, standups and Azure tenant, build and deploy, then hand everything over. Leaders who want shipped systems rather than slideware can send us a message through the contact form.',
+        'It means senior engineers work inside your repos, standups and Azure tenant, build and deploy, then hand everything over. We do this for businesses and for ministries and faith-based nonprofits. Leaders who want shipped systems rather than slideware can send us a message through the contact form.',
     },
     {
       question: 'What happens if the engineer is unavailable?',

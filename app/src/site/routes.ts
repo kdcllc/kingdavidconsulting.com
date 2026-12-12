@@ -13,18 +13,18 @@ const route = (input: RouteInput): SiteRoute => ({ ...input, markdownPath: markd
 export const siteRoutes: SiteRoute[] = [
   route({
     path: '/',
-    title: 'Embedded Azure & AI Engineers | King David Consulting LLC',
+    title: 'Forward-Deployed AI Engineers | King David Consulting LLC',
     description:
-      'Senior Azure and AI engineers who embed with your team and ship in .NET, Python, Rust and TypeScript. Clear starting prices; you own what we build.',
+      'Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.',
     breadcrumb: 'Home',
     sitemap: { priority: 1.0, changefreq: 'weekly' },
     kind: 'home',
   }),
   route({
     path: '/services',
-    title: 'Azure & AI Engineering Services',
+    title: 'FDE Services for Azure & AI',
     description:
-      'Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.',
+      'Forward-deployed engineering for businesses and ministries: Azure migration, .NET modernization, AI agents, Copilot readiness and Azure cost reviews.',
     breadcrumb: 'Services',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'info',
@@ -120,10 +120,10 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/for-ministries',
-    title: 'Engineering for Ministries',
+    title: 'Church and Ministry Technology',
     description:
-      'Senior Azure and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.',
-    ogDescription: 'Embedded Azure and AI engineering for ministries and nonprofits, with a stewardship rate for 501(c)(3) organizations.',
+      'Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.',
+    ogDescription: 'Forward-deployed engineers for ministries and nonprofits, with a stewardship rate for registered 501(c)(3) organizations.',
     breadcrumb: 'Technology Consulting for Ministries',
     sitemap: { priority: 0.7, changefreq: 'monthly' },
     kind: 'service',

@@ -31,9 +31,9 @@ export const ForMinistriesPage = () => (
   <>
     <PageHero
       image="/images/services/for-ministries.webp"
-      eyebrow="Ministries and nonprofits"
+      eyebrow="Forward-deployed engineering for ministries"
       title="Dependable technology for ministries, with the stewardship of every dollar in mind."
-      description={`We bring senior Azure and AI engineers to lean ministry teams, and we work alongside your staff and volunteer IT. ${STEWARDSHIP_RATE}`}
+      description={`We embed senior Azure and AI engineers, known as forward-deployed engineers, with lean ministry teams, working alongside your staff and volunteer IT. ${STEWARDSHIP_RATE}`}
       primaryAction={{ label: 'Talk to us about your ministry', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See Diagnostic Sprint pricing', href: '/pricing#diagnostic-sprint', variant: 'secondary' }}
     />

@@ -57,7 +57,7 @@ describe('Hero', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Senior Azure and AI engineering, embedded with your team and shipping to production.',
     );
-    expect(screen.getByText('Forward-deployed engineering for Azure and Microsoft teams')).toBeInTheDocument();
+    expect(screen.getByText('Forward-deployed engineering (FDE) for businesses and ministries')).toBeInTheDocument();
     expect(container.querySelector('.hero-subtitle')?.textContent?.trim()).toBe(
       'We work inside your repos, standups and Azure tenant, in .NET, Python, Rust and TypeScript. We build and deploy, then hand everything over, and you own it.',
     );
@@ -65,6 +65,12 @@ describe('Hero', () => {
     expect(screen.getByRole('link', { name: 'See pricing' })).toHaveAttribute('href', '/pricing');
     expect(screen.getByText(CAPACITY_LINE)).toBeInTheDocument();
     expect(container.querySelector('.hero-chip, .hero-proof-card')).toBeNull();
+  });
+
+  it('names both audiences and links each to its page', () => {
+    r(<Hero />);
+    expect(screen.getByRole('link', { name: 'businesses on Azure and Microsoft 365' })).toHaveAttribute('href', '/services');
+    expect(screen.getByRole('link', { name: 'churches, ministries and faith-based nonprofits' })).toHaveAttribute('href', '/for-ministries');
   });
 });
 

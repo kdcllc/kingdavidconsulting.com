@@ -2,11 +2,11 @@
 
 **Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.**
 
-Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
+Forward-deployed engineering (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
 
 ## Who We Serve
 
-Azure and Microsoft teams building in .NET, Python, Rust or TypeScript (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
+Businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
 
 ## Services
 
@@ -14,13 +14,13 @@ Azure and Microsoft teams building in .NET, Python, Rust or TypeScript (CTOs, en
 - [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft 365 Copilot readiness: a data-oversharing and permissions review, governance guardrails and a pilot plan for named roles.
 - [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.
 - [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): Senior .NET engineers who modernize legacy .NET Framework apps with you: assessment, migration, Azure-native architecture and DevOps.
-- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Senior Azure and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.
+- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.
 - [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.
 
 ## All Pages
 
-- [Home](https://kingdavidconsulting.com/): Senior Azure and AI engineers who embed with your team and ship in .NET, Python, Rust and TypeScript. Clear starting prices; you own what we build.
-- [Services](https://kingdavidconsulting.com/services): Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.
+- [Home](https://kingdavidconsulting.com/): Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.
+- [Services](https://kingdavidconsulting.com/services): Forward-deployed engineering for businesses and ministries: Azure migration, .NET modernization, AI agents, Copilot readiness and Azure cost reviews.
 - [Pricing](https://kingdavidconsulting.com/pricing): Starting prices, durations and terms for every engagement, from a two-week Diagnostic Sprint to an embedded engineer. You own all code and IP.
 - [Work](https://kingdavidconsulting.com/work): Inspect our work: what our embedded engineers deliver, open-source projects on GitHub, ministries we have served, and past client logos.
 - [AI Strategy Roadmap](https://kingdavidconsulting.com/ai-strategy-roadmap): A five-stage AI strategy roadmap with a quick self-check: find your readiness stage, see which value driver needs attention first, and plan your next step.
@@ -30,7 +30,7 @@ Azure and Microsoft teams building in .NET, Python, Rust or TypeScript (CTOs, en
 - [Microsoft Copilot Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting): Microsoft 365 Copilot readiness: a data-oversharing and permissions review, governance guardrails and a pilot plan for named roles.
 - [Azure AI Agent Development](https://kingdavidconsulting.com/ai-agent-development-azure): We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.
 - [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): Senior .NET engineers who modernize legacy .NET Framework apps with you: assessment, migration, Azure-native architecture and DevOps.
-- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Senior Azure and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.
+- [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.
 - [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.
 
 ## Contact

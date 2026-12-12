@@ -114,7 +114,7 @@ describe('positioning copy: discovery fields', () => {
 
   it('pins the info.json type', () => {
     expect((JSON.parse(read('public/info.json')) as { type: string }).type).toBe(
-      'Professional Services - Embedded Azure and AI Engineering',
+      'Professional Services - Forward-Deployed Azure and AI Engineering (FDE)',
     );
   });
 });

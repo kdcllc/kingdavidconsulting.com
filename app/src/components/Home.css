@@ -2,6 +2,20 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.hero-audiences {
+  max-width: 720px;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.hero-audiences a {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .hero-capacity {
   max-width: 720px;
   font-size: 1rem;

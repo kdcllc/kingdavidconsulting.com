@@ -18,10 +18,14 @@ const Hero = () => {
                 fetchPriority="high"
               />
             </div>
-            <span className="hero-eyebrow">Forward-deployed engineering for Azure and Microsoft teams</span>
+            <span className="hero-eyebrow">Forward-deployed engineering (FDE) for businesses and ministries</span>
             <h1 className="hero-title">Senior Azure and AI engineering, embedded with your team and shipping to production.</h1>
             <p className="hero-subtitle">
               We work inside your repos, standups and Azure tenant, in {LANGUAGES_LABEL}. We build and deploy, then hand everything over, and you own it.
+            </p>
+            <p className="hero-audiences">
+              We serve <Link to="/services">businesses on Azure and Microsoft 365</Link> and{' '}
+              <Link to="/for-ministries">churches, ministries and faith-based nonprofits</Link>.
             </p>
             <p className="hero-capacity">{CAPACITY_LINE}</p>
             <div className="hero-actions">

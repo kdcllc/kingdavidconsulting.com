@@ -16,7 +16,7 @@ const jsonLdTypes = (doc: Document): string[] =>
 const expectedTypes = (route: SiteRoute): string[] => {
   const types: string[] = [];
   if (route.kind === 'home') types.push('WebSite', 'Organization', 'ProfessionalService');
-  if (route.kind === 'service') types.push('ProfessionalService');
+  if (route.kind === 'service') types.push('Service');
   if ((faqsByPath[route.path]?.length ?? 0) >= 1) types.push('FAQPage');
   if (route.path !== '/') types.push('BreadcrumbList');
   return types;
