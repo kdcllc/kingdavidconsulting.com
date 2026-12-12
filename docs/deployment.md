@@ -2,7 +2,7 @@
 
 ## Status
 
-The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/` (two functions, `contact` and `challenge`). `/contact` renders a contact form that fetches a quick-check question from `GET /api/challenge` and posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The site publishes no email address; the form is the only contact channel. JavaScript is required to send: without it the submit button is disabled, and a form-encoded post without a challenge token gets a `303` to the prerendered `/contact/error` page (`/contact/thank-you` only for the silent fake success on honeypot or spam hits).
+The site is an Azure Static Web App with a prerendered frontend and a small managed Functions API in `api/` (`contact` and `challenge` for the contact form, plus the private outreach admin API under `/api/outreach/*`, see [Outreach admin](outreach-admin.md)). `/contact` renders a contact form that fetches a quick-check question from `GET /api/challenge` and posts to `POST /api/contact`; the API sends the message through Azure Communication Services (ACS) Email. The site publishes no email address; the form is the only contact channel. JavaScript is required to send: without it the submit button is disabled, and a form-encoded post without a challenge token gets a `303` to the prerendered `/contact/error` page (`/contact/thank-you` only for the silent fake success on honeypot or spam hits).
 
 > The earlier contact backend (a linked Azure Functions app, Table Storage, Microsoft Graph, Application Insights, Log Analytics) was removed from the repository. Its live Azure, Entra, and GitHub leftovers were removed on 2026-12-05. The one-time owner setup for the new form is in [Contact form setup](contact-setup.md).
 
@@ -64,7 +64,7 @@ The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.c
 
 ### Build output
 
-The build is `tsc -b && vite build && node scripts/prerender.mjs`. It produces static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the contact status pages `/contact/thank-you` and `/contact/error`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
+The build is `tsc -b && vite build && node scripts/prerender.mjs`. It produces static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the contact status pages `/contact/thank-you` and `/contact/error`, the noindex admin shell `/admin`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
 
 To check a build locally, run these in `app/`: `npm run serve:dist` (serves `app/dist` on port 4173) and `npm run verify:dist` (built-site checks). `serve:dist` does not apply the `staticwebapp.config.json` routes or redirects, and `vite preview` does not serve per-route prerendered HTML, so use `serve:dist`.
 
@@ -178,6 +178,7 @@ These are checked on the deployed site; the local servers do not apply Static We
 3. `/azure-consulting-north-carolina` returns a `301`, `/case-studies` (or `/projects` or `/clients`) returns a `301` to `/work`, `/case-studies.md` returns a `301` to `/work.md`, and an old `/blog/<slug>` URL returns a `301` to `moedim.dev`.
 4. An unknown path returns the `404.html` page with status `404`.
 5. A trailing-slash URL returns a `301` to the slash-less URL (`trailingSlash: never`).
+6. **Outreach admin** - signed out, `/admin` and `/api/outreach/leads` redirect to Microsoft sign-in; signed in with the `admin` role, `/admin` lists leads; `curl -I` on `/admin` shows `X-Robots-Tag: noindex, nofollow`. See [Outreach admin](outreach-admin.md).
 
 If the challenge cannot load (for example `CHALLENGE_SECRET` is missing), the form shows "We could not load the quick check." with a "Try again" button and a disabled submit. If the form cannot send, it shows "Your message was not sent. Please try again in a few minutes." The site publishes no email address.
 

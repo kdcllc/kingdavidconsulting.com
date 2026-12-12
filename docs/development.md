@@ -55,7 +55,7 @@ CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflow
 
 ## Analytics
 
-- Microsoft Clarity is initialized in `app/src/main.tsx`. Replace the site ID if needed.
+- Microsoft Clarity is initialized in `app/src/main.tsx`, but not on `/admin` (`shouldTrack` in `app/src/site/routes.ts`). Replace the site ID if needed.
 
 ## Environment
 

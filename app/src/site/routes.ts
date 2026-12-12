@@ -174,6 +174,27 @@ export const CONTACT_STATUS_ROUTES: SiteRoute[] = [
   }),
 ];
 
+/**
+ * Private outreach admin (SWA `admin` role). Deliberately outside siteRoutes: prerendered as a
+ * noindex empty shell only, with no markdown, sitemap or llms entry.
+ */
+export const ADMIN_ROUTE: SiteRoute = route({
+  path: '/admin',
+  title: 'Outreach admin',
+  description: 'Private outreach admin for King David Consulting LLC.',
+  breadcrumb: 'Outreach admin',
+  sitemap: { priority: 0, changefreq: 'yearly' },
+  kind: 'info',
+  noindex: true,
+});
+
+/** True for `/admin`, `/admin/` and `/admin/...`; false for look-alikes such as `/administrator`. */
+export const isAdminPath = (pathname: string): boolean =>
+  pathname === ADMIN_ROUTE.path || pathname.startsWith(`${ADMIN_ROUTE.path}/`);
+
+/** Whether analytics (Microsoft Clarity) may run on `pathname`: never on the admin area. */
+export const shouldTrack = (pathname: string): boolean => !isAdminPath(pathname);
+
 export const getRoute = (path: string): SiteRoute | undefined => {
   const normalized = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
   return siteRoutes.find((r) => r.path === normalized);
