@@ -109,7 +109,7 @@
   },
   "notes": [
     "Discovery documents are static and read-only (GET).",
-    "The only write endpoint is POST /api/contact, which backs the contact form.",
+    "The only public write endpoint is POST /api/contact, which backs the contact form.",
     "To contact the firm, use the contact form listed in site_metadata."
   ]
 }

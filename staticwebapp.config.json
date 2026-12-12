@@ -1,6 +1,38 @@
 {
   "routes": [
     {
+      "route": "/.auth/login/github",
+      "statusCode": 404
+    },
+    {
+      "route": "/.auth/login/twitter",
+      "statusCode": 404
+    },
+    {
+      "route": "/api/outreach/*",
+      "allowedRoles": ["admin"],
+      "headers": {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    {
+      "route": "/admin",
+      "allowedRoles": ["admin"],
+      "headers": {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    {
+      "route": "/admin/*",
+      "allowedRoles": ["admin"],
+      "headers": {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    {
       "route": "/api/*",
       "headers": {
         "Cache-Control": "no-store"
@@ -190,6 +222,10 @@
   },
   "trailingSlash": "never",
   "responseOverrides": {
+    "401": {
+      "redirect": "/.auth/login/aad?post_login_redirect_uri=/admin",
+      "statusCode": 302
+    },
     "404": {
       "rewrite": "/404.html",
       "statusCode": 404
