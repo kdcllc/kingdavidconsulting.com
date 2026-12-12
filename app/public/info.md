@@ -6,7 +6,7 @@ Forward-deployed engineering (FDE) for businesses and ministries: senior Azure a
 
 ## Who We Serve
 
-Businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
+Businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement), worldwide. We take a small number of engagements at a time, and the contact form is the only way to reach us.
 
 ## Services
 

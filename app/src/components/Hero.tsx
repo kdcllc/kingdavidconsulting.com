@@ -25,7 +25,7 @@ const Hero = () => {
             </p>
             <p className="hero-audiences">
               We serve <Link to="/services">businesses on Azure and Microsoft 365</Link> and{' '}
-              <Link to="/for-ministries">churches, ministries and faith-based nonprofits</Link>.
+              <Link to="/for-ministries">churches, ministries and faith-based nonprofits</Link>, worldwide.
             </p>
             <p className="hero-capacity">{CAPACITY_LINE}</p>
             <div className="hero-actions">

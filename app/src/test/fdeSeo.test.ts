@@ -39,6 +39,13 @@ describe('forward-deployed engineering (FDE) search wording', () => {
     }
   });
 
+  it('serves clients worldwide in the organization and every service', () => {
+    expect(ofType(ld('/'), 'Organization')!.areaServed).toBe('Worldwide');
+    for (const route of siteRoutes.filter((r) => r.kind === 'service')) {
+      expect(ofType(jsonLdForRoute(route) as Ld[], 'Service')!.areaServed, route.path).toBe('Worldwide');
+    }
+  });
+
   it('gives the ministries service the ministries audience only', () => {
     const svc = ofType(ld('/for-ministries'), 'Service')!;
     expect(svc.audience).toEqual({ '@type': 'Audience', audienceType: 'Churches, ministries and faith-based nonprofits' });

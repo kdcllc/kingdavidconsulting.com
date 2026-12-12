@@ -5,6 +5,8 @@ import type { Faq, SiteRoute } from './types';
 const CONTEXT = 'https://schema.org';
 const LOGO_URL = `${SITE_ORIGIN}/images/logos/site-logo-large.png`;
 const SERVICE_TYPE = 'Forward-deployed engineering';
+// We take clients anywhere in the world (owner decision, 2026-12-12).
+const AREA_SERVED = 'Worldwide';
 const MINISTRY_PATH = '/for-ministries';
 
 const BUSINESS_AUDIENCE = { '@type': 'BusinessAudience', audienceType: 'Businesses on Azure and Microsoft 365' };
@@ -19,7 +21,7 @@ const organizationJsonLd = () => ({
   url: `${SITE_ORIGIN}/`,
   logo: LOGO_URL,
   description: homeDescription(),
-  areaServed: 'United States',
+  areaServed: AREA_SERVED,
   knowsAbout: ['Forward-deployed engineering', 'AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization', 'Python', 'Rust', 'TypeScript'],
 });
 
@@ -39,7 +41,7 @@ const serviceJsonLd = (route: SiteRoute) => ({
   serviceType: SERVICE_TYPE,
   description: route.description,
   url: absoluteUrl(route.path),
-  areaServed: 'United States',
+  areaServed: AREA_SERVED,
   audience: route.path === MINISTRY_PATH ? MINISTRY_AUDIENCE : [BUSINESS_AUDIENCE, MINISTRY_AUDIENCE],
   provider: {
     '@type': 'Organization',

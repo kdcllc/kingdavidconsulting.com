@@ -4,7 +4,7 @@ Senior Azure and AI engineers who embed with your team and ship production syste
 Forward-deployed engineering (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
 
 WHO WE SERVE
-Businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement). We take a small number of engagements at a time, and the contact form is the only way to reach us.
+Businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript (CTOs, engineering managers and IT directors at small and mid-sized companies), and ministries and faith-based nonprofits (registered 501(c)(3) ministries and nonprofits receive 20% off every engagement), worldwide. We take a small number of engagements at a time, and the contact form is the only way to reach us.
 
 SERVICES
 * Azure Migration and Modernization: https://kingdavidconsulting.com/azure-migration-modernization

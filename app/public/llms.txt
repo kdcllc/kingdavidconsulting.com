@@ -2,7 +2,7 @@
 
 > Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.
 
-King David Consulting provides forward-deployed engineering (FDE): senior engineers work inside your repos, standups and Azure tenant, build and deploy, then hand everything over. We serve businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript, and ministries, churches and faith-based nonprofits (20% off for registered 501(c)(3) organizations). You own all code, IP and documentation.
+King David Consulting provides forward-deployed engineering (FDE): senior engineers work inside your repos, standups and Azure tenant, build and deploy, then hand everything over. We serve businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript, and ministries, churches and faith-based nonprofits (20% off for registered 501(c)(3) organizations), worldwide. You own all code, IP and documentation.
 
 ## Pages
 

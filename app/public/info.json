@@ -4,6 +4,7 @@
   "url": "https://kingdavidconsulting.com/",
   "type": "Professional Services - Forward-Deployed Azure and AI Engineering (FDE)",
   "description": "Forward-deployed engineering (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.",
+  "areaServed": "Worldwide",
   "services": [
     {
       "name": "Azure Migration and Modernization",

@@ -67,7 +67,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     {
       question: 'Who typically hires you?',
       answer:
-        'CTOs, engineering managers and IT directors at Microsoft-oriented small and mid-sized teams, plus ministries and faith-based nonprofits at the stewardship rate. Send us a message through the contact form to confirm fit.',
+        'CTOs, engineering managers and IT directors at Microsoft-oriented small and mid-sized teams, plus ministries and faith-based nonprofits at the stewardship rate, anywhere in the world. Send us a message through the contact form to confirm fit.',
     },
     {
       question: 'Do you only work in .NET?',
