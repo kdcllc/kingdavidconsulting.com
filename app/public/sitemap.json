@@ -8,7 +8,7 @@
       "url": "https://kingdavidconsulting.com/",
       "path": "/",
       "markdown": "https://kingdavidconsulting.com/index.md",
-      "description": "Senior Azure and AI engineers who embed with your team and ship in .NET, Python, Rust and TypeScript. Clear starting prices; you own what we build.",
+      "description": "Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.",
       "priority": 1,
       "changefreq": "weekly"
     },
@@ -17,7 +17,7 @@
       "url": "https://kingdavidconsulting.com/services",
       "path": "/services",
       "markdown": "https://kingdavidconsulting.com/services.md",
-      "description": "Azure migration, .NET modernization, AI agents, Copilot readiness and cost review, delivered by senior engineers who work inside your team.",
+      "description": "Forward-deployed engineering for businesses and ministries: Azure migration, .NET modernization, AI agents, Copilot readiness and Azure cost reviews.",
       "priority": 0.9,
       "changefreq": "monthly"
     },
@@ -107,7 +107,7 @@
       "url": "https://kingdavidconsulting.com/for-ministries",
       "path": "/for-ministries",
       "markdown": "https://kingdavidconsulting.com/for-ministries.md",
-      "description": "Senior Azure and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations.",
+      "description": "Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.",
       "priority": 0.7,
       "changefreq": "monthly"
     },

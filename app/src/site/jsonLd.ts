@@ -1,9 +1,18 @@
 import { faqsByPath } from '../content/faqs';
-import { SITE_NAME, SITE_ORIGIN, absoluteUrl } from './routes';
+import { SITE_NAME, SITE_ORIGIN, absoluteUrl, siteRoutes } from './routes';
 import type { Faq, SiteRoute } from './types';
 
 const CONTEXT = 'https://schema.org';
 const LOGO_URL = `${SITE_ORIGIN}/images/logos/site-logo-large.png`;
+const SERVICE_TYPE = 'Forward-deployed engineering';
+// We take clients anywhere in the world (owner decision, 2026-12-12).
+const AREA_SERVED = 'Worldwide';
+const MINISTRY_PATH = '/for-ministries';
+
+const BUSINESS_AUDIENCE = { '@type': 'BusinessAudience', audienceType: 'Businesses on Azure and Microsoft 365' };
+const MINISTRY_AUDIENCE = { '@type': 'Audience', audienceType: 'Churches, ministries and faith-based nonprofits' };
+
+const homeDescription = (): string | undefined => siteRoutes.find((r) => r.path === '/')?.description;
 
 const organizationJsonLd = () => ({
   '@context': CONTEXT,
@@ -11,8 +20,9 @@ const organizationJsonLd = () => ({
   name: SITE_NAME,
   url: `${SITE_ORIGIN}/`,
   logo: LOGO_URL,
-  areaServed: 'United States',
-  knowsAbout: ['AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization', 'Python', 'Rust', 'TypeScript'],
+  description: homeDescription(),
+  areaServed: AREA_SERVED,
+  knowsAbout: ['Forward-deployed engineering', 'AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization', 'Python', 'Rust', 'TypeScript'],
 });
 
 const websiteJsonLd = () => ({
@@ -22,13 +32,17 @@ const websiteJsonLd = () => ({
   url: `${SITE_ORIGIN}/`,
 });
 
+// Service (not ProfessionalService): each page describes one offering of the one business,
+// and only Service carries serviceType and audience.
 const serviceJsonLd = (route: SiteRoute) => ({
   '@context': CONTEXT,
-  '@type': 'ProfessionalService',
+  '@type': 'Service',
   name: route.serviceName ?? route.title,
+  serviceType: SERVICE_TYPE,
   description: route.description,
   url: absoluteUrl(route.path),
-  areaServed: 'United States',
+  areaServed: AREA_SERVED,
+  audience: route.path === MINISTRY_PATH ? MINISTRY_AUDIENCE : [BUSINESS_AUDIENCE, MINISTRY_AUDIENCE],
   provider: {
     '@type': 'Organization',
     name: SITE_NAME,

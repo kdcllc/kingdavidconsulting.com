@@ -2,8 +2,9 @@
   "site": "King David Consulting LLC",
   "domain": "kingdavidconsulting.com",
   "url": "https://kingdavidconsulting.com/",
-  "type": "Professional Services - Embedded Azure and AI Engineering",
-  "description": "Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.",
+  "type": "Professional Services - Forward-Deployed Azure and AI Engineering (FDE)",
+  "description": "Forward-deployed engineering (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.",
+  "areaServed": "Worldwide",
   "services": [
     {
       "name": "Azure Migration and Modernization",
@@ -33,7 +34,7 @@
       "name": "Technology Consulting for Ministries",
       "url": "https://kingdavidconsulting.com/for-ministries",
       "markdown": "https://kingdavidconsulting.com/for-ministries.md",
-      "description": "Senior Azure and AI engineering for churches, ministries and faith-based nonprofits, at 20% off for registered 501(c)(3) organizations."
+      "description": "Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s."
     },
     {
       "name": "Azure Cost Optimization",

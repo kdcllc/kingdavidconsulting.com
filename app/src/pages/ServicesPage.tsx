@@ -12,9 +12,9 @@ export function ServicesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Services"
-        title="Services for Azure and Microsoft teams, built and shipped by embedded engineers in the language you run."
-        description="Choose the problem closest to yours. Each service has a priced entry offer, and our engineers work inside your repos and tenant to deliver it."
+        eyebrow="Forward-deployed engineering services"
+        title="Services for businesses and ministries on Azure and Microsoft, built and shipped by forward-deployed engineers in the language you run."
+        description="Choose the problem closest to yours. Each service has a priced entry offer, and our engineers work inside your repos and tenant to deliver it. Ministries and nonprofits can also start from our ministries page."
         primaryAction={{ label: 'Tell us about your project', href: '/contact' }}
         secondaryAction={{ label: 'See pricing', href: '/pricing', variant: 'secondary' }}
       />
