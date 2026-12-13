@@ -38,7 +38,7 @@ function setup(opts: { recent?: string; sendError?: unknown; previewError?: unkn
     if (opts.previewError) throw opts.previewError
     return previewFor(draft, opts.recent ?? '')
   })
-  const sendEmail = vi.fn(async (_id: string, _req: EmailSendRequest) => {
+  const sendEmail = vi.fn<(id: string, req: EmailSendRequest) => Promise<EmailSentResponse>>(async () => {
     if (opts.sendError) throw opts.sendError
     return sent
   })
