@@ -82,6 +82,20 @@ jobs:
         run: npm run build
         working-directory: api
 
+      # The lead connector package loads dist/mcp/main.js; check it was built.
+      - name: Check the lead connector entry is built
+        run: test -f dist/mcp/main.js || { echo '::error::api/dist/mcp/main.js is missing'; exit 1; }
+        working-directory: api
+
+      # Compile-checks the Bicep files (no Azure sign-in; the Azure CLI is on the runner).
+      - name: Build Bicep
+        working-directory: ${{ github.workspace }}
+        run: |
+          az bicep install --only-show-errors
+          for f in infra/main.bicep infra/mcp-connector.bicep; do
+            az bicep build --file "$f" --stdout > /dev/null
+          done
+
   # Gitleaks runs from the license-free container image. We do not use
   # gitleaks/gitleaks-action because it requires a license key for org repos.
   secret-scan:

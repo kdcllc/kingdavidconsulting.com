@@ -82,6 +82,7 @@ afterEach(() => {
   delete process.env.STORAGE_CONNECTION_STRING
   delete process.env.ACS_CONNECTION_STRING
   for (const k of Object.keys(OUTREACH_ENV)) delete process.env[k]
+  delete process.env.MCP_RESOURCE_URL
 })
 
 describe('outreach function wiring', () => {
@@ -96,6 +97,9 @@ describe('outreach function wiring', () => {
       'outreach-emailPreview',
       'outreach-email',
       'unsubscribe',
+      'oauth-register',
+      'oauth-authorize',
+      'oauth-token',
     ])
     const r = (n: string) => ({ methods: registrations.get(n)!.methods, authLevel: registrations.get(n)!.authLevel, route: registrations.get(n)!.route })
     expect(r('outreach-leads')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.leads })
@@ -105,6 +109,9 @@ describe('outreach function wiring', () => {
     expect(r('outreach-emailPreview')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.emailPreview })
     expect(r('outreach-email')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.email })
     expect(r('unsubscribe')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'unsubscribe' })
+    expect(r('oauth-register')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'oauth/register' })
+    expect(r('oauth-authorize')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'oauth/authorize' })
+    expect(r('oauth-token')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'oauth/token' })
     expect(r('contact')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'contact' })
     expect(r('challenge')).toEqual({ methods: ['GET'], authLevel: 'anonymous', route: 'challenge' })
     for (const route of Object.values(OUTREACH_FUNCTION_ROUTES)) expect(route.startsWith('admin')).toBe(false)
@@ -179,5 +186,32 @@ describe('proposal email wiring', () => {
     expect(on.status).toBe(200)
     expect(on.headers).toMatchObject({ 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' })
     expect(on.body).toContain('name="t"')
+  })
+
+  it('wires the connector sign-in: not set up without MCP_RESOURCE_URL, then sign-in first', async () => {
+    const authorize = (principal?: string) => ({
+      method: 'GET',
+      url:
+        'https://internal.example.test/api/oauth/authorize?response_type=code&client_id=kdc-0123456789abcdef0123456789abcdef' +
+        '&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&code_challenge=' + 'c'.repeat(43) + '&code_challenge_method=S256',
+      params: {},
+      query: new URLSearchParams(),
+      headers: new Headers(principal ? { 'x-ms-client-principal': principal } : {}),
+      text: async () => '',
+    })
+    const off = await call('oauth-authorize', authorize(ADMIN))
+    expect(off.status).toBe(503)
+    process.env.MCP_RESOURCE_URL = 'https://func-mcp.example.test/mcp'
+    const anon = await call('oauth-authorize', authorize())
+    expect(anon.status).toBe(302)
+    expect(anon.headers?.Location).toMatch(/^\/\.auth\/login\/aad\?post_login_redirect_uri=%2Fapi%2Foauth%2Fauthorize%3F/)
+    expect(tablesCreated).toEqual([])
+    const consent = await call('oauth-authorize', authorize(ADMIN))
+    expect(consent.status).toBe(200)
+    expect(tablesCreated).toEqual(['mcpauth'])
+  })
+
+  it('never registers the MCP server itself on the site API', () => {
+    expect([...registrations.keys()].some((n) => n.startsWith('mcp') || n.includes('protected-resource'))).toBe(false)
   })
 })

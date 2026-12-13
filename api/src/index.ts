@@ -13,6 +13,8 @@ import { OUTREACH_HANDLERS, type EmailSender, type OutreachHandler } from './lib
 import { readEmailConfig } from './lib/outreach/email.js'
 import { handleUnsubscribe } from './lib/outreach/unsubscribe.js'
 import { error as outreachError } from './lib/outreach/respond.js'
+import { AUTH_TABLE, createAuthStore, type AuthStore, type AuthTableLike } from './lib/oauth/store.js'
+import { handleAuthorize, handleRegister, handleToken, OAUTH_ROUTES, type OAuthDeps, type OAuthReq, type OAuthRes } from './lib/oauth/server.js'
 import {
   ACTIVITIES_TABLE,
   createOutreachStore,
@@ -206,3 +208,52 @@ export async function unsubscribeHandler(request: HttpRequest, context: Invocati
 }
 
 app.http('unsubscribe', { methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'unsubscribe', handler: unsubscribeHandler })
+
+// --- Claude connector sign-in (/api/oauth/*, anonymous) ----------------------------
+// OAuth for the lead connector's MCP server, which runs on its own Function App. Only a
+// signed-in site admin can approve a connection; tokens are stored hashed in the mcpauth table.
+let authStore: AuthStore | undefined
+async function getAuthStore(log: Log): Promise<AuthStore | null> {
+  const cs = process.env.STORAGE_CONNECTION_STRING
+  if (!cs) {
+    log('missing app setting(s): STORAGE_CONNECTION_STRING')
+    return null
+  }
+  if (!authStore) {
+    const t = TableClient.fromConnectionString(cs, AUTH_TABLE)
+    try {
+      await t.createTable() // no-op when it already exists
+    } catch (err) {
+      const e = err as { statusCode?: number; code?: string; name?: string }
+      log(`createTable ${AUTH_TABLE} failed`, e?.statusCode ?? e?.code ?? e?.name) // best effort
+    }
+    authStore = createAuthStore(t as unknown as AuthTableLike)
+  }
+  return authStore
+}
+
+function oauthFunction(handler: (req: OAuthReq, deps: OAuthDeps) => Promise<OAuthRes>) {
+  return async (request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> => {
+    const log: Log = (...a) => context.log(...a)
+    try {
+      const req: OAuthReq = { ...(await toReq(request)), method: request.method, url: request.url }
+      return await handler(req, {
+        config: {
+          issuer: (process.env.SITE_ORIGIN || 'https://kingdavidconsulting.com').replace(/\/$/, ''),
+          resource: process.env.MCP_RESOURCE_URL || undefined,
+        },
+        getStore: () => getAuthStore(log),
+        now: () => Date.now(),
+        log,
+      })
+    } catch (err) {
+      const e = err as { statusCode?: number; code?: string; name?: string }
+      log('oauth failed', e?.statusCode ?? e?.code ?? e?.name)
+      return { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, jsonBody: { error: 'server_error' } }
+    }
+  }
+}
+
+app.http('oauth-register', { methods: ['POST'], authLevel: 'anonymous', route: OAUTH_ROUTES.register, handler: oauthFunction((req) => handleRegister(req)) })
+app.http('oauth-authorize', { methods: ['GET', 'POST'], authLevel: 'anonymous', route: OAUTH_ROUTES.authorize, handler: oauthFunction(handleAuthorize) })
+app.http('oauth-token', { methods: ['POST'], authLevel: 'anonymous', route: OAUTH_ROUTES.token, handler: oauthFunction(handleToken) })

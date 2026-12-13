@@ -2,6 +2,13 @@ name: Deploy
 
 # Production deploy: runs only after a merge to master/main (or manually).
 # It never runs for proposed changes, so the deployment token is not exposed to them.
+#
+# After the site, it creates or updates the Claude lead connector's own Function App from
+# infra/mcp-connector.bicep and deploys its code (Azure sign-in by OIDC with the same production
+# secrets as the Infrastructure workflow). The site is already live when that part runs, so a
+# connector failure never holds back the site. Optional repository variables:
+# AZURE_RESOURCE_GROUP (else found from the Static Web App) and MCP_LOCATION (else the storage
+# account's region).
 on:
   push:
     branches:
@@ -11,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: deploy-production
@@ -20,7 +28,7 @@ jobs:
   deploy:
     name: Verify and deploy to swa-kdcllc-prod
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment:
       name: production
       url: https://kingdavidconsulting.com
@@ -75,6 +83,20 @@ jobs:
         run: npm prune --omit=dev
         working-directory: api
 
+      # The lead connector runs the same compiled code with its own host.json and package.json
+      # (main: dist/mcp/main.js, routePrefix ""). Packaged outside api/ so the site upload is unchanged.
+      - name: Package the lead connector
+        run: |
+          set -eu
+          pkg="$RUNNER_TEMP/mcp-package"
+          rm -rf "$pkg" "$RUNNER_TEMP/mcp.zip"
+          mkdir -p "$pkg"
+          cp -R api/dist api/node_modules "$pkg/"
+          rm -rf "$pkg/node_modules/.bin"
+          cp connector/host.json connector/package.json "$pkg/"
+          test -f "$pkg/dist/mcp/main.js" || { echo '::error::api/dist/mcp/main.js is missing'; exit 1; }
+          (cd "$pkg" && zip -qr "$RUNNER_TEMP/mcp.zip" .)
+
       # app/vite.config.ts copies staticwebapp.config.json into app/dist during
       # the build, so the uploaded artifact carries the SWA routing config.
       - name: Build
@@ -104,3 +126,72 @@ jobs:
           api_location: api
           skip_app_build: true
           skip_api_build: true
+
+      - name: Check Azure sign-in secrets
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          missing=""
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
+            if [ -z "${!name}" ]; then
+              missing="${missing:+$missing, }$name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing production environment secret(s) for the lead connector: $missing. The site itself is deployed."
+            exit 1
+          fi
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Creates the Function App on the first run, then keeps it in line with the Bicep file.
+      - name: Deploy the lead connector
+        env:
+          SWA: swa-kdcllc-prod
+          RG_VAR: ${{ vars.AZURE_RESOURCE_GROUP }}
+          LOCATION_VAR: ${{ vars.MCP_LOCATION }}
+        run: |
+          set -euo pipefail
+          rg="$RG_VAR"
+          if [ -z "$rg" ]; then
+            rg=$(az resource list --name "$SWA" --resource-type Microsoft.Web/staticSites --query "[0].resourceGroup" --output tsv)
+          fi
+          if [ -z "$rg" ]; then
+            echo "::error::Could not find the resource group of $SWA. Set the AZURE_RESOURCE_GROUP repository variable."
+            exit 1
+          fi
+          location="$LOCATION_VAR"
+          if [ -z "$location" ]; then
+            location=$(az resource list --resource-group "$rg" --resource-type Microsoft.Storage/storageAccounts --query "[0].location" --output tsv)
+          fi
+          if [ -z "$location" ]; then
+            echo "::error::No storage account in $rg. Run the Infrastructure workflow first."
+            exit 1
+          fi
+
+          out=$(az deployment group create --resource-group "$rg" --name mcp-connector \
+            --template-file infra/mcp-connector.bicep --parameters location="$location" \
+            --query properties.outputs --output json)
+          app=$(jq -r '.functionAppName.value' <<<"$out")
+          url=$(jq -r '.mcpResourceUrl.value' <<<"$out")
+
+          # The site's sign-in pages issue tokens only for this URL.
+          az staticwebapp appsettings set --name "$SWA" --resource-group "$rg" \
+            --setting-names "MCP_RESOURCE_URL=$url" --output none
+
+          az functionapp deployment source config-zip --resource-group "$rg" --name "$app" \
+            --src "$RUNNER_TEMP/mcp.zip" --output none
+
+          {
+            echo "### Claude lead connector"
+            echo
+            echo "- Function App: \`$app\` ($location)"
+            echo "- Connector URL to add in Claude: $url"
+          } >> "$GITHUB_STEP_SUMMARY"

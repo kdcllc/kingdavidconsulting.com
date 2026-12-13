@@ -1,0 +1,10 @@
+{
+  "name": "kdc-lead-connector",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "dist/mcp/main.js",
+  "engines": {
+    "node": ">=22"
+  }
+}

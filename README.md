@@ -49,13 +49,15 @@ kingdavidconsulting.com/
 │   ├── vite.config.ts
 │   └── package.json
 ├── api/                        # Azure Functions (TypeScript, v4): /api/contact, /api/challenge and the private /api/outreach/*
-│   ├── src/                    # index.ts, lib/ (lib/outreach/ for the admin API), shared/contract.ts, shared/outreach.ts
+│   ├── src/                    # index.ts, lib/ (lib/outreach/ admin API, lib/oauth/ connector sign-in), mcp/ (Claude lead connector), shared/
 │   ├── local.settings.example.json
 │   └── package.json
 ├── infra/                      # Bicep infrastructure
 │   ├── main.bicep             # Resource group-scoped deployment
 │   ├── main.json              # Compiled ARM template of main.bicep (generated; do not hand-edit)
+│   ├── mcp-connector.bicep    # Claude lead connector Function App (deployed by the Deploy workflow)
 │   └── abbreviations.json     # Resource naming conventions
+├── connector/                  # host.json and package.json for the lead connector's Function App package
 ├── docs/                       # Project documentation
 │   ├── README.md               # Index of the docs
 │   ├── deployment.md
@@ -302,7 +304,7 @@ The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platfo
 
 ### Static Web App app settings
 
-The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`. A missing `CHALLENGE_SECRET` makes both `GET /api/challenge` and `POST /api/contact` return `500` `server` (a form-encoded contact POST gets a 303 to `/contact/error`); any other missing setting fails only `POST /api/contact`. Both log "missing app setting(s)". The `Infrastructure` workflow sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, sets `CONTACT_TO` from the secret (keeping an existing value when the secret is empty), and generates `IP_HASH_SALT` and `CHALLENGE_SECRET` only once each (never overwritten). Proposal emails from the outreach admin also use `OUTREACH_MAIL_FROM`, `OUTREACH_SENDER_NAME`, `OUTREACH_REPLY_TO`, `OUTREACH_POSTAL_ADDRESS` and `UNSUBSCRIBE_SECRET`, which the same workflow sets from production secrets (see [docs/outreach-admin.md](docs/outreach-admin.md#proposal-emails)); without them only proposal emails are off.
+The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`. A missing `CHALLENGE_SECRET` makes both `GET /api/challenge` and `POST /api/contact` return `500` `server` (a form-encoded contact POST gets a 303 to `/contact/error`); any other missing setting fails only `POST /api/contact`. Both log "missing app setting(s)". The `Infrastructure` workflow sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, sets `CONTACT_TO` from the secret (keeping an existing value when the secret is empty), and generates `IP_HASH_SALT` and `CHALLENGE_SECRET` only once each (never overwritten). Proposal emails from the outreach admin also use `OUTREACH_MAIL_FROM`, `OUTREACH_SENDER_NAME`, `OUTREACH_REPLY_TO`, `OUTREACH_POSTAL_ADDRESS` and `UNSUBSCRIBE_SECRET`, which the same workflow sets from production secrets (see [docs/outreach-admin.md](docs/outreach-admin.md#proposal-emails)); without them only proposal emails are off. The Claude lead connector's sign-in (`/api/oauth/*`) uses `MCP_RESOURCE_URL`, which the Deploy workflow sets when it creates or updates the connector's Function App (see [docs/outreach-admin.md](docs/outreach-admin.md#claude-connector-add-leads-from-claude)).
 
 ### Owner setup (one time)
 

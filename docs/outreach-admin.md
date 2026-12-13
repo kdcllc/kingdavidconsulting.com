@@ -150,6 +150,40 @@ repository, and the workflow masks them in its logs.
 (`Microsoft.Communication/emailServices/domains/senderUsernames`) when the `OUTREACH_SENDER_USERNAME`
 secret is set. The domain's built-in `DoNotReply` sender, used by the contact form, is unchanged.
 
+## Claude connector (add leads from Claude)
+
+Claude can read and add leads directly, so a lead list no longer has to go through a spreadsheet. The
+connector is an MCP server that runs on its own small Function App; Claude signs in to it through the site.
+
+- **What Claude can do:** `find_leads` (search by organization, contact, email, website, country or notes,
+  with an optional status), `get_lead` (one lead with its latest activity), `add_leads` (up to 50 per call,
+  `source` defaults to `Claude`, duplicates skipped exactly as in the CSV import) and `add_note` (a note in
+  the lead's activity log; it does not count as contact). **No tool sends email, edits a lead's details or
+  deletes anything.** Proposal emails are still sent only from the admin, after a preview.
+- **Where it runs:** the Function App `func-mcp-<suffix>` (Flex Consumption, Linux, Node 22) from
+  [`infra/mcp-connector.bicep`](../infra/mcp-connector.bicep). The Deploy workflow creates it on the first
+  deploy after this change and updates it on every deploy after that (see `deploy.yml`). Its URL, ending in
+  `/mcp`, is in the Deploy run's summary. It reuses the existing storage account: the lead tables, an
+  `mcpauth` table for sign-in state, and a private `mcp-deploy` blob container for its code. Its code is
+  `api/src/mcp/`; [`connector/`](../connector) holds its `host.json` and `package.json`.
+- **How Claude signs in (OAuth 2.1):** the site is the authorization server.
+  `/.well-known/oauth-authorization-server` (a static file) lists `/api/oauth/register`,
+  `/api/oauth/authorize` and `/api/oauth/token`. Registration accepts only Claude's callback
+  (`https://claude.ai/api/mcp/auth_callback` or `https://claude.com/...`) and loopback
+  `http://localhost/callback` or `http://127.0.0.1/callback` on any port (Claude Code). `authorize` sends a
+  signed-out visitor to Microsoft sign-in and back, refuses anyone without the `admin` role, and shows a
+  consent page (Allow or Cancel) that can't be framed. PKCE S256 is required; codes last 5 minutes and work
+  once; access tokens last 1 hour; refresh tokens last 30 days and change on every use. Only SHA-256 hashes
+  of codes and tokens are stored. Tokens are issued only for the URL in the site setting `MCP_RESOURCE_URL`,
+  which the Deploy workflow sets; until it is set, `authorize` answers that the connector is not set up.
+- **Why the Function App is safe on its own:** it is not linked to the Static Web App and never reads
+  `x-ms-client-principal`; every call needs a Bearer token from the site's sign-in, checked against the
+  `mcpauth` table. Without one it answers `401` with `WWW-Authenticate` pointing at
+  `/.well-known/oauth-protected-resource/mcp`.
+- **Cutting off access:** removing your `admin` role stops new connections. To end existing ones at once,
+  delete the rows in the `mcpauth` table (Azure portal → storage account → Storage browser → Tables);
+  Claude then has to connect again.
+
 ## How access is enforced
 
 Access is checked twice: by Static Web Apps before a request reaches the page or the API, and again by the
@@ -204,6 +238,12 @@ require a role, so public pages never produce a `401`.
    Infrastructure → Run workflow on `master`). It creates the sender on the email domain and sets the app
    settings; its summary lists any setting that is still missing. Send yourself a test email from a lead
    with your own address before emailing anyone else.
+6. **Connect Claude.** After the next Deploy run, copy the connector URL (ending in `/mcp`) from the run's
+   summary. In Claude, open Settings → Connectors → Add custom connector, paste the URL and connect. Sign in
+   with the Microsoft account that has the `admin` role and choose **Allow**. The Deploy workflow uses the
+   same production secrets as the Infrastructure workflow (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+   `AZURE_SUBSCRIPTION_ID`), and its Azure identity needs to be able to create a Function App in the
+   resource group (Contributor on the group is enough).
 
 The admin itself uses the existing `STORAGE_CONNECTION_STRING`, and Static Web Apps' built-in Microsoft
 sign-in needs no app registration. To remove someone's access, delete
