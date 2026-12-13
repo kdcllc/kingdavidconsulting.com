@@ -110,3 +110,23 @@ describe('staticwebapp.config.json public behavior unchanged', () => {
     }
   })
 })
+
+describe('staticwebapp.config.json Claude connector sign-in', () => {
+  it('serves the OAuth metadata from its JSON file, readable from any origin', () => {
+    expect(find('/.well-known/oauth-authorization-server')).toEqual({
+      route: '/.well-known/oauth-authorization-server',
+      rewrite: '/.well-known/oauth-authorization-server.json',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    })
+    const file = resolve(import.meta.dirname, '../../public/.well-known/oauth-authorization-server.json')
+    const metadata = JSON.parse(readFileSync(file, 'utf8')) as { issuer: string; authorization_endpoint: string }
+    expect(metadata.issuer).toBe('https://kingdavidconsulting.com')
+    expect(metadata.authorization_endpoint).toBe('https://kingdavidconsulting.com/api/oauth/authorize')
+  })
+
+  it('keeps /api/oauth/* anonymous (the handler checks the admin role), no-store and noindex, before /api/*', () => {
+    const r = find('/api/oauth/*')
+    expect(r).toEqual({ route: '/api/oauth/*', headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } })
+    expect(indexOf('/api/oauth/*')).toBeLessThan(indexOf('/api/*'))
+  })
+})

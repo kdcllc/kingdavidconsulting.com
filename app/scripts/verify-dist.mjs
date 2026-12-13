@@ -190,7 +190,17 @@ async function main() {
   }
   check(robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`), 'dist/robots.txt: missing Sitemap line');
 
-  console.log(`verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots)`);
+  // Claude connector sign-in metadata (dot folder copied from public/)
+  let oauth;
+  try {
+    oauth = JSON.parse(await read('.well-known/oauth-authorization-server.json'));
+  } catch (error) {
+    if (error?.isVerifyFailure) throw error;
+    fail('dist/.well-known/oauth-authorization-server.json: invalid JSON');
+  }
+  check(oauth.issuer === SITE_ORIGIN, `dist/.well-known/oauth-authorization-server.json: issuer must be ${SITE_ORIGIN}`);
+
+  console.log(`verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots), OAuth metadata`);
 }
 
 try {

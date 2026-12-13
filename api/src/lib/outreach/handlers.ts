@@ -15,7 +15,6 @@ import {
   type EmailPreviewResponse,
   type EmailSentResponse,
   type ImportResponse,
-  type ImportRowError,
   type Lead,
   type LeadListResponse,
   type LeadResponse,
@@ -27,6 +26,7 @@ import { MailThrottledError, type Mailer } from '../mailer.js'
 import { requireAdmin } from './auth.js'
 import { buildProposalEmail, type EmailConfig } from './email.js'
 import { error, noContent, reply } from './respond.js'
+import { importLeadRows } from './leadImport.js'
 import type { OutreachStore } from './store.js'
 
 export interface OutreachParams {
@@ -373,12 +373,6 @@ export const sendEmail: OutreachHandler = async (req, params, deps) => {
   })
 }
 
-/** Dedupe keys: lowercase email, or (no email) lowercase organization + website. */
-const dedupeKey = (l: Pick<Lead, 'email' | 'organization' | 'website'>): string =>
-  l.email
-    ? `email:${l.email.toLowerCase()}`
-    : `org:${l.organization.toLowerCase()}\u0000${l.website.toLowerCase()}`
-
 /**
  * POST outreach/import { leads: unknown[] } → 200 { created, skipped, errors }.
  * Rows are validated one by one; duplicates of an existing lead or of an earlier row are skipped.
@@ -396,31 +390,8 @@ export const importLeads: OutreachHandler = async (req, _params, deps) => {
     if (rows.length > IMPORT_MAX_ROWS) return validationFailed({ leads: 'too_long' })
     const s = await store(deps)
     if (!s.ok) return s.res
-    const existing = await op('listLeads', () => s.store.listLeads())
-    const seen = new Set<string>()
-    for (const l of existing) {
-      if (l.email) seen.add(dedupeKey(l))
-      seen.add(dedupeKey({ email: '', organization: l.organization, website: l.website }))
-    }
-    const result: ImportResponse = { created: 0, skipped: 0, errors: [] }
-    const now = nowIso(deps)
-    for (let row = 0; row < rows.length; row++) {
-      const v = validateLead(rows[row])
-      if (!v.ok) {
-        const e: ImportRowError = { row, errors: v.errors }
-        result.errors.push(e)
-        continue
-      }
-      const key = dedupeKey(v.value)
-      if (seen.has(key)) {
-        result.skipped += 1
-        continue
-      }
-      await op('importLead', () => s.store.createLead(v.value, now))
-      seen.add(key)
-      if (v.value.email) seen.add(dedupeKey({ ...v.value, email: '' }))
-      result.created += 1
-    }
+    const { created, skipped, errors } = await importLeadRows(s.store, rows, nowIso(deps), { op })
+    const result: ImportResponse = { created, skipped, errors }
     return reply(200, result)
   })
 }
