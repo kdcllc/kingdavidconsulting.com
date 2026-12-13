@@ -28,6 +28,7 @@ const previewFor = (draft: EmailDraft, recentlyEmailedOn = ''): EmailPreview => 
   replyTo: 'replies@example.test',
   subject: draft.subject,
   text: `${draft.body}\n\nFOOTER-LINE\n`,
+  html: '<p>HTML-COPY</p>',
   recentlyEmailedOn,
 })
 
@@ -87,6 +88,9 @@ describe('EmailComposer', () => {
     expect(screen.queryByRole('button', { name: /^Send to/ })).toBeNull()
     const send = await preview()
     const shown = screen.getByLabelText('Email preview')
+    const frame = screen.getByTitle('Email as the recipient sees it')
+    expect(frame).toHaveAttribute('srcdoc', '<p>HTML-COPY</p>')
+    expect(frame).toHaveAttribute('sandbox', '')
     expect(shown).toHaveTextContent('Test Sender <sender@example.test>')
     expect(shown).toHaveTextContent('dana@example.org')
     expect(shown).toHaveTextContent('replies@example.test')

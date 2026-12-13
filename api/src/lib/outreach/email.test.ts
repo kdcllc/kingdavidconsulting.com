@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   COMPANY_LINE,
+  COMPANY_NAME,
   DEFAULT_SITE_ORIGIN,
   buildProposalEmail,
   readEmailConfig,
@@ -99,6 +100,7 @@ describe('buildProposalEmail', () => {
       replyTo: 'replies@example.test',
       subject: 'Hello',
       text,
+      html: message.content.html,
     })
   })
 
@@ -111,6 +113,47 @@ describe('buildProposalEmail', () => {
     const { message } = buildProposalEmail({ config, lead, draft: { subject: 'S', body: '<script>"x" & \'y\'</script>', proposalUrl: '' } })
     expect(message.content.html).toContain('&lt;script&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/script&gt;')
     expect(message.content.html).not.toContain('<script>')
-    expect(message.content.html?.startsWith('<div style="white-space:pre-wrap">')).toBe(true)
+  })
+
+  const html = (body: string, proposalUrl = '', c = config): string =>
+    buildProposalEmail({ config: c, lead, draft: { subject: 'S', body, proposalUrl } }).message.content.html ?? ''
+
+  it('keeps paragraphs, line breaks and bullets as real markup', () => {
+    const h = html('Hi Dana,\n\nOne\nTwo\n\n- First\n- Second\n\nBest regards,')
+    expect(h).toMatch(/<p [^>]*>Hi Dana,<\/p>/)
+    expect(h).toMatch(/<p [^>]*>One<br>Two<\/p>/)
+    expect(h).toMatch(/<ul [^>]*><li [^>]*>First<\/li><li [^>]*>Second<\/li><\/ul>/)
+    expect(h).toMatch(/Best regards,<br><strong [^>]*>Test Sender<\/strong>/)
+    expect(h).not.toContain('white-space')
+  })
+
+  it('puts the proposal button, and its plain-text line, before the sign-off', () => {
+    const draft = { subject: 'S', body: 'Hi,\n\nBest regards,', proposalUrl: 'https://example.com/p?a=1&b=2' }
+    const { message, preview } = buildProposalEmail({ config, lead, draft })
+    const h = message.content.html ?? ''
+    expect(h).toContain('href="https://example.com/p?a=1&amp;b=2"')
+    expect(h.indexOf('View the proposal')).toBeLessThan(h.indexOf('Best regards,'))
+    expect(preview.text.startsWith('Hi,\n\nProposal: https://example.com/p?a=1&b=2\n\nBest regards,\n\nTest Sender\n')).toBe(true)
+    expect(html('Hi,')).not.toContain('View the proposal')
+  })
+
+  it('links https URLs only, without trailing punctuation or attribute breakout', () => {
+    const h = html('See https://example.com/a. Not javascript:alert(1) or https://x.test/"onclick="y')
+    expect(h).toMatch(/<a href="https:\/\/example\.com\/a" [^>]*>https:\/\/example\.com\/a<\/a>\. Not javascript:alert\(1\)/)
+    expect(h).toContain('&quot;onclick=&quot;y')
+    expect(h).not.toContain('"onclick=')
+  })
+
+  it('carries the postal address and an unsubscribe link in the HTML footer', () => {
+    const h = html('Hi')
+    expect(h).toContain('1 Test Street, Testville')
+    expect(h).toMatch(/<a href="https:\/\/kingdavidconsulting\.com\/api\/unsubscribe\?t=[^"]+" [^>]*>Unsubscribe<\/a>/)
+  })
+
+  it('does not repeat a company-name sender in the plain text', () => {
+    const { preview } = buildProposalEmail({
+      config: { ...config, senderName: COMPANY_NAME }, lead, draft: { subject: 'S', body: 'Hi', proposalUrl: '' },
+    })
+    expect(preview.text.startsWith(`Hi\n\n${COMPANY_LINE}\n1 Test Street, Testville\n`)).toBe(true)
   })
 })
