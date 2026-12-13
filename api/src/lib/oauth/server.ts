@@ -135,7 +135,7 @@ const PAGE_HEADERS = {
 function page(status: number, title: string, inner: string): OAuthRes {
   const body = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)} · King David Consulting</title>
+<title>${escapeHtml(title)} · King David Consulting LLC</title>
 <style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5;color:#1a1a1a}
 button{font:inherit;padding:.6rem 1.2rem;margin-right:.5rem;border-radius:.4rem;border:1px solid #555;background:#fff;cursor:pointer}
 button[value=approve]{background:#1d3557;color:#fff;border-color:#1d3557}ul{padding-left:1.2rem}.muted{color:#555;font-size:.9rem}</style>

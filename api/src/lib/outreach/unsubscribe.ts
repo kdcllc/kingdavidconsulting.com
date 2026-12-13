@@ -51,13 +51,13 @@ const confirmPage = (token: string): HtmlRes =>
   page(
     200,
     'Unsubscribe',
-    '<p>Stop getting emails from King David Consulting?</p>' +
+    '<p>Stop getting emails from King David Consulting LLC?</p>' +
       `<form method="post" action="${UNSUBSCRIBE_PATH}"><input type="hidden" name="t" value="${escAttr(token)}">` +
       '<button type="submit">Unsubscribe</button></form>',
   )
 
 const donePage = (): HtmlRes =>
-  page(200, 'You are unsubscribed', '<p>You won’t get more emails from King David Consulting.</p>')
+  page(200, 'You are unsubscribed', '<p>You won’t get more emails from King David Consulting LLC.</p>')
 
 const unavailablePage = (status: number): HtmlRes =>
   page(

@@ -132,7 +132,7 @@ export const AIStrategyRoadmapPage = () => (
             </ul>
           </article>
           <article className="pillar-card">
-            <h3>How King David Consulting helps</h3>
+            <h3>How King David Consulting LLC helps</h3>
             <p>{stage.howWeHelp}</p>
             <ul className="roadmap-link-list">
               {stage.relatedServicePaths.map((path) => (
@@ -199,7 +199,7 @@ export const AIStrategyRoadmapPage = () => (
             <cite>{ROADMAP_SOURCE.title}</cite>
           )}
           , published by {ROADMAP_SOURCE.publisher}. All explanations on this page are written in our own words and describe how
-          King David Consulting applies the framework.
+          King David Consulting LLC applies the framework.
         </p>
       </div>
     </section>

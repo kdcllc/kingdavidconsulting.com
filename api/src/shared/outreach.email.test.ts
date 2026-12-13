@@ -8,6 +8,7 @@ import {
   OUTREACH_FUNCTION_ROUTES,
   defaultTemplateFor,
   fillTemplate,
+  withCompanyLlc,
   lastEmailWithin,
   leadOpener,
   validateEmailDraft,
@@ -107,30 +108,48 @@ describe('templates', () => {
   const lead = { contactName: 'Dana', organization: 'Beth Shalom', notes: 'Opener: Your Sukkot outreach caught my eye.', type: 'ministry' as const }
 
   it('fills name, organization and opener', () => {
-    const body = fillTemplate(EMAIL_TEMPLATES.ministry.body, lead)
-    expect(body.startsWith('Hi Dana,\n\nYour Sukkot outreach caught my eye.\n\nI run King David Consulting')).toBe(true)
+    const body = fillTemplate(EMAIL_TEMPLATES.ministry_intro.body, lead)
+    expect(body.startsWith('Hi Dana,\n\nYour Sukkot outreach caught my eye.\n\nI run King David Consulting LLC')).toBe(true)
     expect(body).not.toContain('{{')
-    expect(fillTemplate(EMAIL_TEMPLATES.ministry.subject, lead)).toBe("Engineering help for Beth Shalom's ministry tech")
+    expect(fillTemplate(EMAIL_TEMPLATES.ministry_intro.subject, lead)).toBe("Engineering help for Beth Shalom's ministry tech")
   })
 
   it('falls back to "<organization> team" and drops the opener line when there is none', () => {
-    const body = fillTemplate(EMAIL_TEMPLATES.business.body, { ...lead, contactName: '  ', notes: '' })
-    expect(body.startsWith('Hi Beth Shalom team,\n\nI run King David Consulting')).toBe(true)
+    const body = fillTemplate(EMAIL_TEMPLATES.business_intro.body, { ...lead, contactName: '  ', notes: '' })
+    expect(body.startsWith('Hi Beth Shalom team,\n\nI run King David Consulting LLC')).toBe(true)
     expect(body).not.toContain('\n\n\n')
   })
 
-  it('picks ministry for ministry leads and business otherwise', () => {
-    expect(defaultTemplateFor({ type: 'ministry' })).toBe('ministry')
-    for (const type of ['business', 'nonprofit', 'partner'] as const) expect(defaultTemplateFor({ type })).toBe('business')
+  it('opens on the first email for the lead type, the follow-up once contacted, and the proposal at that stage', () => {
+    expect(defaultTemplateFor({ type: 'ministry', status: 'new' })).toBe('ministry_intro')
+    expect(defaultTemplateFor({ type: 'business', status: 'new' })).toBe('business_intro')
+    expect(defaultTemplateFor({ type: 'nonprofit', status: 'new' })).toBe('nonprofit_intro')
+    expect(defaultTemplateFor({ type: 'partner', status: 'replied' })).toBe('partner_intro')
+    expect(defaultTemplateFor({ type: 'ministry', status: 'contacted' })).toBe('follow_up')
+    expect(defaultTemplateFor({ type: 'business', status: 'proposal' })).toBe('proposal')
   })
 
-  it('has a blank template and makes no location claim', () => {
-    expect(EMAIL_TEMPLATE_IDS).toEqual(['ministry', 'business', 'blank'])
+  it('has every kind of outreach, a blank template, the LLC name and no location claim', () => {
+    expect(EMAIL_TEMPLATE_IDS).toEqual(['ministry_intro', 'business_intro', 'nonprofit_intro', 'partner_intro', 'follow_up', 'proposal', 'blank'])
     expect(EMAIL_TEMPLATES.blank).toMatchObject({ subject: '', body: '' })
     for (const id of EMAIL_TEMPLATE_IDS) {
       const t = EMAIL_TEMPLATES[id]
-      expect(`${t.subject}\n${t.body}`).not.toMatch(/\b(Monroe|Sparta|North Carolina|NC|Charlotte|based in|located in)\b/i)
+      const all = `${t.subject}\n${t.body}`
+      expect(all).not.toMatch(/\b(Monroe|Sparta|North Carolina|NC|Charlotte|based in|located in)\b/i)
+      expect(withCompanyLlc(all), id).toBe(all)
+      if (id !== 'blank') expect(all, id).toContain('King David Consulting LLC')
+      expect(t.label.length, id).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('withCompanyLlc', () => {
+  it('adds LLC wherever the company name lacks it and leaves the rest alone', () => {
+    expect(withCompanyLlc('I run King David Consulting.')).toBe('I run King David Consulting LLC.')
+    expect(withCompanyLlc("King David Consulting's team")).toBe("King David Consulting LLC's team")
+    expect(withCompanyLlc('King David Consulting LLC and King David Consulting')).toBe('King David Consulting LLC and King David Consulting LLC')
+    expect(withCompanyLlc('King David Consulting, LLC')).toBe('King David Consulting, LLC')
+    expect(withCompanyLlc('kingdavidconsulting.com')).toBe('kingdavidconsulting.com')
   })
 })
 

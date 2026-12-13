@@ -2,7 +2,7 @@
 
 > Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.
 
-King David Consulting provides forward-deployed engineering (FDE): senior engineers work inside your repos, standups and Azure tenant, build and deploy, then hand everything over. We serve businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript, and ministries, churches and faith-based nonprofits (20% off for registered 501(c)(3) organizations), worldwide. You own all code, IP and documentation.
+King David Consulting LLC provides forward-deployed engineering (FDE): senior engineers work inside your repos, standups and Azure tenant, build and deploy, then hand everything over. We serve businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript, and ministries, churches and faith-based nonprofits (20% off for registered 501(c)(3) organizations), worldwide. You own all code, IP and documentation.
 
 ## Pages
 
@@ -11,7 +11,7 @@ King David Consulting provides forward-deployed engineering (FDE): senior engine
 - [Pricing and Engagement Terms](https://kingdavidconsulting.com/pricing.md): Starting prices, durations and terms for every engagement, from a two-week Diagnostic Sprint to an embedded engineer. You own all code and IP.
 - [Work and Open-Source Proof](https://kingdavidconsulting.com/work.md): Inspect our work: what our embedded engineers deliver, open-source projects on GitHub, ministries we have served, and past client logos.
 - [AI Strategy Roadmap in 5 Stages](https://kingdavidconsulting.com/ai-strategy-roadmap.md): A five-stage AI strategy roadmap with a quick self-check: find your readiness stage, see which value driver needs attention first, and plan your next step.
-- [About King David Consulting](https://kingdavidconsulting.com/about.md): Senior Azure and AI engineers working in .NET, Python, Rust and TypeScript, taking a small number of engagements at a time.
+- [About King David Consulting LLC](https://kingdavidconsulting.com/about.md): Senior Azure and AI engineers working in .NET, Python, Rust and TypeScript, taking a small number of engagements at a time.
 - [Contact Us About Your Project](https://kingdavidconsulting.com/contact.md): Tell us what you are building or fixing on Azure or AI, in .NET, Python, Rust or TypeScript. Use the contact form; we reply within one business day.
 - [Azure Migration & Modernization](https://kingdavidconsulting.com/azure-migration-modernization.md): Senior engineers who plan and run your Azure migration inside your repos and tenant, with architecture, security and governance built in.
 - [Copilot Readiness Consulting](https://kingdavidconsulting.com/microsoft-copilot-consulting.md): Microsoft 365 Copilot readiness: a data-oversharing and permissions review, governance guardrails and a pilot plan for named roles.

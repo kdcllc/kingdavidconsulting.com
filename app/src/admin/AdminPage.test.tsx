@@ -127,7 +127,7 @@ describe('AdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Beth Shalom' }))
     const detail = await screen.findByRole('region', { name: 'Beth Shalom' })
     const link = within(detail).getByRole('link', { name: 'Email' })
-    expect(link).toHaveAttribute('href', `mailto:dana@bethshalom.org?subject=${encodeURIComponent('King David Consulting and Beth Shalom')}`)
+    expect(link).toHaveAttribute('href', `mailto:dana@bethshalom.org?subject=${encodeURIComponent('King David Consulting LLC and Beth Shalom')}`)
     expect(link.getAttribute('href')).toContain('subject=King%20David%20Consulting%20and%20Beth%20Shalom')
 
     fireEvent.click(screen.getByRole('button', { name: 'Hope Alliance' }))

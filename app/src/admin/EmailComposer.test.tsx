@@ -57,17 +57,58 @@ const preview = async () => {
 }
 
 describe('EmailComposer', () => {
-  it('starts on the ministry template filled for the lead, and switching templates refills it', () => {
+  it('starts on the ministry first email filled for the lead, and switching templates refills it', () => {
     setup()
-    expect(field('Template').value).toBe('ministry')
-    expect(field('Subject').value).toBe(fillTemplate(EMAIL_TEMPLATES.ministry.subject, lead))
-    expect(field('Message').value).toBe(fillTemplate(EMAIL_TEMPLATES.ministry.body, lead))
+    expect(field('Template').value).toBe('ministry_intro')
+    expect(field('Subject').value).toBe(fillTemplate(EMAIL_TEMPLATES.ministry_intro.subject, lead))
+    expect(field('Message').value).toBe(fillTemplate(EMAIL_TEMPLATES.ministry_intro.body, lead))
     expect(field('Message').value).toContain('Your Sukkot outreach caught my eye.')
-    fireEvent.change(field('Template'), { target: { value: 'business' } })
+    expect(field('Message').value).toContain('King David Consulting LLC')
+    fireEvent.change(field('Template'), { target: { value: 'business_intro' } })
     expect(field('Subject').value).toBe('Senior Azure and AI engineering for Beth Shalom')
+    fireEvent.change(field('Template'), { target: { value: 'follow_up' } })
+    expect(field('Subject').value).toBe('Following up: King David Consulting LLC and Beth Shalom')
     fireEvent.change(field('Template'), { target: { value: 'blank' } })
     expect(field('Subject').value).toBe('')
     expect(field('Message').value).toBe('')
+  })
+
+  it('offers a template for every kind of outreach', () => {
+    setup()
+    const options = Array.from((field('Template') as unknown as HTMLSelectElement).options).map((o) => o.textContent)
+    expect(options).toEqual([
+      'Ministry: first email',
+      'Business: first email',
+      'Nonprofit: first email',
+      'Partner firm: first email',
+      'Follow-up',
+      'Proposal',
+      'Blank',
+    ])
+  })
+
+  it('opens on the follow-up once the lead has been contacted', () => {
+    const contacted = { ...lead, status: 'contacted' as const }
+    render(
+      <EmailComposer
+        lead={contacted}
+        client={{ previewEmail: vi.fn(), sendEmail: vi.fn() }}
+        onSent={vi.fn()}
+        onCancel={vi.fn()}
+        onError={vi.fn()}
+      />,
+    )
+    expect(field('Template').value).toBe('follow_up')
+  })
+
+  it('asks for the proposal link on the proposal template until one is given', () => {
+    setup()
+    const hint = 'The proposal template points to the proposal, so add its link above.'
+    expect(screen.queryByText(hint)).toBeNull()
+    fireEvent.change(field('Template'), { target: { value: 'proposal' } })
+    expect(screen.getByText(hint)).toBeInTheDocument()
+    fireEvent.change(field('Proposal link (optional)'), { target: { value: 'https://example.com/p' } })
+    expect(screen.queryByText(hint)).toBeNull()
   })
 
   it('shows field errors without calling the API', () => {

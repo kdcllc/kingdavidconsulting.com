@@ -572,44 +572,126 @@ export function leadOpener(notes: string): string {
   return ''
 }
 
-export const EMAIL_TEMPLATE_IDS = ['ministry', 'business', 'blank'] as const
-export type EmailTemplateId = (typeof EMAIL_TEMPLATE_IDS)[number]
+export const COMPANY_NAME = 'King David Consulting LLC'
 
 /**
- * Starting points for a proposal. Placeholders: {{name}}, {{organization}}, {{opener}}.
+ * The company name always carries "LLC": adds it after "King David Consulting" wherever it is missing.
+ * "King David Consulting's" becomes "King David Consulting LLC's". The domain kingdavidconsulting.com is untouched.
+ */
+export function withCompanyLlc(text: string): string {
+  return text.replace(/\bKing David Consulting\b(?!,? LLC\b)/g, COMPANY_NAME)
+}
+
+export const EMAIL_TEMPLATE_IDS = [
+  'ministry_intro',
+  'business_intro',
+  'nonprofit_intro',
+  'partner_intro',
+  'follow_up',
+  'proposal',
+  'blank',
+] as const
+export type EmailTemplateId = (typeof EMAIL_TEMPLATE_IDS)[number]
+
+const OPT_OUT = 'If this isn\'t useful, just reply "no thanks" and I won\'t write again.'
+
+/**
+ * Starting points for outreach. Placeholders: {{name}}, {{organization}}, {{opener}}.
  * No sign-off name or address here: the email footer adds the sender, company and postal address.
  */
 export const EMAIL_TEMPLATES: Readonly<Record<EmailTemplateId, { label: string; subject: string; body: string }>> = {
-  ministry: {
-    label: 'Ministry',
+  ministry_intro: {
+    label: 'Ministry: first email',
     subject: "Engineering help for {{organization}}'s ministry tech",
     body: [
       'Hi {{name}},',
       '',
       '{{opener}}',
       '',
-      "I run King David Consulting, a small team of senior Microsoft 365, Azure and AI engineers. We work alongside ministry staff and volunteers to build and run websites, apps and Microsoft 365 setups, then hand everything over so your people can run it. Registered 501(c)(3) ministries get 20% off every engagement.",
+      'I run King David Consulting LLC, a small team of senior Microsoft 365, Azure and AI engineers. We work alongside ministry staff and volunteers to build and run websites, apps and Microsoft 365 setups, then hand everything over so your people can run it. Registered 501(c)(3) ministries get 20% off every engagement.',
       '',
       'Would you be open to a 20-minute call in the next couple of weeks to see whether we could help?',
       '',
-      'If this isn\'t useful, just reply "no thanks" and I won\'t write again.',
+      OPT_OUT,
       '',
       'Blessings,',
     ].join('\n'),
   },
-  business: {
-    label: 'Business',
+  business_intro: {
+    label: 'Business: first email',
     subject: 'Senior Azure and AI engineering for {{organization}}',
     body: [
       'Hi {{name}},',
       '',
       '{{opener}}',
       '',
-      'I run King David Consulting. We are forward-deployed engineers: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.',
+      'I run King David Consulting LLC. We are forward-deployed engineers: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.',
       '',
       'Would you be open to a 20-minute call in the next couple of weeks to see whether we could help {{organization}}?',
       '',
-      'If this isn\'t useful, just reply "no thanks" and I won\'t write again.',
+      OPT_OUT,
+      '',
+      'Best regards,',
+    ].join('\n'),
+  },
+  nonprofit_intro: {
+    label: 'Nonprofit: first email',
+    subject: 'Technology help for {{organization}}',
+    body: [
+      'Hi {{name}},',
+      '',
+      '{{opener}}',
+      '',
+      'I run King David Consulting LLC, a small team of senior Microsoft 365, Azure and AI engineers. We work beside nonprofit staff to get more out of the tools you already have, from Microsoft 365 and your website to reporting and automation, then hand everything over so your team can run it. Registered 501(c)(3) nonprofits get 20% off every engagement.',
+      '',
+      'Would you be open to a 20-minute call in the next couple of weeks to see whether we could help {{organization}}?',
+      '',
+      OPT_OUT,
+      '',
+      'Best regards,',
+    ].join('\n'),
+  },
+  partner_intro: {
+    label: 'Partner firm: first email',
+    subject: 'Senior Azure and AI engineers when {{organization}} needs extra hands',
+    body: [
+      'Hi {{name}},',
+      '',
+      '{{opener}}',
+      '',
+      'I run King David Consulting LLC, a small team of senior Azure, .NET and AI engineers. We work as forward-deployed engineers for partner firms: when a client project needs more senior hands, we join your team, work to your standards and hand everything back to you and your client.',
+      '',
+      'Would you be open to a 20-minute call to see whether partnering could help {{organization}}?',
+      '',
+      OPT_OUT,
+      '',
+      'Best regards,',
+    ].join('\n'),
+  },
+  follow_up: {
+    label: 'Follow-up',
+    subject: 'Following up: King David Consulting LLC and {{organization}}',
+    body: [
+      'Hi {{name}},',
+      '',
+      'I wrote a little while ago about how King David Consulting LLC could help {{organization}} and wanted to follow up in case my note got buried.',
+      '',
+      'If a 20-minute call would be useful, just reply with a couple of times that suit you.',
+      '',
+      OPT_OUT,
+      '',
+      'Best regards,',
+    ].join('\n'),
+  },
+  proposal: {
+    label: 'Proposal',
+    subject: 'Proposal for {{organization}} from King David Consulting LLC',
+    body: [
+      'Hi {{name}},',
+      '',
+      'Thank you for the time you have given us. As promised, here is our proposal for {{organization}}. It sets out the work, how we would do it alongside your team, the timeline and the cost.',
+      '',
+      'I would be glad to walk through it with you or change anything that doesn\'t fit. Just reply here.',
       '',
       'Best regards,',
     ].join('\n'),
@@ -621,9 +703,21 @@ export const EMAIL_TEMPLATES: Readonly<Record<EmailTemplateId, { label: string; 
   },
 }
 
-/** Ministry leads start from the ministry template; every other type from business. */
-export function defaultTemplateFor(lead: Pick<Lead, 'type'>): EmailTemplateId {
-  return lead.type === 'ministry' ? 'ministry' : 'business'
+const INTRO_BY_TYPE: Readonly<Record<LeadType, EmailTemplateId>> = {
+  ministry: 'ministry_intro',
+  business: 'business_intro',
+  nonprofit: 'nonprofit_intro',
+  partner: 'partner_intro',
+}
+
+/**
+ * The template the composer opens with: the proposal at the proposal stage, a follow-up once the lead
+ * has been contacted, and otherwise the first email for the lead's type.
+ */
+export function defaultTemplateFor(lead: Pick<Lead, 'type' | 'status'>): EmailTemplateId {
+  if (lead.status === 'proposal') return 'proposal'
+  if (lead.status === 'contacted') return 'follow_up'
+  return INTRO_BY_TYPE[lead.type] ?? 'business_intro'
 }
 
 /**

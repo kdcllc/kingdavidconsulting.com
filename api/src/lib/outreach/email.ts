@@ -2,7 +2,7 @@
 // Nothing here logs; callers log operation names and status codes only.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { EmailMessage } from '@azure/communication-email'
-import type { EmailDraft, EmailPreview, Lead } from '../../shared/outreach.js'
+import { COMPANY_NAME, withCompanyLlc, type EmailDraft, type EmailPreview, type Lead } from '../../shared/outreach.js'
 import { renderEmailHtml } from './emailHtml.js'
 
 export interface EmailConfig {
@@ -22,7 +22,7 @@ export interface EmailConfig {
 
 export const DEFAULT_SITE_ORIGIN = 'https://kingdavidconsulting.com'
 export const UNSUBSCRIBE_PATH = '/api/unsubscribe'
-export const COMPANY_NAME = 'King David Consulting LLC'
+export { COMPANY_NAME }
 export const SITE_LABEL = 'kingdavidconsulting.com'
 export const COMPANY_LINE = `${COMPANY_NAME} · ${SITE_LABEL}`
 
@@ -41,7 +41,7 @@ export function readEmailConfig(env: Record<string, string | undefined>): EmailC
   const origin = v('SITE_ORIGIN').replace(/\/+$/, '') || DEFAULT_SITE_ORIGIN
   return {
     mailFrom: v('OUTREACH_MAIL_FROM'),
-    senderName: v('OUTREACH_SENDER_NAME'),
+    senderName: withCompanyLlc(v('OUTREACH_SENDER_NAME')),
     replyTo: v('OUTREACH_REPLY_TO'),
     postalAddress: v('OUTREACH_POSTAL_ADDRESS'),
     unsubscribeSecret: v('UNSUBSCRIBE_SECRET'),
@@ -77,6 +77,18 @@ export function unsubscribeUrl(config: EmailConfig, leadId: string): string {
   return `${config.siteOrigin}${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(unsubscribeToken(config.unsubscribeSecret, leadId))}`
 }
 
+/**
+ * The person who signs: the sender display name without a trailing "at King David Consulting LLC"
+ * (or "from", ",", "-", "|"), so the signature shows the person once and the company once.
+ * '' when the display name is only the company.
+ */
+export function signerName(senderName: string): string {
+  const person = senderName
+    .replace(/\s*(?:\bat\b|\bfrom\b|[,|\u2013\u2014\u00b7@-])\s*King David Consulting(?:,? LLC)?\.?\s*$/i, '')
+    .trim()
+  return person === COMPANY_NAME || /^King David Consulting(?:,? LLC)?$/i.test(person) ? '' : person
+}
+
 /** Split a message into blank-line-separated blocks, with a short last line ending in a comma as the sign-off. */
 export function splitBody(body: string): { blocks: string[]; signOff: string } {
   const blocks = body
@@ -105,22 +117,24 @@ export function buildProposalEmail({
   draft: EmailDraft
 }): BuiltEmail {
   const unsubscribe = unsubscribeUrl(config, lead.id)
-  const { blocks, signOff } = splitBody(draft.body)
+  // The company name always carries LLC, whatever was typed.
+  const { blocks, signOff } = splitBody(withCompanyLlc(draft.body))
+  const signer = signerName(config.senderName)
   const parts = [...blocks]
   if (draft.proposalUrl) parts.push(`Proposal: ${draft.proposalUrl}`)
   if (signOff) parts.push(signOff)
   // A company-name sender would otherwise appear twice in a row.
-  const nameLines = config.senderName === COMPANY_NAME ? [COMPANY_LINE] : [config.senderName, COMPANY_LINE]
+  const nameLines = signer ? [signer, COMPANY_LINE] : [COMPANY_LINE]
   parts.push([...nameLines, config.postalAddress].join('\n'))
   parts.push(`Unsubscribe: ${unsubscribe}`)
   const text = `${parts.join('\n\n')}\n`
-  const subject = draft.subject.replace(/[\r\n]+/g, ' ')
+  const subject = withCompanyLlc(draft.subject.replace(/[\r\n]+/g, ' '))
   const html = renderEmailHtml({
     subject,
     blocks,
     signOff,
     proposalUrl: draft.proposalUrl,
-    senderName: config.senderName,
+    signerName: signer,
     companyName: COMPANY_NAME,
     siteLabel: SITE_LABEL,
     siteUrl: DEFAULT_SITE_ORIGIN,

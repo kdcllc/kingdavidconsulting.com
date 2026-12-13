@@ -109,9 +109,11 @@ The first row must be a header row. Header names are matched case-insensitively;
 
 **Writing and sending.** On a lead, **Write email** opens the composer:
 
-1. Pick a template (Ministry, Business or Blank). Ministry leads start on Ministry, others on Business. The
-   templates fill in the contact name (or "<organization> team"), the organization and the lead's
-   `Opener:` line from its notes, if it has one.
+1. Pick a template: a first email for each kind of lead (Ministry, Business, Nonprofit, Partner firm),
+   Follow-up, Proposal or Blank. The composer opens on the first email for the lead's type, on Follow-up
+   once the lead is `contacted`, and on Proposal at the `proposal` stage. Templates fill in the contact
+   name (or "<organization> team"), the organization and the lead's `Opener:` line from its notes, if it
+   has one. The Proposal template asks for the proposal link until one is given.
 2. Edit the subject and message, and add an optional proposal link (`https://` only).
 3. Press **Preview**. The page shows From, To, Reply-to, Subject and the designed email exactly as it will
    be sent, including the footer, with the plain-text version under it. Changing any field clears the preview, so you always send what you saw.
@@ -124,7 +126,10 @@ The first row must be a header row. Header names are matched case-insensitively;
 as bullets, `https://` links, the proposal link as a button, no images) and a plain-text version, the sender's display
 name and address from `OUTREACH_MAIL_FROM`, Reply-To `OUTREACH_REPLY_TO`, and a footer with the sender name,
 `King David Consulting LLC · kingdavidconsulting.com`, the postal address from `OUTREACH_POSTAL_ADDRESS`, and
-an unsubscribe link. The `List-Unsubscribe` and `List-Unsubscribe-Post` headers let mail apps show their own
+an unsubscribe link. The company name always reads `King David Consulting LLC`: wherever a subject or
+message says "King David Consulting" without LLC, LLC is added when the email is built. When the display
+name is "Maxim at King David Consulting LLC", the signature shows "Maxim" and then the company, so the name
+isn't repeated. The `List-Unsubscribe` and `List-Unsubscribe-Post` headers let mail apps show their own
 unsubscribe button. There is no tracking, no bulk send and no scheduled send.
 
 **Unsubscribe.** The link is `/api/unsubscribe?t=<token>`, where the token is an HMAC of the lead id with
@@ -234,7 +239,8 @@ require a role, so public pages never produce a `401`.
    private window signed in with another account) should get the `403` page.
 4. **Import your lists.** Save each lead spreadsheet as CSV and use the import on the page.
 5. **Turn on proposal emails.** In GitHub, open Settings → Environments → `production` and add four secrets:
-   `OUTREACH_SENDER_USERNAME` (the part of the sender address before `@`), `OUTREACH_SENDER_DISPLAY_NAME`,
+   `OUTREACH_SENDER_USERNAME` (the part of the sender address before `@`), `OUTREACH_SENDER_DISPLAY_NAME`
+   (for example `Maxim at King David Consulting LLC`),
    `OUTREACH_REPLY_TO` and `OUTREACH_POSTAL_ADDRESS`. Then run the `Infrastructure` workflow (Actions →
    Infrastructure → Run workflow on `master`). It creates the sender on the email domain and sets the app
    settings; its summary lists any setting that is still missing. Send yourself a test email from a lead

@@ -57,7 +57,8 @@ export interface EmailHtmlInput {
   /** Closing line such as "Best regards,"; '' when the message has none. */
   signOff: string
   proposalUrl: string
-  senderName: string
+  /** The person who signs, or '' when the sender is only the company. */
+  signerName: string
   companyName: string
   siteLabel: string
   siteUrl: string
@@ -71,7 +72,8 @@ export function renderEmailHtml(e: EmailHtmlInput): string {
   const signature =
     `<p style="margin:0;${BODY_TEXT}">` +
     (e.signOff ? `${esc(e.signOff)}<br>` : '') +
-    `<strong style="color:${COLORS.brand}">${esc(e.senderName)}</strong><br>${link(e.siteUrl, e.siteLabel)}</p>`
+    (e.signerName ? `<strong style="color:${COLORS.brand}">${esc(e.signerName)}</strong><br>${esc(e.companyName)}<br>` : `<strong style="color:${COLORS.brand}">${esc(e.companyName)}</strong><br>`) +
+    `${link(e.siteUrl, e.siteLabel)}</p>`
   const small = `margin:0;${FONT};font-size:13px;line-height:20px;color:${COLORS.muted}`
   return [
     '<!doctype html>',
@@ -84,7 +86,7 @@ export function renderEmailHtml(e: EmailHtmlInput): string {
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.page}" style="background-color:${COLORS.page}"><tr><td align="center" style="padding:24px 12px">`,
     '<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->',
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.card}" style="width:100%;max-width:600px;background-color:${COLORS.card};border:1px solid ${COLORS.border};border-top:4px solid ${COLORS.accent}">`,
-    `<tr><td align="left" style="padding:24px 32px 0;${FONT};font-size:18px;line-height:24px;font-weight:700;color:${COLORS.brand}">${esc(e.companyName.replace(/ LLC$/, ''))}</td></tr>`,
+    `<tr><td align="left" style="padding:24px 32px 0;${FONT};font-size:18px;line-height:24px;font-weight:700;color:${COLORS.brand}">${esc(e.companyName)}</td></tr>`,
     '<tr><td align="left" style="padding:22px 32px 30px">',
     ...e.blocks.map(block),
     e.proposalUrl ? button(e.proposalUrl, 'View the proposal') : '',
