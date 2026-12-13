@@ -216,7 +216,7 @@ describe('authorize', () => {
     expect(r.body).toContain('Claude (claude.ai)')
     expect(nonceFrom(r)).toMatch(/^[A-Za-z0-9_-]{43}$/)
     // Only the hash of the request nonce is stored.
-    expect([...h.table.rows.keys()]).toEqual([`pending|${hashToken(nonceFrom(r))}`])
+    expect([...h.table.rows.keys()]).toEqual([`pending|${await hashToken(nonceFrom(r))}`])
   })
 
   it('Allow redirects with a single-use code; Cancel redirects with access_denied', async () => {

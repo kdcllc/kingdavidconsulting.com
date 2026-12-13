@@ -174,7 +174,7 @@ connector is an MCP server that runs on its own small Function App; Claude signs
   `http://localhost/callback` or `http://127.0.0.1/callback` on any port (Claude Code). `authorize` sends a
   signed-out visitor to Microsoft sign-in and back, refuses anyone without the `admin` role, and shows a
   consent page (Allow or Cancel) that can't be framed. PKCE S256 is required; codes last 5 minutes and work
-  once; access tokens last 1 hour; refresh tokens last 30 days and change on every use. Only SHA-256 hashes
+  once; access tokens last 1 hour; refresh tokens last 30 days and change on every use. Only scrypt hashes
   of codes and tokens are stored. Tokens are issued only for the URL in the site setting `MCP_RESOURCE_URL`,
   which the Deploy workflow sets; until it is set, `authorize` answers that the connector is not set up.
 - **Why the Function App is safe on its own:** it is not linked to the Static Web App and never reads

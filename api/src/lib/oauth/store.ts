@@ -1,10 +1,10 @@
 // Table Storage for the Claude connector's OAuth state. SDK-free: the table is a TableClient subset.
 //
-//   mcpauth  PartitionKey <kind>, RowKey sha256(token)
+//   mcpauth  PartitionKey <kind>, RowKey scrypt(token) as hex
 //
 // Only hashes of codes and tokens are stored, so a copy of the table can't be replayed.
 // Every row carries expiresAt; an expired row reads as missing and is deleted when found.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes, scrypt, type ScryptOptions } from 'node:crypto'
 
 export const AUTH_TABLE = 'mcpauth'
 
@@ -47,7 +47,18 @@ export interface AuthStore {
   take(kind: AuthKind, token: string, nowMs: number): Promise<AuthRecord | null>
 }
 
-export const hashToken = (token: string): string => createHash('sha256').update(token, 'utf8').digest('hex')
+// scrypt, a deliberately slow key-derivation function, so the stored key can't be turned back into a
+// working token cheaply. The salt is fixed because the key is also the row's lookup key: the same token
+// must always give the same key. Changing any of these settings invalidates every stored code and token.
+const HASH_SALT = 'kdc-mcpauth-v1'
+const HASH_BYTES = 32
+const HASH_OPTIONS: ScryptOptions = { N: 16384, r: 8, p: 1 }
+
+/** The row key for a token: scrypt(token) as 64 hex characters. */
+export const hashToken = (token: string): Promise<string> =>
+  new Promise((resolve, reject) => {
+    scrypt(token, HASH_SALT, HASH_BYTES, HASH_OPTIONS, (err, key) => (err ? reject(err) : resolve(key.toString('hex'))))
+  })
 
 /** A random URL-safe token (32 bytes → 43 characters). */
 export const newToken = (bytes = 32): string => randomBytes(bytes).toString('base64url')
@@ -99,11 +110,11 @@ export function createAuthStore(table: AuthTableLike): AuthStore {
 
   return {
     async put(kind, token, record) {
-      await table.upsertEntity({ partitionKey: kind, rowKey: hashToken(token), data: JSON.stringify(record) }, 'Replace')
+      await table.upsertEntity({ partitionKey: kind, rowKey: await hashToken(token), data: JSON.stringify(record) }, 'Replace')
     },
 
     async get(kind, token, nowMs) {
-      const key = hashToken(token)
+      const key = await hashToken(token)
       const rec = await read(kind, key)
       if (!rec) return null
       if (rec.expiresAt <= nowMs) {
@@ -114,7 +125,7 @@ export function createAuthStore(table: AuthTableLike): AuthStore {
     },
 
     async take(kind, token, nowMs) {
-      const key = hashToken(token)
+      const key = await hashToken(token)
       const rec = await read(kind, key)
       if (!rec) return null
       // Whoever deletes the row owns it; a second request racing for the same code gets null.
