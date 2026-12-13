@@ -205,7 +205,12 @@ const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailCompose
             {fieldError('proposalUrl')}
           </div>
         </div>
-        <p className="admin-hint">The footer with your name, postal address and an unsubscribe link is added for you.</p>
+        {templateId === 'proposal' && !proposalUrl.trim() && (
+          <p className="admin-hint">The proposal template points to the proposal, so add its link above.</p>
+        )}
+        <p className="admin-hint">
+          The footer with your name, King David Consulting LLC, your postal address and an unsubscribe link is added for you.
+        </p>
         <div className="admin-actions">
           <button type="submit" className="admin-button" disabled={busy !== null}>
             {busy === 'preview' ? 'Building preview…' : 'Preview'}

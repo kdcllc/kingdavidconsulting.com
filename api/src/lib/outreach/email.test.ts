@@ -6,6 +6,7 @@ import {
   DEFAULT_SITE_ORIGIN,
   buildProposalEmail,
   readEmailConfig,
+  signerName,
   unsubscribeToken,
   unsubscribeUrl,
   verifyUnsubscribeToken,
@@ -155,5 +156,38 @@ describe('buildProposalEmail', () => {
       config: { ...config, senderName: COMPANY_NAME }, lead, draft: { subject: 'S', body: 'Hi', proposalUrl: '' },
     })
     expect(preview.text.startsWith(`Hi\n\n${COMPANY_LINE}\n1 Test Street, Testville\n`)).toBe(true)
+  })
+
+  it('sends from "Maxim at King David Consulting LLC" and signs as Maxim, King David Consulting LLC', () => {
+    const maxim = readEmailConfig({ ...ENV, OUTREACH_SENDER_NAME: 'Maxim at King David Consulting LLC' }) as EmailConfig
+    const { preview } = buildProposalEmail({ config: maxim, lead, draft: { subject: 'S', body: 'Hi,\n\nBody.\n\nBest regards,', proposalUrl: '' } })
+    expect(preview.from).toBe('Maxim at King David Consulting LLC <sender@example.test>')
+    expect(preview.text).toContain(`Best regards,\n\nMaxim\n${COMPANY_LINE}\n1 Test Street, Testville\n`)
+    expect(preview.html).toMatch(/Best regards,<br><strong [^>]*>Maxim<\/strong><br>King David Consulting LLC<br>/)
+  })
+
+  it('always says King David Consulting LLC: sender, subject, body and the HTML wordmark', () => {
+    const noLlc = readEmailConfig({ ...ENV, OUTREACH_SENDER_NAME: 'Maxim at King David Consulting' }) as EmailConfig
+    expect(noLlc.senderName).toBe('Maxim at King David Consulting LLC')
+    const { preview, message } = buildProposalEmail({
+      config: noLlc,
+      lead,
+      draft: { subject: 'King David Consulting and you', body: 'Hi,\n\nI run King David Consulting.', proposalUrl: '' },
+    })
+    expect(preview.subject).toBe('King David Consulting LLC and you')
+    expect(message.content.subject).toBe('King David Consulting LLC and you')
+    expect(preview.text).toContain('I run King David Consulting LLC.')
+    expect(preview.text).not.toMatch(/King David Consulting(?! LLC)/)
+    expect(preview.html).not.toMatch(/King David Consulting(?! LLC)/)
+  })
+})
+
+describe('signerName', () => {
+  it('keeps the person and drops a trailing company name', () => {
+    expect(signerName('Maxim at King David Consulting LLC')).toBe('Maxim')
+    expect(signerName('Maxim, King David Consulting')).toBe('Maxim')
+    expect(signerName('Maxim from King David Consulting LLC')).toBe('Maxim')
+    expect(signerName('Maxim')).toBe('Maxim')
+    expect(signerName('King David Consulting LLC')).toBe('')
   })
 })

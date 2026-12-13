@@ -60,7 +60,7 @@ export function protectedResourceMetadata(resource: string, issuer: string) {
     authorization_servers: [issuer],
     bearer_methods_supported: ['header'],
     scopes_supported: ['leads'],
-    resource_name: 'King David Consulting outreach leads',
+    resource_name: 'King David Consulting LLC outreach leads',
   }
 }
 
@@ -274,9 +274,9 @@ async function handleMessage(msg: unknown, store: () => Promise<OutreachStore>, 
         result: {
           protocolVersion,
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'kdc-outreach-leads', title: 'King David Consulting leads', version: '1.0.0' },
+          serverInfo: { name: 'kdc-outreach-leads', title: 'King David Consulting LLC leads', version: '1.0.0' },
           instructions:
-            'Outreach leads for King David Consulting. Use find_leads before add_leads to avoid duplicates. These tools never send email or delete leads.',
+            'Outreach leads for King David Consulting LLC. Use find_leads before add_leads to avoid duplicates. These tools never send email or delete leads.',
         },
       }
     }

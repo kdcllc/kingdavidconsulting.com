@@ -18,7 +18,7 @@ export function mailtoHref(lead: Pick<Lead, 'email' | 'status' | 'organization'>
   const email = lead.email.trim()
   if (!email || lead.status === 'do_not_contact') return null
   const to = encodeURIComponent(email).replace(/%40/g, '@')
-  const subject = encodeURIComponent(`King David Consulting and ${lead.organization}`)
+  const subject = encodeURIComponent(`King David Consulting LLC and ${lead.organization}`)
   return `mailto:${to}?subject=${subject}`
 }
 

@@ -58,7 +58,7 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/about',
-    title: 'About King David Consulting',
+    title: 'About King David Consulting LLC',
     description:
       'Senior Azure and AI engineers working in .NET, Python, Rust and TypeScript, taking a small number of engagements at a time.',
     breadcrumb: 'About',
@@ -145,7 +145,7 @@ export const siteRoutes: SiteRoute[] = [
 export const NOT_FOUND_ROUTE: SiteRoute = route({
   path: '/404',
   title: 'Page not found',
-  description: 'The page you were looking for could not be found. Return to the King David Consulting home page or contact us.',
+  description: 'The page you were looking for could not be found. Return to the King David Consulting LLC home page or contact us.',
   breadcrumb: 'Page not found',
   sitemap: { priority: 0, changefreq: 'yearly' },
   kind: 'info',
