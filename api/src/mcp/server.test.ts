@@ -99,17 +99,19 @@ const call = (deps: McpDeps, body: unknown, token: string | null = TOKEN, method
 let rpcId = 0
 const rpc = (method: string, params?: unknown) => ({ jsonrpc: '2.0', id: ++rpcId, method, ...(params === undefined ? {} : { params }) })
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 async function tool(deps: McpDeps, name: string, args: Record<string, unknown>) {
   const r = await call(deps, rpc('tools/call', { name, arguments: args }))
   expect(r.status).toBe(200)
   const result = (r.jsonBody as { result: { content: { text: string }[]; isError?: boolean } }).result
-  let data: unknown = undefined
-  try {
-    data = JSON.parse(result.content[0].text)
-  } catch {
-    data = undefined
-  }
-  return { isError: result.isError === true, text: result.content[0].text, data }
+  return { isError: result.isError === true, text: result.content[0].text, data: parseJson(result.content[0].text) }
 }
 
 describe('auth', () => {

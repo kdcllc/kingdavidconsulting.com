@@ -198,7 +198,7 @@ async function main() {
     if (error?.isVerifyFailure) throw error;
     fail('dist/.well-known/oauth-authorization-server.json: invalid JSON');
   }
-  check(oauth.issuer === SITE_ORIGIN, `dist/.well-known/oauth-authorization-server.json: issuer "${oauth.issuer}" != "${SITE_ORIGIN}"`);
+  check(oauth.issuer === SITE_ORIGIN, `dist/.well-known/oauth-authorization-server.json: issuer must be ${SITE_ORIGIN}`);
 
   console.log(`verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots), OAuth metadata`);
 }
