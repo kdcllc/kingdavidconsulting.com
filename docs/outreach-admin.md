@@ -110,17 +110,18 @@ The first row must be a header row. Header names are matched case-insensitively;
 **Writing and sending.** On a lead, **Write email** opens the composer:
 
 1. Pick a template (Ministry, Business or Blank). Ministry leads start on Ministry, others on Business. The
-   templates fill in the contact name (or "the team at <organization>"), the organization and the lead's
+   templates fill in the contact name (or "<organization> team"), the organization and the lead's
    `Opener:` line from its notes, if it has one.
 2. Edit the subject and message, and add an optional proposal link (`https://` only).
-3. Press **Preview**. The page shows From, To, Reply-to, Subject and the full text exactly as it will be
-   sent, including the footer. Changing any field clears the preview, so you always send what you saw.
+3. Press **Preview**. The page shows From, To, Reply-to, Subject and the designed email exactly as it will
+   be sent, including the footer, with the plain-text version under it. Changing any field clears the preview, so you always send what you saw.
 4. If the lead was emailed in the last 14 days, the page says when and you must tick **Send anyway**.
 5. Press **Send to <address>**. The email goes to that lead only. On success an outreach entry of kind
    email is added with the subject (and proposal link), the lead's last contacted date is set, and a `new`
    lead moves to `contacted`. If Azure does not accept the email, nothing is logged and the page says so.
 
-**What every email carries.** A plain-text body (and the same text as simple HTML), the sender's display
+**What every email carries.** A designed HTML version (real paragraphs, `- ` lines
+as bullets, `https://` links, the proposal link as a button, no images) and a plain-text version, the sender's display
 name and address from `OUTREACH_MAIL_FROM`, Reply-To `OUTREACH_REPLY_TO`, and a footer with the sender name,
 `King David Consulting LLC · kingdavidconsulting.com`, the postal address from `OUTREACH_POSTAL_ADDRESS`, and
 an unsubscribe link. The `List-Unsubscribe` and `List-Unsubscribe-Post` headers let mail apps show their own

@@ -24,6 +24,7 @@ const preview: EmailPreview = {
   replyTo: 'replies@example.test',
   subject: 'Hello',
   text: 'Body\n',
+  html: '<p>Body</p>',
   recentlyEmailedOn: '',
 }
 

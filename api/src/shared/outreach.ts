@@ -479,7 +479,10 @@ export interface EmailPreview {
   from: string
   replyTo: string
   subject: string
+  /** Plain-text part. */
   text: string
+  /** HTML part, a complete document. Show it only in a sandboxed frame. */
+  html: string
   recentlyEmailedOn: string
 }
 
@@ -624,13 +627,13 @@ export function defaultTemplateFor(lead: Pick<Lead, 'type'>): EmailTemplateId {
 }
 
 /**
- * Fill {{name}} (contact name, or "the team at <organization>"), {{organization}} and {{opener}}.
+ * Fill {{name}} (contact name, or "<organization> team"), {{organization}} and {{opener}}.
  * With no opener, a line holding only {{opener}} is dropped with one following blank line.
  * Other {{...}} text is left as is.
  */
 export function fillTemplate(text: string, lead: Pick<Lead, 'contactName' | 'organization' | 'notes'>): string {
   const organization = lead.organization.trim()
-  const name = lead.contactName.trim() || `the team at ${organization}`
+  const name = lead.contactName.trim() || `${organization} team`
   const opener = leadOpener(lead.notes)
   const lines = text.split('\n')
   const kept: string[] = []
