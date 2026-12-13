@@ -142,6 +142,8 @@ export type ActivityValidationResult = OutreachValidationResult<ActivityInput>
  *   activities  GET  list a lead's activity → 200 ActivityListResponse
  *               POST add an activity        → 201 ActivityCreatedResponse
  *   import      POST import a batch         → 200 ImportResponse
+ *   emailPreview POST preview a proposal    → 200 EmailPreviewResponse (body: EmailDraft)
+ *   email       POST send a proposal        → 201 EmailSentResponse (body: EmailSendRequest)
  *
  * Status codes:
  *   200 list / update / import
@@ -153,14 +155,21 @@ export type ActivityValidationResult = OutreachValidationResult<ActivityInput>
  *   404 lead not found
  *   405 method not allowed on this route
  *   413 request body over 32 KiB
+ *   409 email sent to this lead within EMAIL_RECENT_DAYS and not confirmed (RecentlyEmailedResponse)
  *   415 request body is not application/json
+ *   422 lead is do_not_contact or has no email (ErrorResponse, EMAIL_ERRORS)
+ *   429 the mail service is throttling sends (ErrorResponse 'busy')
  *   500 storage failure (ErrorResponse)
+ *   502 the mail service rejected the send (ErrorResponse 'send_failed')
+ *   503 outreach email is not configured (ErrorResponse 'email_not_configured')
  */
 export const OUTREACH_FUNCTION_ROUTES = {
   leads: 'outreach/leads',
   lead: 'outreach/leads/{id}',
   activities: 'outreach/leads/{id}/activities',
   import: 'outreach/import',
+  emailPreview: 'outreach/leads/{id}/email/preview',
+  email: 'outreach/leads/{id}/email',
 } as const
 
 /** Browser-side URLs for the routes above; ids are URI-encoded. */
@@ -169,6 +178,8 @@ export const OUTREACH_ENDPOINTS = {
   lead: (id: string): string => `/api/outreach/leads/${encodeURIComponent(id)}`,
   activities: (id: string): string => `/api/outreach/leads/${encodeURIComponent(id)}/activities`,
   import: '/api/outreach/import',
+  emailPreview: (id: string): string => `/api/outreach/leads/${encodeURIComponent(id)}/email/preview`,
+  email: (id: string): string => `/api/outreach/leads/${encodeURIComponent(id)}/email`,
 } as const
 
 export interface LeadListResponse {
@@ -434,4 +445,205 @@ export function isFollowUpDue(lead: Pick<Lead, 'nextFollowUpAt' | 'status'>, tod
   if (!next || !isIsoDate(next)) return false
   if (CLOSED_LEAD_STATUSES.includes(lead.status)) return false
   return next <= today
+}
+
+// ---------------------------------------------------------------------------
+// Proposal email (one lead at a time, preview before send)
+// ---------------------------------------------------------------------------
+
+/** Maximum lengths (characters, after trimming) of an email draft. */
+export const EMAIL_LIMITS = {
+  subject: 200,
+  body: 10000,
+  proposalUrl: 500,
+} as const
+
+/** A send within this many days of the lead's last email needs `confirmRecent: true`. */
+export const EMAIL_RECENT_DAYS = 14
+
+/** What the admin writes: plain text; proposalUrl is '' or an https URL. */
+export interface EmailDraft {
+  subject: string
+  body: string
+  proposalUrl: string
+}
+
+/** POST body of the send route. confirmRecent absent means false. */
+export interface EmailSendRequest extends EmailDraft {
+  confirmRecent?: boolean
+}
+
+/** Exactly what will be sent. recentlyEmailedOn is the last email date (YYYY-MM-DD) within the window, or ''. */
+export interface EmailPreview {
+  to: string
+  from: string
+  replyTo: string
+  subject: string
+  text: string
+  recentlyEmailedOn: string
+}
+
+export interface EmailPreviewResponse {
+  preview: EmailPreview
+}
+
+export interface EmailSentResponse {
+  activity: Activity
+  lead: Lead
+}
+
+export interface RecentlyEmailedResponse {
+  error: 'recently_emailed'
+  lastEmailedOn: string
+}
+
+/** `error` values of email-route error responses. */
+export const EMAIL_ERRORS = {
+  recentlyEmailed: 'recently_emailed',
+  doNotContact: 'do_not_contact',
+  noEmail: 'no_email',
+  notConfigured: 'email_not_configured',
+  busy: 'busy',
+  sendFailed: 'send_failed',
+} as const
+
+export type EmailDraftValidationResult = OutreachValidationResult<EmailDraft>
+
+/** Validate and normalize an email draft. Never throws. Subject, body and link are trimmed at the ends. */
+export function validateEmailDraft(raw: unknown): EmailDraftValidationResult {
+  if (!isPlainObject(raw)) return { ok: false, errors: { form: 'invalid' } }
+  const errors: ValidationErrors = {}
+
+  const subject = readString(raw, 'subject')
+  if (subject === null || /[\r\n]/.test(subject)) errors.subject = 'invalid'
+  else if (subject === '') errors.subject = 'required'
+  else if (subject.length > EMAIL_LIMITS.subject) errors.subject = 'too_long'
+
+  const body = readString(raw, 'body')
+  if (body === null) errors.body = 'invalid'
+  else if (body === '') errors.body = 'required'
+  else if (body.length > EMAIL_LIMITS.body) errors.body = 'too_long'
+
+  const proposalUrl = readString(raw, 'proposalUrl')
+  if (proposalUrl === null) errors.proposalUrl = 'invalid'
+  else if (proposalUrl.length > EMAIL_LIMITS.proposalUrl) errors.proposalUrl = 'too_long'
+  else if (proposalUrl !== '' && !(/^https:\/\//i.test(proposalUrl) && HTTP_URL_RE.test(proposalUrl))) {
+    errors.proposalUrl = 'invalid'
+  }
+
+  if (Object.keys(errors).length > 0 || subject === null || body === null || proposalUrl === null) {
+    return { ok: false, errors }
+  }
+  return { ok: true, value: { subject, body, proposalUrl } }
+}
+
+const dayNumber = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86400000
+
+/**
+ * The latest `email` activity date d with 0 <= (today - d) < days, or '' when none.
+ * Other kinds, invalid dates and future dates are ignored.
+ */
+export function lastEmailWithin(
+  activities: readonly Pick<Activity, 'kind' | 'date'>[],
+  today: string,
+  days: number = EMAIL_RECENT_DAYS,
+): string {
+  if (!isIsoDate(today)) return ''
+  const t = dayNumber(today)
+  let latest = ''
+  for (const a of activities) {
+    if (a.kind !== 'email' || !isIsoDate(a.date)) continue
+    const age = t - dayNumber(a.date)
+    if (age >= 0 && age < days && a.date > latest) latest = a.date
+  }
+  return latest
+}
+
+/** Text after the first notes line that starts with "Opener:" (any case), trimmed; '' when none. */
+export function leadOpener(notes: string): string {
+  if (typeof notes !== 'string') return ''
+  for (const line of notes.split(/\r?\n/)) {
+    const m = /^\s*opener:\s*(.*)$/i.exec(line)
+    if (m) return m[1].trim()
+  }
+  return ''
+}
+
+export const EMAIL_TEMPLATE_IDS = ['ministry', 'business', 'blank'] as const
+export type EmailTemplateId = (typeof EMAIL_TEMPLATE_IDS)[number]
+
+/**
+ * Starting points for a proposal. Placeholders: {{name}}, {{organization}}, {{opener}}.
+ * No sign-off name or address here: the email footer adds the sender, company and postal address.
+ */
+export const EMAIL_TEMPLATES: Readonly<Record<EmailTemplateId, { label: string; subject: string; body: string }>> = {
+  ministry: {
+    label: 'Ministry',
+    subject: "Engineering help for {{organization}}'s ministry tech",
+    body: [
+      'Hi {{name}},',
+      '',
+      '{{opener}}',
+      '',
+      "I run King David Consulting, a small team of senior Microsoft 365, Azure and AI engineers. We work alongside ministry staff and volunteers to build and run websites, apps and Microsoft 365 setups, then hand everything over so your people can run it. Registered 501(c)(3) ministries get 20% off every engagement.",
+      '',
+      'Would you be open to a 20-minute call in the next couple of weeks to see whether we could help?',
+      '',
+      'If this isn\'t useful, just reply "no thanks" and I won\'t write again.',
+      '',
+      'Blessings,',
+    ].join('\n'),
+  },
+  business: {
+    label: 'Business',
+    subject: 'Senior Azure and AI engineering for {{organization}}',
+    body: [
+      'Hi {{name}},',
+      '',
+      '{{opener}}',
+      '',
+      'I run King David Consulting. We are forward-deployed engineers: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.',
+      '',
+      'Would you be open to a 20-minute call in the next couple of weeks to see whether we could help {{organization}}?',
+      '',
+      'If this isn\'t useful, just reply "no thanks" and I won\'t write again.',
+      '',
+      'Best regards,',
+    ].join('\n'),
+  },
+  blank: {
+    label: 'Blank',
+    subject: '',
+    body: '',
+  },
+}
+
+/** Ministry leads start from the ministry template; every other type from business. */
+export function defaultTemplateFor(lead: Pick<Lead, 'type'>): EmailTemplateId {
+  return lead.type === 'ministry' ? 'ministry' : 'business'
+}
+
+/**
+ * Fill {{name}} (contact name, or "the team at <organization>"), {{organization}} and {{opener}}.
+ * With no opener, a line holding only {{opener}} is dropped with one following blank line.
+ * Other {{...}} text is left as is.
+ */
+export function fillTemplate(text: string, lead: Pick<Lead, 'contactName' | 'organization' | 'notes'>): string {
+  const organization = lead.organization.trim()
+  const name = lead.contactName.trim() || `the team at ${organization}`
+  const opener = leadOpener(lead.notes)
+  const lines = text.split('\n')
+  const kept: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    if (!opener && lines[i].trim() === '{{opener}}') {
+      if (i + 1 < lines.length && lines[i + 1].trim() === '') i++
+      continue
+    }
+    kept.push(lines[i])
+  }
+  return kept
+    .join('\n')
+    .replace(/\{\{name\}\}/g, () => name)
+    .replace(/\{\{organization\}\}/g, () => organization)
+    .replace(/\{\{opener\}\}/g, () => opener)
 }

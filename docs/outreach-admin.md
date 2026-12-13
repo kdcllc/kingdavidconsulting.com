@@ -28,9 +28,12 @@ the storage account, in [contact-setup.md](contact-setup.md).
 - **CSV export**: downloads `outreach-leads-YYYY-MM-DD.csv` of the currently filtered list. Cells that start
   with `=`, `+`, `-`, `@`, a tab or a carriage return are prefixed with `'` so spreadsheet apps do not run
   them as formulas. Importing an exported file keeps that `'` in the stored value.
-- **Email action (mailto rule)**: the admin never sends email. The Email action is a plain `mailto:` link
-  that opens a draft in the owner's own mail app. It is hidden or disabled when the lead has no email or its
-  status is do not contact. Log the email afterwards as an outreach entry.
+- **Write email (proposal emails)**: writes, previews and sends one proposal email to one lead through
+  Azure Communication Services Email. See [Proposal emails](#proposal-emails). Every send is one email, to
+  that lead only, after you preview the exact text and press Send.
+- **Email (mailto)**: a plain `mailto:` link that opens a draft in your own mail app, as before. Log that
+  email afterwards as an outreach entry.
+- Both are hidden when the lead has no email or its status is do not contact.
 - The page shows the signed-in account (from `/.auth/me`) and a Sign out link
   (`/.auth/logout?post_logout_redirect_uri=/`).
 - The page is never indexed: it is served with a `noindex` head and the `X-Robots-Tag: noindex, nofollow`
@@ -49,19 +52,26 @@ the storage account, in [contact-setup.md](contact-setup.md).
 | `/api/outreach/leads/{id}/activities` | GET | List a lead's outreach log (newest first). |
 | `/api/outreach/leads/{id}/activities` | POST | Add an outreach entry → `201` with the entry and the updated lead. |
 | `/api/outreach/import` | POST | Import one batch of up to 50 rows (and at most 24 KiB of JSON). |
+| `/api/outreach/leads/{id}/email/preview` | POST | Build the exact email (from, to, reply-to, subject, full text) without sending. |
+| `/api/outreach/leads/{id}/email` | POST | Send that email to the lead and log it → `201` with the log entry and the updated lead. |
+| `/api/unsubscribe?t=<token>` | GET, POST | Public unsubscribe page (no sign-in). GET asks to confirm; POST marks the lead do not contact. |
 
 The Functions routes live under `outreach/...` because the Functions host reserves the `admin` prefix.
 The shared request and response shapes are in [`api/src/shared/outreach.ts`](../api/src/shared/outreach.ts).
 
 API status codes: `200` list/update/import, `201` create, `204` delete, `400` validation errors or malformed
 JSON, `401` signed out, `403` signed in without the `admin` role, `404` lead not found, `405` method not allowed, `413` body over 32 KiB, `415` body not
-`application/json` (this blocks cross-site form posts), `500` storage error. Every outreach response carries
+`application/json` (this blocks cross-site form posts), `500` storage error. The email routes add `409`
+`recently_emailed` (the lead was emailed in the last 14 days and the send was not confirmed), `422`
+`do_not_contact` or `no_email`, `429` `busy` (Azure throttled the send), `502` `send_failed` (Azure did not
+accept it; nothing is logged) and `503` `email_not_configured` (an outreach email setting is missing). Every outreach response carries
 `Cache-Control: no-store`, and logs hold no names, emails or notes.
 
 ## Tables
 
 Both tables live in the Storage account the contact form already uses (`STORAGE_CONNECTION_STRING`); the API
-creates them on first use. No new Azure resource, Bicep change or app setting is needed.
+creates them on first use. Proposal emails add one Azure resource and some app settings; see
+[Proposal emails](#proposal-emails).
 
 | Table | PartitionKey | RowKey | Holds |
 |-------|--------------|--------|-------|
@@ -95,13 +105,58 @@ The first row must be a header row. Header names are matched case-insensitively;
 - Save each spreadsheet as CSV (UTF-8) before importing. Quoted cells, embedded line breaks and a BOM are
   handled.
 
+## Proposal emails
+
+**Writing and sending.** On a lead, **Write email** opens the composer:
+
+1. Pick a template (Ministry, Business or Blank). Ministry leads start on Ministry, others on Business. The
+   templates fill in the contact name (or "the team at <organization>"), the organization and the lead's
+   `Opener:` line from its notes, if it has one.
+2. Edit the subject and message, and add an optional proposal link (`https://` only).
+3. Press **Preview**. The page shows From, To, Reply-to, Subject and the full text exactly as it will be
+   sent, including the footer. Changing any field clears the preview, so you always send what you saw.
+4. If the lead was emailed in the last 14 days, the page says when and you must tick **Send anyway**.
+5. Press **Send to <address>**. The email goes to that lead only. On success an outreach entry of kind
+   email is added with the subject (and proposal link), the lead's last contacted date is set, and a `new`
+   lead moves to `contacted`. If Azure does not accept the email, nothing is logged and the page says so.
+
+**What every email carries.** A plain-text body (and the same text as simple HTML), the sender's display
+name and address from `OUTREACH_MAIL_FROM`, Reply-To `OUTREACH_REPLY_TO`, and a footer with the sender name,
+`King David Consulting LLC · kingdavidconsulting.com`, the postal address from `OUTREACH_POSTAL_ADDRESS`, and
+an unsubscribe link. The `List-Unsubscribe` and `List-Unsubscribe-Post` headers let mail apps show their own
+unsubscribe button. There is no tracking, no bulk send and no scheduled send.
+
+**Unsubscribe.** The link is `/api/unsubscribe?t=<token>`, where the token is an HMAC of the lead id with
+`UNSUBSCRIBE_SECRET`. Opening it shows a confirm page; confirming (or a mail app's one-click unsubscribe)
+sets the lead to do not contact and adds a note "Unsubscribed by recipient" to its log. After that the admin
+will not email the lead. Invalid tokens show the same done page and change nothing. The page is not indexed.
+
+**Settings.** The API reads these Static Web App app settings. While any of the first five is missing,
+Preview and Send answer "not set up" and nothing is sent.
+
+| Setting | Set by | Holds |
+|---------|--------|-------|
+| `OUTREACH_MAIL_FROM` | Infrastructure workflow, from the `OUTREACH_SENDER_USERNAME` secret | The sender address on the email domain. |
+| `OUTREACH_SENDER_NAME` | Infrastructure workflow, from the `OUTREACH_SENDER_DISPLAY_NAME` secret | The sender's display name and footer name. |
+| `OUTREACH_REPLY_TO` | Infrastructure workflow, from the `OUTREACH_REPLY_TO` secret | Where replies go. |
+| `OUTREACH_POSTAL_ADDRESS` | Infrastructure workflow, from the `OUTREACH_POSTAL_ADDRESS` secret | The postal address in the footer. |
+| `UNSUBSCRIBE_SECRET` | Infrastructure workflow, generated once (never overwritten) | Signs unsubscribe links. Rotating it breaks links already sent. |
+| `SITE_ORIGIN` | optional | Origin for unsubscribe links (default `https://kingdavidconsulting.com`). |
+
+The sender, reply-to and postal details live only in production environment secrets, never in this public
+repository, and the workflow masks them in its logs.
+
+**Azure resource.** `infra/main.bicep` adds a sender username on the email domain
+(`Microsoft.Communication/emailServices/domains/senderUsernames`) when the `OUTREACH_SENDER_USERNAME`
+secret is set. The domain's built-in `DoNotReply` sender, used by the contact form, is unchanged.
+
 ## How access is enforced
 
 Access is checked twice: by Static Web Apps before a request reaches the page or the API, and again by the
 API itself.
 
 1. **`staticwebapp.config.json`** (copied into `app/dist` at build time):
-   - The routes `/api/outreach/*`, `/admin` and `/admin/*` have `allowedRoles: ["admin"]` and the headers
+   - The routes `/api/outreach/*` (including the email routes), `/admin` and `/admin/*` have `allowedRoles: ["admin"]` and the headers
      `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`. They come before the general `/api/*`
      route, because Static Web Apps uses the first route that matches.
    - `/.auth/login/github` and `/.auth/login/twitter` return `404`, so the only way to sign in is with a
@@ -143,7 +198,13 @@ require a role, so public pages never produce a `401`.
    and then back to the admin page, with your account shown in the header. A different account (or a
    private window signed in with another account) should get the `403` page.
 4. **Import your lists.** Save each lead spreadsheet as CSV and use the import on the page.
+5. **Turn on proposal emails.** In GitHub, open Settings → Environments → `production` and add four secrets:
+   `OUTREACH_SENDER_USERNAME` (the part of the sender address before `@`), `OUTREACH_SENDER_DISPLAY_NAME`,
+   `OUTREACH_REPLY_TO` and `OUTREACH_POSTAL_ADDRESS`. Then run the `Infrastructure` workflow (Actions →
+   Infrastructure → Run workflow on `master`). It creates the sender on the email domain and sets the app
+   settings; its summary lists any setting that is still missing. Send yourself a test email from a lead
+   with your own address before emailing anyone else.
 
-No new secrets or application settings are needed: the admin uses the existing `STORAGE_CONNECTION_STRING`,
-and Static Web Apps' built-in Microsoft sign-in needs no app registration. To remove someone's access, delete
+The admin itself uses the existing `STORAGE_CONNECTION_STRING`, and Static Web Apps' built-in Microsoft
+sign-in needs no app registration. To remove someone's access, delete
 their entry under Role management (or change its role).

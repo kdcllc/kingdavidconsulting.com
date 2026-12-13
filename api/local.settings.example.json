@@ -8,6 +8,12 @@
     "MAIL_FROM": "DoNotReply@kingdavidconsulting.com",
     "CONTACT_TO": "<contact-recipient-email>",
     "IP_HASH_SALT": "<random-salt>",
-    "CHALLENGE_SECRET": "<random-secret>"
+    "CHALLENGE_SECRET": "<random-secret>",
+    "OUTREACH_MAIL_FROM": "<outreach-sender-address>",
+    "OUTREACH_SENDER_NAME": "<sender-display-name>",
+    "OUTREACH_REPLY_TO": "<reply-to-address>",
+    "OUTREACH_POSTAL_ADDRESS": "<postal-address-for-email-footer>",
+    "UNSUBSCRIBE_SECRET": "<random-secret>",
+    "SITE_ORIGIN": "http://localhost:4280"
   }
 }

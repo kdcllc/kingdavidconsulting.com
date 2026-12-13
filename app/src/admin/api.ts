@@ -1,11 +1,16 @@
 // Typed fetch client for /api/outreach/*, built only from the shared outreach contract.
-// The admin never sends email: these calls only read and write lead data.
+// Email goes out only through previewEmail then sendEmail (one lead, the previewed text).
 import { OUTREACH_ENDPOINTS } from './outreachContract'
 import type {
   Activity,
   ActivityCreatedResponse,
   ActivityInput,
   ActivityListResponse,
+  EmailDraft,
+  EmailPreview,
+  EmailPreviewResponse,
+  EmailSendRequest,
+  EmailSentResponse,
   ImportRequest,
   ImportResponse,
   Lead,
@@ -58,6 +63,16 @@ export class ValidationError extends ApiError {
   }
 }
 
+/** The lead was emailed within the recent window and the send was not confirmed (409). */
+export class RecentlyEmailedError extends ApiError {
+  readonly lastEmailedOn: string
+  constructor(lastEmailedOn: string) {
+    super(409, 'recently_emailed')
+    this.name = 'RecentlyEmailedError'
+    this.lastEmailedOn = lastEmailedOn
+  }
+}
+
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 export interface OutreachClientOptions {
@@ -75,6 +90,10 @@ export interface OutreachClient {
   listActivities(leadId: string): Promise<Activity[]>
   addActivity(leadId: string, input: ActivityInput): Promise<ActivityCreatedResponse>
   importLeads(leads: unknown[]): Promise<ImportResponse>
+  /** Builds the exact message for one lead; sends nothing. */
+  previewEmail(leadId: string, draft: EmailDraft): Promise<EmailPreview>
+  /** Sends one message to the lead and returns the logged activity and updated lead. */
+  sendEmail(leadId: string, request: EmailSendRequest): Promise<EmailSentResponse>
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -129,6 +148,9 @@ export function createOutreachClient(options: OutreachClientOptions = {}): Outre
     }
     if (!res.ok) {
       const data = await readJson(res)
+      if (res.status === 409 && isRecord(data) && data.error === 'recently_emailed') {
+        throw new RecentlyEmailedError(typeof data.lastEmailedOn === 'string' ? data.lastEmailedOn : '')
+      }
       throw new ApiError(res.status, isRecord(data) && typeof data.error === 'string' ? data.error : undefined)
     }
     return res
@@ -165,6 +187,17 @@ export function createOutreachClient(options: OutreachClientOptions = {}): Outre
     async importLeads(leads) {
       const body: ImportRequest = { leads }
       return sendJson<ImportResponse>('POST', OUTREACH_ENDPOINTS.import, body)
+    },
+    async previewEmail(leadId, draft) {
+      const body: EmailDraft = { subject: draft.subject, body: draft.body, proposalUrl: draft.proposalUrl }
+      const data = await sendJson<EmailPreviewResponse>('POST', OUTREACH_ENDPOINTS.emailPreview(leadId), body)
+      if (!isRecord(data.preview)) throw new ApiError(200, 'Unexpected response from the server')
+      return data.preview
+    },
+    async sendEmail(leadId, request) {
+      const body: EmailSendRequest = { subject: request.subject, body: request.body, proposalUrl: request.proposalUrl }
+      if (request.confirmRecent === true) body.confirmRecent = true
+      return sendJson<EmailSentResponse>('POST', OUTREACH_ENDPOINTS.email(leadId), body)
     },
   }
 }

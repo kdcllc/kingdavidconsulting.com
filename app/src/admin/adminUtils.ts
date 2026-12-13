@@ -12,7 +12,7 @@ export function todayLocal(now: Date = new Date()): string {
 
 /**
  * A mailto: link that opens a draft in the owner's own mail app, or null when the lead has
- * no email or must not be contacted. The admin never sends email itself.
+ * no email or must not be contacted. Sending from the admin itself goes through EmailComposer.
  */
 export function mailtoHref(lead: Pick<Lead, 'email' | 'status' | 'organization'>): string | null {
   const email = lead.email.trim()
@@ -39,6 +39,9 @@ const FIELD_ERROR_TEXT: Record<string, Record<string, string>> = {
   nextFollowUpAt: { invalid: 'Use a date such as 2026-12-31.' },
   date: { invalid: 'Use a date such as 2026-12-31.', required: 'Pick a date.' },
   kind: { required: 'Pick a kind.', invalid: 'Unknown kind.' },
+  subject: { required: 'Add a subject.', invalid: 'Keep the subject on one line.' },
+  body: { required: 'Write the message.' },
+  proposalUrl: { invalid: 'Use a link that starts with https://' },
 }
 
 /** Human text for a field error code. */

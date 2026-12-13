@@ -23,6 +23,12 @@ param dataLocation string = 'United States'
 @description('Link the email domain to the Communication Service. ACS links only verified custom domains, so the first run creates the domain unlinked.')
 param linkEmailDomain bool = false
 
+@description('Local part of the outreach sender address (the part before @). Empty skips the outreach sender. Set from the OUTREACH_SENDER_USERNAME production secret, never committed.')
+param outreachSenderUsername string = ''
+
+@description('Display name recipients see for the outreach sender. Set from the OUTREACH_SENDER_DISPLAY_NAME production secret, never committed.')
+param outreachSenderDisplayName string = ''
+
 var abbrs = loadJsonContent('./abbreviations.json')
 var tags = {
   'azd-env-name': environmentName
@@ -56,6 +62,17 @@ resource emailDomain 'Microsoft.Communication/emailServices/domains@2023-04-01' 
   properties: {
     domainManagement: 'CustomerManaged'
     userEngagementTracking: 'Disabled'
+  }
+}
+
+// Named sender for proposal emails from the outreach admin. The domain's built-in
+// DoNotReply sender (contact form) is left as it is.
+resource outreachSender 'Microsoft.Communication/emailServices/domains/senderUsernames@2023-04-01' = if (!empty(outreachSenderUsername)) {
+  parent: emailDomain
+  name: toLower(outreachSenderUsername)
+  properties: {
+    username: toLower(outreachSenderUsername)
+    displayName: empty(outreachSenderDisplayName) ? outreachSenderUsername : outreachSenderDisplayName
   }
 }
 
@@ -97,4 +114,5 @@ output AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN string = staticWebApp.listSecrets()
 output communicationServiceName string = communicationService.name
 output storageAccountName string = storageAccount.name
 output mailFrom string = 'DoNotReply@${emailDomainName}'
+output outreachMailFrom string = empty(outreachSenderUsername) ? '' : '${toLower(outreachSenderUsername)}@${emailDomainName}'
 output emailDomainVerificationRecords object = emailDomain.properties.verificationRecords

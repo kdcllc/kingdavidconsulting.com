@@ -60,6 +60,14 @@ const request = (method: string, opts: { body?: unknown; params?: Record<string,
 
 const call = (name: string, req: unknown) => registrations.get(name)!.handler(req, { log })
 
+const OUTREACH_ENV = {
+  OUTREACH_MAIL_FROM: 'sender@example.test',
+  OUTREACH_SENDER_NAME: 'Test Sender',
+  OUTREACH_REPLY_TO: 'replies@example.test',
+  OUTREACH_POSTAL_ADDRESS: '1 Test Street',
+  UNSUBSCRIBE_SECRET: 'wiring-secret',
+}
+
 beforeEach(async () => {
   log = vi.fn()
   for (const k of ['ACS_CONNECTION_STRING', 'MAIL_FROM', 'CONTACT_TO', 'IP_HASH_SALT', 'CHALLENGE_SECRET']) delete process.env[k]
@@ -72,16 +80,31 @@ afterEach(() => {
   vi.doUnmock('@azure/communication-email')
   vi.doUnmock('@azure/data-tables')
   delete process.env.STORAGE_CONNECTION_STRING
+  delete process.env.ACS_CONNECTION_STRING
+  for (const k of Object.keys(OUTREACH_ENV)) delete process.env[k]
 })
 
 describe('outreach function wiring', () => {
   it('registers one anonymous function per contract route with its methods; contact and challenge are unchanged', () => {
-    expect([...registrations.keys()]).toEqual(['contact', 'challenge', 'outreach-leads', 'outreach-lead', 'outreach-activities', 'outreach-import'])
+    expect([...registrations.keys()]).toEqual([
+      'contact',
+      'challenge',
+      'outreach-leads',
+      'outreach-lead',
+      'outreach-activities',
+      'outreach-import',
+      'outreach-emailPreview',
+      'outreach-email',
+      'unsubscribe',
+    ])
     const r = (n: string) => ({ methods: registrations.get(n)!.methods, authLevel: registrations.get(n)!.authLevel, route: registrations.get(n)!.route })
     expect(r('outreach-leads')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.leads })
     expect(r('outreach-lead')).toEqual({ methods: ['PUT', 'DELETE'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.lead })
     expect(r('outreach-activities')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.activities })
     expect(r('outreach-import')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.import })
+    expect(r('outreach-emailPreview')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.emailPreview })
+    expect(r('outreach-email')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.email })
+    expect(r('unsubscribe')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'unsubscribe' })
     expect(r('contact')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'contact' })
     expect(r('challenge')).toEqual({ methods: ['GET'], authLevel: 'anonymous', route: 'challenge' })
     for (const route of Object.values(OUTREACH_FUNCTION_ROUTES)) expect(route.startsWith('admin')).toBe(false)
@@ -119,5 +142,42 @@ describe('outreach function wiring', () => {
   it('answers 413 for an oversized body', async () => {
     const res = await call('outreach-import', request('POST', { body: { leads: [{ organization: 'x'.repeat(40 * 1024) }] } }))
     expect(res).toMatchObject({ status: 413, headers: { 'Cache-Control': 'no-store' } })
+  })
+})
+
+describe('proposal email wiring', () => {
+  const draft = { subject: 'Hello', body: 'Hi there', proposalUrl: '' }
+
+  async function seedLead(): Promise<string> {
+    const created = await call('outreach-leads', request('POST', { body: { organization: 'Wiring Org', email: 'w@example.test' } }))
+    return (created.jsonBody as { lead: { id: string } }).lead.id
+  }
+
+  it('answers 503 email_not_configured while the outreach settings are missing', async () => {
+    const id = await seedLead()
+    const res = await call('outreach-emailPreview', request('POST', { params: { id }, body: draft }))
+    expect(res).toMatchObject({ status: 503, headers: { 'Cache-Control': 'no-store' }, jsonBody: { error: 'email_not_configured' } })
+  })
+
+  it('previews with the settings and ACS connection string present', async () => {
+    Object.assign(process.env, OUTREACH_ENV, { ACS_CONNECTION_STRING: 'endpoint=https://example.test/;accesskey=x' })
+    const id = await seedLead()
+    const res = await call('outreach-emailPreview', request('POST', { params: { id }, body: draft }))
+    expect(res.status).toBe(200)
+    expect((res.jsonBody as { preview: { to: string; from: string } }).preview).toMatchObject({
+      to: 'w@example.test',
+      from: 'Test Sender <sender@example.test>',
+    })
+  })
+
+  it('serves the unsubscribe page anonymously, and 503 without its secret', async () => {
+    const page = (method: string, t: string) => ({ method, query: new URLSearchParams({ t }), headers: new Headers(), text: async () => '' })
+    const off = await call('unsubscribe', page('GET', 'x'))
+    expect(off.status).toBe(503)
+    process.env.UNSUBSCRIBE_SECRET = OUTREACH_ENV.UNSUBSCRIBE_SECRET
+    const on = (await call('unsubscribe', page('GET', 'x'))) as Res & { body?: string }
+    expect(on.status).toBe(200)
+    expect(on.headers).toMatchObject({ 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' })
+    expect(on.body).toContain('name="t"')
   })
 })
