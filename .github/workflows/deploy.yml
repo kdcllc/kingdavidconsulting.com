@@ -3,10 +3,12 @@ name: Deploy
 # Production deploy: runs only after a merge to master/main (or manually).
 # It never runs for proposed changes, so the deployment token is not exposed to them.
 #
-# After the site, it creates or updates the Claude lead connector's own Function App from
-# infra/mcp-connector.bicep and deploys its code (Azure sign-in by OIDC with the same production
-# secrets as the Infrastructure workflow). The site is already live when that part runs, so a
-# connector failure never holds back the site. Optional repository variables:
+# Before the site upload, it creates or updates the Claude lead connector's own Function App from
+# infra/mcp-connector.bicep and sets the site's MCP_RESOURCE_URL, so the site's API starts with it.
+# After the upload it deploys the connector's code and checks the site's connector sign-in.
+# Azure sign-in is by OIDC with the same production secrets as the Infrastructure workflow.
+# A connector failure never holds back the site: those steps continue on error and the run is
+# marked failed at the end. Optional repository variables:
 # AZURE_RESOURCE_GROUP (else found from the Static Web App) and MCP_LOCATION (else the storage
 # account's region).
 on:
@@ -117,17 +119,9 @@ jobs:
         run: |
           [ -n "$TOKEN" ] || { echo '::error::AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN is not set'; exit 1; }
 
-      - name: Deploy to Azure Static Web Apps
-        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN }}
-          action: upload
-          app_location: app/dist
-          api_location: api
-          skip_app_build: true
-          skip_api_build: true
-
       - name: Check Azure sign-in secrets
+        id: azure_secrets
+        continue-on-error: true
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
@@ -145,14 +139,22 @@ jobs:
           fi
 
       - name: Azure login (OIDC)
+        id: azure_login
+        if: steps.azure_secrets.outcome == 'success'
+        continue-on-error: true
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # Creates the Function App on the first run, then keeps it in line with the Bicep file.
-      - name: Deploy the lead connector
+      # Creates or updates the Function App and sets the site's MCP_RESOURCE_URL *before* the site
+      # upload: Static Web Apps managed functions pick up app settings when the site is deployed,
+      # so a setting changed after the upload can stay invisible to the sign-in pages.
+      - name: Create the lead connector's Function App
+        id: connector_infra
+        if: steps.azure_login.outcome == 'success'
+        continue-on-error: true
         env:
           SWA: swa-kdcllc-prod
           RG_VAR: ${{ vars.AZURE_RESOURCE_GROUP }}
@@ -186,12 +188,67 @@ jobs:
           az staticwebapp appsettings set --name "$SWA" --resource-group "$rg" \
             --setting-names "MCP_RESOURCE_URL=$url" --output none
 
-          az functionapp deployment source config-zip --resource-group "$rg" --name "$app" \
-            --src "$RUNNER_TEMP/mcp.zip" --output none
+          {
+            echo "rg=$rg"
+            echo "app=$app"
+            echo "url=$url"
+            echo "location=$location"
+          } >> "$GITHUB_OUTPUT"
 
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN }}
+          action: upload
+          app_location: app/dist
+          api_location: api
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Deploy the lead connector's code
+        if: steps.connector_infra.outcome == 'success'
+        env:
+          RG: ${{ steps.connector_infra.outputs.rg }}
+          APP: ${{ steps.connector_infra.outputs.app }}
+          URL: ${{ steps.connector_infra.outputs.url }}
+          LOCATION: ${{ steps.connector_infra.outputs.location }}
+        run: |
+          set -euo pipefail
+          az functionapp deployment source config-zip --resource-group "$RG" --name "$APP" \
+            --src "$RUNNER_TEMP/mcp.zip" --output none
           {
             echo "### Claude lead connector"
             echo
-            echo "- Function App: \`$app\` ($location)"
-            echo "- Connector URL to add in Claude: $url"
+            echo "- Function App: \`$APP\` ($LOCATION)"
+            echo "- Connector URL to add in Claude: $URL"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The sign-in page answers 503 "not set up" while the site can't see MCP_RESOURCE_URL.
+      - name: Check the connector sign-in is set up
+        if: steps.connector_infra.outcome == 'success'
+        env:
+          SITE: https://kingdavidconsulting.com
+        run: |
+          set -u
+          for attempt in $(seq 1 18); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/api/oauth/authorize" || true)
+            if [ "$code" != "503" ] && [ "$code" != "000" ] && [ "${code:0:1}" != "5" ]; then
+              echo "Connector sign-in answers $code (set up)."
+              exit 0
+            fi
+            echo "Attempt $attempt: sign-in answers $code; waiting for the site to pick up MCP_RESOURCE_URL"
+            sleep 10
+          done
+          echo "::error::The site's connector sign-in still says it is not set up (MCP_RESOURCE_URL not visible to the site's API)."
+          exit 1
+
+      # The site is live even when the connector part failed; fail the run so it is seen.
+      - name: Report a lead connector failure
+        if: steps.azure_secrets.outcome != 'success' || steps.azure_login.outcome != 'success' || steps.connector_infra.outcome != 'success'
+        run: |
+          if [ "${{ steps.azure_secrets.outcome }}" != "success" ]; then
+            echo "::error::Missing Azure sign-in secrets; the site is deployed but the lead connector was not."
+          else
+            echo "::error::The lead connector setup failed (see the steps above); the site is deployed."
+          fi
+          exit 1
