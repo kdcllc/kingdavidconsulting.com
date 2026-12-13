@@ -1,8 +1,14 @@
 name: Infrastructure
 
-# Provisions infra/main.bicep (ACS Email, Communication Service, Storage) and configures
-# the Static Web App application settings. Manual only; never deploys site content.
-# Safe to re-run.
+# Provisions infra/main.bicep (ACS Email, Communication Service, Storage, and the optional
+# outreach sender) and configures the Static Web App application settings. Manual only;
+# never deploys site content. Safe to re-run.
+#
+# Outreach email settings come from production environment secrets so that none of them
+# is committed or printed in this public repo's logs: OUTREACH_SENDER_USERNAME,
+# OUTREACH_SENDER_DISPLAY_NAME, OUTREACH_REPLY_TO, OUTREACH_POSTAL_ADDRESS. Any that is
+# unset keeps the value already on the site; while one is missing, the admin's Send
+# answers "not set up" and nothing is sent.
 
 on:
   workflow_dispatch:
@@ -119,9 +125,14 @@ jobs:
         id: deploy
         env:
           LINK: ${{ steps.link.outputs.link }}
+          SENDER_USERNAME: ${{ secrets.OUTREACH_SENDER_USERNAME }}
+          SENDER_DISPLAY_NAME: ${{ secrets.OUTREACH_SENDER_DISPLAY_NAME }}
         run: |
           set -eu
-          out=$(az deployment group create --resource-group "$RG" --template-file infra/main.bicep --parameters environmentName="$ENV_NAME" location="$LOCATION" linkEmailDomain="$LINK" --query properties.outputs --output json)
+          out=$(az deployment group create --resource-group "$RG" --template-file infra/main.bicep --parameters environmentName="$ENV_NAME" location="$LOCATION" linkEmailDomain="$LINK" outreachSenderUsername="$SENDER_USERNAME" outreachSenderDisplayName="$SENDER_DISPLAY_NAME" --query properties.outputs --output json)
+          outreach_from=$(jq -r '.outreachMailFrom.value // ""' <<< "$out")
+          if [ -n "$outreach_from" ]; then echo "::add-mask::$outreach_from"; fi
+          echo "outreach_mail_from=$outreach_from" >> "$GITHUB_OUTPUT"
           echo "acs_name=$(jq -r '.communicationServiceName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
           echo "storage_name=$(jq -r '.storageAccountName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
           echo "mail_from=$(jq -r '.mailFrom.value' <<< "$out")" >> "$GITHUB_OUTPUT"
@@ -159,6 +170,10 @@ jobs:
           ACS_NAME: ${{ steps.deploy.outputs.acs_name }}
           STORAGE_NAME: ${{ steps.deploy.outputs.storage_name }}
           CONTACT_TO_SECRET: ${{ secrets.CONTACT_TO }}
+          OUTREACH_MAIL_FROM_NEW: ${{ steps.deploy.outputs.outreach_mail_from }}
+          OUTREACH_SENDER_NAME_NEW: ${{ secrets.OUTREACH_SENDER_DISPLAY_NAME }}
+          OUTREACH_REPLY_TO_NEW: ${{ secrets.OUTREACH_REPLY_TO }}
+          OUTREACH_POSTAL_ADDRESS_NEW: ${{ secrets.OUTREACH_POSTAL_ADDRESS }}
           LINK: ${{ steps.link.outputs.link }}
           LINK_WHY: ${{ steps.link.outputs.why }}
         run: |
@@ -210,6 +225,41 @@ jobs:
             fi
           fi
 
+          # Generated only when absent; never overwritten (rotating it breaks sent unsubscribe links).
+          read_setting UNSUBSCRIBE_SECRET
+          if [ -n "$current" ]; then
+            summary="$summary- UNSUBSCRIBE_SECRET: kept (already set)"$'\n'
+          else
+            generated=$(openssl rand -base64 32)
+            echo "::add-mask::$generated"
+            settings+=("UNSUBSCRIBE_SECRET=$generated")
+            summary="$summary- UNSUBSCRIBE_SECRET: generated"$'\n'
+          fi
+
+          # Outreach email: set when the production secret is there, otherwise keep what the
+          # site has. A missing one never fails the run; the admin's Send says it is not set up.
+          outreach_missing=""
+          set_outreach() {
+            local name="$1" value="$2"
+            if [ -n "$value" ]; then
+              echo "::add-mask::$value"
+              settings+=("$name=$value")
+              summary="$summary- $name: set"$'\n'
+            else
+              read_setting "$name"
+              if [ -n "$current" ]; then
+                summary="$summary- $name: kept (already set)"$'\n'
+              else
+                summary="$summary- $name: not set"$'\n'
+                outreach_missing="${outreach_missing:+$outreach_missing, }$name"
+              fi
+            fi
+          }
+          set_outreach OUTREACH_MAIL_FROM "$OUTREACH_MAIL_FROM_NEW"
+          set_outreach OUTREACH_SENDER_NAME "$OUTREACH_SENDER_NAME_NEW"
+          set_outreach OUTREACH_REPLY_TO "$OUTREACH_REPLY_TO_NEW"
+          set_outreach OUTREACH_POSTAL_ADDRESS "$OUTREACH_POSTAL_ADDRESS_NEW"
+
           az staticwebapp appsettings set --name "$SWA" --resource-group "$RG" --setting-names "${settings[@]}" --output none
 
           {
@@ -222,4 +272,8 @@ jobs:
             echo "- ACS_CONNECTION_STRING, STORAGE_CONNECTION_STRING: set"
             echo "- linkEmailDomain: $LINK ($LINK_WHY)"
             printf '%s' "$summary"
+            if [ -n "$outreach_missing" ]; then
+              echo
+              echo "Proposal emails stay off until these are set: $outreach_missing. Add the matching production secrets (OUTREACH_SENDER_USERNAME gives OUTREACH_MAIL_FROM, OUTREACH_SENDER_DISPLAY_NAME gives OUTREACH_SENDER_NAME) and re-run this workflow."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -4,12 +4,14 @@ import { EmailClient } from '@azure/communication-email'
 import { TableClient } from '@azure/data-tables'
 import { STATUS } from './shared/contract.js'
 import { fail, handleChallenge, handleContact, type ContactDeps } from './lib/handlers.js'
-import { json, redirect, toReq, toResponse, wantsJson } from './lib/http.js'
+import { json, parseBody, redirect, toReq, toResponse, wantsJson } from './lib/http.js'
 import { createNonceStore, NONCE_TABLE, type NonceTableLike } from './lib/nonces.js'
 import { createMailer, type EmailClientLike } from './lib/mailer.js'
 import { createRateLimiter, type TableLike } from './lib/ratelimit.js'
 import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js'
-import { OUTREACH_HANDLERS, type OutreachHandler } from './lib/outreach/handlers.js'
+import { OUTREACH_HANDLERS, type EmailSender, type OutreachHandler } from './lib/outreach/handlers.js'
+import { readEmailConfig } from './lib/outreach/email.js'
+import { handleUnsubscribe } from './lib/outreach/unsubscribe.js'
 import { error as outreachError } from './lib/outreach/respond.js'
 import {
   ACTIVITIES_TABLE,
@@ -135,12 +137,28 @@ async function getOutreachStore(log: Log): Promise<OutreachStore | null> {
   return outreachStore
 }
 
+// Proposal email: OUTREACH_* settings + UNSUBSCRIBE_SECRET + ACS_CONNECTION_STRING. Missing → null (503).
+let outreachEmailClient: EmailClientLike | undefined
+async function getOutreachEmail(log: Log): Promise<EmailSender | null> {
+  const config = readEmailConfig(process.env)
+  const cs = process.env.ACS_CONNECTION_STRING
+  if (!config || !cs) return null
+  if (!outreachEmailClient) {
+    outreachEmailClient = new EmailClient(cs, { retryOptions: { maxRetries: 0 } }) as unknown as EmailClientLike
+  }
+  return { config, mailer: createMailer({ client: outreachEmailClient, log }) }
+}
+
 function outreachFunction(handler: OutreachHandler) {
   return async (request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> => {
     const log: Log = (...a) => context.log(...a)
     try {
       const req = { ...(await toReq(request)), method: request.method }
-      const res = await handler(req, { id: request.params?.id }, { getStore: () => getOutreachStore(log), now: () => Date.now(), log })
+      const res = await handler(
+        req,
+        { id: request.params?.id },
+        { getStore: () => getOutreachStore(log), now: () => Date.now(), log, getEmail: () => getOutreachEmail(log) },
+      )
       return toResponse(res) as HttpResponseInit
     } catch (err) {
       const e = err as { statusCode?: number; code?: string; name?: string }
@@ -164,3 +182,27 @@ registerOutreach('leads') // GET, POST    outreach/leads
 registerOutreach('lead') // PUT, DELETE    outreach/leads/{id}
 registerOutreach('activities') // GET, POST outreach/leads/{id}/activities
 registerOutreach('import') // POST         outreach/import
+registerOutreach('emailPreview') // POST  outreach/leads/{id}/email/preview
+registerOutreach('email') // POST         outreach/leads/{id}/email
+
+// --- Unsubscribe (/api/unsubscribe, anonymous) ---------------------------------
+// GET shows a confirm page; POST (form or RFC 8058 one-click) marks the lead do_not_contact.
+export async function unsubscribeHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+  const log: Log = (...a) => context.log(...a)
+  try {
+    const req = await toReq(request)
+    const form = req.tooLarge ? {} : parseBody({ contentType: req.headers['content-type'], text: req.text })
+    const fromQuery = request.query?.get('t') ?? ''
+    const token = fromQuery || (typeof form.t === 'string' ? form.t : '')
+    return await handleUnsubscribe(
+      { method: request.method, token },
+      { secret: process.env.UNSUBSCRIBE_SECRET, getStore: () => getOutreachStore(log), now: () => Date.now(), log },
+    )
+  } catch (err) {
+    const e = err as { statusCode?: number; code?: string; name?: string }
+    log('unsubscribe failed', e?.statusCode ?? e?.code ?? e?.name)
+    return { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, body: 'Server error' }
+  }
+}
+
+app.http('unsubscribe', { methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'unsubscribe', handler: unsubscribeHandler })

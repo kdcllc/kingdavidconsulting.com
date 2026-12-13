@@ -357,11 +357,15 @@ describe('HTTP contract', () => {
       lead: 'outreach/leads/{id}',
       activities: 'outreach/leads/{id}/activities',
       import: 'outreach/import',
+      emailPreview: 'outreach/leads/{id}/email/preview',
+      email: 'outreach/leads/{id}/email',
     })
     for (const route of Object.values(OUTREACH_FUNCTION_ROUTES)) expect(route.startsWith('outreach/')).toBe(true)
     expect(`/api/${OUTREACH_FUNCTION_ROUTES.leads}`).toBe(OUTREACH_ENDPOINTS.leads)
     expect(`/api/${OUTREACH_FUNCTION_ROUTES.import}`).toBe(OUTREACH_ENDPOINTS.import)
     expect(`/api/${OUTREACH_FUNCTION_ROUTES.lead.replace('{id}', 'k')}`).toBe(OUTREACH_ENDPOINTS.lead('k'))
     expect(`/api/${OUTREACH_FUNCTION_ROUTES.activities.replace('{id}', 'k')}`).toBe(OUTREACH_ENDPOINTS.activities('k'))
+    expect(`/api/${OUTREACH_FUNCTION_ROUTES.emailPreview.replace('{id}', 'k')}`).toBe(OUTREACH_ENDPOINTS.emailPreview('k'))
+    expect(`/api/${OUTREACH_FUNCTION_ROUTES.email.replace('{id}', 'k')}`).toBe(OUTREACH_ENDPOINTS.email('k'))
   })
 })

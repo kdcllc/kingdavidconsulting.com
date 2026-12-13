@@ -1,10 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ACTIVITY_KINDS, ACTIVITY_LIMITS, LEAD_STATUS_LABELS, LEAD_TYPE_LABELS, isFollowUpDue, validateActivity } from './outreachContract'
-import type { Activity, ActivityKind, Lead, ValidationErrors } from './outreachContract'
+import type { Activity, ActivityKind, EmailSentResponse, Lead, ValidationErrors } from './outreachContract'
 import { ValidationError } from './api'
 import type { OutreachClient } from './api'
 import { errorText, mailtoHref } from './adminUtils'
+import EmailComposer from './EmailComposer'
 
 interface LeadDetailProps {
   lead: Lead
@@ -38,6 +39,7 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [message, setMessage] = useState('')
+  const [composing, setComposing] = useState(false)
 
   const leadId = lead.id
   useEffect(() => {
@@ -98,6 +100,16 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
       setMessage('Could not delete the lead. Please try again.')
       onError(err)
     }
+  }
+
+  const emailSent = (result: EmailSentResponse) => {
+    setLog((prev) => ({
+      state: 'ready',
+      activities: [result.activity, ...(prev.state === 'ready' ? prev.activities : [])],
+    }))
+    onLeadUpdated(result.lead)
+    setComposing(false)
+    setMessage('Email sent.')
   }
 
   const href = mailtoHref(lead)
@@ -173,9 +185,22 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
 
       <div className="admin-actions">
         {href ? (
-          <a className="admin-button admin-button--primary" href={href}>
-            Email
-          </a>
+          <>
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => {
+                setMessage('')
+                setComposing(true)
+              }}
+              disabled={composing}
+            >
+              Write email
+            </button>
+            <a className="admin-button" href={href}>
+              Email
+            </a>
+          </>
         ) : (
           <span className="admin-hint">
             {lead.status === 'do_not_contact' ? 'Email is off: this lead is marked do not contact.' : 'No email address on file.'}
@@ -188,7 +213,14 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
           {deleting ? 'Deleting…' : 'Delete'}
         </button>
       </div>
-      {href ? <p className="admin-hint">Email opens a draft in your own mail app. Log it below after you send it.</p> : null}
+      {href ? (
+        <p className="admin-hint">
+          Write email sends from the site after you preview it, and logs it for you. Email opens a draft in your own mail app, so log that one below after you send it.
+        </p>
+      ) : null}
+      {href && composing ? (
+        <EmailComposer lead={lead} client={client} onSent={emailSent} onCancel={() => setComposing(false)} onError={onError} />
+      ) : null}
 
       <h3 className="admin-detail__subtitle">Outreach log</h3>
       {log.state === 'loading' ? <p role="status">Loading the outreach log…</p> : null}

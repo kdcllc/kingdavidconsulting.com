@@ -1,22 +1,31 @@
 // SDK-free outreach handlers: (req, params, deps) => Res. Each handler checks the admin principal first.
 // Logs carry no lead data (no names, emails, notes): only operation names and status codes.
 import {
+  ACTIVITY_LIMITS,
   CONTACT_KINDS,
+  EMAIL_ERRORS,
   IMPORT_MAX_ROWS,
+  lastEmailWithin,
   validateActivity,
+  validateEmailDraft,
   validateLead,
   type Activity,
   type ActivityCreatedResponse,
   type ActivityListResponse,
+  type EmailPreviewResponse,
+  type EmailSentResponse,
   type ImportResponse,
   type ImportRowError,
   type Lead,
   type LeadListResponse,
   type LeadResponse,
+  type RecentlyEmailedResponse,
   type ValidationErrorResponse,
 } from '../../shared/outreach.js'
 import type { Req, Res } from '../http.js'
+import { MailThrottledError, type Mailer } from '../mailer.js'
 import { requireAdmin } from './auth.js'
+import { buildProposalEmail, type EmailConfig } from './email.js'
 import { error, noContent, reply } from './respond.js'
 import type { OutreachStore } from './store.js'
 
@@ -24,11 +33,19 @@ export interface OutreachParams {
   id?: string
 }
 
+/** Outreach email settings plus a mailer bound to the ACS client. */
+export interface EmailSender {
+  config: EmailConfig
+  mailer: Mailer
+}
+
 export interface OutreachDeps {
   /** Resolves the store lazily (after the admin check); null when storage is not configured. */
   getStore: () => Promise<OutreachStore | null>
   now: () => number
   log: (...a: unknown[]) => void
+  /** Resolves outreach email lazily; absent or null means email is not configured (503). */
+  getEmail?: () => Promise<EmailSender | null>
 }
 
 export type OutreachHandler = (req: Req, params: OutreachParams, deps: OutreachDeps) => Promise<Res>
@@ -223,17 +240,135 @@ export const createActivity: OutreachHandler = async (req, params, deps) => {
     if (!existing) return notFound()
     const now = nowIso(deps)
     const activity = await op('addActivity', () => s.store.addActivity(id, v.value, now))
-    let lead = existing
-    if (CONTACT_KINDS.includes(activity.kind)) {
-      const lastContactedAt =
-        existing.lastContactedAt && existing.lastContactedAt > activity.date ? existing.lastContactedAt : activity.date
-      const status = existing.status === 'new' ? 'contacted' : existing.status
-      if (lastContactedAt !== existing.lastContactedAt || status !== existing.status) {
-        lead = { ...existing, lastContactedAt, status, updatedAt: now }
-        await op('saveLead', () => s.store.saveLead(lead))
-      }
-    }
+    const lead = await recordContact(s.store, existing, activity, now)
     const out: ActivityCreatedResponse = { activity, lead }
+    return reply(201, out)
+  })
+}
+
+/**
+ * After an activity is stored: an email/call/meeting sets lastContactedAt to the later of the
+ * existing value and the activity date and moves a `new` lead to `contacted`; a note changes nothing.
+ * Returns the lead as it now stands.
+ */
+async function recordContact(st: OutreachStore, existing: Lead, activity: Activity, now: string): Promise<Lead> {
+  if (!CONTACT_KINDS.includes(activity.kind)) return existing
+  const lastContactedAt =
+    existing.lastContactedAt && existing.lastContactedAt > activity.date ? existing.lastContactedAt : activity.date
+  const status = existing.status === 'new' ? 'contacted' : existing.status
+  if (lastContactedAt === existing.lastContactedAt && status === existing.status) return existing
+  const lead: Lead = { ...existing, lastContactedAt, status, updatedAt: now }
+  await op('saveLead', () => st.saveLead(lead))
+  return lead
+}
+
+// ---------------------------------------------------------------------------
+// Proposal email (preview, then send one message to one lead)
+// ---------------------------------------------------------------------------
+
+const todayUtc = (deps: OutreachDeps): string => nowIso(deps).slice(0, 10)
+
+type EmailContext =
+  | { ok: false; res: Res }
+  | {
+      ok: true
+      store: OutreachStore
+      sender: EmailSender
+      lead: Lead
+      draft: { subject: string; body: string; proposalUrl: string }
+      recentlyEmailedOn: string
+      confirmRecent: boolean
+    }
+
+/**
+ * Shared checks for both email routes, in order: validation 400, not configured 503,
+ * unknown lead 404, do_not_contact / no email 422. Also finds the last email within the window.
+ */
+async function emailContext(body: unknown, id: string, deps: OutreachDeps): Promise<EmailContext> {
+  const v = validateEmailDraft(body)
+  if (!v.ok) return { ok: false, res: validationFailed(v.errors) }
+  const sender = deps.getEmail ? await deps.getEmail() : null
+  if (!sender) {
+    deps.log('outreach: email not configured')
+    return { ok: false, res: error(503, EMAIL_ERRORS.notConfigured) }
+  }
+  const s = await store(deps)
+  if (!s.ok) return s
+  const lead = await op('getLead', () => s.store.getLead(id))
+  if (!lead) return { ok: false, res: notFound() }
+  if (lead.status === 'do_not_contact') return { ok: false, res: error(422, EMAIL_ERRORS.doNotContact) }
+  if (!lead.email) return { ok: false, res: error(422, EMAIL_ERRORS.noEmail) }
+  const activities = await op('listActivities', () => s.store.listActivities(id))
+  const confirmRecent = (body as { confirmRecent?: unknown }).confirmRecent === true
+  return {
+    ok: true,
+    store: s.store,
+    sender,
+    lead,
+    draft: v.value,
+    recentlyEmailedOn: lastEmailWithin(activities, todayUtc(deps)),
+    confirmRecent,
+  }
+}
+
+/** POST outreach/leads/{id}/email/preview { subject, body, proposalUrl } → 200 { preview }. Sends nothing. */
+export const previewEmail: OutreachHandler = async (req, params, deps) => {
+  const denied = requireAdmin(req)
+  if (denied) return denied
+  const id = validId(params)
+  if (!id) return notFound()
+  const body = readJson(req)
+  if (!body.ok) return body.res
+  return guarded(deps, async () => {
+    const c = await emailContext(body.value, id, deps)
+    if (!c.ok) return c.res
+    const built = buildProposalEmail({ config: c.sender.config, lead: c.lead, draft: c.draft })
+    const out: EmailPreviewResponse = { preview: { ...built.preview, recentlyEmailedOn: c.recentlyEmailedOn } }
+    return reply(200, out)
+  })
+}
+
+/**
+ * POST outreach/leads/{id}/email { subject, body, proposalUrl, confirmRecent? } → 201 { activity, lead }.
+ * Sends one message to the lead's own address, then logs an email activity dated today (UTC).
+ * 409 when the lead was emailed within EMAIL_RECENT_DAYS and confirmRecent is not true.
+ */
+export const sendEmail: OutreachHandler = async (req, params, deps) => {
+  const denied = requireAdmin(req)
+  if (denied) return denied
+  const id = validId(params)
+  if (!id) return notFound()
+  const body = readJson(req)
+  if (!body.ok) return body.res
+  return guarded(deps, async () => {
+    const c = await emailContext(body.value, id, deps)
+    if (!c.ok) return c.res
+    if (c.recentlyEmailedOn && !c.confirmRecent) {
+      const recent: RecentlyEmailedResponse = { error: 'recently_emailed', lastEmailedOn: c.recentlyEmailedOn }
+      return reply(409, recent)
+    }
+    const built = buildProposalEmail({ config: c.sender.config, lead: c.lead, draft: c.draft })
+    try {
+      await c.sender.mailer.send(built.message)
+    } catch (err) {
+      if (err instanceof MailThrottledError) {
+        deps.log('outreach: email throttled')
+        return error(429, EMAIL_ERRORS.busy)
+      }
+      const e = err as { statusCode?: unknown; code?: unknown } | null
+      deps.log('outreach: email send failed', typeof e?.statusCode === 'number' ? e.statusCode : typeof e?.code === 'string' ? e.code : 'unknown')
+      return error(502, EMAIL_ERRORS.sendFailed)
+    }
+    const now = nowIso(deps)
+    const summary = (`Sent "${built.preview.subject}"` + (c.draft.proposalUrl ? `\nProposal: ${c.draft.proposalUrl}` : '')).slice(
+      0,
+      ACTIVITY_LIMITS.summary,
+    )
+    const activity = await op('addActivity', () =>
+      c.store.addActivity(id, { kind: 'email', date: todayUtc(deps), summary }, now),
+    )
+    const lead = await recordContact(c.store, c.lead, activity, now)
+    const out: EmailSentResponse = { activity, lead }
     return reply(201, out)
   })
 }
@@ -306,6 +441,8 @@ export const handleLeads = router({ GET: listLeads, POST: createLead })
 export const handleLead = router({ PUT: updateLead, DELETE: deleteLead })
 export const handleActivities = router({ GET: listActivities, POST: createActivity })
 export const handleImport = router({ POST: importLeads })
+export const handleEmailPreview = router({ POST: previewEmail })
+export const handleEmail = router({ POST: sendEmail })
 
 /** Registration table for api/src/index.ts, keyed like OUTREACH_FUNCTION_ROUTES. */
 export const OUTREACH_HANDLERS = {
@@ -313,4 +450,6 @@ export const OUTREACH_HANDLERS = {
   lead: { methods: ['PUT', 'DELETE'], handler: handleLead },
   activities: { methods: ['GET', 'POST'], handler: handleActivities },
   import: { methods: ['POST'], handler: handleImport },
+  emailPreview: { methods: ['POST'], handler: handleEmailPreview },
+  email: { methods: ['POST'], handler: handleEmail },
 } as const satisfies Record<string, { methods: readonly ('GET' | 'POST' | 'PUT' | 'DELETE')[]; handler: OutreachHandler }>
