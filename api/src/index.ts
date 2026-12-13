@@ -8,6 +8,16 @@ import { json, redirect, toReq, toResponse, wantsJson } from './lib/http.js'
 import { createNonceStore, NONCE_TABLE, type NonceTableLike } from './lib/nonces.js'
 import { createMailer, type EmailClientLike } from './lib/mailer.js'
 import { createRateLimiter, type TableLike } from './lib/ratelimit.js'
+import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js'
+import { OUTREACH_HANDLERS, type OutreachHandler } from './lib/outreach/handlers.js'
+import { error as outreachError } from './lib/outreach/respond.js'
+import {
+  ACTIVITIES_TABLE,
+  createOutreachStore,
+  LEADS_TABLE,
+  type OutreachStore,
+  type OutreachTableLike,
+} from './lib/outreach/store.js'
 
 const REQUIRED = ['ACS_CONNECTION_STRING', 'STORAGE_CONNECTION_STRING', 'MAIL_FROM', 'CONTACT_TO', 'IP_HASH_SALT', 'CHALLENGE_SECRET'] as const
 
@@ -96,3 +106,61 @@ export async function challengeHandler(request: HttpRequest, context: Invocation
 
 app.http('contact', { methods: ['POST'], authLevel: 'anonymous', route: 'contact', handler: contactHandler })
 app.http('challenge', { methods: ['GET'], authLevel: 'anonymous', route: 'challenge', handler: challengeHandler })
+
+// --- Outreach admin API (/api/outreach/*) ---------------------------------------
+// Uses STORAGE_CONNECTION_STRING only (never getBase), so missing mail/ACS settings never break the admin.
+// Auth: SWA routes require the `admin` role and every handler re-checks x-ms-client-principal.
+
+let outreachStore: OutreachStore | undefined
+async function getOutreachStore(log: Log): Promise<OutreachStore | null> {
+  const cs = process.env.STORAGE_CONNECTION_STRING
+  if (!cs) {
+    log('missing app setting(s): STORAGE_CONNECTION_STRING')
+    return null
+  }
+  if (!outreachStore) {
+    const tables: Record<string, OutreachTableLike> = {}
+    for (const name of [LEADS_TABLE, ACTIVITIES_TABLE]) {
+      const t = TableClient.fromConnectionString(cs, name)
+      try {
+        await t.createTable() // no-op when it already exists
+      } catch (err) {
+        const e = err as { statusCode?: number; code?: string; name?: string }
+        log(`createTable ${name} failed`, e?.statusCode ?? e?.code ?? e?.name) // best effort
+      }
+      tables[name] = t as unknown as OutreachTableLike
+    }
+    outreachStore = createOutreachStore({ leads: tables[LEADS_TABLE], activities: tables[ACTIVITIES_TABLE] })
+  }
+  return outreachStore
+}
+
+function outreachFunction(handler: OutreachHandler) {
+  return async (request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> => {
+    const log: Log = (...a) => context.log(...a)
+    try {
+      const req = { ...(await toReq(request)), method: request.method }
+      const res = await handler(req, { id: request.params?.id }, { getStore: () => getOutreachStore(log), now: () => Date.now(), log })
+      return toResponse(res) as HttpResponseInit
+    } catch (err) {
+      const e = err as { statusCode?: number; code?: string; name?: string }
+      log('outreach failed', e?.statusCode ?? e?.code ?? e?.name)
+      return toResponse(outreachError(500, 'Server error')) as HttpResponseInit
+    }
+  }
+}
+
+function registerOutreach(key: keyof typeof OUTREACH_FUNCTION_ROUTES): void {
+  const { methods, handler } = OUTREACH_HANDLERS[key]
+  app.http(`outreach-${key}`, {
+    methods: [...methods],
+    authLevel: 'anonymous',
+    route: OUTREACH_FUNCTION_ROUTES[key],
+    handler: outreachFunction(handler),
+  })
+}
+
+registerOutreach('leads') // GET, POST    outreach/leads
+registerOutreach('lead') // PUT, DELETE    outreach/leads/{id}
+registerOutreach('activities') // GET, POST outreach/leads/{id}/activities
+registerOutreach('import') // POST         outreach/import

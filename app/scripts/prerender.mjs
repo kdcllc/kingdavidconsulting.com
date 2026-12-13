@@ -28,7 +28,7 @@ await build({
 
 try {
   const entry = await import(pathToFileURL(path.join(distSsr, 'entry-server.js')).href);
-  const { render, siteRoutes, CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, renderHeadTags, renderSitemapXml, htmlToMarkdown } = entry;
+  const { render, siteRoutes, CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, ADMIN_ROUTE, SITE_NAME, SITE_ORIGIN, renderHeadTags, renderSitemapXml, htmlToMarkdown } = entry;
 
   const template = await readFile(path.join(dist, 'index.html'), 'utf8');
   if (!HEAD_BLOCK.test(template) || !template.includes(ROOT_DIV)) {
@@ -81,6 +81,13 @@ try {
     await writeFile(file, compose(route, html));
   }
 
+  // Private admin shell: noindex head and an empty #root (the client mounts it with createRoot).
+  // There is no SWA navigation fallback, so this file must exist. No markdown, sitemap or llms entry.
+  if (!ADMIN_ROUTE?.noindex) fail('ADMIN_ROUTE is missing or not noindex');
+  const adminFile = path.join(dist, ADMIN_ROUTE.path, 'index.html');
+  await mkdir(path.dirname(adminFile), { recursive: true });
+  await writeFile(adminFile, compose(ADMIN_ROUTE, ''));
+
   let notFoundHtml;
   try {
     notFoundHtml = render('/__not-found__');
@@ -95,7 +102,7 @@ try {
   const header = `# ${SITE_NAME}\n\n> Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. Full text of every public page follows, one section per page, in site order.\n\nSite: ${SITE_ORIGIN}/\n`;
   await writeFile(path.join(dist, 'llms-full.txt'), `${header}\n---\n\n${markdownDocs.join('\n---\n\n')}`);
 
-  console.log(`prerender: wrote ${siteRoutes.length} routes, ${CONTACT_STATUS_ROUTES.length} status pages, 404.html, sitemap.xml, markdown, llms-full.txt`);
+  console.log(`prerender: wrote ${siteRoutes.length} routes, ${CONTACT_STATUS_ROUTES.length} status pages, admin shell, 404.html, sitemap.xml, markdown, llms-full.txt`);
 } catch (error) {
   process.exitCode = 1;
   if (!error?.reported) console.error(error);

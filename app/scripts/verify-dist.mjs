@@ -62,7 +62,7 @@ async function loadSite() {
 }
 
 async function main() {
-  const { siteRoutes, CONTACT_STATUS_ROUTES, absoluteUrl, SITE_ORIGIN, pageTitle } = await loadSite();
+  const { siteRoutes, CONTACT_STATUS_ROUTES, ADMIN_ROUTE, absoluteUrl, SITE_ORIGIN, pageTitle } = await loadSite();
   check(siteRoutes.length > 0, 'siteRoutes is empty');
 
   // Route HTML
@@ -112,6 +112,32 @@ async function main() {
     check(h1 && h1.text.trim().length > 0, `dist/${rel}: no non-empty <h1> inside #root`);
   }
 
+  // Private admin shell (noindex, empty #root, never in the sitemap, llms files or markdown)
+  check(ADMIN_ROUTE && ADMIN_ROUTE.noindex === true, 'ADMIN_ROUTE is missing or not noindex');
+  check(!siteRoutes.some((r) => r.path === ADMIN_ROUTE.path), `siteRoutes must not include ${ADMIN_ROUTE.path}`);
+  const adminRel = `${ADMIN_ROUTE.path.slice(1)}/index.html`;
+  const adminHtml = await read(adminRel);
+  const adminDoc = parse(adminHtml);
+  const adminTitles = adminDoc.querySelectorAll('title');
+  check(adminTitles.length === 1, `dist/${adminRel}: expected exactly one <title>, found ${adminTitles.length}`);
+  check(decode(adminTitles[0].text) === pageTitle(ADMIN_ROUTE), `dist/${adminRel}: title "${decode(adminTitles[0].text)}" != expected "${pageTitle(ADMIN_ROUTE)}"`);
+  check(/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/.test(adminHtml), `dist/${adminRel}: missing noindex robots meta`);
+  check(adminDoc.querySelectorAll('link[rel="canonical"]').length === 0, `dist/${adminRel}: must not have a canonical link`);
+  const adminRoots = adminDoc.querySelectorAll('#root');
+  check(adminRoots.length === 1, `dist/${adminRel}: expected exactly one #root, found ${adminRoots.length}`);
+  check(adminRoots[0].innerHTML.trim() === '', `dist/${adminRel}: #root must be empty`);
+  for (const md of new Set([ADMIN_ROUTE.markdownPath.slice(1), 'admin.md', 'admin/index.md'])) {
+    let exists = true;
+    try {
+      await access(path.join(dist, md));
+    } catch {
+      exists = false;
+    }
+    check(!exists, `dist/${md}: admin markdown must not exist`);
+  }
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const adminUrlRe = new RegExp(`${escapeRe(SITE_ORIGIN)}${escapeRe(ADMIN_ROUTE.path)}(?![\\w-])`);
+
   // Sitemap
   const sitemap = await read('sitemap.xml');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]));
@@ -120,10 +146,14 @@ async function main() {
   for (const url of expected) check(locs.includes(url), `dist/sitemap.xml: missing ${url}`);
   for (const url of locs) check(expected.includes(url), `dist/sitemap.xml: unexpected ${url}`);
   for (const route of CONTACT_STATUS_ROUTES) check(!locs.includes(absoluteUrl(route.path)), `dist/sitemap.xml: must not list ${route.path}`);
+  check(!adminUrlRe.test(sitemap), `dist/sitemap.xml: must not list ${ADMIN_ROUTE.path}`);
 
   // Markdown + llms-full
   const full = await read('llms-full.txt');
   const llms = await read('llms.txt');
+  check(!adminUrlRe.test(full), `dist/llms-full.txt: must not mention ${ADMIN_ROUTE.path}`);
+  check(!adminUrlRe.test(llms), `dist/llms.txt: must not mention ${ADMIN_ROUTE.path}`);
+  check(!llms.includes(`${ADMIN_ROUTE.path}.md`) && !full.includes(`${ADMIN_ROUTE.path}.md`), `dist/llms*.txt: must not reference ${ADMIN_ROUTE.markdownPath}`);
   for (const route of siteRoutes) {
     const md = await read(route.markdownPath.slice(1));
     check(md.startsWith('# '), `dist${route.markdownPath}: does not start with a "# " title`);
@@ -160,7 +190,7 @@ async function main() {
   }
   check(robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`), 'dist/robots.txt: missing Sitemap line');
 
-  console.log(`verify-dist: OK - ${siteRoutes.length} routes, 404, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots)`);
+  console.log(`verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots)`);
 }
 
 try {

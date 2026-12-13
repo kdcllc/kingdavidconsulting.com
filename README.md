@@ -37,6 +37,7 @@ kingdavidconsulting.com/
 │   │   │   └── Footer.tsx
 │   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, service pages)
 │   │   ├── content/           # offers.ts (prices, terms), proof.ts, faqs.ts, roadmap.ts
+│   │   ├── admin/             # Private outreach admin at /admin (see docs/outreach-admin.md)
 │   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
 │   │   ├── App.tsx            # Main app component
 │   │   ├── App.css            # Component styles
@@ -47,8 +48,8 @@ kingdavidconsulting.com/
 │   ├── index.html
 │   ├── vite.config.ts
 │   └── package.json
-├── api/                        # Azure Functions (TypeScript, v4) for POST /api/contact and GET /api/challenge
-│   ├── src/                    # index.ts, lib/, shared/contract.ts
+├── api/                        # Azure Functions (TypeScript, v4): /api/contact, /api/challenge and the private /api/outreach/*
+│   ├── src/                    # index.ts, lib/ (lib/outreach/ for the admin API), shared/contract.ts, shared/outreach.ts
 │   ├── local.settings.example.json
 │   └── package.json
 ├── infra/                      # Bicep infrastructure
@@ -148,7 +149,7 @@ In Chrome DevTools → Application → Service Workers:
 
 ### SEO and AI Discovery
 
-- `npm run build` runs `tsc -b && vite build && node scripts/prerender.mjs`, producing static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
+- `npm run build` runs `tsc -b && vite build && node scripts/prerender.mjs`, producing static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the noindex admin shell `dist/admin/index.html` (not in the sitemap, llms files or markdown), `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
 - The route registry (`app/src/site/routes.ts`) is the single source of SEO metadata; one `RouteHead` keeps the head in sync on client navigation, and each route has JSON-LD.
 - `app/public/robots.txt` allows all search/answer and training crawlers (16 named bots); `app/public/llms.txt` lists every page's markdown.
 
@@ -297,7 +298,7 @@ gh pr create --base master --fill
 
 `/contact` renders a form with name, email, company (optional), topic, message, a "Quick check" numeric field (a small arithmetic question), and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 8 topics; CTAs across the site link to it. With JavaScript, the form fetches the quick-check question from `GET /api/challenge` after it mounts (submit stays disabled until it loads, with a "Try again" button if it fails), then posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state ("Your message was not sent. Please try again in a few minutes."; there is no email fallback). JavaScript is required to send: the prerendered submit button is disabled without it (with a `<noscript>` notice), and a form-encoded POST without a challenge token is answered with a 303 to `/contact/error` (`/contact/thank-you` only for the silent fake success on honeypot or spam hits). Both pages are prerendered, noindex, and excluded from the sitemap and `llms.txt`.
 
-The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions, `contact` and `challenge`. `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Messages are not stored and logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
+The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions: `contact` and `challenge` for the public contact form, plus the private outreach admin functions under `/api/outreach/*` (described in [docs/outreach-admin.md](docs/outreach-admin.md)). `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Contact messages are not stored and logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
 
 ### Static Web App app settings
 
@@ -378,7 +379,7 @@ To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## 📈 Monitoring & Analytics
 
-Site analytics use Microsoft Clarity. No Application Insights or Log Analytics resources are provisioned.
+Site analytics use Microsoft Clarity, which is not started on the private `/admin` page. No Application Insights or Log Analytics resources are provisioned.
 
 ## 💰 Cost Estimate
 
@@ -421,6 +422,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Configure custom domain (optional)
 - [ ] Submit the form on `/contact` and answer the quick check, confirm the success state and that the email arrives at `CONTACT_TO`
 - [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina`, the `/blog/*` routes, and `/case-studies`, `/projects` and `/clients` plus their `.md` variants, which 301 to `/work` and `/work.md`), the 404 status and the trailing-slash 301 on the deployed site
+- [ ] Open `/admin` signed out and confirm it sends you to Microsoft sign-in; signed in with the `admin` role, confirm the outreach list loads (see [docs/outreach-admin.md](docs/outreach-admin.md))
 - [ ] Configure backup/retention policies
 
 ## 📚 Resources

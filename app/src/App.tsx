@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import './App.css';
 import Navbar from './components/Navbar';
@@ -17,6 +17,10 @@ import { AzureCostOptimizationPage } from './pages/AzureCostOptimizationPage';
 import ContactPage from './pages/ContactPage';
 import ContactStatusPage from './pages/ContactStatusPage';
 import { AIStrategyRoadmapPage } from './pages/AIStrategyRoadmapPage';
+import { isAdminPath } from './site/routes';
+
+// Private admin area: its own lazily loaded chunk, never part of the public site bundle.
+const AdminPage = lazy(() => import('./admin/AdminPage'));
 
 function App() {
   const [scrolled, setScrolled] = useState(false);
@@ -48,6 +52,16 @@ function App() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // /admin renders without the site layout (no Navbar/Footer). The prerendered shell is empty and
+  // main.tsx mounts it with createRoot, so the Suspense fallback never has to match server markup.
+  if (isAdminPath(pathname)) {
+    return (
+      <Suspense fallback={null}>
+        <AdminPage />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="App">

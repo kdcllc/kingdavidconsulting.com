@@ -45,7 +45,7 @@ async function load(): Promise<void> {
     app: {
       http: (name: string, opts: { handler: Handler }) => {
         if (name === 'challenge') challengeHandler = opts.handler
-        else handler = opts.handler
+        else if (name === 'contact') handler = opts.handler
       },
     },
   }))
