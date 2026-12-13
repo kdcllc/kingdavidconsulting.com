@@ -3,6 +3,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { EmailMessage } from '@azure/communication-email'
 import type { EmailDraft, EmailPreview, Lead } from '../../shared/outreach.js'
+import { renderEmailHtml } from './emailHtml.js'
 
 export interface EmailConfig {
   /** ACS sender address, e.g. a sender username on the verified domain. */
@@ -21,7 +22,9 @@ export interface EmailConfig {
 
 export const DEFAULT_SITE_ORIGIN = 'https://kingdavidconsulting.com'
 export const UNSUBSCRIBE_PATH = '/api/unsubscribe'
-export const COMPANY_LINE = 'King David Consulting LLC · kingdavidconsulting.com'
+export const COMPANY_NAME = 'King David Consulting LLC'
+export const SITE_LABEL = 'kingdavidconsulting.com'
+export const COMPANY_LINE = `${COMPANY_NAME} · ${SITE_LABEL}`
 
 const REQUIRED = [
   'OUTREACH_MAIL_FROM',
@@ -74,8 +77,17 @@ export function unsubscribeUrl(config: EmailConfig, leadId: string): string {
   return `${config.siteOrigin}${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(unsubscribeToken(config.unsubscribeSecret, leadId))}`
 }
 
-const esc = (v: string): string =>
-  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+/** Split a message into blank-line-separated blocks, with a short last line ending in a comma as the sign-off. */
+export function splitBody(body: string): { blocks: string[]; signOff: string } {
+  const blocks = body
+    .replace(/\r\n?/g, '\n')
+    .split(/\n[ \t]*\n/)
+    .map((b) => b.replace(/^\n+|\s+$/g, ''))
+    .filter(Boolean)
+  const last = blocks.at(-1) ?? ''
+  const isSignOff = blocks.length > 1 && /^[^\n]{1,40},$/.test(last)
+  return isSignOff ? { blocks: blocks.slice(0, -1), signOff: last.trim() } : { blocks, signOff: '' }
+}
 
 export interface BuiltEmail {
   preview: Omit<EmailPreview, 'recentlyEmailedOn'>
@@ -93,12 +105,28 @@ export function buildProposalEmail({
   draft: EmailDraft
 }): BuiltEmail {
   const unsubscribe = unsubscribeUrl(config, lead.id)
-  const parts = [draft.body]
+  const { blocks, signOff } = splitBody(draft.body)
+  const parts = [...blocks]
   if (draft.proposalUrl) parts.push(`Proposal: ${draft.proposalUrl}`)
-  parts.push([config.senderName, COMPANY_LINE, config.postalAddress].join('\n'))
+  if (signOff) parts.push(signOff)
+  // A company-name sender would otherwise appear twice in a row.
+  const nameLines = config.senderName === COMPANY_NAME ? [COMPANY_LINE] : [config.senderName, COMPANY_LINE]
+  parts.push([...nameLines, config.postalAddress].join('\n'))
   parts.push(`Unsubscribe: ${unsubscribe}`)
   const text = `${parts.join('\n\n')}\n`
   const subject = draft.subject.replace(/[\r\n]+/g, ' ')
+  const html = renderEmailHtml({
+    subject,
+    blocks,
+    signOff,
+    proposalUrl: draft.proposalUrl,
+    senderName: config.senderName,
+    companyName: COMPANY_NAME,
+    siteLabel: SITE_LABEL,
+    siteUrl: DEFAULT_SITE_ORIGIN,
+    postalAddress: config.postalAddress,
+    unsubscribeUrl: unsubscribe,
+  })
   const message: EmailMessage = {
     senderAddress: config.mailFrom,
     recipients: { to: [{ address: lead.email }] },
@@ -106,7 +134,7 @@ export function buildProposalEmail({
     content: {
       subject,
       plainText: text,
-      html: `<div style="white-space:pre-wrap">${esc(text)}</div>`,
+      html,
     },
     headers: {
       'List-Unsubscribe': `<${unsubscribe}>`,
@@ -120,6 +148,7 @@ export function buildProposalEmail({
       replyTo: config.replyTo,
       subject,
       text,
+      html,
     },
     message,
   }

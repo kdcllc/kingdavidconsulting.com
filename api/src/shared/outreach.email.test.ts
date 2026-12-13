@@ -113,9 +113,9 @@ describe('templates', () => {
     expect(fillTemplate(EMAIL_TEMPLATES.ministry.subject, lead)).toBe("Engineering help for Beth Shalom's ministry tech")
   })
 
-  it('falls back to "the team at" and drops the opener line when there is none', () => {
+  it('falls back to "<organization> team" and drops the opener line when there is none', () => {
     const body = fillTemplate(EMAIL_TEMPLATES.business.body, { ...lead, contactName: '  ', notes: '' })
-    expect(body.startsWith('Hi the team at Beth Shalom,\n\nI run King David Consulting')).toBe(true)
+    expect(body.startsWith('Hi Beth Shalom team,\n\nI run King David Consulting')).toBe(true)
     expect(body).not.toContain('\n\n\n')
   })
 

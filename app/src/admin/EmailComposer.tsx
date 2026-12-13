@@ -236,7 +236,12 @@ const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailCompose
               <dd>{preview.subject}</dd>
             </div>
           </dl>
-          <pre className="admin-email-preview__text">{preview.text}</pre>
+          {/* An empty sandbox: no scripts, forms, popups or same-origin access for the email's HTML. */}
+          <iframe className="admin-email-preview__frame" title="Email as the recipient sees it" sandbox="" srcDoc={preview.html} />
+          <details>
+            <summary>Plain-text version</summary>
+            <pre className="admin-email-preview__text">{preview.text}</pre>
+          </details>
         </div>
       ) : null}
 
