@@ -1,8 +1,8 @@
 {
   "skills": {
     "agent-kit": {
-      "commit": "7d2c28461ff974fdcf68092a8590bad3193bfa91",
-      "computedHash": "8d277ba1728573283bae7e410bce1fce3af0c5b98dd77adac0b694ada2844d53",
+      "commit": "44ebfa4273a40aa76e5fc18b869c5930ad04fb8c",
+      "computedHash": "71356c91babc7208e917f106474485a3cbf2c872c941fc4dfe6f17ae434640ae",
       "skillPath": "skills/agent-kit/SKILL.md",
       "source": "kdcllc/skills",
       "sourceType": "github"
@@ -21,11 +21,32 @@
       "source": "microsoft/azure-skills",
       "sourceType": "github"
     },
+    "azure-static-web-apps": {
+      "commit": "ff621dadd3b03a0494ee6cc1ed6a51972288839f",
+      "computedHash": "fb3baa8baa335ba408212b2cdea729c8c8700efb2d81faa94f50e12c0781dd5e",
+      "skillPath": "skills/azure-static-web-apps/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "azure-storage": {
       "commit": "38835a02bce7ef1461a27a93e06e7f534dea3aca",
       "computedHash": "f3ce4441a11ad18f35acb93a0401636fdceb033dbad34c43a3ac9384304bfe77",
       "skillPath": "skills/azure-storage/SKILL.md",
       "source": "microsoft/azure-skills",
+      "sourceType": "github"
+    },
+    "github-actions-hardening": {
+      "commit": "ff621dadd3b03a0494ee6cc1ed6a51972288839f",
+      "computedHash": "ce7df8e90622480a41ffae4a81c78dbf4de3a6965cc21a91693efdf15fb3284c",
+      "skillPath": "skills/github-actions-hardening/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "software-design": {
+      "commit": "44ebfa4273a40aa76e5fc18b869c5930ad04fb8c",
+      "computedHash": "fda71eebab125667164f9e33de8befa5fe7ea7482845d76253d7ecc3574c4bd5",
+      "skillPath": "skills/software-design/SKILL.md",
+      "source": "kdcllc/skills",
       "sourceType": "github"
     },
     "typescript-advanced-types": {
@@ -35,10 +56,24 @@
       "source": "wshobson/agents",
       "sourceType": "github"
     },
+    "update-avm-modules-in-bicep": {
+      "commit": "ff621dadd3b03a0494ee6cc1ed6a51972288839f",
+      "computedHash": "b283bb04746ec2e681d98a1270f6904250acbdaad683cc74c6840bff408a6acf",
+      "skillPath": "skills/update-avm-modules-in-bicep/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "vercel-react-best-practices": {
       "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
       "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
       "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-view-transitions": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "9fd42b262389ec3bf42be149437823e98263c308323e44cebf33a2fe28c4eeb4",
+      "skillPath": "skills/react-view-transitions/SKILL.md",
       "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     },
