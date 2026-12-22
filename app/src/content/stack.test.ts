@@ -78,13 +78,7 @@ describe('stack content contract', () => {
   });
 
   it('pins aiFrameworks in order', () => {
-    expect(aiFrameworks).toEqual([
-      'Microsoft Agent Framework',
-      'Semantic Kernel',
-      'LangGraph',
-      'OpenAI Agents SDK',
-      'Claude Agent SDK',
-    ]);
+    expect(aiFrameworks).toEqual(['Microsoft Agent Framework', 'Semantic Kernel', 'LangGraph', 'OpenAI Agents SDK', 'Claude Agent SDK']);
   });
 
   it('pins operatingRules in order with exact text', () => {
@@ -103,7 +97,8 @@ describe('stack content contract', () => {
       },
       {
         title: 'Reusable IP you keep',
-        detail: 'Connectors, evaluation tests, templates and runbooks we build for you stay in your repos and, once invoices are paid, are yours to reuse.',
+        detail:
+          'Connectors, evaluation tests, templates and runbooks we build for you stay in your repos and, once invoices are paid, are yours to reuse.',
       },
     ]);
   });

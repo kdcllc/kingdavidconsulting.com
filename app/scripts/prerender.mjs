@@ -28,7 +28,18 @@ await build({
 
 try {
   const entry = await import(pathToFileURL(path.join(distSsr, 'entry-server.js')).href);
-  const { render, siteRoutes, CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, ADMIN_ROUTE, SITE_NAME, SITE_ORIGIN, renderHeadTags, renderSitemapXml, htmlToMarkdown } = entry;
+  const {
+    render,
+    siteRoutes,
+    CONTACT_STATUS_ROUTES,
+    NOT_FOUND_ROUTE,
+    ADMIN_ROUTE,
+    SITE_NAME,
+    SITE_ORIGIN,
+    renderHeadTags,
+    renderSitemapXml,
+    htmlToMarkdown,
+  } = entry;
 
   const template = await readFile(path.join(dist, 'index.html'), 'utf8');
   if (!HEAD_BLOCK.test(template) || !template.includes(ROOT_DIV)) {
@@ -102,7 +113,9 @@ try {
   const header = `# ${SITE_NAME}\n\n> Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. Full text of every public page follows, one section per page, in site order.\n\nSite: ${SITE_ORIGIN}/\n`;
   await writeFile(path.join(dist, 'llms-full.txt'), `${header}\n---\n\n${markdownDocs.join('\n---\n\n')}`);
 
-  console.log(`prerender: wrote ${siteRoutes.length} routes, ${CONTACT_STATUS_ROUTES.length} status pages, admin shell, 404.html, sitemap.xml, markdown, llms-full.txt`);
+  console.log(
+    `prerender: wrote ${siteRoutes.length} routes, ${CONTACT_STATUS_ROUTES.length} status pages, admin shell, 404.html, sitemap.xml, markdown, llms-full.txt`,
+  );
 } catch (error) {
   process.exitCode = 1;
   if (!error?.reported) console.error(error);
@@ -113,5 +126,10 @@ try {
 function renderTitle(headHtml) {
   const match = /<title>([\s\S]*?)<\/title>/.exec(headHtml);
   if (!match) fail('rendered head has no <title>');
-  return match[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  return match[1]
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
 }

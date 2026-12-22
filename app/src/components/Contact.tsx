@@ -18,9 +18,7 @@ const Contact = ({ embed = false }: ContactProps) => (
       <div className="section-header section-header--center">
         <span className="section-kicker">Contact</span>
         <h2 className="section-title">Tell us about your project.</h2>
-        <p className="section-description">
-          Describe the problem, your systems and your timeline. {RESPONSE_PROMISE}
-        </p>
+        <p className="section-description">Describe the problem, your systems and your timeline. {RESPONSE_PROMISE}</p>
       </div>
 
       <div className="contact-grid">
@@ -28,16 +26,7 @@ const Contact = ({ embed = false }: ContactProps) => (
           <ContactForm />
         </div>
         <aside className="contact-panel contact-panel--info">
-          {embed && (
-            <img
-              src="/images/contact-accent.webp"
-              alt=""
-              className="contact-accent"
-              width={1200}
-              height={900}
-              decoding="async"
-            />
-          )}
+          {embed && <img src="/images/contact-accent.webp" alt="" className="contact-accent" width={1200} height={900} decoding="async" />}
           <h3>What happens next</h3>
           <ol className="contact-steps">
             {nextSteps.map((step) => (

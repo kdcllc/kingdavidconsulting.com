@@ -12,7 +12,8 @@ const Hero = () => {
             <div className="hero-logo-panel">
               <img
                 src="/images/logos/site-logo-large.png"
-                alt="King David Consulting LLC" className="hero-logo"
+                alt="King David Consulting LLC"
+                className="hero-logo"
                 width={823}
                 height={543}
                 fetchPriority="high"
@@ -21,7 +22,8 @@ const Hero = () => {
             <span className="hero-eyebrow">Forward-deployed engineering (FDE) for businesses and ministries</span>
             <h1 className="hero-title">Senior Azure and AI engineering, embedded with your team and shipping to production.</h1>
             <p className="hero-subtitle">
-              We work inside your repos, standups and Azure tenant, in {LANGUAGES_LABEL}. We build and deploy, then hand everything over, and you own it.
+              We work inside your repos, standups and Azure tenant, in {LANGUAGES_LABEL}. We build and deploy, then hand everything over,
+              and you own it.
             </p>
             <p className="hero-audiences">
               We serve <Link to="/services">businesses on Azure and Microsoft 365</Link> and{' '}
@@ -32,7 +34,9 @@ const Hero = () => {
               <Link to="/contact" className="cta-button">
                 Tell us about your project
               </Link>
-              <Link to="/pricing" className="secondary-button">See pricing</Link>
+              <Link to="/pricing" className="secondary-button">
+                See pricing
+              </Link>
             </div>
           </div>
         </div>

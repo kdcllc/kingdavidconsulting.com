@@ -1,18 +1,18 @@
-import { LEAD_STATUS_LABELS, LEAD_TYPE_LABELS, isFollowUpDue } from './outreachContract'
-import type { Lead } from './outreachContract'
+import { LEAD_STATUS_LABELS, LEAD_TYPE_LABELS, isFollowUpDue } from './outreachContract';
+import type { Lead } from './outreachContract';
 
 interface LeadTableProps {
-  leads: readonly Lead[]
-  today: string
-  selectedId: string | null
-  onSelect: (id: string) => void
+  leads: readonly Lead[];
+  today: string;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
 }
 
-const dash = (value: string) => value || '—'
+const dash = (value: string) => value || '—';
 
 const LeadTable = ({ leads, today, selectedId, onSelect }: LeadTableProps) => {
   if (leads.length === 0) {
-    return <p className="admin-empty">No leads match.</p>
+    return <p className="admin-empty">No leads match.</p>;
   }
   return (
     <div className="admin-table-wrap">
@@ -31,11 +31,9 @@ const LeadTable = ({ leads, today, selectedId, onSelect }: LeadTableProps) => {
         </thead>
         <tbody>
           {leads.map((lead) => {
-            const due = isFollowUpDue(lead, today)
-            const selected = lead.id === selectedId
-            const className = ['admin-row', due ? 'admin-row--due' : '', selected ? 'admin-row--selected' : '']
-              .filter(Boolean)
-              .join(' ')
+            const due = isFollowUpDue(lead, today);
+            const selected = lead.id === selectedId;
+            const className = ['admin-row', due ? 'admin-row--due' : '', selected ? 'admin-row--selected' : ''].filter(Boolean).join(' ');
             return (
               <tr key={lead.id} className={className} data-due={due ? 'true' : undefined} onClick={() => onSelect(lead.id)}>
                 <th scope="row">
@@ -44,8 +42,8 @@ const LeadTable = ({ leads, today, selectedId, onSelect }: LeadTableProps) => {
                     className="admin-row__open"
                     aria-current={selected ? 'true' : undefined}
                     onClick={(e) => {
-                      e.stopPropagation()
-                      onSelect(lead.id)
+                      e.stopPropagation();
+                      onSelect(lead.id);
                     }}
                   >
                     {lead.organization}
@@ -63,12 +61,12 @@ const LeadTable = ({ leads, today, selectedId, onSelect }: LeadTableProps) => {
                   {due ? <span className="admin-due-badge"> Due</span> : null}
                 </td>
               </tr>
-            )
+            );
           })}
         </tbody>
       </table>
     </div>
-  )
-}
+  );
+};
 
-export default LeadTable
+export default LeadTable;

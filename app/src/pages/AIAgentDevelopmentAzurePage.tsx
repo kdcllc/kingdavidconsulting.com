@@ -21,10 +21,22 @@ const deliverables = [
 ];
 
 const steps = [
-  { title: 'Pick one workflow', text: 'We choose a single task with clear input, output and a way to tell whether it worked. If an ordinary app flow solves it faster, we say so.' },
-  { title: 'Design the guardrails', text: 'We decide the tools the agent may call, the data it may read, and where a person must approve before anything happens.' },
-  { title: 'Build and evaluate', text: 'We build in your repos and run the agent against real examples, measuring accuracy and failure cases as we go.' },
-  { title: 'Decide and hand over', text: 'Every pilot ships with evaluation measures and a go/no-go decision. We then hand over code, runbooks and a session for your engineers.' },
+  {
+    title: 'Pick one workflow',
+    text: 'We choose a single task with clear input, output and a way to tell whether it worked. If an ordinary app flow solves it faster, we say so.',
+  },
+  {
+    title: 'Design the guardrails',
+    text: 'We decide the tools the agent may call, the data it may read, and where a person must approve before anything happens.',
+  },
+  {
+    title: 'Build and evaluate',
+    text: 'We build in your repos and run the agent against real examples, measuring accuracy and failure cases as we go.',
+  },
+  {
+    title: 'Decide and hand over',
+    text: 'Every pilot ships with evaluation measures and a go/no-go decision. We then hand over code, runbooks and a session for your engineers.',
+  },
 ];
 
 export const AIAgentDevelopmentAzurePage = () => (
@@ -37,7 +49,11 @@ export const AIAgentDevelopmentAzurePage = () => (
       primaryAction={{ label: 'Talk to us about an agent pilot', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See Production Pilot pricing', href: '/pricing#production-pilot', variant: 'secondary' }}
     />
-    <PageSection kicker="Problems we fix" title="Why agent projects stall" description="Most agent demos work once. Production is the hard part.">
+    <PageSection
+      kicker="Problems we fix"
+      title="Why agent projects stall"
+      description="Most agent demos work once. Production is the hard part."
+    >
       <TwoColumnList
         leftTitle="What we see"
         rightTitle="What changes"
@@ -70,17 +86,34 @@ export const AIAgentDevelopmentAzurePage = () => (
         ]}
       />
     </PageSection>
-    <PageSection kicker="Deliverables" title="What we build and hand over" description="The work happens in your repos and your Azure tenant, and you own it once invoices are paid.">
+    <PageSection
+      kicker="Deliverables"
+      title="What we build and hand over"
+      description="The work happens in your repos and your Azure tenant, and you own it once invoices are paid."
+    >
       <div className="pillar-grid">
         {deliverables.map((item) => (
-          <article key={item} className="pillar-card"><p>{item}</p></article>
+          <article key={item} className="pillar-card">
+            <p>{item}</p>
+          </article>
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="Platform" title="Frameworks, models and MCP" description={`We choose between a single-agent assistant, a multi-agent design and an MCP tool-connected agent based on the workflow, not on fashion. We plan integration with Azure services and Microsoft Fabric where your data lives there. ${AI_STACK_LINE}`}>
-      <p className="section-description">Prompt and tool orchestration, grounding and retrieval, safety boundaries and observability are designed together, because they decide whether the pilot can be trusted.</p>
+    <PageSection
+      kicker="Platform"
+      title="Frameworks, models and MCP"
+      description={`We choose between a single-agent assistant, a multi-agent design and an MCP tool-connected agent based on the workflow, not on fashion. We plan integration with Azure services and Microsoft Fabric where your data lives there. ${AI_STACK_LINE}`}
+    >
+      <p className="section-description">
+        Prompt and tool orchestration, grounding and retrieval, safety boundaries and observability are designed together, because they
+        decide whether the pilot can be trusted.
+      </p>
     </PageSection>
-    <PageSection kicker="Our own tooling" title="Our own agent tooling" description="We build agent systems for our own work too, and you can inspect the result.">
+    <PageSection
+      kicker="Our own tooling"
+      title="Our own agent tooling"
+      description="We build agent systems for our own work too, and you can inspect the result."
+    >
       <OssProof headingLevel={2} />
     </PageSection>
     <PageSection kicker="Process" title="How the engagement runs">
@@ -97,8 +130,15 @@ export const AIAgentDevelopmentAzurePage = () => (
     <PageSection kicker="Starting point" title="Where to start">
       <OfferCallout offerId="production-pilot" />
     </PageSection>
-    <PageSection kicker="Related" title="Related service" description="Agents and assistants solve different problems, and many teams need both.">
-      <p className="section-description">Compare with <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for rollouts built on Microsoft 365 Copilot.</p>
+    <PageSection
+      kicker="Related"
+      title="Related service"
+      description="Agents and assistants solve different problems, and many teams need both."
+    >
+      <p className="section-description">
+        Compare with <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for rollouts built on Microsoft 365
+        Copilot.
+      </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/ai-agent-development-azure']} />
     <PillarCTA

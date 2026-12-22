@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import OperatingRules from './OperatingRules';
 import { OPERATING_RULES_HEADING, operatingRules } from '../content/stack';
+import { defined } from '../test/defined';
 
 describe('OperatingRules', () => {
   it('renders the section with the exact heading', () => {
@@ -16,8 +17,8 @@ describe('OperatingRules', () => {
     const items = Array.from(container.querySelectorAll('li'));
     expect(items).toHaveLength(4);
     operatingRules.forEach((rule, i) => {
-      expect(items[i].querySelector('h3')?.textContent).toBe(rule.title);
-      expect(items[i].querySelector('p')?.textContent).toBe(rule.detail);
+      expect(defined(items[i]).querySelector('h3')?.textContent).toBe(rule.title);
+      expect(defined(items[i]).querySelector('p')?.textContent).toBe(rule.detail);
     });
     expect(items.map((li) => li.querySelector('h3')?.textContent)).toEqual([
       'Embedded with real access',

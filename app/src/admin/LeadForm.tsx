@@ -1,38 +1,38 @@
-import { useId, useState } from 'react'
-import type { FormEvent } from 'react'
-import { LEAD_LIMITS, LEAD_STATUSES, LEAD_STATUS_LABELS, LEAD_TYPES, LEAD_TYPE_LABELS, validateLead } from './outreachContract'
-import type { LeadInput, LeadStatus, LeadType, ValidationErrors } from './outreachContract'
-import { ValidationError } from './api'
-import { errorText } from './adminUtils'
+import { useId, useState } from 'react';
+import type { FormEvent } from 'react';
+import { LEAD_LIMITS, LEAD_STATUSES, LEAD_STATUS_LABELS, LEAD_TYPES, LEAD_TYPE_LABELS, validateLead } from './outreachContract';
+import type { LeadInput, LeadStatus, LeadType, ValidationErrors } from './outreachContract';
+import { ValidationError } from './api';
+import { errorText } from './adminUtils';
 
 interface LeadFormProps {
-  mode: 'add' | 'edit'
-  initial: LeadInput
+  mode: 'add' | 'edit';
+  initial: LeadInput;
   /** Saves the lead; a ValidationError is shown next to the fields, other errors go to onError. */
-  onSubmit: (input: LeadInput) => Promise<void>
-  onCancel: () => void
-  onError: (err: unknown) => void
+  onSubmit: (input: LeadInput) => Promise<void>;
+  onCancel: () => void;
+  onError: (err: unknown) => void;
 }
 
-type TextField = Exclude<keyof LeadInput, 'type' | 'status'>
+type TextField = Exclude<keyof LeadInput, 'type' | 'status'>;
 
 const LeadForm = ({ mode, initial, onSubmit, onCancel, onError }: LeadFormProps) => {
-  const uid = useId()
-  const fid = (field: string) => `${uid}-${field}`
-  const [values, setValues] = useState<LeadInput>(initial)
-  const [errors, setErrors] = useState<ValidationErrors>({})
-  const [saving, setSaving] = useState(false)
-  const [formError, setFormError] = useState('')
+  const uid = useId();
+  const fid = (field: string) => `${uid}-${field}`;
+  const [values, setValues] = useState<LeadInput>(initial);
+  const [errors, setErrors] = useState<ValidationErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
-  const set = <K extends keyof LeadInput>(key: K, value: LeadInput[K]) => setValues((v) => ({ ...v, [key]: value }))
+  const set = <K extends keyof LeadInput>(key: K, value: LeadInput[K]) => setValues((v) => ({ ...v, [key]: value }));
 
-  const describedBy = (field: string) => (errors[field] ? fid(`${field}-error`) : undefined)
+  const describedBy = (field: string) => (errors[field] ? fid(`${field}-error`) : undefined);
   const fieldError = (field: string) =>
     errors[field] ? (
       <p id={fid(`${field}-error`)} className="admin-field-error">
         {errorText(field, errors[field])}
       </p>
-    ) : null
+    ) : null;
 
   const text = (field: TextField, label: string, opts: { type?: string; required?: boolean; maxLength?: number } = {}) => (
     <div className="admin-field">
@@ -52,33 +52,33 @@ const LeadForm = ({ mode, initial, onSubmit, onCancel, onError }: LeadFormProps)
       />
       {fieldError(field)}
     </div>
-  )
+  );
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setFormError('')
-    const checked = validateLead(values)
+    e.preventDefault();
+    setFormError('');
+    const checked = validateLead(values);
     if (!checked.ok) {
-      setErrors(checked.errors)
-      return
+      setErrors(checked.errors);
+      return;
     }
-    setErrors({})
-    setSaving(true)
+    setErrors({});
+    setSaving(true);
     try {
-      await onSubmit(checked.value)
+      await onSubmit(checked.value);
     } catch (err) {
       if (err instanceof ValidationError && Object.keys(err.errors).length > 0) {
-        setErrors(err.errors)
+        setErrors(err.errors);
       } else {
-        setFormError('Could not save the lead. Please try again.')
-        onError(err)
+        setFormError('Could not save the lead. Please try again.');
+        onError(err);
       }
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
-  const title = mode === 'add' ? 'Add lead' : 'Edit lead'
+  const title = mode === 'add' ? 'Add lead' : 'Edit lead';
   return (
     <form className="admin-form admin-panel" noValidate onSubmit={submit} aria-labelledby={fid('title')}>
       <h2 id={fid('title')} className="admin-panel__title">
@@ -163,7 +163,7 @@ const LeadForm = ({ mode, initial, onSubmit, onCancel, onError }: LeadFormProps)
         </button>
       </div>
     </form>
-  )
-}
+  );
+};
 
-export default LeadForm
+export default LeadForm;

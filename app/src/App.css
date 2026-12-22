@@ -159,7 +159,11 @@ section {
   border-radius: 999px;
   font-weight: 700;
   text-decoration: none;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, color 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease,
+    color 0.25s ease;
   border: 1px solid transparent;
 }
 
@@ -561,7 +565,13 @@ section {
 /* Decorative illustration, weighted right; cream wash keeps the headline at full contrast. */
 .page-hero--image {
   background:
-    linear-gradient(90deg, rgba(255, 250, 240, 1) 0%, rgba(255, 250, 240, 0.96) 42%, rgba(255, 250, 240, 0.35) 72%, rgba(255, 250, 240, 0) 100%),
+    linear-gradient(
+      90deg,
+      rgba(255, 250, 240, 1) 0%,
+      rgba(255, 250, 240, 0.96) 42%,
+      rgba(255, 250, 240, 0.35) 72%,
+      rgba(255, 250, 240, 0) 100%
+    ),
     var(--page-hero-image) right center / cover no-repeat,
     var(--bg-light);
 }
@@ -660,7 +670,10 @@ section {
   box-shadow: var(--shadow);
   color: var(--text-dark);
   text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .solution-link-card h3 {
@@ -932,7 +945,10 @@ section {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-soft);
   box-shadow: var(--shadow);
-  transition: transform 0.25s ease, filter 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    filter 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 @media (min-width: 768px) {
@@ -1075,7 +1091,9 @@ a {
     border-top: 1px solid transparent;
     border-bottom: 1px solid rgba(60, 47, 42, 0.08);
     background: rgba(255, 250, 240, 0.98);
-    transition: max-height 0.25s ease, border-color 0.25s ease;
+    transition:
+      max-height 0.25s ease,
+      border-color 0.25s ease;
   }
 
   .mobile-menu-panel.open {

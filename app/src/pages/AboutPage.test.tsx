@@ -6,7 +6,11 @@ import { AboutPage } from './AboutPage';
 describe('AboutPage', () => {
   const setup = () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }));
-    return render(<MemoryRouter><AboutPage /></MemoryRouter>);
+    return render(
+      <MemoryRouter>
+        <AboutPage />
+      </MemoryRouter>,
+    );
   };
 
   it('has one h1', () => {

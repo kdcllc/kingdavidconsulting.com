@@ -9,9 +9,7 @@ const logos = [
 
 describe('Clients', () => {
   it('fetches the logo manifest with no-cache and renders each logo', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify(logos), { status: 200 }),
-    );
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(logos), { status: 200 }));
     render(<Clients />);
 
     expect(screen.getByRole('heading', { level: 2, name: /previous client engagements/i })).toBeInTheDocument();
@@ -68,7 +66,11 @@ describe('Clients', () => {
 
   it('ignores a response that arrives after unmount', async () => {
     let resolve!: (r: Response) => void;
-    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise<Response>((r) => { resolve = r; }));
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(
+      new Promise<Response>((r) => {
+        resolve = r;
+      }),
+    );
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { unmount } = render(<Clients />);
     unmount();

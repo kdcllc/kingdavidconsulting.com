@@ -1,21 +1,21 @@
-import { useEffect, useId, useState } from 'react'
-import type { FormEvent } from 'react'
-import { ACTIVITY_KINDS, ACTIVITY_LIMITS, LEAD_STATUS_LABELS, LEAD_TYPE_LABELS, isFollowUpDue, validateActivity } from './outreachContract'
-import type { Activity, ActivityKind, EmailSentResponse, Lead, ValidationErrors } from './outreachContract'
-import { ValidationError } from './api'
-import type { OutreachClient } from './api'
-import { errorText, mailtoHref } from './adminUtils'
-import EmailComposer from './EmailComposer'
+import { useEffect, useId, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ACTIVITY_KINDS, ACTIVITY_LIMITS, LEAD_STATUS_LABELS, LEAD_TYPE_LABELS, isFollowUpDue, validateActivity } from './outreachContract';
+import type { Activity, ActivityKind, EmailSentResponse, Lead, ValidationErrors } from './outreachContract';
+import { ValidationError } from './api';
+import type { OutreachClient } from './api';
+import { errorText, mailtoHref } from './adminUtils';
+import EmailComposer from './EmailComposer';
 
 interface LeadDetailProps {
-  lead: Lead
-  client: OutreachClient
-  today: string
-  onEdit: () => void
-  onClose: () => void
-  onDeleted: (id: string) => void
-  onLeadUpdated: (lead: Lead) => void
-  onError: (err: unknown) => void
+  lead: Lead;
+  client: OutreachClient;
+  today: string;
+  onEdit: () => void;
+  onClose: () => void;
+  onDeleted: (id: string) => void;
+  onLeadUpdated: (lead: Lead) => void;
+  onError: (err: unknown) => void;
 }
 
 const KIND_LABELS: Record<ActivityKind, string> = {
@@ -23,98 +23,98 @@ const KIND_LABELS: Record<ActivityKind, string> = {
   call: 'Call',
   meeting: 'Meeting',
   note: 'Note',
-}
+};
 
-type LogState = { state: 'loading' } | { state: 'ready'; activities: Activity[] } | { state: 'error' }
+type LogState = { state: 'loading' } | { state: 'ready'; activities: Activity[] } | { state: 'error' };
 
 /** Lead details, the outreach log and the add-activity form. Mount with `key={lead.id}`. */
 const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpdated, onError }: LeadDetailProps) => {
-  const uid = useId()
-  const fid = (field: string) => `${uid}-${field}`
-  const [log, setLog] = useState<LogState>({ state: 'loading' })
-  const [kind, setKind] = useState<ActivityKind>('email')
-  const [date, setDate] = useState(today)
-  const [summary, setSummary] = useState('')
-  const [errors, setErrors] = useState<ValidationErrors>({})
-  const [saving, setSaving] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [message, setMessage] = useState('')
-  const [composing, setComposing] = useState(false)
+  const uid = useId();
+  const fid = (field: string) => `${uid}-${field}`;
+  const [log, setLog] = useState<LogState>({ state: 'loading' });
+  const [kind, setKind] = useState<ActivityKind>('email');
+  const [date, setDate] = useState(today);
+  const [summary, setSummary] = useState('');
+  const [errors, setErrors] = useState<ValidationErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [message, setMessage] = useState('');
+  const [composing, setComposing] = useState(false);
 
-  const leadId = lead.id
+  const leadId = lead.id;
   useEffect(() => {
-    let active = true
+    let active = true;
     client.listActivities(leadId).then(
       (activities) => {
-        if (active) setLog({ state: 'ready', activities })
+        if (active) setLog({ state: 'ready', activities });
       },
       (err: unknown) => {
-        if (!active) return
-        setLog({ state: 'error' })
-        onError(err)
+        if (!active) return;
+        setLog({ state: 'error' });
+        onError(err);
       },
-    )
+    );
     return () => {
-      active = false
-    }
-  }, [client, leadId, onError])
+      active = false;
+    };
+  }, [client, leadId, onError]);
 
   const addActivity = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setMessage('')
-    const checked = validateActivity({ kind, date, summary })
+    e.preventDefault();
+    setMessage('');
+    const checked = validateActivity({ kind, date, summary });
     if (!checked.ok) {
-      setErrors(checked.errors)
-      return
+      setErrors(checked.errors);
+      return;
     }
-    setErrors({})
-    setSaving(true)
+    setErrors({});
+    setSaving(true);
     try {
-      const result = await client.addActivity(lead.id, checked.value)
+      const result = await client.addActivity(lead.id, checked.value);
       setLog((prev) => ({
         state: 'ready',
         activities: [result.activity, ...(prev.state === 'ready' ? prev.activities : [])],
-      }))
-      onLeadUpdated(result.lead)
-      setSummary('')
-      setMessage('Entry added.')
+      }));
+      onLeadUpdated(result.lead);
+      setSummary('');
+      setMessage('Entry added.');
     } catch (err) {
-      if (err instanceof ValidationError && Object.keys(err.errors).length > 0) setErrors(err.errors)
+      if (err instanceof ValidationError && Object.keys(err.errors).length > 0) setErrors(err.errors);
       else {
-        setMessage('Could not add the entry. Please try again.')
-        onError(err)
+        setMessage('Could not add the entry. Please try again.');
+        onError(err);
       }
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const remove = async () => {
-    if (!window.confirm(`Delete ${lead.organization} and its outreach log? This cannot be undone.`)) return
-    setDeleting(true)
+    if (!window.confirm(`Delete ${lead.organization} and its outreach log? This cannot be undone.`)) return;
+    setDeleting(true);
     try {
-      await client.deleteLead(lead.id)
-      onDeleted(lead.id)
+      await client.deleteLead(lead.id);
+      onDeleted(lead.id);
     } catch (err) {
-      setDeleting(false)
-      setMessage('Could not delete the lead. Please try again.')
-      onError(err)
+      setDeleting(false);
+      setMessage('Could not delete the lead. Please try again.');
+      onError(err);
     }
-  }
+  };
 
   const emailSent = (result: EmailSentResponse) => {
     setLog((prev) => ({
       state: 'ready',
       activities: [result.activity, ...(prev.state === 'ready' ? prev.activities : [])],
-    }))
-    onLeadUpdated(result.lead)
-    setComposing(false)
-    setMessage('Email sent.')
-  }
+    }));
+    onLeadUpdated(result.lead);
+    setComposing(false);
+    setMessage('Email sent.');
+  };
 
-  const href = mailtoHref(lead)
-  const due = isFollowUpDue(lead, today)
-  const dash = (v: string) => v || '—'
+  const href = mailtoHref(lead);
+  const due = isFollowUpDue(lead, today);
+  const dash = (v: string) => v || '—';
 
   return (
     <section className="admin-panel admin-detail" aria-labelledby={fid('title')}>
@@ -190,8 +190,8 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
               type="button"
               className="admin-button admin-button--primary"
               onClick={() => {
-                setMessage('')
-                setComposing(true)
+                setMessage('');
+                setComposing(true);
               }}
               disabled={composing}
             >
@@ -215,7 +215,8 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
       </div>
       {href ? (
         <p className="admin-hint">
-          Write email sends from the site after you preview it, and logs it for you. Email opens a draft in your own mail app, so log that one below after you send it.
+          Write email sends from the site after you preview it, and logs it for you. Email opens a draft in your own mail app, so log that
+          one below after you send it.
         </p>
       ) : null}
       {href && composing ? (
@@ -304,7 +305,7 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
         </p>
       </form>
     </section>
-  )
-}
+  );
+};
 
-export default LeadDetail
+export default LeadDetail;

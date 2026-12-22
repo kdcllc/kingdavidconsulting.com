@@ -23,7 +23,11 @@ describe('PageSection', () => {
   });
 
   it('omits the description paragraph when not given', () => {
-    const { container } = r(<PageSection kicker="K" title="T"><span /></PageSection>);
+    const { container } = r(
+      <PageSection kicker="K" title="T">
+        <span />
+      </PageSection>,
+    );
     expect(container.querySelector('.section-description')).toBeNull();
     expect(container.querySelector('section')?.className).toBe('pillar-section');
   });
@@ -62,8 +66,16 @@ describe('TwoColumnList', () => {
     r(<TwoColumnList leftTitle="L" rightTitle="R" leftItems={['a', 'b']} rightItems={['c']} />);
     const left = screen.getByRole('heading', { name: 'L' }).closest('article') as HTMLElement;
     const right = screen.getByRole('heading', { name: 'R' }).closest('article') as HTMLElement;
-    expect(within(left).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['a', 'b']);
-    expect(within(right).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['c']);
+    expect(
+      within(left)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['a', 'b']);
+    expect(
+      within(right)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['c']);
   });
 });
 
@@ -90,8 +102,16 @@ describe('FitList', () => {
     r(<FitList forYou={['a', 'b']} notForYou={['c']} />);
     const yes = screen.getByRole('heading', { name: 'This is a fit if' }).closest('article') as HTMLElement;
     const no = screen.getByRole('heading', { name: 'Probably not a fit if' }).closest('article') as HTMLElement;
-    expect(within(yes).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['a', 'b']);
-    expect(within(no).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['c']);
+    expect(
+      within(yes)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['a', 'b']);
+    expect(
+      within(no)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['c']);
   });
 });
 

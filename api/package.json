@@ -10,20 +10,30 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "eslint .",
+    "format": "prettier --write . --ignore-path ../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../.prettierignore",
     "test": "vitest",
+    "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
-    "start": "func start"
+    "start": "func start",
+    "arch": "depcruise src -c .dependency-cruiser.cjs",
+    "deadcode": "knip --no-progress"
   },
   "dependencies": {
     "@azure/communication-email": "^1.1.0",
     "@azure/data-tables": "^13.3.2",
-    "@azure/functions": "^4.17.1"
+    "@azure/functions": "^4.17.1",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.10.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "dependency-cruiser": "^18.9.1",
     "eslint": "^10.16.0",
     "globals": "^16.5.0",
+    "knip": "^6.57.0",
+    "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"

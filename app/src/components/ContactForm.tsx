@@ -19,10 +19,7 @@ import {
 import type { ApiResponse, ContactErrors, FieldError, TopicId } from '../site/contactContract';
 
 type FieldName = 'name' | 'email' | 'company' | 'topic' | 'message' | 'challenge';
-type ChallengeState =
-  | { state: 'loading' }
-  | { state: 'ready'; question: string; token: string }
-  | { state: 'unavailable' };
+type ChallengeState = { state: 'loading' } | { state: 'ready'; question: string; token: string } | { state: 'unavailable' };
 type Status = 'idle' | 'sending' | 'sent' | 'invalid' | 'rate_limited' | 'error';
 
 const FOCUS_ORDER: FieldName[] = ['name', 'email', 'company', 'topic', 'message', 'challenge'];
@@ -47,11 +44,9 @@ const FIELD_ERROR_TEXT: Partial<Record<FieldName, Partial<Record<FieldError, str
   },
 };
 
-const errorText = (field: FieldName, code: FieldError): string =>
-  FIELD_ERROR_TEXT[field]?.[code] ?? ERROR_TEXT[code];
+const errorText = (field: FieldName, code: FieldError): string => FIELD_ERROR_TEXT[field]?.[code] ?? ERROR_TEXT[code];
 
-const hasKnownField = (fields: ContactErrors | undefined): fields is ContactErrors =>
-  !!fields && FOCUS_ORDER.some((f) => fields[f]);
+const hasKnownField = (fields: ContactErrors | undefined): fields is ContactErrors => !!fields && FOCUS_ORDER.some((f) => fields[f]);
 
 const ContactForm = () => {
   const uid = useId();

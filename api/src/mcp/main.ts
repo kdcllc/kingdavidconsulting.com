@@ -5,64 +5,54 @@
 // App settings (set by infra/mcp-connector.bicep): STORAGE_CONNECTION_STRING. Optional: SITE_ORIGIN
 // (the authorization server, default https://kingdavidconsulting.com) and MCP_RESOURCE_URL
 // (default https://$WEBSITE_HOSTNAME/mcp).
-import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions'
-import { TableClient } from '@azure/data-tables'
-import { toReq } from '../lib/http.js'
-import { AUTH_TABLE, createAuthStore, type AuthStore, type AuthTableLike } from '../lib/oauth/store.js'
-import {
-  ACTIVITIES_TABLE,
-  createOutreachStore,
-  LEADS_TABLE,
-  type OutreachStore,
-  type OutreachTableLike,
-} from '../lib/outreach/store.js'
-import { handleMcp, protectedResourceMetadata } from './server.js'
+import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
+import { TableClient } from '@azure/data-tables';
+import { toReq } from '../lib/http.js';
+import { AUTH_TABLE, createAuthStore, type AuthStore } from '../lib/oauth/store.js';
+import { ACTIVITIES_TABLE, createOutreachStore, LEADS_TABLE, type OutreachStore } from '../lib/outreach/store.js';
+import { ensureTable } from '../lib/tables.js';
+import { handleMcp, protectedResourceMetadata } from './server.js';
 
-type Log = (...a: unknown[]) => void
+type Log = (...a: unknown[]) => void;
 
-const issuer = (): string => (process.env.SITE_ORIGIN || 'https://kingdavidconsulting.com').replace(/\/$/, '')
+const issuer = (): string => (process.env.SITE_ORIGIN || 'https://kingdavidconsulting.com').replace(/\/$/, '');
 const resourceUrl = (): string =>
-  (process.env.MCP_RESOURCE_URL || `https://${process.env.WEBSITE_HOSTNAME ?? 'localhost'}/mcp`).replace(/\/$/, '')
-const metadataUrl = (): string => `${new URL(resourceUrl()).origin}/.well-known/oauth-protected-resource/mcp`
+  (process.env.MCP_RESOURCE_URL || `https://${process.env.WEBSITE_HOSTNAME ?? 'localhost'}/mcp`).replace(/\/$/, '');
+const metadataUrl = (): string => `${new URL(resourceUrl()).origin}/.well-known/oauth-protected-resource/mcp`;
 
 async function openTable(cs: string, name: string, log: Log): Promise<TableClient> {
-  const t = TableClient.fromConnectionString(cs, name)
-  try {
-    await t.createTable() // no-op when it already exists
-  } catch (err) {
-    const e = err as { statusCode?: number; code?: string; name?: string }
-    log(`createTable ${name} failed`, e?.statusCode ?? e?.code ?? e?.name) // best effort
-  }
-  return t
+  const t = TableClient.fromConnectionString(cs, name);
+  await ensureTable(t, name, log);
+  return t;
 }
 
-let authStore: AuthStore | undefined
+let authStore: AuthStore | undefined;
 async function getAuth(log: Log): Promise<AuthStore | null> {
-  const cs = process.env.STORAGE_CONNECTION_STRING
+  const cs = process.env.STORAGE_CONNECTION_STRING;
   if (!cs) {
-    log('missing app setting(s): STORAGE_CONNECTION_STRING')
-    return null
+    log('missing app setting(s): STORAGE_CONNECTION_STRING');
+    return null;
   }
-  authStore ??= createAuthStore((await openTable(cs, AUTH_TABLE, log)) as unknown as AuthTableLike)
-  return authStore
+  authStore ??= createAuthStore(await openTable(cs, AUTH_TABLE, log));
+  return authStore;
 }
 
-let outreachStore: OutreachStore | undefined
+let outreachStore: OutreachStore | undefined;
 async function getStore(log: Log): Promise<OutreachStore | null> {
-  const cs = process.env.STORAGE_CONNECTION_STRING
-  if (!cs) return null
+  const cs = process.env.STORAGE_CONNECTION_STRING;
+  if (!cs) return null;
   if (!outreachStore) {
-    const leads = (await openTable(cs, LEADS_TABLE, log)) as unknown as OutreachTableLike
-    const activities = (await openTable(cs, ACTIVITIES_TABLE, log)) as unknown as OutreachTableLike
-    outreachStore = createOutreachStore({ leads, activities })
+    const leads = await openTable(cs, LEADS_TABLE, log);
+    const activities = await openTable(cs, ACTIVITIES_TABLE, log);
+    outreachStore = createOutreachStore({ leads, activities });
   }
-  return outreachStore
+  return outreachStore;
 }
 
 export async function mcpHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-  const log: Log = (...a) => context.log(...a)
+  const log: Log = (...a) => context.log(...a);
   try {
-    const req = { ...(await toReq(request)), method: request.method }
+    const req = { ...(await toReq(request)), method: request.method };
     return await handleMcp(req, {
       resource: resourceUrl(),
       resourceMetadataUrl: metadataUrl(),
@@ -70,32 +60,36 @@ export async function mcpHandler(request: HttpRequest, context: InvocationContex
       getStore: () => getStore(log),
       now: () => Date.now(),
       log,
-    })
+    });
   } catch (err) {
-    const e = err as { statusCode?: number; code?: string; name?: string }
-    log('mcp failed', e?.statusCode ?? e?.code ?? e?.name)
-    return { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, jsonBody: { error: 'server_error' } }
+    const e = err as { statusCode?: number; code?: string; name?: string };
+    log('mcp failed', e?.statusCode ?? e?.code ?? e?.name);
+    return {
+      status: 500,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      jsonBody: { error: 'server_error' },
+    };
   }
 }
 
-export async function protectedResourceHandler(): Promise<HttpResponseInit> {
-  return {
+export function protectedResourceHandler(): Promise<HttpResponseInit> {
+  return Promise.resolve({
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' },
     jsonBody: protectedResourceMetadata(resourceUrl(), issuer()),
-  }
+  });
 }
 
-app.http('mcp', { methods: ['GET', 'POST', 'DELETE'], authLevel: 'anonymous', route: 'mcp', handler: mcpHandler })
+app.http('mcp', { methods: ['GET', 'POST', 'DELETE'], authLevel: 'anonymous', route: 'mcp', handler: mcpHandler });
 app.http('oauth-protected-resource', {
   methods: ['GET'],
   authLevel: 'anonymous',
   route: '.well-known/oauth-protected-resource',
   handler: protectedResourceHandler,
-})
+});
 app.http('oauth-protected-resource-mcp', {
   methods: ['GET'],
   authLevel: 'anonymous',
   route: '.well-known/oauth-protected-resource/mcp',
   handler: protectedResourceHandler,
-})
+});

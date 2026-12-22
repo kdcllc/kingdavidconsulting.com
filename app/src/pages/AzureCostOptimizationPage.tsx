@@ -18,8 +18,14 @@ const handover = [
 ];
 
 const steps = [
-  { title: '1. Get read access', body: 'You grant read-only access to the subscriptions in scope. We change nothing in your environment during the review.' },
-  { title: '2. Analyze the spend', body: 'We trace cost to workloads and owners, check utilization, and flag orphaned and duplicated resources.' },
+  {
+    title: '1. Get read access',
+    body: 'You grant read-only access to the subscriptions in scope. We change nothing in your environment during the review.',
+  },
+  {
+    title: '2. Analyze the spend',
+    body: 'We trace cost to workloads and owners, check utilization, and flag orphaned and duplicated resources.',
+  },
   { title: '3. Rank and plan', body: 'We rank findings by savings against effort and risk, then write the cost-control plan with owners.' },
   { title: '4. Review together', body: 'We walk your team through the findings and agree who owns each fix.' },
 ];
@@ -64,20 +70,25 @@ export const AzureCostOptimizationPage = () => (
           'You are willing to give read-only access and name owners for follow-up',
           'You want a habit that lasts, not a one-time cleanup',
         ]}
-        notForYou={[
-          'You want a reseller discount or a license deal',
-          'You expect savings to appear without anyone changing a resource',
-        ]}
+        notForYou={['You want a reseller discount or a license deal', 'You expect savings to appear without anyone changing a resource']}
       />
     </PageSection>
-    <PageSection kicker="Deliverables" title="What we build and hand over" description="The review produces documents and configuration you own, not a dashboard you rent.">
+    <PageSection
+      kicker="Deliverables"
+      title="What we build and hand over"
+      description="The review produces documents and configuration you own, not a dashboard you rent."
+    >
       <ul className="pillar-list">
         {handover.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
     </PageSection>
-    <PageSection kicker="Process" title="How the engagement runs" description="A fixed-scope review that ends in a plan your team can act on.">
+    <PageSection
+      kicker="Process"
+      title="How the engagement runs"
+      description="A fixed-scope review that ends in a plan your team can act on."
+    >
       <div className="pillar-grid">
         {steps.map((step) => (
           <article key={step.title} className="pillar-card">
@@ -87,7 +98,11 @@ export const AzureCostOptimizationPage = () => (
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="Start here" title="Start with the Azure Cost Review" description="It ends with a spend analysis, waste findings ranked by savings and a cost-control plan.">
+    <PageSection
+      kicker="Start here"
+      title="Start with the Azure Cost Review"
+      description="It ends with a spend analysis, waste findings ranked by savings and a cost-control plan."
+    >
       <OfferCallout offerId="azure-cost-review" />
     </PageSection>
     <PageSection kicker="Related" title="Related service">

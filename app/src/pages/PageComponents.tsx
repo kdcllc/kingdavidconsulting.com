@@ -43,9 +43,7 @@ export const PillarCTA = ({ title, description, primaryAction, secondaryAction }
         </div>
         <div className="pillar-cta-actions">
           <ActionLink label={primaryAction.label} href={primaryAction.href} />
-          {secondaryAction ? (
-            <ActionLink label={secondaryAction.label} href={secondaryAction.href} variant="secondary" />
-          ) : null}
+          {secondaryAction ? <ActionLink label={secondaryAction.label} href={secondaryAction.href} variant="secondary" /> : null}
         </div>
       </div>
     </div>
@@ -98,7 +96,9 @@ export const RoadmapFit = ({ path }: RoadmapFitProps) => {
             <span className="roadmap-fit-label">Readiness stages</span>
             <ul className="roadmap-tag-list">
               {stages.map((stage) => (
-                <li key={stage.id} className="roadmap-tag">{stage.name}</li>
+                <li key={stage.id} className="roadmap-tag">
+                  {stage.name}
+                </li>
               ))}
             </ul>
           </div>
@@ -106,11 +106,15 @@ export const RoadmapFit = ({ path }: RoadmapFitProps) => {
             <span className="roadmap-fit-label">Value drivers</span>
             <ul className="roadmap-tag-list">
               {drivers.map((driver) => (
-                <li key={driver.id} className="roadmap-tag roadmap-tag--driver">{driver.name}</li>
+                <li key={driver.id} className="roadmap-tag roadmap-tag--driver">
+                  {driver.name}
+                </li>
               ))}
             </ul>
           </div>
-          <Link className="roadmap-fit-link" to="/ai-strategy-roadmap">See the AI strategy roadmap</Link>
+          <Link className="roadmap-fit-link" to="/ai-strategy-roadmap">
+            See the AI strategy roadmap
+          </Link>
         </div>
       </div>
     </section>

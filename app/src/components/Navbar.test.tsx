@@ -1,9 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
 import Navbar from './Navbar';
+import { defined } from '../test/defined';
 
 const renderAt = (path: string, scrolled = false) =>
-  render(<MemoryRouter initialEntries={[path]}><Navbar scrolled={scrolled} /></MemoryRouter>);
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Navbar scrolled={scrolled} />
+    </MemoryRouter>,
+  );
 
 describe('Navbar', () => {
   it('lists the core links and Services dropdown links with registry hrefs', () => {
@@ -150,9 +155,9 @@ describe('Navbar', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(panel).toHaveClass('open');
     expect(links[0]).toHaveFocus();
-    fireEvent.keyDown(links[0], { key: 'ArrowDown' });
+    fireEvent.keyDown(defined(links[0]), { key: 'ArrowDown' });
     expect(links[1]).toHaveFocus();
-    fireEvent.keyDown(links[1], { key: 'ArrowUp' });
+    fireEvent.keyDown(defined(links[1]), { key: 'ArrowUp' });
     expect(links[0]).toHaveFocus();
     expect(panel.getAttribute('role')).toBeNull();
   });
@@ -161,7 +166,9 @@ describe('Navbar', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
         <Navbar scrolled={false} />
-        <Link to="/about" data-testid="go">go</Link>
+        <Link to="/about" data-testid="go">
+          go
+        </Link>
       </MemoryRouter>,
     );
     const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;

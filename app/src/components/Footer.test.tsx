@@ -3,7 +3,12 @@ import { MemoryRouter } from 'react-router-dom';
 import Footer from './Footer';
 import { POSITIONING_LINE } from '../content/stack';
 
-const renderFooter = () => render(<MemoryRouter><Footer /></MemoryRouter>);
+const renderFooter = () =>
+  render(
+    <MemoryRouter>
+      <Footer />
+    </MemoryRouter>,
+  );
 
 describe('Footer', () => {
   it('renders the brand heading, logo and copyright', () => {
@@ -33,7 +38,9 @@ describe('Footer', () => {
   it('does not link to the removed case-studies, projects or clients routes', () => {
     renderFooter();
     const nav = screen.getByRole('navigation', { name: 'Footer' });
-    const hrefs = within(nav).getAllByRole('link').map((a) => a.getAttribute('href'));
+    const hrefs = within(nav)
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'));
     for (const old of ['/case-studies', '/projects', '/clients']) expect(hrefs).not.toContain(old);
   });
 

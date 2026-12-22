@@ -21,80 +21,44 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Reject tracked PDFs outside app/public
-        working-directory: ${{ github.workspace }}
         run: |
           if git ls-files -z | tr '\0' '\n' | grep -iE '\.pdf$' | grep -v '^app/public/'; then
             echo '::error::tracked PDF outside app/public'
             exit 1
           fi
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: |
-            app/package-lock.json
-            api/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Test
-        run: npm test -- --run
-
-      # `npm run build` runs `tsc -b` first, so this step is also the typecheck.
-      - name: Typecheck and build
-        run: npm run build
-
-      - name: Verify dist
-        run: npm run verify:dist
-
-      - name: Install API dependencies
-        run: npm ci
-        working-directory: api
-
-      - name: Lint API
-        run: npm run lint
-        working-directory: api
-
-      - name: Typecheck API
-        run: npm run typecheck
-        working-directory: api
-
-      - name: Test API
-        run: npm test -- --run
-        working-directory: api
-
-      - name: Build API
-        run: npm run build
-        working-directory: api
-
-      # The lead connector package loads dist/mcp/main.js; check it was built.
-      - name: Check the lead connector entry is built
-        run: test -f dist/mcp/main.js || { echo '::error::api/dist/mcp/main.js is missing'; exit 1; }
-        working-directory: api
+      - name: Verify
+        uses: ./.github/actions/verify
 
       # Compile-checks the Bicep files (no Azure sign-in; the Azure CLI is on the runner).
       - name: Build Bicep
-        working-directory: ${{ github.workspace }}
         run: |
           az bicep install --only-show-errors
           for f in infra/main.bicep infra/mcp-connector.bicep; do
             az bicep build --file "$f" --stdout > /dev/null
           done
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
 
   # Gitleaks runs from the license-free container image. We do not use
   # gitleaks/gitleaks-action because it requires a license key for org repos.

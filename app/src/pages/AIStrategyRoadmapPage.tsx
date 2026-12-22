@@ -49,6 +49,7 @@ const StageSelfCheck = () => {
   const totalSelected = selected.size;
   const current = readinessStages[index];
   const next = readinessStages[index + 1];
+  if (!current) return null;
 
   return (
     <div className="roadmap-selfcheck">
@@ -60,12 +61,7 @@ const StageSelfCheck = () => {
               const id = statementId(stage.id, i);
               return (
                 <label key={id} className="roadmap-selfcheck-option" htmlFor={`selfcheck-${id}`}>
-                  <input
-                    id={`selfcheck-${id}`}
-                    type="checkbox"
-                    checked={selected.has(id)}
-                    onChange={() => toggle(id)}
-                  />
+                  <input id={`selfcheck-${id}`} type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} />
                   <span>{signal}</span>
                 </label>
               );
@@ -115,13 +111,7 @@ export const AIStrategyRoadmapPage = () => (
       />
     </figure>
     {readinessStages.map((stage, index) => (
-      <PageSection
-        key={stage.id}
-        id={stage.id}
-        kicker={`Stage ${index + 1}`}
-        title={stage.name}
-        description="You are likely here if:"
-      >
+      <PageSection key={stage.id} id={stage.id} kicker={`Stage ${index + 1}`} title={stage.name} description="You are likely here if:">
         <div className="pillar-two-col">
           <article className="pillar-card">
             <h3>Signals</h3>
@@ -198,8 +188,8 @@ export const AIStrategyRoadmapPage = () => (
           ) : (
             <cite>{ROADMAP_SOURCE.title}</cite>
           )}
-          , published by {ROADMAP_SOURCE.publisher}. All explanations on this page are written in our own words and describe how
-          King David Consulting LLC applies the framework.
+          , published by {ROADMAP_SOURCE.publisher}. All explanations on this page are written in our own words and describe how King David
+          Consulting LLC applies the framework.
         </p>
       </div>
     </section>
@@ -211,5 +201,3 @@ export const AIStrategyRoadmapPage = () => (
     />
   </>
 );
-
-export default AIStrategyRoadmapPage;

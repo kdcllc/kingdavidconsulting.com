@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { faqsByPath } from '../content/faqs';
 import { ENGAGEMENT_TERMS, RESPONSE_PROMISE, STEWARDSHIP_RATE, offers } from '../content/offers';
 import { PricingPage } from './PricingPage';
+import { defined } from '../test/defined';
 
 const BANNED = [
   'digital transformation',
@@ -31,7 +32,7 @@ describe('PricingPage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const levels = [...container.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => Number(h.tagName[1]));
     levels.forEach((level, i) => {
-      if (i > 0) expect(level - levels[i - 1]).toBeLessThanOrEqual(1);
+      if (i > 0) expect(level - defined(levels[i - 1])).toBeLessThanOrEqual(1);
     });
   });
 

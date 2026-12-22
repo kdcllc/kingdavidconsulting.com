@@ -23,9 +23,7 @@ export function ServicesPage() {
       <section id="not-sure" className="services-not-sure">
         <div className="container">
           <h2 className="section-title section-title--left">Not sure where to start?</h2>
-          <p>
-            Start with a Diagnostic Sprint. We look at your current estate and end with a scoped and priced next step.
-          </p>
+          <p>Start with a Diagnostic Sprint. We look at your current estate and end with a scoped and priced next step.</p>
           <OfferCallout offerId="diagnostic-sprint" />
           <p>
             <Link to="/ai-strategy-roadmap">Read our AI strategy roadmap</Link>

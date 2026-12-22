@@ -1,8 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Capabilities from './Capabilities';
+import { defined } from '../test/defined';
 
-const setup = () => render(<MemoryRouter><Capabilities /></MemoryRouter>);
+const setup = () =>
+  render(
+    <MemoryRouter>
+      <Capabilities />
+    </MemoryRouter>,
+  );
 
 type Expected = {
   id: string;
@@ -29,7 +35,11 @@ const expected: Expected[] = [
     href: '/dotnet-modernization',
     linkLabel: 'See .NET modernization',
     repos: [
-      { name: 'CronScheduler.AspNetCore', url: `${org}/CronScheduler.AspNetCore`, summary: 'Cron job scheduling for ASP.NET Core and .NET hosted services.' },
+      {
+        name: 'CronScheduler.AspNetCore',
+        url: `${org}/CronScheduler.AspNetCore`,
+        summary: 'Cron job scheduling for ASP.NET Core and .NET hosted services.',
+      },
       { name: 'Bet.AspNetCore', url: `${org}/Bet.AspNetCore`, summary: 'ASP.NET Core extensions, including hosting ML.NET models.' },
     ],
   },
@@ -46,8 +56,16 @@ const expected: Expected[] = [
     href: '/azure-migration-modernization',
     linkLabel: 'See Azure migration and modernization',
     repos: [
-      { name: 'NetCore.HashiCorp.Vault', url: `${org}/NetCore.HashiCorp.Vault`, summary: 'Securing .NET apps on Kubernetes with HashiCorp Vault.' },
-      { name: 'Moedim.ACA.Sessions', url: `${org}/Moedim.ACA.Sessions`, summary: 'A library for dynamic sessions in Azure Container Apps.' },
+      {
+        name: 'NetCore.HashiCorp.Vault',
+        url: `${org}/NetCore.HashiCorp.Vault`,
+        summary: 'Securing .NET apps on Kubernetes with HashiCorp Vault.',
+      },
+      {
+        name: 'Moedim.ACA.Sessions',
+        url: `${org}/Moedim.ACA.Sessions`,
+        summary: 'A library for dynamic sessions in Azure Container Apps.',
+      },
     ],
   },
   {
@@ -63,8 +81,16 @@ const expected: Expected[] = [
     href: '/ai-agent-development-azure',
     linkLabel: 'See AI agent development on Azure',
     repos: [
-      { name: 'SemanticKernel-MultiAgent-Copilot-Integration', url: `${org}/SemanticKernel-MultiAgent-Copilot-Integration`, summary: 'Multi-agent group chats on Semantic Kernel.' },
-      { name: 'sk-mcp-playwright', url: `${org}/sk-mcp-playwright`, summary: 'Model Context Protocol tools with Semantic Kernel and Playwright.' },
+      {
+        name: 'SemanticKernel-MultiAgent-Copilot-Integration',
+        url: `${org}/SemanticKernel-MultiAgent-Copilot-Integration`,
+        summary: 'Multi-agent group chats on Semantic Kernel.',
+      },
+      {
+        name: 'sk-mcp-playwright',
+        url: `${org}/sk-mcp-playwright`,
+        summary: 'Model Context Protocol tools with Semantic Kernel and Playwright.',
+      },
     ],
   },
   {
@@ -125,14 +151,14 @@ describe('Capabilities', () => {
     const wrap = section?.querySelector('.container');
     const kids = Array.from(wrap?.children ?? []);
     expect(kids[0]).toHaveClass('section-kicker');
-    expect(kids[0].textContent).toBe('What you get');
-    expect(kids[1].tagName).toBe('H2');
-    expect(kids[1].id).toBe('capabilities-heading');
-    expect(kids[1].textContent).toBe('What an embedded engineer brings to your team');
-    expect(kids[2].tagName).toBe('P');
-    expect(kids[2].textContent).toBe(experience);
-    expect(kids[3].tagName).toBe('P');
-    expect(kids[3].textContent).toBe(intro);
+    expect(defined(kids[0]).textContent).toBe('What you get');
+    expect(defined(kids[1]).tagName).toBe('H2');
+    expect(defined(kids[1]).id).toBe('capabilities-heading');
+    expect(defined(kids[1]).textContent).toBe('What an embedded engineer brings to your team');
+    expect(defined(kids[2]).tagName).toBe('P');
+    expect(defined(kids[2]).textContent).toBe(experience);
+    expect(defined(kids[3]).tagName).toBe('P');
+    expect(defined(kids[3]).textContent).toBe(intro);
   });
 
   it('renders 6 h3 services in order', () => {
@@ -145,7 +171,7 @@ describe('Capabilities', () => {
     const articles = Array.from(container.querySelectorAll('article'));
     expect(articles).toHaveLength(6);
     expected.forEach((e, i) => {
-      const a = articles[i];
+      const a = defined(articles[i]);
       expect(Array.from(a.querySelectorAll(':scope > p')).map((p) => p.textContent)).toContain(e.summary);
       expect(Array.from(a.querySelectorAll('ul.capability-deliverables li')).map((li) => li.textContent)).toEqual(e.deliverables);
       const link = a.querySelector(`a[href="${e.href}"]:not([target])`);
@@ -157,7 +183,7 @@ describe('Capabilities', () => {
     const { container } = setup();
     const articles = Array.from(container.querySelectorAll('article'));
     expected.forEach((e, i) => {
-      const a = articles[i];
+      const a = defined(articles[i]);
       const list = a.querySelector('ul.capability-repos');
       const labelShown = Array.from(a.querySelectorAll('p')).some((p) => p.textContent === reposLabel);
       if (e.repos.length === 0) {
@@ -170,12 +196,12 @@ describe('Capabilities', () => {
       const items = Array.from(list?.querySelectorAll('li') ?? []);
       expect(items).toHaveLength(e.repos.length);
       e.repos.forEach((r, j) => {
-        const link = items[j].querySelector('a');
+        const link = defined(items[j]).querySelector('a');
         expect(link).toHaveAttribute('href', r.url);
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
         expect(link?.textContent).toBe(`${r.name} (opens in a new tab)`);
-        expect(items[j].textContent).toBe(`${r.name} (opens in a new tab) — ${r.summary}`);
+        expect(defined(items[j]).textContent).toBe(`${r.name} (opens in a new tab) — ${r.summary}`);
       });
     });
   });

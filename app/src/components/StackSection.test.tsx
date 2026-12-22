@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import StackSection from './StackSection';
 import { HomePage } from '../pages/HomePage';
 import { AI_STACK_LINE, PLATFORM_LABEL, STACK_HEADING, STACK_INTRO, languages } from '../content/stack';
+import { defined } from '../test/defined';
 
 describe('StackSection', () => {
   it('renders the kicker, heading, intro and AI line from stack.ts', () => {
@@ -20,8 +21,8 @@ describe('StackSection', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(languages.length);
     languages.forEach((language, i) => {
-      expect(within(items[i]).getByRole('heading', { name: language.name })).toBeInTheDocument();
-      expect(within(items[i]).getByText(language.usedFor)).toBeInTheDocument();
+      expect(within(defined(items[i])).getByRole('heading', { name: language.name })).toBeInTheDocument();
+      expect(within(defined(items[i])).getByText(language.usedFor)).toBeInTheDocument();
     });
   });
 
@@ -33,7 +34,11 @@ describe('StackSection', () => {
 
   it('sits after the services section and before the delivery process on the home page', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }));
-    const { container } = render(<MemoryRouter><HomePage /></MemoryRouter>);
+    const { container } = render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
     const before = screen.getByRole('heading', { level: 2, name: /do we solve your problem/i });
     const stack = container.querySelector('section#stack') as Element;
     const after = screen.getByRole('heading', { level: 2, name: 'How embedded engineering works' });

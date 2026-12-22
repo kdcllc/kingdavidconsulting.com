@@ -2,6 +2,7 @@ import { siteRoutes } from '../site/routes';
 import { faqsByPath } from './faqs';
 import { getOffer, STEWARDSHIP_RATE } from './offers';
 import { driversForPath, readinessStages, ROADMAP_SOURCE, stagesForPath, valueDrivers } from './roadmap';
+import { defined } from '../test/defined';
 
 const routePaths = new Set(siteRoutes.map((route) => route.path));
 
@@ -47,10 +48,18 @@ describe('roadmap content', () => {
 });
 
 describe('faqsByPath', () => {
-  const required = ['/', '/services', '/pricing', '/work', '/ai-strategy-roadmap', '/contact', ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path)];
+  const required = [
+    '/',
+    '/services',
+    '/pricing',
+    '/work',
+    '/ai-strategy-roadmap',
+    '/contact',
+    ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path),
+  ];
 
   it.each(required)('has answer-ready FAQs for %s', (path) => {
-    const faqs = faqsByPath[path];
+    const faqs = defined(faqsByPath[path]);
     expect(faqs).toBeDefined();
     expect(faqs.length).toBeGreaterThanOrEqual(3);
     expect(faqs.length).toBeLessThanOrEqual(6);
@@ -61,7 +70,7 @@ describe('faqsByPath', () => {
   });
 
   it.each(['/', '/services', '/ai-strategy-roadmap', '/contact'])('keeps %s answers to 1-3 sentences', (path) => {
-    for (const faq of faqsByPath[path]) {
+    for (const faq of defined(faqsByPath[path])) {
       const sentences = faq.answer.split(/(?<=[.!?])\s+/).filter(Boolean);
       expect(sentences.length).toBeGreaterThanOrEqual(1);
       expect(sentences.length).toBeLessThanOrEqual(3);
@@ -74,7 +83,7 @@ describe('new FAQ answers name an audience and a next step', () => {
   const nextStepPattern = /\b(?:contact form|send us a message|self-check|pricing page|Diagnostic Sprint)\b/i;
 
   it.each(['/', '/services', '/pricing', '/work', '/ai-strategy-roadmap', '/contact'])('%s answers include both', (path) => {
-    for (const faq of faqsByPath[path]) {
+    for (const faq of defined(faqsByPath[path])) {
       expect(faq.answer).toMatch(audiencePattern);
       expect(faq.answer).toMatch(nextStepPattern);
     }
@@ -120,11 +129,15 @@ describe('FAQ copy rules', () => {
   });
 
   it('templates the offers.ts starting prices where required', () => {
-    const home = faqsByPath['/'].map((f) => f.answer).join(' ');
+    const home = defined(faqsByPath['/'])
+      .map((f) => f.answer)
+      .join(' ');
     expect(home).toContain(getOffer('diagnostic-sprint').startingPrice);
     expect(home).toContain(getOffer('production-pilot').startingPrice);
     expect(home).toContain(STEWARDSHIP_RATE);
-    const pricing = faqsByPath['/pricing'].map((f) => f.answer).join(' ');
+    const pricing = defined(faqsByPath['/pricing'])
+      .map((f) => f.answer)
+      .join(' ');
     expect(pricing).toContain(getOffer('azure-cost-review').startingPrice);
     expect(pricing).toContain(getOffer('embedded-engineer').startingPrice);
     expect(pricing).toContain(STEWARDSHIP_RATE);
@@ -144,7 +157,15 @@ describe('FAQ copy rules', () => {
   });
 
   it('states the one-business-day reply and the 30-day retainer notice', () => {
-    expect(faqsByPath['/contact'].map((f) => f.answer).join(' ')).toMatch(/within one business day/i);
-    expect(faqsByPath['/pricing'].map((f) => f.answer).join(' ')).toMatch(/30 days' notice/);
+    expect(
+      defined(faqsByPath['/contact'])
+        .map((f) => f.answer)
+        .join(' '),
+    ).toMatch(/within one business day/i);
+    expect(
+      defined(faqsByPath['/pricing'])
+        .map((f) => f.answer)
+        .join(' '),
+    ).toMatch(/30 days' notice/);
   });
 });

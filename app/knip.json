@@ -1,0 +1,5 @@
+{
+  "entry": ["src/main.tsx", "src/entry-server.tsx", "scripts/*.mjs"],
+  "project": ["src/**/*.{ts,tsx}", "scripts/*.mjs", "*.ts", "*.js"],
+  "ignoreExportsUsedInFile": true
+}

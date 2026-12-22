@@ -19,9 +19,7 @@ const OssProof = ({ headingLevel = 2 }: OssProofProps) => {
               <p className="oss-proof-meta">License: {project.license}</p>
             </div>
             <p>{project.summary}</p>
-            <p>
-              The same building blocks we reuse on client work: agent orchestration, evaluation gates and Azure Terraform skills.
-            </p>
+            <p>The same building blocks we reuse on client work: agent orchestration, evaluation gates and Azure Terraform skills.</p>
             <p className="oss-proof-install">
               Install: <code>npx skills add kdcllc/skills</code>
             </p>

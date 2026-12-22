@@ -64,14 +64,7 @@ const Clients = () => {
         <ul className="clients-grid" aria-label="Client logos">
           {logos.map((logo) => (
             <li key={logo.name} className="client-logo">
-              <img
-                src={logo.src}
-                alt={logo.alt}
-                width={logo.width}
-                height={logo.height}
-                loading="lazy"
-                decoding="async"
-              />
+              <img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} loading="lazy" decoding="async" />
             </li>
           ))}
         </ul>

@@ -3,7 +3,12 @@ import { MemoryRouter } from 'react-router-dom';
 import Handover from './Handover';
 
 describe('Handover', () => {
-  const setup = () => render(<MemoryRouter><Handover /></MemoryRouter>);
+  const setup = () =>
+    render(
+      <MemoryRouter>
+        <Handover />
+      </MemoryRouter>,
+    );
 
   it('is the #handover section with the h2', () => {
     const { container } = setup();

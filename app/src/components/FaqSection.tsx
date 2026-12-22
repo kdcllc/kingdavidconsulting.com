@@ -1,7 +1,7 @@
 import type { Faq } from '../site/types';
 
 type FaqSectionProps = {
-  faqs?: Faq[];
+  faqs?: Faq[] | undefined;
   heading?: string;
 };
 

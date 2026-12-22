@@ -18,10 +18,22 @@ const handover = [
 ];
 
 const steps = [
-  { title: '1. Diagnostic', body: 'We inventory the estate, map application, database, identity and network dependencies, and rank workloads by risk and value.' },
-  { title: '2. Foundation', body: 'We build the landing zone, governance and security baseline in your tenant, reviewed in pull requests by your engineers.' },
-  { title: '3. Move and cut over', body: 'We migrate workloads in the agreed order, rehearse each cutover, and stay through stabilization.' },
-  { title: '4. Hand over', body: 'We finish with runbooks, decision records and a handover session. Everything is already in your repos and tenant.' },
+  {
+    title: '1. Diagnostic',
+    body: 'We inventory the estate, map application, database, identity and network dependencies, and rank workloads by risk and value.',
+  },
+  {
+    title: '2. Foundation',
+    body: 'We build the landing zone, governance and security baseline in your tenant, reviewed in pull requests by your engineers.',
+  },
+  {
+    title: '3. Move and cut over',
+    body: 'We migrate workloads in the agreed order, rehearse each cutover, and stay through stabilization.',
+  },
+  {
+    title: '4. Hand over',
+    body: 'We finish with runbooks, decision records and a handover session. Everything is already in your repos and tenant.',
+  },
 ];
 
 export const AzureMigrationModernizationPage = () => (
@@ -71,7 +83,11 @@ export const AzureMigrationModernizationPage = () => (
         ]}
       />
     </PageSection>
-    <PageSection kicker="Deliverables" title="What we build and hand over" description="Everything lands in your repos and your tenant, so nothing depends on us staying.">
+    <PageSection
+      kicker="Deliverables"
+      title="What we build and hand over"
+      description="Everything lands in your repos and your tenant, so nothing depends on us staying."
+    >
       <ul className="pillar-list">
         {handover.map((item) => (
           <li key={item}>{item}</li>
@@ -92,12 +108,17 @@ export const AzureMigrationModernizationPage = () => (
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="Start here" title="Start with the Diagnostic Sprint" description="It ends with current-state findings, a risk review and a scoped, priced next step, so you decide with real numbers.">
+    <PageSection
+      kicker="Start here"
+      title="Start with the Diagnostic Sprint"
+      description="It ends with current-state findings, a risk review and a scoped, priced next step, so you decide with real numbers."
+    >
       <OfferCallout offerId="diagnostic-sprint" />
     </PageSection>
     <PageSection kicker="Related" title="Related services">
       <p className="section-description">
-        <Link to="/azure-cost-optimization">Azure cost optimization services</Link> cover spend reviews, tagging and reservations beyond the migration itself.
+        <Link to="/azure-cost-optimization">Azure cost optimization services</Link> cover spend reviews, tagging and reservations beyond the
+        migration itself.
       </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/azure-migration-modernization']} />

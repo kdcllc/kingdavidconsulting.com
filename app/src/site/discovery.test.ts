@@ -98,8 +98,13 @@ describe('index.html head block', () => {
   it('keeps the home description copies in sync with routes.ts', () => {
     const home = siteRoutes.find((r) => r.path === '/');
     expect(home).toBeDefined();
-    const block = indexHtml.slice(indexHtml.indexOf('<!--head:start-->'), indexHtml.indexOf('<!--head:end-->'));
-    const escaped = home!.description.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const block = indexHtml.slice(indexHtml.indexOf('<!--head:start-->'), indexHtml.indexOf('<!--head:end-->')).replace(/\s+/g, ' ');
+    const escaped = home!.description
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
     for (const key of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
       expect(block, key).toContain(`${key} content="${escaped}"`);
     }

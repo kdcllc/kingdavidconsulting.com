@@ -58,7 +58,8 @@ const Services = () => {
           <span className="section-kicker">Services</span>
           <h2 className="section-title">Do we solve your problem in your stack?</h2>
           <p className="section-description">
-            Pick the problem that sounds like yours. Each service starts with a priced entry offer, so you know the first step, the cost and the timeline before we begin.
+            Pick the problem that sounds like yours. Each service starts with a priced entry offer, so you know the first step, the cost and
+            the timeline before we begin.
           </p>
         </div>
         <div className="solutions-grid">

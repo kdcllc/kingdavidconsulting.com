@@ -25,12 +25,9 @@ afterEach(() => {
 });
 
 describe('cleanup-ux-seo: App.css contract', () => {
-  it.each(['--focus-ring', '.visually-hidden', '.contact-form__hint', '.contact-form__counter', 'main:focus'])(
-    'defines %s',
-    (token) => {
-      expect(appCss).toContain(token);
-    },
-  );
+  it.each(['--focus-ring', '.visually-hidden', '.contact-form__hint', '.contact-form__counter', 'main:focus'])('defines %s', (token) => {
+    expect(appCss).toContain(token);
+  });
 
   it('no longer contains .contact-direct-link', () => {
     expect(appCss).not.toContain('.contact-direct-link');
@@ -54,16 +51,19 @@ describe('cleanup-ux-seo: route-change focus', () => {
 });
 
 describe('cleanup-ux-seo: external links announce a new tab', () => {
-  it.each(['/', '/ai-strategy-roadmap', '/azure-migration-modernization'])('every target=_blank link at %s says it opens in a new tab', (path) => {
-    const { container } = renderAt(path);
-    const blank = [...container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
-    expect(blank.length).toBeGreaterThan(0);
-    for (const a of blank) {
-      expect(a.getAttribute('rel') ?? '').toContain('noopener');
-      expect(a, a.outerHTML).toHaveAccessibleName(/opens in a new tab/i);
-      expect(a.querySelector('.visually-hidden'), a.outerHTML).not.toBeNull();
-    }
-  });
+  it.each(['/', '/ai-strategy-roadmap', '/azure-migration-modernization'])(
+    'every target=_blank link at %s says it opens in a new tab',
+    (path) => {
+      const { container } = renderAt(path);
+      const blank = [...container.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')];
+      expect(blank.length).toBeGreaterThan(0);
+      for (const a of blank) {
+        expect(a.getAttribute('rel') ?? '').toContain('noopener');
+        expect(a, a.outerHTML).toHaveAccessibleName(/opens in a new tab/i);
+        expect(a.querySelector('.visually-hidden'), a.outerHTML).not.toBeNull();
+      }
+    },
+  );
 
   it('exposes the hint in the accessible name of the Blog links', () => {
     renderAt('/');

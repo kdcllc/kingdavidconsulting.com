@@ -1,18 +1,18 @@
-import { LEAD_STATUSES, LEAD_STATUS_LABELS, isFollowUpDue } from './outreachContract'
-import type { Lead, LeadStatus } from './outreachContract'
+import { LEAD_STATUSES, LEAD_STATUS_LABELS, isFollowUpDue } from './outreachContract';
+import type { Lead, LeadStatus } from './outreachContract';
 
 interface DashboardProps {
-  leads: readonly Lead[]
+  leads: readonly Lead[];
   /** Today's local date, YYYY-MM-DD. */
-  today: string
+  today: string;
 }
 
 const Dashboard = ({ leads, today }: DashboardProps) => {
-  const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s, 0])) as Record<LeadStatus, number>
-  let due = 0
+  const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s, 0])) as Record<LeadStatus, number>;
+  let due = 0;
   for (const lead of leads) {
-    if (Object.hasOwn(counts, lead.status)) counts[lead.status] += 1
-    if (isFollowUpDue(lead, today)) due += 1
+    if (Object.hasOwn(counts, lead.status)) counts[lead.status] += 1;
+    if (isFollowUpDue(lead, today)) due += 1;
   }
 
   return (
@@ -37,7 +37,7 @@ const Dashboard = ({ leads, today }: DashboardProps) => {
         ))}
       </ul>
     </section>
-  )
-}
+  );
+};
 
-export default Dashboard
+export default Dashboard;

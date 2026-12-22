@@ -10,6 +10,7 @@ import { AI_STACK_LINE, POSITIONING_LINE } from '../content/stack';
 import { CHALLENGE_ENDPOINT } from '../site/contactContract';
 import { jsonLdForRoute } from '../site/jsonLd';
 import { getRoute } from '../site/routes';
+import { defined } from './defined';
 
 // Expected values are byte-exact copies of _memory/work/goals/polyglot-positioning/copy-brief.md; edit both together.
 
@@ -40,8 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const faqAnswer = (path: string, question: string): string | undefined =>
-  faqsByPath[path]?.find((f) => f.question === question)?.answer;
+const faqAnswer = (path: string, question: string): string | undefined => faqsByPath[path]?.find((f) => f.question === question)?.answer;
 
 describe('positioning copy: offers', () => {
   it('pins the diagnostic-sprint summary and embedded-engineer forWho', () => {
@@ -68,7 +68,7 @@ describe('positioning copy: FAQs', () => {
   });
 
   it('pins the new "Do you only work in .NET?" FAQ as the last /services entry', () => {
-    const services = faqsByPath['/services'];
+    const services = defined(faqsByPath['/services']);
     expect(services[services.length - 1]).toEqual({
       question: 'Do you only work in .NET?',
       answer:

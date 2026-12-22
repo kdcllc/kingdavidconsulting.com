@@ -1,70 +1,70 @@
 // Unit tests for the lead connector's MCP server over in-memory stores (no Azure, no network).
-import { describe, expect, it } from 'vitest'
-import type { Activity, ActivityInput, Lead, LeadInput } from '../shared/outreach.js'
-import type { OutreachStore } from '../lib/outreach/store.js'
-import { createAuthStore, type AuthTableLike } from '../lib/oauth/store.js'
-import { DEFAULT_PROTOCOL_VERSION, handleMcp, protectedResourceMetadata, TOOLS, type McpDeps, type McpRes } from './server.js'
+import { describe, expect, it } from 'vitest';
+import type { Activity, ActivityInput, Lead, LeadInput } from '../shared/outreach.js';
+import type { OutreachStore } from '../lib/outreach/store.js';
+import { createAuthStore, type AuthTableLike } from '../lib/oauth/store.js';
+import { DEFAULT_PROTOCOL_VERSION, handleMcp, protectedResourceMetadata, TOOLS, type McpDeps, type McpRes } from './server.js';
 
-const RESOURCE = 'https://func-mcp.example.test/mcp'
-const META = 'https://func-mcp.example.test/.well-known/oauth-protected-resource/mcp'
-const TOKEN = 'good-token-0123456789abcdefghijklmnopqrstuvwxyz'
-const NOW = Date.parse('2026-12-13T12:00:00Z')
+const RESOURCE = 'https://func-mcp.example.test/mcp';
+const META = 'https://func-mcp.example.test/.well-known/oauth-protected-resource/mcp';
+const TOKEN = 'good-token-0123456789abcdefghijklmnopqrstuvwxyz';
+const NOW = Date.parse('2026-12-13T12:00:00Z');
 
 function authTable(): AuthTableLike {
-  const rows = new Map<string, Record<string, unknown>>()
-  const notFound = () => Object.assign(new Error('not found'), { statusCode: 404 })
+  const rows = new Map<string, Record<string, unknown>>();
+  const notFound = () => Object.assign(new Error('not found'), { statusCode: 404 });
   return {
     async getEntity(pk, rk) {
-      const e = rows.get(`${pk}|${rk}`)
-      if (!e) throw notFound()
-      return { ...e }
+      const e = rows.get(`${pk}|${rk}`);
+      if (!e) throw notFound();
+      return { ...e };
     },
     async upsertEntity(e) {
-      rows.set(`${String(e.partitionKey)}|${String(e.rowKey)}`, { ...e })
+      rows.set(`${String(e.partitionKey)}|${String(e.rowKey)}`, { ...e });
     },
     async deleteEntity(pk, rk) {
-      if (!rows.delete(`${pk}|${rk}`)) throw notFound()
+      if (!rows.delete(`${pk}|${rk}`)) throw notFound();
     },
-  }
+  };
 }
 
 function leadStore() {
-  const leads = new Map<string, Lead>()
-  const acts = new Map<string, Activity[]>()
-  let seq = 0
-  const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`
+  const leads = new Map<string, Lead>();
+  const acts = new Map<string, Activity[]>();
+  let seq = 0;
+  const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
   const store: OutreachStore = {
     async listLeads() {
-      return [...leads.values()]
+      return [...leads.values()];
     },
     async getLead(leadId) {
-      return leads.get(leadId) ?? null
+      return leads.get(leadId) ?? null;
     },
     async createLead(input: LeadInput, now) {
-      const lead: Lead = { ...input, id: id(), createdAt: now, updatedAt: now }
-      leads.set(lead.id, lead)
-      return lead
+      const lead: Lead = { ...input, id: id(), createdAt: now, updatedAt: now };
+      leads.set(lead.id, lead);
+      return lead;
     },
     async saveLead(lead) {
-      leads.set(lead.id, { ...lead })
+      leads.set(lead.id, { ...lead });
     },
     async deleteLead(leadId) {
-      leads.delete(leadId)
+      leads.delete(leadId);
     },
     async listActivities(leadId) {
-      return [...(acts.get(leadId) ?? [])]
+      return [...(acts.get(leadId) ?? [])];
     },
     async addActivity(leadId, input: ActivityInput, now) {
-      const a: Activity = { ...input, id: id(), leadId, createdAt: now }
-      acts.set(leadId, [...(acts.get(leadId) ?? []), a])
-      return a
+      const a: Activity = { ...input, id: id(), leadId, createdAt: now };
+      acts.set(leadId, [...(acts.get(leadId) ?? []), a]);
+      return a;
     },
-  }
-  return { store, leads, acts }
+  };
+  return { store, leads, acts };
 }
 
 async function harness(grant: { resource?: string; expiresAt?: number } = {}) {
-  const auth = createAuthStore(authTable())
+  const auth = createAuthStore(authTable());
   await auth.put('access', TOKEN, {
     userId: 'admin-1',
     clientId: 'kdc-0123456789abcdef0123456789abcdef',
@@ -72,9 +72,9 @@ async function harness(grant: { resource?: string; expiresAt?: number } = {}) {
     resource: grant.resource ?? RESOURCE,
     scope: 'leads',
     expiresAt: grant.expiresAt ?? NOW + 60_000,
-  })
-  const leads = leadStore()
-  const logs: unknown[][] = []
+  });
+  const leads = leadStore();
+  const logs: unknown[][] = [];
   const deps: McpDeps = {
     resource: RESOURCE,
     resourceMetadataUrl: META,
@@ -82,8 +82,8 @@ async function harness(grant: { resource?: string; expiresAt?: number } = {}) {
     getStore: async () => leads.store,
     now: () => NOW,
     log: (...a) => logs.push(a),
-  }
-  return { deps, leads, logs }
+  };
+  return { deps, leads, logs };
 }
 
 const call = (deps: McpDeps, body: unknown, token: string | null = TOKEN, method = 'POST'): Promise<McpRes> =>
@@ -94,94 +94,99 @@ const call = (deps: McpDeps, body: unknown, token: string | null = TOKEN, method
       text: typeof body === 'string' ? body : JSON.stringify(body),
     },
     deps,
-  )
+  );
 
-let rpcId = 0
-const rpc = (method: string, params?: unknown) => ({ jsonrpc: '2.0', id: ++rpcId, method, ...(params === undefined ? {} : { params }) })
+let rpcId = 0;
+const rpc = (method: string, params?: unknown) => ({ jsonrpc: '2.0', id: ++rpcId, method, ...(params === undefined ? {} : { params }) });
 
 function parseJson(text: string): unknown {
   try {
-    return JSON.parse(text)
+    return JSON.parse(text);
   } catch {
-    return undefined
+    return undefined;
   }
 }
 
 async function tool(deps: McpDeps, name: string, args: Record<string, unknown>) {
-  const r = await call(deps, rpc('tools/call', { name, arguments: args }))
-  expect(r.status).toBe(200)
-  const result = (r.jsonBody as { result: { content: { text: string }[]; isError?: boolean } }).result
-  return { isError: result.isError === true, text: result.content[0].text, data: parseJson(result.content[0].text) }
+  const r = await call(deps, rpc('tools/call', { name, arguments: args }));
+  expect(r.status).toBe(200);
+  const result = (r.jsonBody as { result: { content: { text: string }[]; isError?: boolean } }).result;
+  return { isError: result.isError === true, text: result.content[0]?.text ?? '', data: parseJson(result.content[0]?.text ?? '') };
 }
 
 describe('auth', () => {
   it('answers 401 with where to find the authorization server when the token is missing', async () => {
-    const { deps } = await harness()
-    const r = await call(deps, rpc('initialize'), null)
-    expect(r.status).toBe(401)
-    expect(r.headers?.['WWW-Authenticate']).toBe(`Bearer resource_metadata="${META}"`)
-  })
+    const { deps } = await harness();
+    const r = await call(deps, rpc('initialize'), null);
+    expect(r.status).toBe(401);
+    expect(r.headers?.['WWW-Authenticate']).toBe(`Bearer resource_metadata="${META}"`);
+  });
 
   it('answers 401 invalid_token for an unknown, expired or other-resource token', async () => {
     for (const grant of [{}, { expiresAt: NOW - 1 }, { resource: 'https://other.example.test/mcp' }]) {
-      const { deps } = await harness(grant)
-      const token = Object.keys(grant).length ? TOKEN : 'unknown-token'
-      const r = await call(deps, rpc('initialize'), token)
-      expect(r.status).toBe(401)
-      expect(r.headers?.['WWW-Authenticate']).toContain('error="invalid_token"')
+      const { deps } = await harness(grant);
+      const token = Object.keys(grant).length ? TOKEN : 'unknown-token';
+      const r = await call(deps, rpc('initialize'), token);
+      expect(r.status).toBe(401);
+      expect(r.headers?.['WWW-Authenticate']).toContain('error="invalid_token"');
     }
-  })
+  });
 
   it('answers 405 to GET and DELETE', async () => {
-    const { deps } = await harness()
-    expect((await call(deps, '', TOKEN, 'GET')).status).toBe(405)
-    expect((await call(deps, '', TOKEN, 'DELETE')).status).toBe(405)
-  })
+    const { deps } = await harness();
+    expect((await call(deps, '', TOKEN, 'GET')).status).toBe(405);
+    expect((await call(deps, '', TOKEN, 'DELETE')).status).toBe(405);
+  });
 
   it('points protected resource metadata at the site', () => {
     expect(protectedResourceMetadata(RESOURCE, 'https://kingdavidconsulting.com')).toMatchObject({
       resource: RESOURCE,
       authorization_servers: ['https://kingdavidconsulting.com'],
-    })
-  })
-})
+    });
+  });
+});
 
 describe('protocol', () => {
   it('initializes with the asked version when supported, else the default', async () => {
-    const { deps } = await harness()
-    const a = await call(deps, rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } }))
-    expect(a.jsonBody).toMatchObject({ result: { protocolVersion: '2025-03-26', capabilities: { tools: {} } } })
-    const b = await call(deps, rpc('initialize', { protocolVersion: '1999-01-01' }))
-    expect(b.jsonBody).toMatchObject({ result: { protocolVersion: DEFAULT_PROTOCOL_VERSION } })
-  })
+    const { deps } = await harness();
+    const a = await call(
+      deps,
+      rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } }),
+    );
+    expect(a.jsonBody).toMatchObject({ result: { protocolVersion: '2025-03-26', capabilities: { tools: {} } } });
+    const b = await call(deps, rpc('initialize', { protocolVersion: '1999-01-01' }));
+    expect(b.jsonBody).toMatchObject({ result: { protocolVersion: DEFAULT_PROTOCOL_VERSION } });
+  });
 
   it('accepts notifications with 202, answers ping, and rejects unknown methods and bad JSON', async () => {
-    const { deps } = await harness()
-    expect((await call(deps, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202)
-    expect((await call(deps, rpc('ping'))).jsonBody).toMatchObject({ result: {} })
-    expect((await call(deps, rpc('resources/list'))).jsonBody).toMatchObject({ error: { code: -32601 } })
-    const bad = await call(deps, '{not json')
-    expect(bad.status).toBe(400)
-    expect(bad.jsonBody).toMatchObject({ error: { code: -32700 } })
-  })
+    const { deps } = await harness();
+    expect((await call(deps, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
+    expect((await call(deps, rpc('ping'))).jsonBody).toMatchObject({ result: {} });
+    expect((await call(deps, rpc('resources/list'))).jsonBody).toMatchObject({ error: { code: -32601 } });
+    const bad = await call(deps, '{not json');
+    expect(bad.status).toBe(400);
+    expect(bad.jsonBody).toMatchObject({ error: { code: -32700 } });
+  });
 
   it('lists four tools, none of which sends or deletes', async () => {
-    const { deps } = await harness()
-    const r = await call(deps, rpc('tools/list'))
-    const names = (r.jsonBody as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name)
-    expect(names).toEqual(['find_leads', 'get_lead', 'add_leads', 'add_note'])
-    expect(TOOLS.every((t) => !/send|delete|remove/i.test(t.name))).toBe(true)
-  })
+    const { deps } = await harness();
+    const r = await call(deps, rpc('tools/list'));
+    const names = (r.jsonBody as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
+    expect(names).toEqual(['find_leads', 'get_lead', 'add_leads', 'add_note']);
+    expect(TOOLS.every((t) => !/send|delete|remove/i.test(t.name))).toBe(true);
+  });
 
   it('answers an unknown tool with invalid params', async () => {
-    const { deps } = await harness()
-    expect((await call(deps, rpc('tools/call', { name: 'send_email', arguments: {} }))).jsonBody).toMatchObject({ error: { code: -32602 } })
-  })
-})
+    const { deps } = await harness();
+    expect((await call(deps, rpc('tools/call', { name: 'send_email', arguments: {} }))).jsonBody).toMatchObject({
+      error: { code: -32602 },
+    });
+  });
+});
 
 describe('tools', () => {
   it('add_leads creates valid rows with source Claude, skips duplicates and reports bad rows', async () => {
-    const { deps, leads } = await harness()
+    const { deps, leads } = await harness();
     const r = await tool(deps, 'add_leads', {
       leads: [
         { organization: 'Beth Shalom', email: 'Info@BethShalom.example', type: 'ministry', country: 'Israel' },
@@ -189,62 +194,83 @@ describe('tools', () => {
         { email: 'no-org@example.test' },
         { organization: 'Acme', website: 'acme.example', source: 'Conference' },
       ],
-    })
-    expect(r.isError).toBe(false)
-    expect(r.data).toMatchObject({ created: 2, skipped: 1, errors: [{ row: 2, errors: { organization: 'required' } }] })
-    const stored = [...leads.leads.values()]
-    expect(stored.map((l) => l.source).sort()).toEqual(['Claude', 'Conference'])
-    expect(stored.every((l) => l.createdAt === new Date(NOW).toISOString())).toBe(true)
+    });
+    expect(r.isError).toBe(false);
+    expect(r.data).toMatchObject({ created: 2, skipped: 1, errors: [{ row: 2, errors: { organization: 'required' } }] });
+    const stored = [...leads.leads.values()];
+    expect(stored.map((l) => l.source).sort()).toEqual(['Claude', 'Conference']);
+    expect(stored.every((l) => l.createdAt === new Date(NOW).toISOString())).toBe(true);
 
-    const again = await tool(deps, 'add_leads', { leads: [{ organization: 'Beth Shalom', email: 'info@bethshalom.example' }] })
-    expect(again.data).toMatchObject({ created: 0, skipped: 1 })
-    expect((await tool(deps, 'add_leads', { leads: Array.from({ length: 51 }, () => ({ organization: 'x' })) })).isError).toBe(true)
-  })
+    const again = await tool(deps, 'add_leads', { leads: [{ organization: 'Beth Shalom', email: 'info@bethshalom.example' }] });
+    expect(again.data).toMatchObject({ created: 0, skipped: 1 });
+    expect((await tool(deps, 'add_leads', { leads: Array.from({ length: 51 }, () => ({ organization: 'x' })) })).isError).toBe(true);
+  });
 
   it('find_leads matches every word across fields, filters by status, and caps the limit', async () => {
-    const { deps } = await harness()
+    const { deps } = await harness();
     await tool(deps, 'add_leads', {
       leads: [
         { organization: 'Beth Shalom', country: 'Israel', notes: 'Messianic congregation' },
         { organization: 'Shalom Bakery', country: 'USA', status: 'contacted' },
         { organization: 'Other', country: 'Israel' },
       ],
-    })
-    const both = await tool(deps, 'find_leads', { query: 'shalom' })
-    expect((both.data as { total: number }).total).toBe(2)
-    const one = await tool(deps, 'find_leads', { query: 'Messianic israel' })
-    expect((one.data as { leads: { organization: string }[] }).leads.map((l) => l.organization)).toEqual(['Beth Shalom'])
-    const contacted = await tool(deps, 'find_leads', { status: 'contacted' })
-    expect((contacted.data as { total: number }).total).toBe(1)
-    const limited = await tool(deps, 'find_leads', { limit: 1 })
-    expect((limited.data as { leads: unknown[]; total: number }).leads).toHaveLength(1)
-    expect((await tool(deps, 'find_leads', { status: 'bogus' })).isError).toBe(true)
-  })
+    });
+    const both = await tool(deps, 'find_leads', { query: 'shalom' });
+    expect((both.data as { total: number }).total).toBe(2);
+    const one = await tool(deps, 'find_leads', { query: 'Messianic israel' });
+    expect((one.data as { leads: { organization: string }[] }).leads.map((l) => l.organization)).toEqual(['Beth Shalom']);
+    const contacted = await tool(deps, 'find_leads', { status: 'contacted' });
+    expect((contacted.data as { total: number }).total).toBe(1);
+    const limited = await tool(deps, 'find_leads', { limit: 1 });
+    expect((limited.data as { leads: unknown[]; total: number }).leads).toHaveLength(1);
+    expect((await tool(deps, 'find_leads', { status: 'bogus' })).isError).toBe(true);
+  });
 
   it('add_note adds a note without changing the lead, and get_lead shows it', async () => {
-    const { deps, leads } = await harness()
-    const created = await tool(deps, 'add_leads', { leads: [{ organization: 'Beth Shalom' }] })
-    const id = (created.data as { leads: { id: string }[] }).leads[0].id
-    const before = { ...leads.leads.get(id) }
-    const note = await tool(deps, 'add_note', { leadId: id, summary: 'Found via their conference page' })
-    expect(note.data).toMatchObject({ added: { leadId: id, date: '2026-12-13' } })
-    expect(leads.leads.get(id)).toEqual(before)
-    const got = await tool(deps, 'get_lead', { leadId: id })
-    expect(got.data).toMatchObject({ lead: { id }, activities: [{ kind: 'note', summary: 'Found via their conference page' }], totalActivities: 1 })
+    const { deps, leads } = await harness();
+    const created = await tool(deps, 'add_leads', { leads: [{ organization: 'Beth Shalom' }] });
+    const id = (created.data as { leads: { id: string }[] }).leads[0]?.id ?? '';
+    const before = { ...leads.leads.get(id) };
+    const note = await tool(deps, 'add_note', { leadId: id, summary: 'Found via their conference page' });
+    expect(note.data).toMatchObject({ added: { leadId: id, date: '2026-12-13' } });
+    expect(leads.leads.get(id)).toEqual(before);
+    const got = await tool(deps, 'get_lead', { leadId: id });
+    expect(got.data).toMatchObject({
+      lead: { id },
+      activities: [{ kind: 'note', summary: 'Found via their conference page' }],
+      totalActivities: 1,
+    });
 
-    expect((await tool(deps, 'add_note', { leadId: '00000000-0000-4000-8000-999999999999', summary: 'x' })).isError).toBe(true)
-    expect((await tool(deps, 'add_note', { leadId: id, summary: '   ' })).isError).toBe(true)
-    expect((await tool(deps, 'add_note', { leadId: id, summary: 'x', date: '13/12/2026' })).isError).toBe(true)
-    expect((await tool(deps, 'get_lead', { leadId: 'not-an-id' })).isError).toBe(true)
-  })
+    expect((await tool(deps, 'add_note', { leadId: '00000000-0000-4000-8000-999999999999', summary: 'x' })).isError).toBe(true);
+    expect((await tool(deps, 'add_note', { leadId: id, summary: '   ' })).isError).toBe(true);
+    expect((await tool(deps, 'add_note', { leadId: id, summary: 'x', date: '13/12/2026' })).isError).toBe(true);
+    expect((await tool(deps, 'get_lead', { leadId: 'not-an-id' })).isError).toBe(true);
+  });
 
   it('turns a storage failure into a tool error and logs only the tool and status', async () => {
-    const { deps, logs } = await harness()
+    const { deps, logs } = await harness();
     deps.getStore = async () => {
-      throw Object.assign(new Error('secret detail'), { statusCode: 503 })
-    }
-    const r = await tool(deps, 'find_leads', { query: 'x' })
-    expect(r.isError).toBe(true)
-    expect(logs).toEqual([['mcp: find_leads failed', 503]])
-  })
-})
+      throw Object.assign(new Error('secret detail'), { statusCode: 503 });
+    };
+    const r = await tool(deps, 'find_leads', { query: 'x' });
+    expect(r.isError).toBe(true);
+    expect(logs).toEqual([['mcp: find_leads failed', 503]]);
+  });
+});
+
+describe('JSON-RPC body shape (pinned)', () => {
+  it('answers a non-object message with -32600 and unparseable text with -32700', async () => {
+    const { deps } = await harness();
+    const scalar = await call(deps, '7');
+    expect(scalar.status).toBe(200);
+    expect(scalar.jsonBody).toMatchObject({ error: { code: -32600 } });
+    const empty = await call(deps, '[]');
+    expect(empty.status).toBe(400);
+    expect(empty.jsonBody).toMatchObject({ error: { code: -32600 } });
+    const v1 = await call(deps, { jsonrpc: '1.0', id: 1, method: 'ping' });
+    expect(v1.jsonBody).toMatchObject({ error: { code: -32600 } });
+    const bad = await call(deps, '{nope');
+    expect(bad.status).toBe(400);
+    expect(bad.jsonBody).toMatchObject({ error: { code: -32700 } });
+  });
+});

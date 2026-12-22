@@ -3,6 +3,7 @@ import { htmlToMarkdown } from './markdown';
 import { SITE_ORIGIN, siteRoutes } from './routes';
 import { renderSitemapXml } from './sitemap';
 import type { SiteRoute } from './types';
+import { defined } from '../test/defined';
 
 describe('renderSitemapXml', () => {
   const xml = renderSitemapXml(siteRoutes, '2026-01-01');
@@ -27,12 +28,12 @@ describe('renderSitemapXml', () => {
   it('uses the given lastmod for every entry and valid priority/changefreq', () => {
     const lastmods = Array.from(doc.getElementsByTagName('lastmod')).map((n) => n.textContent);
     expect(lastmods).toEqual(Array(siteRoutes.length).fill('2026-01-01'));
-    expect(doc.getElementsByTagName('priority')[0].textContent).toBe('1.0');
-    expect(doc.getElementsByTagName('changefreq')[0].textContent).toBe('weekly');
+    expect(doc.getElementsByTagName('priority')[0]?.textContent).toBe('1.0');
+    expect(doc.getElementsByTagName('changefreq')[0]?.textContent).toBe('weekly');
   });
 
   it('omits noindex routes and escapes XML special characters', () => {
-    const base = siteRoutes[1];
+    const base = defined(siteRoutes[1]);
     const routes: SiteRoute[] = [
       { ...base, path: '/a&b' },
       { ...base, path: '/hidden', noindex: true },

@@ -4,8 +4,10 @@ import { pageTitle, renderHeadTags } from './head';
 import { renderSitemapXml } from './sitemap';
 import { CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, absoluteUrl, getRoute, siteRoutes } from './routes';
 import type { SiteRoute } from './types';
+import { defined } from '../test/defined';
 
-const parseHead = (route: SiteRoute): Document => new DOMParser().parseFromString(`<html><head>${renderHeadTags(route)}</head><body></body></html>`, 'text/html');
+const parseHead = (route: SiteRoute): Document =>
+  new DOMParser().parseFromString(`<html><head>${renderHeadTags(route)}</head><body></body></html>`, 'text/html');
 
 const jsonLdTypes = (doc: Document): string[] =>
   Array.from(doc.querySelectorAll('script[type="application/ld+json"]')).flatMap((el) => {
@@ -52,8 +54,8 @@ describe('route titles', () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
   it('appends the site name only when the title has no pipe', () => {
-    expect(pageTitle({ ...siteRoutes[1], title: 'Plain' })).toBe(`Plain | ${SITE_NAME}`);
-    expect(pageTitle({ ...siteRoutes[1], title: 'A | B' })).toBe('A | B');
+    expect(pageTitle({ ...defined(siteRoutes[1]), title: 'Plain' })).toBe(`Plain | ${SITE_NAME}`);
+    expect(pageTitle({ ...defined(siteRoutes[1]), title: 'A | B' })).toBe('A | B');
   });
 });
 
@@ -68,7 +70,7 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('head tags for %s', (
   it('has exactly one canonical link element with the absolute URL', () => {
     const canon = doc.querySelectorAll('link[rel="canonical"]');
     expect(canon).toHaveLength(1);
-    expect(canon[0].getAttribute('href')).toBe(absoluteUrl(route.path));
+    expect(defined(canon[0]).getAttribute('href')).toBe(absoluteUrl(route.path));
   });
 
   it('has description, og and robots meta', () => {
@@ -77,7 +79,9 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('head tags for %s', (
     expect(doc.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(route.ogDescription ?? route.description);
     expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(absoluteUrl(route.path));
     expect(doc.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('website');
-    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(/^https:\/\/kingdavidconsulting\.com\/.+\.png$/);
+    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(
+      /^https:\/\/kingdavidconsulting\.com\/.+\.png$/,
+    );
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
   });
 
@@ -111,7 +115,7 @@ describe('JSON-LD specifics', () => {
     }
   });
   it('escapes "<" inside JSON-LD so it cannot close the script', () => {
-    const html = renderHeadTags(siteRoutes[0]);
+    const html = renderHeadTags(defined(siteRoutes[0]));
     const bodies = html.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g) ?? [];
     expect(bodies.length).toBeGreaterThan(0);
     for (const b of bodies) expect(b.slice(b.indexOf('>') + 1, -'</script>'.length)).not.toContain('<');

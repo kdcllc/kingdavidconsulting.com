@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ServicesPage } from './ServicesPage';
+import { defined } from '../test/defined';
 
 const mapping: Record<string, string> = {
   '/azure-migration-modernization': 'Diagnostic Sprint',
@@ -12,7 +13,12 @@ const mapping: Record<string, string> = {
 };
 
 describe('ServicesPage', () => {
-  const setup = () => render(<MemoryRouter><ServicesPage /></MemoryRouter>);
+  const setup = () =>
+    render(
+      <MemoryRouter>
+        <ServicesPage />
+      </MemoryRouter>,
+    );
 
   it('renders 6 service cards, each with its entry offer', () => {
     setup();
@@ -39,6 +45,6 @@ describe('ServicesPage', () => {
     const cards = screen.getAllByRole('link', { name: /explore service/i });
     const stack = container.querySelector('section#stack') as Element;
     expect(stack).not.toBeNull();
-    expect(Boolean(cards[cards.length - 1].compareDocumentPosition(stack) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(defined(cards[cards.length - 1]).compareDocumentPosition(stack) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 });

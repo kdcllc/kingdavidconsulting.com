@@ -10,71 +10,73 @@ const COLORS = {
   text: '#2a2521',
   muted: '#5f5a56',
   link: '#6b4e16',
-} as const
-const FONT = "font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif"
-const BODY_TEXT = `${FONT};font-size:16px;line-height:26px;color:${COLORS.text}`
+} as const;
+const FONT = "font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif";
+const BODY_TEXT = `${FONT};font-size:16px;line-height:26px;color:${COLORS.text}`;
 
 export const esc = (v: string): string =>
-  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+  v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const link = (href: string, label: string, color: string = COLORS.link): string =>
-  `<a href="${esc(href)}" target="_blank" rel="noopener" style="color:${color};text-decoration:underline">${esc(label)}</a>`
+  `<a href="${esc(href)}" target="_blank" rel="noopener" style="color:${color};text-decoration:underline">${esc(label)}</a>`;
 
 /** Escape one line and link its https:// URLs; punctuation that ends a sentence stays outside the link. */
 function inline(line: string): string {
   return line
     .split(/(https:\/\/[^\s<>"']+)/)
     .map((part, i) => {
-      if (i % 2 === 0) return esc(part)
-      const url = part.replace(/[.,;:!?)\]]+$/, '')
-      return link(url, url) + esc(part.slice(url.length))
+      if (i % 2 === 0) return esc(part);
+      const url = part.replace(/[.,;:!?)\]]+$/, '');
+      return link(url, url) + esc(part.slice(url.length));
     })
-    .join('')
+    .join('');
 }
 
-const BULLET = /^\s*[-*•]\s+/
+const BULLET = /^\s*[-*•]\s+/;
 
 /** One blank-line-separated block: a bullet list when every line is a bullet, otherwise a paragraph. */
 function block(text: string): string {
-  const lines = text.split('\n')
+  const lines = text.split('\n');
   if (lines.every((l) => BULLET.test(l))) {
-    const items = lines.map((l) => `<li style="margin:0 0 6px">${inline(l.replace(BULLET, ''))}</li>`).join('')
-    return `<ul style="margin:0 0 18px;padding:0 0 0 22px;${BODY_TEXT}">${items}</ul>`
+    const items = lines.map((l) => `<li style="margin:0 0 6px">${inline(l.replace(BULLET, ''))}</li>`).join('');
+    return `<ul style="margin:0 0 18px;padding:0 0 0 22px;${BODY_TEXT}">${items}</ul>`;
   }
-  return `<p style="margin:0 0 18px;${BODY_TEXT}">${lines.map(inline).join('<br>')}</p>`
+  return `<p style="margin:0 0 18px;${BODY_TEXT}">${lines.map(inline).join('<br>')}</p>`;
 }
 
 const button = (href: string, label: string): string =>
   `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px"><tr>` +
   `<td bgcolor="${COLORS.brand}" style="background-color:${COLORS.brand};border-radius:6px;padding:12px 24px">` +
   `<a href="${esc(href)}" target="_blank" rel="noopener" style="${FONT};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${esc(label)}</a>` +
-  `</td></tr></table>`
+  `</td></tr></table>`;
 
 export interface EmailHtmlInput {
-  subject: string
+  subject: string;
   /** Message blocks before the sign-off. */
-  blocks: string[]
+  blocks: string[];
   /** Closing line such as "Best regards,"; '' when the message has none. */
-  signOff: string
-  proposalUrl: string
+  signOff: string;
+  proposalUrl: string;
   /** The person who signs, or '' when the sender is only the company. */
-  signerName: string
-  companyName: string
-  siteLabel: string
-  siteUrl: string
-  postalAddress: string
-  unsubscribeUrl: string
+  signerName: string;
+  companyName: string;
+  siteLabel: string;
+  siteUrl: string;
+  postalAddress: string;
+  unsubscribeUrl: string;
 }
 
 export function renderEmailHtml(e: EmailHtmlInput): string {
   // Inbox snippet: the first block after the greeting, so the wordmark is not what shows there.
-  const snippet = (e.blocks[1] ?? e.blocks[0] ?? '').replace(/\s+/g, ' ').slice(0, 140)
+  const snippet = (e.blocks[1] ?? e.blocks[0] ?? '').replace(/\s+/g, ' ').slice(0, 140);
   const signature =
     `<p style="margin:0;${BODY_TEXT}">` +
     (e.signOff ? `${esc(e.signOff)}<br>` : '') +
-    (e.signerName ? `<strong style="color:${COLORS.brand}">${esc(e.signerName)}</strong><br>${esc(e.companyName)}<br>` : `<strong style="color:${COLORS.brand}">${esc(e.companyName)}</strong><br>`) +
-    `${link(e.siteUrl, e.siteLabel)}</p>`
-  const small = `margin:0;${FONT};font-size:13px;line-height:20px;color:${COLORS.muted}`
+    (e.signerName
+      ? `<strong style="color:${COLORS.brand}">${esc(e.signerName)}</strong><br>${esc(e.companyName)}<br>`
+      : `<strong style="color:${COLORS.brand}">${esc(e.companyName)}</strong><br>`) +
+    `${link(e.siteUrl, e.siteLabel)}</p>`;
+  const small = `margin:0;${FONT};font-size:13px;line-height:20px;color:${COLORS.muted}`;
   return [
     '<!doctype html>',
     '<html lang="en"><head><meta charset="utf-8">',
@@ -100,5 +102,5 @@ export function renderEmailHtml(e: EmailHtmlInput): string {
     '</td></tr></table></body></html>',
   ]
     .filter(Boolean)
-    .join('\n')
+    .join('\n');
 }

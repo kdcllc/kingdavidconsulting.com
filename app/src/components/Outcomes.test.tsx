@@ -32,7 +32,8 @@ describe('Outcomes', () => {
   });
 
   it('omits the quote when absent', () => {
-    const noQuote = { ...sample, quote: undefined };
+    const { id, client, challenge, work, result } = sample;
+    const noQuote = { id, client, challenge, work, result };
     render(<Outcomes items={[noQuote]} />);
     expect(document.querySelector('blockquote')).toBeNull();
   });
