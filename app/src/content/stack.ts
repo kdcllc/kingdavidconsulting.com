@@ -56,7 +56,8 @@ export const operatingRules: readonly OperatingRule[] = [
   },
   {
     title: 'Reusable IP you keep',
-    detail: 'Connectors, evaluation tests, templates and runbooks we build for you stay in your repos and, once invoices are paid, are yours to reuse.',
+    detail:
+      'Connectors, evaluation tests, templates and runbooks we build for you stay in your repos and, once invoices are paid, are yours to reuse.',
   },
 ];
 

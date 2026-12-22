@@ -16,15 +16,33 @@ const Footer = () => {
         </div>
         <nav className="footer-links" aria-label="Footer">
           <ul>
-            <li><Link to="/services">Services</Link></li>
-            <li><Link to="/pricing">Pricing</Link></li>
-            <li><Link to="/work">Work</Link></li>
-            <li><Link to="/for-ministries">Ministries &amp; Nonprofits</Link></li>
-            <li><Link to="/ai-strategy-roadmap">AI strategy roadmap</Link></li>
-            <li><Link to="/about">About</Link></li>
-            <li><Link to="/contact">Contact</Link></li>
-            <li><a href="/llms.txt">llms.txt</a></li>
-            <li><a href="/sitemap.xml">Sitemap</a></li>
+            <li>
+              <Link to="/services">Services</Link>
+            </li>
+            <li>
+              <Link to="/pricing">Pricing</Link>
+            </li>
+            <li>
+              <Link to="/work">Work</Link>
+            </li>
+            <li>
+              <Link to="/for-ministries">Ministries &amp; Nonprofits</Link>
+            </li>
+            <li>
+              <Link to="/ai-strategy-roadmap">AI strategy roadmap</Link>
+            </li>
+            <li>
+              <Link to="/about">About</Link>
+            </li>
+            <li>
+              <Link to="/contact">Contact</Link>
+            </li>
+            <li>
+              <a href="/llms.txt">llms.txt</a>
+            </li>
+            <li>
+              <a href="/sitemap.xml">Sitemap</a>
+            </li>
           </ul>
         </nav>
       </div>

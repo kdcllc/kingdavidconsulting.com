@@ -13,10 +13,5 @@ export {
   STATUS,
   validateContact,
   isTopicId,
-} from '../../../api/src/shared/contract.ts'
-export type {
-  TopicId,
-  FieldError,
-  ContactErrors,
-  ApiResponse,
-} from '../../../api/src/shared/contract.ts'
+} from '../../../api/src/shared/contract.ts';
+export type { TopicId, FieldError, ContactErrors, ApiResponse } from '../../../api/src/shared/contract.ts';

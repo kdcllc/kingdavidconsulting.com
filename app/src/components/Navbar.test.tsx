@@ -4,7 +4,11 @@ import Navbar from './Navbar';
 import { defined } from '../test/defined';
 
 const renderAt = (path: string, scrolled = false) =>
-  render(<MemoryRouter initialEntries={[path]}><Navbar scrolled={scrolled} /></MemoryRouter>);
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Navbar scrolled={scrolled} />
+    </MemoryRouter>,
+  );
 
 describe('Navbar', () => {
   it('lists the core links and Services dropdown links with registry hrefs', () => {
@@ -162,7 +166,9 @@ describe('Navbar', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
         <Navbar scrolled={false} />
-        <Link to="/about" data-testid="go">go</Link>
+        <Link to="/about" data-testid="go">
+          go
+        </Link>
       </MemoryRouter>,
     );
     const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;

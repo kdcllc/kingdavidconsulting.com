@@ -1,26 +1,26 @@
 // Connector entry tests: Azure SDKs mocked, no network, env restored after each test.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AUTH_TABLE } from '../lib/oauth/store.js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUTH_TABLE } from '../lib/oauth/store.js';
 
-type Res = { status?: number; jsonBody?: Record<string, unknown>; headers?: Record<string, string> }
-type Handler = (req: unknown, ctx: unknown) => Promise<Res>
-const registered = new Map<string, { handler: Handler; methods: string[]; route: string }>()
-const createTable = vi.fn().mockResolvedValue({})
-const getEntity = vi.fn().mockRejectedValue({ statusCode: 404 })
-const fromConnectionString = vi.fn((_cs: string, _name: string) => ({ createTable, getEntity }))
+type Res = { status?: number; jsonBody?: Record<string, unknown>; headers?: Record<string, string> };
+type Handler = (req: unknown, ctx: unknown) => Promise<Res>;
+const registered = new Map<string, { handler: Handler; methods: string[]; route: string }>();
+const createTable = vi.fn().mockResolvedValue({});
+const getEntity = vi.fn().mockRejectedValue({ statusCode: 404 });
+const fromConnectionString = vi.fn((_cs: string, _name: string) => ({ createTable, getEntity }));
 
 vi.mock('@azure/functions', () => ({
   app: {
     http: (name: string, o: { handler: Handler; methods: string[]; route: string }) => {
-      registered.set(name, o)
+      registered.set(name, o);
     },
   },
-}))
-vi.mock('@azure/data-tables', () => ({ TableClient: { fromConnectionString: (cs: string, n: string) => fromConnectionString(cs, n) } }))
-vi.mock('@azure/communication-email', () => ({ EmailClient: class {} }))
+}));
+vi.mock('@azure/data-tables', () => ({ TableClient: { fromConnectionString: (cs: string, n: string) => fromConnectionString(cs, n) } }));
+vi.mock('@azure/communication-email', () => ({ EmailClient: class {} }));
 
-const savedEnv = { ...process.env }
-const ctx = { log: vi.fn() }
+const savedEnv = { ...process.env };
+const ctx = { log: vi.fn() };
 const request = (method: string, headers: Record<string, string> = {}) => ({
   method,
   headers: new Map<string, string>(Object.entries(headers)),
@@ -28,84 +28,87 @@ const request = (method: string, headers: Record<string, string> = {}) => ({
   query: new URLSearchParams(),
   params: {},
   url: 'https://example.test/mcp',
-})
+});
 
 async function load() {
-  vi.resetModules()
-  registered.clear()
-  await import('./main.js')
+  vi.resetModules();
+  registered.clear();
+  await import('./main.js');
 }
 
 beforeEach(() => {
-  createTable.mockClear()
-  getEntity.mockClear()
-  fromConnectionString.mockClear()
-  ctx.log.mockClear()
-  delete process.env.STORAGE_CONNECTION_STRING
-  delete process.env.SITE_ORIGIN
-  delete process.env.MCP_RESOURCE_URL
-})
+  createTable.mockClear();
+  getEntity.mockClear();
+  fromConnectionString.mockClear();
+  ctx.log.mockClear();
+  delete process.env.STORAGE_CONNECTION_STRING;
+  delete process.env.SITE_ORIGIN;
+  delete process.env.MCP_RESOURCE_URL;
+});
 afterEach(() => {
-  process.env = { ...savedEnv }
-})
+  process.env = { ...savedEnv };
+});
 
 describe('connector registration', () => {
   it('registers the mcp route and both protected-resource metadata routes', async () => {
-    await load()
-    expect(registered.get('mcp')).toMatchObject({ methods: ['GET', 'POST', 'DELETE'], route: 'mcp' })
-    expect(registered.get('oauth-protected-resource')?.route).toBe('.well-known/oauth-protected-resource')
-    expect(registered.get('oauth-protected-resource-mcp')?.route).toBe('.well-known/oauth-protected-resource/mcp')
-  })
-})
+    await load();
+    expect(registered.get('mcp')).toMatchObject({ methods: ['GET', 'POST', 'DELETE'], route: 'mcp' });
+    expect(registered.get('oauth-protected-resource')?.route).toBe('.well-known/oauth-protected-resource');
+    expect(registered.get('oauth-protected-resource-mcp')?.route).toBe('.well-known/oauth-protected-resource/mcp');
+  });
+});
 
 describe('protectedResourceHandler', () => {
   it('serves cacheable metadata naming the configured resource and issuer', async () => {
-    process.env.MCP_RESOURCE_URL = 'https://mcp.example.test/mcp/'
-    process.env.SITE_ORIGIN = 'https://site.example.test/'
-    await load()
-    const res = await registered.get('oauth-protected-resource')!.handler(request('GET'), ctx)
-    expect(res.status).toBe(200)
-    expect(res.headers?.['Cache-Control']).toBe('public, max-age=3600')
-    expect(res.jsonBody).toMatchObject({ resource: 'https://mcp.example.test/mcp', authorization_servers: ['https://site.example.test'] })
-  })
+    process.env.MCP_RESOURCE_URL = 'https://mcp.example.test/mcp/';
+    process.env.SITE_ORIGIN = 'https://site.example.test/';
+    await load();
+    const res = await registered.get('oauth-protected-resource')!.handler(request('GET'), ctx);
+    expect(res.status).toBe(200);
+    expect(res.headers?.['Cache-Control']).toBe('public, max-age=3600');
+    expect(res.jsonBody).toMatchObject({ resource: 'https://mcp.example.test/mcp', authorization_servers: ['https://site.example.test'] });
+  });
 
   it('falls back to the site origin and the hostname-based resource', async () => {
-    process.env.WEBSITE_HOSTNAME = 'func.example.test'
-    await load()
-    const res = await registered.get('oauth-protected-resource')!.handler(request('GET'), ctx)
-    expect(res.jsonBody).toMatchObject({ resource: 'https://func.example.test/mcp', authorization_servers: ['https://kingdavidconsulting.com'] })
-  })
-})
+    process.env.WEBSITE_HOSTNAME = 'func.example.test';
+    await load();
+    const res = await registered.get('oauth-protected-resource')!.handler(request('GET'), ctx);
+    expect(res.jsonBody).toMatchObject({
+      resource: 'https://func.example.test/mcp',
+      authorization_servers: ['https://kingdavidconsulting.com'],
+    });
+  });
+});
 
 describe('mcpHandler', () => {
   it('answers 503 not_configured and builds no table client when STORAGE_CONNECTION_STRING is missing', async () => {
-    await load()
-    const res = await registered.get('mcp')!.handler(request('POST', { authorization: 'Bearer abc' }), ctx)
-    expect(res.status).toBe(503)
-    expect(res.jsonBody).toEqual({ error: 'not_configured' })
-    expect(fromConnectionString).not.toHaveBeenCalled()
-    expect(createTable).not.toHaveBeenCalled()
-  })
+    await load();
+    const res = await registered.get('mcp')!.handler(request('POST', { authorization: 'Bearer abc' }), ctx);
+    expect(res.status).toBe(503);
+    expect(res.jsonBody).toEqual({ error: 'not_configured' });
+    expect(fromConnectionString).not.toHaveBeenCalled();
+    expect(createTable).not.toHaveBeenCalled();
+  });
 
   it('opens the auth table once and caches the store across requests', async () => {
-    process.env.STORAGE_CONNECTION_STRING = 'UseDevelopmentStorage=true'
-    await load()
-    const call = () => registered.get('mcp')!.handler(request('POST', { authorization: 'Bearer abc' }), ctx)
-    expect((await call()).status).toBe(401)
-    expect(fromConnectionString).toHaveBeenCalledTimes(1)
-    expect(fromConnectionString).toHaveBeenCalledWith('UseDevelopmentStorage=true', AUTH_TABLE)
-    expect(createTable).toHaveBeenCalledTimes(1)
-    expect((await call()).status).toBe(401)
-    expect(getEntity).toHaveBeenCalledTimes(2)
-    expect(fromConnectionString).toHaveBeenCalledTimes(1)
-    expect(createTable).toHaveBeenCalledTimes(1)
-  })
+    process.env.STORAGE_CONNECTION_STRING = 'UseDevelopmentStorage=true';
+    await load();
+    const call = () => registered.get('mcp')!.handler(request('POST', { authorization: 'Bearer abc' }), ctx);
+    expect((await call()).status).toBe(401);
+    expect(fromConnectionString).toHaveBeenCalledTimes(1);
+    expect(fromConnectionString).toHaveBeenCalledWith('UseDevelopmentStorage=true', AUTH_TABLE);
+    expect(createTable).toHaveBeenCalledTimes(1);
+    expect((await call()).status).toBe(401);
+    expect(getEntity).toHaveBeenCalledTimes(2);
+    expect(fromConnectionString).toHaveBeenCalledTimes(1);
+    expect(createTable).toHaveBeenCalledTimes(1);
+  });
 
   it('answers 500 server_error when the request cannot be read', async () => {
-    await load()
-    const bad = { ...request('POST'), text: () => Promise.reject(new Error('boom')) }
-    const res = await registered.get('mcp')!.handler(bad, ctx)
-    expect(res.status).toBe(500)
-    expect(res.jsonBody).toEqual({ error: 'server_error' })
-  })
-})
+    await load();
+    const bad = { ...request('POST'), text: () => Promise.reject(new Error('boom')) };
+    const res = await registered.get('mcp')!.handler(bad, ctx);
+    expect(res.status).toBe(500);
+    expect(res.jsonBody).toEqual({ error: 'server_error' });
+  });
+});

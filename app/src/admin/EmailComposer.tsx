@@ -1,5 +1,5 @@
-import { useId, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useId, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   EMAIL_ERRORS,
   EMAIL_LIMITS,
@@ -8,18 +8,18 @@ import {
   defaultTemplateFor,
   fillTemplate,
   validateEmailDraft,
-} from './outreachContract'
-import type { EmailDraft, EmailPreview, EmailSentResponse, EmailTemplateId, Lead, ValidationErrors } from './outreachContract'
-import { ApiError, NotAuthorizedError, RecentlyEmailedError, SignedOutError, ValidationError } from './api'
-import type { OutreachClient } from './api'
-import { errorText } from './adminUtils'
+} from './outreachContract';
+import type { EmailDraft, EmailPreview, EmailSentResponse, EmailTemplateId, Lead, ValidationErrors } from './outreachContract';
+import { ApiError, NotAuthorizedError, RecentlyEmailedError, SignedOutError, ValidationError } from './api';
+import type { OutreachClient } from './api';
+import { errorText } from './adminUtils';
 
 interface EmailComposerProps {
-  lead: Lead
-  client: Pick<OutreachClient, 'previewEmail' | 'sendEmail'>
-  onSent: (result: EmailSentResponse) => void
-  onCancel: () => void
-  onError: (err: unknown) => void
+  lead: Lead;
+  client: Pick<OutreachClient, 'previewEmail' | 'sendEmail'>;
+  onSent: (result: EmailSentResponse) => void;
+  onCancel: () => void;
+  onError: (err: unknown) => void;
 }
 
 const SEND_ERROR_TEXT: Record<string, string> = {
@@ -28,117 +28,117 @@ const SEND_ERROR_TEXT: Record<string, string> = {
   [EMAIL_ERRORS.busy]: 'The mail service is busy. Nothing was sent; please try again in a few minutes.',
   [EMAIL_ERRORS.sendFailed]: 'The mail service did not accept the email. Nothing was logged; please try again later.',
   [EMAIL_ERRORS.notConfigured]: 'Email sending is not set up on the site yet, so nothing was sent.',
-}
+};
 
 function filled(id: EmailTemplateId, lead: Lead): { subject: string; body: string } {
-  const t = EMAIL_TEMPLATES[id]
-  return { subject: fillTemplate(t.subject, lead), body: fillTemplate(t.body, lead) }
+  const t = EMAIL_TEMPLATES[id];
+  return { subject: fillTemplate(t.subject, lead), body: fillTemplate(t.body, lead) };
 }
 
 /** Write, preview and send one proposal email to one lead. Send is only possible for the previewed text. */
 const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailComposerProps) => {
-  const uid = useId()
-  const fid = (field: string) => `${uid}-${field}`
-  const initialTemplate = defaultTemplateFor(lead)
-  const [templateId, setTemplateId] = useState<EmailTemplateId>(initialTemplate)
-  const [subject, setSubject] = useState(() => filled(initialTemplate, lead).subject)
-  const [body, setBody] = useState(() => filled(initialTemplate, lead).body)
-  const [proposalUrl, setProposalUrl] = useState('')
-  const [errors, setErrors] = useState<ValidationErrors>({})
-  const [preview, setPreview] = useState<EmailPreview | null>(null)
-  const [previewed, setPreviewed] = useState<EmailDraft | null>(null)
-  const [recentDate, setRecentDate] = useState('')
-  const [confirmRecent, setConfirmRecent] = useState(false)
-  const [busy, setBusy] = useState<'preview' | 'send' | null>(null)
-  const [message, setMessage] = useState('')
+  const uid = useId();
+  const fid = (field: string) => `${uid}-${field}`;
+  const initialTemplate = defaultTemplateFor(lead);
+  const [templateId, setTemplateId] = useState<EmailTemplateId>(initialTemplate);
+  const [subject, setSubject] = useState(() => filled(initialTemplate, lead).subject);
+  const [body, setBody] = useState(() => filled(initialTemplate, lead).body);
+  const [proposalUrl, setProposalUrl] = useState('');
+  const [errors, setErrors] = useState<ValidationErrors>({});
+  const [preview, setPreview] = useState<EmailPreview | null>(null);
+  const [previewed, setPreviewed] = useState<EmailDraft | null>(null);
+  const [recentDate, setRecentDate] = useState('');
+  const [confirmRecent, setConfirmRecent] = useState(false);
+  const [busy, setBusy] = useState<'preview' | 'send' | null>(null);
+  const [message, setMessage] = useState('');
 
   const clearPreview = () => {
-    setPreview(null)
-    setPreviewed(null)
-    setRecentDate('')
-    setConfirmRecent(false)
-    setMessage('')
-  }
+    setPreview(null);
+    setPreviewed(null);
+    setRecentDate('');
+    setConfirmRecent(false);
+    setMessage('');
+  };
 
   const pickTemplate = (id: EmailTemplateId) => {
-    setTemplateId(id)
-    const next = filled(id, lead)
-    setSubject(next.subject)
-    setBody(next.body)
-    setErrors({})
-    clearPreview()
-  }
+    setTemplateId(id);
+    const next = filled(id, lead);
+    setSubject(next.subject);
+    setBody(next.body);
+    setErrors({});
+    clearPreview();
+  };
 
   const showError = (err: unknown, fallback: string) => {
     if (err instanceof SignedOutError || err instanceof NotAuthorizedError) {
-      onError(err)
-      return
+      onError(err);
+      return;
     }
     if (err instanceof ValidationError && Object.keys(err.errors).length > 0) {
-      setErrors(err.errors)
-      clearPreview()
-      return
+      setErrors(err.errors);
+      clearPreview();
+      return;
     }
-    const sendErrorText = err instanceof ApiError ? SEND_ERROR_TEXT[err.message] : undefined
+    const sendErrorText = err instanceof ApiError ? SEND_ERROR_TEXT[err.message] : undefined;
     if (sendErrorText) {
-      setMessage(sendErrorText)
-      return
+      setMessage(sendErrorText);
+      return;
     }
-    setMessage(fallback)
-    onError(err)
-  }
+    setMessage(fallback);
+    onError(err);
+  };
 
   const runPreview = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    clearPreview()
-    const checked = validateEmailDraft({ subject, body, proposalUrl })
+    e.preventDefault();
+    clearPreview();
+    const checked = validateEmailDraft({ subject, body, proposalUrl });
     if (!checked.ok) {
-      setErrors(checked.errors)
-      return
+      setErrors(checked.errors);
+      return;
     }
-    setErrors({})
-    setBusy('preview')
+    setErrors({});
+    setBusy('preview');
     try {
-      const p = await client.previewEmail(lead.id, checked.value)
-      setPreview(p)
-      setPreviewed(checked.value)
-      setRecentDate(p.recentlyEmailedOn)
+      const p = await client.previewEmail(lead.id, checked.value);
+      setPreview(p);
+      setPreviewed(checked.value);
+      setRecentDate(p.recentlyEmailedOn);
     } catch (err) {
-      showError(err, 'Could not build the preview. Please try again.')
+      showError(err, 'Could not build the preview. Please try again.');
     } finally {
-      setBusy(null)
+      setBusy(null);
     }
-  }
+  };
 
   const send = async () => {
-    if (!preview || !previewed) return
-    if (recentDate && !confirmRecent) return
-    setMessage('')
-    setBusy('send')
+    if (!preview || !previewed) return;
+    if (recentDate && !confirmRecent) return;
+    setMessage('');
+    setBusy('send');
     try {
-      const result = await client.sendEmail(lead.id, recentDate ? { ...previewed, confirmRecent: true } : previewed)
-      onSent(result)
+      const result = await client.sendEmail(lead.id, recentDate ? { ...previewed, confirmRecent: true } : previewed);
+      onSent(result);
     } catch (err) {
       if (err instanceof RecentlyEmailedError) {
-        setRecentDate(err.lastEmailedOn)
-        setConfirmRecent(false)
-        setMessage('')
+        setRecentDate(err.lastEmailedOn);
+        setConfirmRecent(false);
+        setMessage('');
       } else {
-        showError(err, 'Could not send the email. Please try again.')
+        showError(err, 'Could not send the email. Please try again.');
       }
     } finally {
-      setBusy(null)
+      setBusy(null);
     }
-  }
+  };
 
   const fieldError = (field: string) =>
     errors[field] ? (
       <p id={fid(`${field}-error`)} className="admin-field-error">
         {errorText(field, errors[field])}
       </p>
-    ) : null
-  const describedBy = (field: string) => (errors[field] ? fid(`${field}-error`) : undefined)
-  const canSend = preview !== null && busy === null && (!recentDate || confirmRecent)
+    ) : null;
+  const describedBy = (field: string) => (errors[field] ? fid(`${field}-error`) : undefined);
+  const canSend = preview !== null && busy === null && (!recentDate || confirmRecent);
 
   return (
     <section className="admin-composer" aria-labelledby={fid('title')}>
@@ -166,8 +166,8 @@ const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailCompose
               aria-invalid={errors.subject ? 'true' : undefined}
               aria-describedby={describedBy('subject')}
               onChange={(e) => {
-                setSubject(e.target.value)
-                clearPreview()
+                setSubject(e.target.value);
+                clearPreview();
               }}
             />
             {fieldError('subject')}
@@ -182,8 +182,8 @@ const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailCompose
               aria-invalid={errors.body ? 'true' : undefined}
               aria-describedby={describedBy('body')}
               onChange={(e) => {
-                setBody(e.target.value)
-                clearPreview()
+                setBody(e.target.value);
+                clearPreview();
               }}
             />
             {fieldError('body')}
@@ -199,8 +199,8 @@ const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailCompose
               aria-invalid={errors.proposalUrl ? 'true' : undefined}
               aria-describedby={describedBy('proposalUrl')}
               onChange={(e) => {
-                setProposalUrl(e.target.value)
-                clearPreview()
+                setProposalUrl(e.target.value);
+                clearPreview();
               }}
             />
             {fieldError('proposalUrl')}
@@ -271,7 +271,7 @@ const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailCompose
         {message}
       </p>
     </section>
-  )
-}
+  );
+};
 
-export default EmailComposer
+export default EmailComposer;

@@ -5,11 +5,16 @@ import { HomePage } from './HomePage';
 import { RESPONSE_PROMISE } from '../content/offers';
 import { defined } from '../test/defined';
 
-const banned = /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
+const banned =
+  /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
 
 const setup = () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }));
-  return render(<MemoryRouter><HomePage /></MemoryRouter>);
+  return render(
+    <MemoryRouter>
+      <HomePage />
+    </MemoryRouter>,
+  );
 };
 
 describe('HomePage', () => {

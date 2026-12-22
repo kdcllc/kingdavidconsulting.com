@@ -34,7 +34,11 @@ describe('StackSection', () => {
 
   it('sits after the services section and before the delivery process on the home page', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }));
-    const { container } = render(<MemoryRouter><HomePage /></MemoryRouter>);
+    const { container } = render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
     const before = screen.getByRole('heading', { level: 2, name: /do we solve your problem/i });
     const stack = container.querySelector('section#stack') as Element;
     const after = screen.getByRole('heading', { level: 2, name: 'How embedded engineering works' });

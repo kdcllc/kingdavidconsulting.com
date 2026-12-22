@@ -65,31 +65,33 @@ function App() {
 
   return (
     <div className="App">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <Navbar scrolled={scrolled} />
       <main id="main-content" tabIndex={-1} ref={mainRef}>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/services" element={<ServicesPage />} />
-        <Route path="/ai-strategy-roadmap" element={<AIStrategyRoadmapPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/contact/thank-you" element={<ContactStatusPage variant="sent" />} />
-        <Route path="/contact/error" element={<ContactStatusPage variant="error" />} />
-        <Route path="/pricing" element={<PricingPage />} />
-        <Route path="/work" element={<WorkPage />} />
-        <Route path="/case-studies" element={<Navigate to="/work" replace />} />
-        <Route path="/projects" element={<Navigate to="/work" replace />} />
-        <Route path="/clients" element={<Navigate to="/work" replace />} />
-        <Route path="/azure-migration-modernization" element={<AzureMigrationModernizationPage />} />
-        <Route path="/azure-consulting-north-carolina" element={<Navigate to="/azure-migration-modernization" replace />} />
-        <Route path="/microsoft-copilot-consulting" element={<MicrosoftCopilotConsultingPage />} />
-        <Route path="/ai-agent-development-azure" element={<AIAgentDevelopmentAzurePage />} />
-        <Route path="/dotnet-modernization" element={<DotnetModernizationPage />} />
-        <Route path="/for-ministries" element={<ForMinistriesPage />} />
-        <Route path="/azure-cost-optimization" element={<AzureCostOptimizationPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/ai-strategy-roadmap" element={<AIStrategyRoadmapPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/contact/thank-you" element={<ContactStatusPage variant="sent" />} />
+          <Route path="/contact/error" element={<ContactStatusPage variant="error" />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/work" element={<WorkPage />} />
+          <Route path="/case-studies" element={<Navigate to="/work" replace />} />
+          <Route path="/projects" element={<Navigate to="/work" replace />} />
+          <Route path="/clients" element={<Navigate to="/work" replace />} />
+          <Route path="/azure-migration-modernization" element={<AzureMigrationModernizationPage />} />
+          <Route path="/azure-consulting-north-carolina" element={<Navigate to="/azure-migration-modernization" replace />} />
+          <Route path="/microsoft-copilot-consulting" element={<MicrosoftCopilotConsultingPage />} />
+          <Route path="/ai-agent-development-azure" element={<AIAgentDevelopmentAzurePage />} />
+          <Route path="/dotnet-modernization" element={<DotnetModernizationPage />} />
+          <Route path="/for-ministries" element={<ForMinistriesPage />} />
+          <Route path="/azure-cost-optimization" element={<AzureCostOptimizationPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
       <Footer />
     </div>
@@ -103,8 +105,12 @@ function NotFoundPage() {
         <h1>Page not found</h1>
         <p>The page you were looking for does not exist or has moved.</p>
         <div className="cta-band-actions">
-          <Link to="/" className="cta-button">Back to home</Link>
-          <Link to="/contact" className="secondary-button">Contact us</Link>
+          <Link to="/" className="cta-button">
+            Back to home
+          </Link>
+          <Link to="/contact" className="secondary-button">
+            Contact us
+          </Link>
         </div>
       </div>
     </section>

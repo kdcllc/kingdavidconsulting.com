@@ -152,9 +152,20 @@ const Navbar = ({ scrolled }: NavbarProps) => {
               >
                 Services
               </button>
-              <div className={`nav-menu-dropdown-panel ${solutionsOpen ? 'open' : ''}`} id="solutions-menu" ref={panelRef} onKeyDown={handlePanelKeyDown}>
+              <div
+                className={`nav-menu-dropdown-panel ${solutionsOpen ? 'open' : ''}`}
+                id="solutions-menu"
+                ref={panelRef}
+                onKeyDown={handlePanelKeyDown}
+              >
                 {solutionMenuItems.map((item) => (
-                  <Link key={item.href} to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={closeMenu}
+                    className={isCurrentPath(item.href) ? 'current' : undefined}
+                    aria-current={isCurrentPath(item.href) ? 'page' : undefined}
+                  >
                     {item.label}
                   </Link>
                 ))}
@@ -162,7 +173,13 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
             {coreMenuItems.map((item) => (
               <li key={item.href}>
-                <Link to={item.href} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>{item.label}</Link>
+                <Link
+                  to={item.href}
+                  className={isCurrentPath(item.href) ? 'current' : undefined}
+                  aria-current={isCurrentPath(item.href) ? 'page' : undefined}
+                >
+                  {item.label}
+                </Link>
               </li>
             ))}
             <li>
@@ -207,7 +224,13 @@ const Navbar = ({ scrolled }: NavbarProps) => {
               </button>
               <div className={`mobile-menu-submenu ${solutionsOpen ? 'open' : ''}`} id="mobile-solutions-menu" inert={!solutionsOpen}>
                 {solutionMenuItems.map((item) => (
-                  <Link key={item.href} to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={closeMenu}
+                    className={isCurrentPath(item.href) ? 'current' : undefined}
+                    aria-current={isCurrentPath(item.href) ? 'page' : undefined}
+                  >
                     {item.label}
                   </Link>
                 ))}
@@ -215,7 +238,12 @@ const Navbar = ({ scrolled }: NavbarProps) => {
             </li>
             {coreMenuItems.map((item) => (
               <li key={item.href}>
-                <Link to={item.href} onClick={closeMenu} className={isCurrentPath(item.href) ? 'current' : undefined} aria-current={isCurrentPath(item.href) ? 'page' : undefined}>
+                <Link
+                  to={item.href}
+                  onClick={closeMenu}
+                  className={isCurrentPath(item.href) ? 'current' : undefined}
+                  aria-current={isCurrentPath(item.href) ? 'page' : undefined}
+                >
                   {item.label}
                 </Link>
               </li>

@@ -9,15 +9,13 @@ import { defined } from './test/defined';
 const canonicalPageSourceLoaders = import.meta.glob<{ default: string }>('./pages/*.tsx', {
   query: '?raw',
 });
-const northCarolinaIdentifier = /\b(?:north[ _-]?carolina|charlotte|raleigh|durham|greensboro|winston-salem|fayetteville|cary|wilmington|high point|concord|asheville|gastonia|jacksonville|chapel hill|huntersville|apex|burlington|kannapolis|rocky mount|wake forest)\b/i;
+const northCarolinaIdentifier =
+  /\b(?:north[ _-]?carolina|charlotte|raleigh|durham|greensboro|winston-salem|fayetteville|cary|wilmington|high point|concord|asheville|gastonia|jacksonville|chapel hill|huntersville|apex|burlington|kannapolis|rocky mount|wake forest)\b/i;
 const readCanonicalPageSources = async () => ({
   './App.tsx': appSource.replace('/azure-consulting-north-carolina', ''),
   ...Object.fromEntries(
     await Promise.all(
-      Object.entries(canonicalPageSourceLoaders).map(async ([filePath, loadSource]) => [
-        filePath,
-        (await loadSource()).default,
-      ]),
+      Object.entries(canonicalPageSourceLoaders).map(async ([filePath, loadSource]) => [filePath, (await loadSource()).default]),
     ),
   ),
 });

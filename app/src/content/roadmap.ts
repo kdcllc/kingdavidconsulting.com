@@ -111,12 +111,16 @@ export const valueDrivers: ValueDriver[] = [
     id: 'ai-governance-security',
     name: 'AI governance and security',
     summary: 'Set the access rules, review steps, and monitoring that keep AI use safe, accountable, and auditable.',
-    relatedServicePaths: ['/azure-migration-modernization', '/azure-cost-optimization', '/ai-agent-development-azure', '/microsoft-copilot-consulting'],
+    relatedServicePaths: [
+      '/azure-migration-modernization',
+      '/azure-cost-optimization',
+      '/ai-agent-development-azure',
+      '/microsoft-copilot-consulting',
+    ],
   },
 ];
 
 export const stagesForPath = (path: string): ReadinessStage[] =>
   readinessStages.filter((stage) => stage.relatedServicePaths.includes(path));
 
-export const driversForPath = (path: string): ValueDriver[] =>
-  valueDrivers.filter((driver) => driver.relatedServicePaths.includes(path));
+export const driversForPath = (path: string): ValueDriver[] => valueDrivers.filter((driver) => driver.relatedServicePaths.includes(path));

@@ -11,15 +11,36 @@ const dist = path.join(appRoot, 'dist');
 const scratch = path.join(appRoot, 'dist-verify');
 
 const REQUIRED_BOTS = [
-  'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Claude-SearchBot', 'Claude-User',
-  'Bingbot', 'Googlebot', 'DuckAssistBot', 'Applebot',
-  'GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'meta-externalagent',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Claude-SearchBot',
+  'Claude-User',
+  'Bingbot',
+  'Googlebot',
+  'DuckAssistBot',
+  'Applebot',
+  'GPTBot',
+  'ClaudeBot',
+  'Google-Extended',
+  'Applebot-Extended',
+  'CCBot',
+  'meta-externalagent',
 ];
 
 // Banned phrases from copy-brief.md (case-insensitive), plus the retired tagline. Defined once.
 const BANNED_PHRASES = [
-  'digital transformation', 'unlock value', 'holistic', 'end-to-end solutions', 'readiness journey',
-  'cutting-edge', 'best-in-class', 'partner on your journey', 'proven track record', 'heavy technical noise',
+  'digital transformation',
+  'unlock value',
+  'holistic',
+  'end-to-end solutions',
+  'readiness journey',
+  'cutting-edge',
+  'best-in-class',
+  'partner on your journey',
+  'proven track record',
+  'heavy technical noise',
   'Agentic AI consulting',
 ];
 const findBanned = (text) => BANNED_PHRASES.find((phrase) => text.toLowerCase().includes(phrase.toLowerCase()));
@@ -41,7 +62,13 @@ const read = async (relative) => {
   }
   return readFile(file, 'utf8');
 };
-const decode = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const decode = (s) =>
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
 
 async function loadSite() {
   await rm(scratch, { recursive: true, force: true });
@@ -77,7 +104,10 @@ async function main() {
     titles.push(title);
     const canon = doc.querySelectorAll('link[rel="canonical"]');
     check(canon.length === 1, `dist/${rel}: expected exactly one canonical link, found ${canon.length}`);
-    check(canon[0].getAttribute('href') === absoluteUrl(route.path), `dist/${rel}: canonical "${canon[0].getAttribute('href')}" != "${absoluteUrl(route.path)}"`);
+    check(
+      canon[0].getAttribute('href') === absoluteUrl(route.path),
+      `dist/${rel}: canonical "${canon[0].getAttribute('href')}" != "${absoluteUrl(route.path)}"`,
+    );
     const root = doc.querySelector('#root');
     check(root, `dist/${rel}: no #root element`);
     const h1 = root.querySelector('h1');
@@ -104,10 +134,7 @@ async function main() {
     const rel = `${route.path.slice(1)}/index.html`;
     const doc = parse(await read(rel));
     check(doc.querySelectorAll('title').length === 1, `dist/${rel}: expected exactly one <title>`);
-    check(
-      /<meta[^>]*name="robots"[^>]*content="[^"]*noindex/.test(await read(rel)),
-      `dist/${rel}: missing noindex robots meta`,
-    );
+    check(/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/.test(await read(rel)), `dist/${rel}: missing noindex robots meta`);
     const h1 = doc.querySelector('#root')?.querySelector('h1');
     check(h1 && h1.text.trim().length > 0, `dist/${rel}: no non-empty <h1> inside #root`);
   }
@@ -120,7 +147,10 @@ async function main() {
   const adminDoc = parse(adminHtml);
   const adminTitles = adminDoc.querySelectorAll('title');
   check(adminTitles.length === 1, `dist/${adminRel}: expected exactly one <title>, found ${adminTitles.length}`);
-  check(decode(adminTitles[0].text) === pageTitle(ADMIN_ROUTE), `dist/${adminRel}: title "${decode(adminTitles[0].text)}" != expected "${pageTitle(ADMIN_ROUTE)}"`);
+  check(
+    decode(adminTitles[0].text) === pageTitle(ADMIN_ROUTE),
+    `dist/${adminRel}: title "${decode(adminTitles[0].text)}" != expected "${pageTitle(ADMIN_ROUTE)}"`,
+  );
   check(/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/.test(adminHtml), `dist/${adminRel}: missing noindex robots meta`);
   check(adminDoc.querySelectorAll('link[rel="canonical"]').length === 0, `dist/${adminRel}: must not have a canonical link`);
   const adminRoots = adminDoc.querySelectorAll('#root');
@@ -142,10 +172,14 @@ async function main() {
   const sitemap = await read('sitemap.xml');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]));
   const expected = siteRoutes.map((r) => absoluteUrl(r.path));
-  check(locs.length === expected.length && new Set(locs).size === locs.length, `dist/sitemap.xml: expected ${expected.length} distinct <loc>, found ${locs.length}`);
+  check(
+    locs.length === expected.length && new Set(locs).size === locs.length,
+    `dist/sitemap.xml: expected ${expected.length} distinct <loc>, found ${locs.length}`,
+  );
   for (const url of expected) check(locs.includes(url), `dist/sitemap.xml: missing ${url}`);
   for (const url of locs) check(expected.includes(url), `dist/sitemap.xml: unexpected ${url}`);
-  for (const route of CONTACT_STATUS_ROUTES) check(!locs.includes(absoluteUrl(route.path)), `dist/sitemap.xml: must not list ${route.path}`);
+  for (const route of CONTACT_STATUS_ROUTES)
+    check(!locs.includes(absoluteUrl(route.path)), `dist/sitemap.xml: must not list ${route.path}`);
   check(!adminUrlRe.test(sitemap), `dist/sitemap.xml: must not list ${ADMIN_ROUTE.path}`);
 
   // Markdown + llms-full
@@ -153,7 +187,10 @@ async function main() {
   const llms = await read('llms.txt');
   check(!adminUrlRe.test(full), `dist/llms-full.txt: must not mention ${ADMIN_ROUTE.path}`);
   check(!adminUrlRe.test(llms), `dist/llms.txt: must not mention ${ADMIN_ROUTE.path}`);
-  check(!llms.includes(`${ADMIN_ROUTE.path}.md`) && !full.includes(`${ADMIN_ROUTE.path}.md`), `dist/llms*.txt: must not reference ${ADMIN_ROUTE.markdownPath}`);
+  check(
+    !llms.includes(`${ADMIN_ROUTE.path}.md`) && !full.includes(`${ADMIN_ROUTE.path}.md`),
+    `dist/llms*.txt: must not reference ${ADMIN_ROUTE.markdownPath}`,
+  );
   for (const route of siteRoutes) {
     const md = await read(route.markdownPath.slice(1));
     check(md.startsWith('# '), `dist${route.markdownPath}: does not start with a "# " title`);
@@ -181,7 +218,12 @@ async function main() {
 
   // robots.txt
   const robots = await read('robots.txt');
-  const groups = robots.split(/\r?\n\s*\r?\n/).map((g) => g.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
+  const groups = robots.split(/\r?\n\s*\r?\n/).map((g) =>
+    g
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#')),
+  );
   for (const bot of REQUIRED_BOTS) {
     const group = groups.find((g) => g.some((l) => l.toLowerCase() === `user-agent: ${bot.toLowerCase()}`));
     check(group, `dist/robots.txt: no User-agent group for ${bot}`);
@@ -200,14 +242,16 @@ async function main() {
   }
   check(oauth.issuer === SITE_ORIGIN, `dist/.well-known/oauth-authorization-server.json: issuer must be ${SITE_ORIGIN}`);
 
-  console.log(`verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots), OAuth metadata`);
+  console.log(
+    `verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots), OAuth metadata`,
+  );
 }
 
 try {
   await main();
 } catch (error) {
   // fail() already printed its own FAIL line; anything else is unexpected and must not be swallowed
-  if (!(error?.isVerifyFailure)) {
+  if (!error?.isVerifyFailure) {
     console.error(`verify-dist: FAIL - unexpected error: ${error instanceof Error ? error.message : String(error)}`);
   }
   process.exitCode = 1;

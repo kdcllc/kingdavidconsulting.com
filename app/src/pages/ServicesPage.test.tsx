@@ -13,7 +13,12 @@ const mapping: Record<string, string> = {
 };
 
 describe('ServicesPage', () => {
-  const setup = () => render(<MemoryRouter><ServicesPage /></MemoryRouter>);
+  const setup = () =>
+    render(
+      <MemoryRouter>
+        <ServicesPage />
+      </MemoryRouter>,
+    );
 
   it('renders 6 service cards, each with its entry offer', () => {
     setup();

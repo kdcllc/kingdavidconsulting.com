@@ -1,70 +1,70 @@
-import { useId, useState } from 'react'
-import type { ChangeEvent } from 'react'
-import { DEFAULT_LEAD_TYPE, IMPORT_MAX_ROWS, LEAD_TYPES, LEAD_TYPE_LABELS } from './outreachContract'
-import type { LeadType } from './outreachContract'
-import type { OutreachClient } from './api'
-import { parseCsvRecords, rowsToLeadInputs } from './csv'
-import type { CsvRecord } from './csv'
-import { runImport } from './importer'
-import type { ImportProgress, ImportSummary } from './importer'
-import { FIELD_LABELS, errorText } from './adminUtils'
+import { useId, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { DEFAULT_LEAD_TYPE, IMPORT_MAX_ROWS, LEAD_TYPES, LEAD_TYPE_LABELS } from './outreachContract';
+import type { LeadType } from './outreachContract';
+import type { OutreachClient } from './api';
+import { parseCsvRecords, rowsToLeadInputs } from './csv';
+import type { CsvRecord } from './csv';
+import { runImport } from './importer';
+import type { ImportProgress, ImportSummary } from './importer';
+import { FIELD_LABELS, errorText } from './adminUtils';
 
 interface ImportPanelProps {
-  client: OutreachClient
+  client: OutreachClient;
   /** Called after an import finished so the page reloads the leads. */
-  onImported: () => void
-  onError: (err: unknown) => void
+  onImported: () => void;
+  onError: (err: unknown) => void;
 }
 
-type Phase = { name: 'idle' } | { name: 'importing'; progress: ImportProgress | null } | { name: 'done'; summary: ImportSummary }
+type Phase = { name: 'idle' } | { name: 'importing'; progress: ImportProgress | null } | { name: 'done'; summary: ImportSummary };
 
-const MAX_LISTED_ERRORS = 50
+const MAX_LISTED_ERRORS = 50;
 
 const describeErrors = (errors: Record<string, string>): string =>
   Object.entries(errors)
     .map(([field, code]) => `${FIELD_LABELS[field as keyof typeof FIELD_LABELS] ?? field}: ${errorText(field, code)}`)
-    .join(' ')
+    .join(' ');
 
 const ImportPanel = ({ client, onImported, onError }: ImportPanelProps) => {
-  const uid = useId()
-  const fid = (field: string) => `${uid}-${field}`
-  const [fileName, setFileName] = useState('')
-  const [records, setRecords] = useState<CsvRecord[] | null>(null)
-  const [defaultType, setDefaultType] = useState<LeadType>(DEFAULT_LEAD_TYPE)
-  const [readError, setReadError] = useState('')
-  const [phase, setPhase] = useState<Phase>({ name: 'idle' })
+  const uid = useId();
+  const fid = (field: string) => `${uid}-${field}`;
+  const [fileName, setFileName] = useState('');
+  const [records, setRecords] = useState<CsvRecord[] | null>(null);
+  const [defaultType, setDefaultType] = useState<LeadType>(DEFAULT_LEAD_TYPE);
+  const [readError, setReadError] = useState('');
+  const [phase, setPhase] = useState<Phase>({ name: 'idle' });
 
-  const mapped = records ? rowsToLeadInputs(records, defaultType) : null
+  const mapped = records ? rowsToLeadInputs(records, defaultType) : null;
 
   const chooseFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    setPhase({ name: 'idle' })
-    setReadError('')
-    setRecords(null)
-    setFileName(file ? file.name : '')
-    if (!file) return
+    const file = e.target.files?.[0];
+    setPhase({ name: 'idle' });
+    setReadError('');
+    setRecords(null);
+    setFileName(file ? file.name : '');
+    if (!file) return;
     try {
-      setRecords(parseCsvRecords(await file.text()))
+      setRecords(parseCsvRecords(await file.text()));
     } catch {
-      setReadError('Could not read that file. Save it as CSV (UTF-8) and try again.')
+      setReadError('Could not read that file. Save it as CSV (UTF-8) and try again.');
     }
-  }
+  };
 
   const start = async () => {
-    if (!mapped || mapped.rows.length === 0) return
-    setPhase({ name: 'importing', progress: null })
+    if (!mapped || mapped.rows.length === 0) return;
+    setPhase({ name: 'importing', progress: null });
     try {
-      const summary = await runImport(client, mapped.rows, (progress) => setPhase({ name: 'importing', progress }))
-      setPhase({ name: 'done', summary })
-      onImported()
+      const summary = await runImport(client, mapped.rows, (progress) => setPhase({ name: 'importing', progress }));
+      setPhase({ name: 'done', summary });
+      onImported();
     } catch (err) {
-      setPhase({ name: 'idle' })
-      onError(err)
+      setPhase({ name: 'idle' });
+      onError(err);
     }
-  }
+  };
 
-  const importing = phase.name === 'importing'
-  const rowCount = mapped?.rows.length ?? 0
+  const importing = phase.name === 'importing';
+  const rowCount = mapped?.rows.length ?? 0;
 
   return (
     <section className="admin-panel admin-import" aria-labelledby={fid('title')}>
@@ -72,8 +72,8 @@ const ImportPanel = ({ client, onImported, onError }: ImportPanelProps) => {
         Import CSV
       </h2>
       <p className="admin-hint">
-        The first row must name the columns (organization is required). Rows are sent {IMPORT_MAX_ROWS} at a time; a row is skipped
-        when its email matches an existing lead, or, when it has no email, when its organization and website match one.
+        The first row must name the columns (organization is required). Rows are sent {IMPORT_MAX_ROWS} at a time; a row is skipped when its
+        email matches an existing lead, or, when it has no email, when its organization and website match one.
       </p>
       <div className="admin-form__grid">
         <div className="admin-field">
@@ -107,9 +107,7 @@ const ImportPanel = ({ client, onImported, onError }: ImportPanelProps) => {
           {mapped.missingOrganization ? (
             <p className="admin-alert">No organization column was found, so every row would be rejected.</p>
           ) : null}
-          {mapped.unknownHeaders.length > 0 ? (
-            <p className="admin-hint">Ignored columns: {mapped.unknownHeaders.join(', ')}</p>
-          ) : null}
+          {mapped.unknownHeaders.length > 0 ? <p className="admin-hint">Ignored columns: {mapped.unknownHeaders.join(', ')}</p> : null}
           <div className="admin-actions">
             <button type="button" className="admin-button admin-button--primary" onClick={start} disabled={importing || rowCount === 0}>
               {importing ? 'Importing…' : `Import ${rowCount} ${rowCount === 1 ? 'row' : 'rows'}`}
@@ -141,7 +139,8 @@ const ImportPanel = ({ client, onImported, onError }: ImportPanelProps) => {
           </ul>
           {phase.summary.failure ? (
             <p className="admin-alert" role="alert">
-              The import stopped: {phase.summary.failure.message}. Up to {phase.summary.failure.rowsNotSent} rows may not have been saved. Importing the same file again skips the rows that were.
+              The import stopped: {phase.summary.failure.message}. Up to {phase.summary.failure.rowsNotSent} rows may not have been saved.
+              Importing the same file again skips the rows that were.
             </p>
           ) : null}
           {phase.summary.errors.length > 0 ? (
@@ -159,7 +158,7 @@ const ImportPanel = ({ client, onImported, onError }: ImportPanelProps) => {
         </div>
       ) : null}
     </section>
-  )
-}
+  );
+};
 
-export default ImportPanel
+export default ImportPanel;

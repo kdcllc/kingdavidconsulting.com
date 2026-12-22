@@ -41,8 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const faqAnswer = (path: string, question: string): string | undefined =>
-  faqsByPath[path]?.find((f) => f.question === question)?.answer;
+const faqAnswer = (path: string, question: string): string | undefined => faqsByPath[path]?.find((f) => f.question === question)?.answer;
 
 describe('positioning copy: offers', () => {
   it('pins the diagnostic-sprint summary and embedded-engineer forWho', () => {

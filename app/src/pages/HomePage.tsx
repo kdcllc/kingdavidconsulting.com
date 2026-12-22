@@ -27,9 +27,7 @@ export function HomePage() {
           <div className="section-header section-header--center">
             <span className="section-kicker">Pricing</span>
             <h2 className="section-title">What it costs to start</h2>
-            <p className="section-description">
-              Every offer has a published starting price, a duration and named deliverables.
-            </p>
+            <p className="section-description">Every offer has a published starting price, a duration and named deliverables.</p>
           </div>
           <Offers variant="summary" headingLevel={3} />
         </div>

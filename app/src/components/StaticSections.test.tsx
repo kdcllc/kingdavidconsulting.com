@@ -70,7 +70,10 @@ describe('Hero', () => {
   it('names both audiences and links each to its page', () => {
     r(<Hero />);
     expect(screen.getByRole('link', { name: 'businesses on Azure and Microsoft 365' })).toHaveAttribute('href', '/services');
-    expect(screen.getByRole('link', { name: 'churches, ministries and faith-based nonprofits' })).toHaveAttribute('href', '/for-ministries');
+    expect(screen.getByRole('link', { name: 'churches, ministries and faith-based nonprofits' })).toHaveAttribute(
+      'href',
+      '/for-ministries',
+    );
   });
 });
 
@@ -86,7 +89,10 @@ describe('DeliveryProcess', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'How embedded engineering works' })).toBeInTheDocument();
     const steps = Array.from(container.querySelectorAll('ol.process-grid > li'));
     expect(steps.map((s) => s.querySelector('h3')?.textContent)).toEqual([
-      'Diagnose', 'Build in your systems', 'Ship to production', 'Hand over',
+      'Diagnose',
+      'Build in your systems',
+      'Ship to production',
+      'Hand over',
     ]);
     steps.forEach((s) => expect(s.textContent).toContain('You get:'));
     for (const term of ENGAGEMENT_TERMS) {

@@ -39,8 +39,6 @@ describe('offers', () => {
     expect(ENGAGEMENT_TERMS.map((t) => t.id)).toEqual(['ownership', 'exit', 'handover', 'vendor-neutral']);
     expect(ENGAGEMENT_TERMS.find((t) => t.id === 'exit')?.title).toBe("Exit with 30 days' notice");
     expect(RESPONSE_PROMISE).toBe('We reply within one business day.');
-    expect(CAPACITY_LINE).toBe(
-      'We take a small number of engagements at a time, so the engineers you meet are the engineers who build.',
-    );
+    expect(CAPACITY_LINE).toBe('We take a small number of engagements at a time, so the engineers you meet are the engineers who build.');
   });
 });

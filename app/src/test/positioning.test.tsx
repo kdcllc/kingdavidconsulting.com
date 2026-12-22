@@ -97,7 +97,14 @@ describe('positioning guards: files on disk (R3)', () => {
   const files = ['index.html', 'vite.config.ts', 'scripts/prerender.mjs', ...publicFiles];
 
   it('finds the discovery files in app/public', () => {
-    for (const f of ['public/llms.txt', 'public/info.md', 'public/info.txt', 'public/info.json', 'public/site.json', 'public/sitemap.json']) {
+    for (const f of [
+      'public/llms.txt',
+      'public/info.md',
+      'public/info.txt',
+      'public/info.json',
+      'public/site.json',
+      'public/sitemap.json',
+    ]) {
       expect(publicFiles).toContain(f);
     }
   });

@@ -13,8 +13,7 @@ const OG_IMAGE = `${SITE_ORIGIN}/images/og-default.png`;
 const OG_IMAGE_WIDTH = '1200';
 const OG_IMAGE_HEIGHT = '630';
 
-export const pageTitle = (route: SiteRoute): string =>
-  route.title.includes('|') ? route.title : `${route.title} | ${SITE_NAME}`;
+export const pageTitle = (route: SiteRoute): string => (route.title.includes('|') ? route.title : `${route.title} | ${SITE_NAME}`);
 
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

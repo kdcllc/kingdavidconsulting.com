@@ -48,7 +48,15 @@ describe('roadmap content', () => {
 });
 
 describe('faqsByPath', () => {
-  const required = ['/', '/services', '/pricing', '/work', '/ai-strategy-roadmap', '/contact', ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path)];
+  const required = [
+    '/',
+    '/services',
+    '/pricing',
+    '/work',
+    '/ai-strategy-roadmap',
+    '/contact',
+    ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path),
+  ];
 
   it.each(required)('has answer-ready FAQs for %s', (path) => {
     const faqs = defined(faqsByPath[path]);
@@ -121,11 +129,15 @@ describe('FAQ copy rules', () => {
   });
 
   it('templates the offers.ts starting prices where required', () => {
-    const home = defined(faqsByPath['/']).map((f) => f.answer).join(' ');
+    const home = defined(faqsByPath['/'])
+      .map((f) => f.answer)
+      .join(' ');
     expect(home).toContain(getOffer('diagnostic-sprint').startingPrice);
     expect(home).toContain(getOffer('production-pilot').startingPrice);
     expect(home).toContain(STEWARDSHIP_RATE);
-    const pricing = defined(faqsByPath['/pricing']).map((f) => f.answer).join(' ');
+    const pricing = defined(faqsByPath['/pricing'])
+      .map((f) => f.answer)
+      .join(' ');
     expect(pricing).toContain(getOffer('azure-cost-review').startingPrice);
     expect(pricing).toContain(getOffer('embedded-engineer').startingPrice);
     expect(pricing).toContain(STEWARDSHIP_RATE);
@@ -145,7 +157,15 @@ describe('FAQ copy rules', () => {
   });
 
   it('states the one-business-day reply and the 30-day retainer notice', () => {
-    expect(defined(faqsByPath['/contact']).map((f) => f.answer).join(' ')).toMatch(/within one business day/i);
-    expect(defined(faqsByPath['/pricing']).map((f) => f.answer).join(' ')).toMatch(/30 days' notice/);
+    expect(
+      defined(faqsByPath['/contact'])
+        .map((f) => f.answer)
+        .join(' '),
+    ).toMatch(/within one business day/i);
+    expect(
+      defined(faqsByPath['/pricing'])
+        .map((f) => f.answer)
+        .join(' '),
+    ).toMatch(/30 days' notice/);
   });
 });

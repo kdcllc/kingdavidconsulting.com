@@ -15,13 +15,7 @@ interface CtaSectionProps {
   variant?: 'light' | 'dark';
 }
 
-const CtaSection = ({
-  title,
-  description,
-  primaryAction,
-  secondaryAction,
-  variant = 'dark',
-}: CtaSectionProps) => {
+const CtaSection = ({ title, description, primaryAction, secondaryAction, variant = 'dark' }: CtaSectionProps) => {
   return (
     <section className={`cta-band cta-band--${variant}`}>
       <div className="container">

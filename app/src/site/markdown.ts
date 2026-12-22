@@ -3,8 +3,38 @@ import { SITE_ORIGIN } from './routes';
 
 type MarkdownMeta = { url: string; title: string; description: string };
 
-const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'NOSCRIPT', 'NAV', 'FOOTER', 'FORM', 'BUTTON', 'SVG', 'INPUT', 'TEXTAREA', 'SELECT', 'TEMPLATE']);
-const BLOCK_TAGS = new Set(['DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'MAIN', 'FIGURE', 'FIGCAPTION', 'DETAILS', 'DL', 'DT', 'DD', 'BLOCKQUOTE', 'TABLE', 'TR']);
+const SKIP_TAGS = new Set([
+  'SCRIPT',
+  'STYLE',
+  'IFRAME',
+  'NOSCRIPT',
+  'NAV',
+  'FOOTER',
+  'FORM',
+  'BUTTON',
+  'SVG',
+  'INPUT',
+  'TEXTAREA',
+  'SELECT',
+  'TEMPLATE',
+]);
+const BLOCK_TAGS = new Set([
+  'DIV',
+  'SECTION',
+  'ARTICLE',
+  'ASIDE',
+  'HEADER',
+  'MAIN',
+  'FIGURE',
+  'FIGCAPTION',
+  'DETAILS',
+  'DL',
+  'DT',
+  'DD',
+  'BLOCKQUOTE',
+  'TABLE',
+  'TR',
+]);
 
 const isElement = (node: Node): node is HTMLElement => node.nodeType === 1;
 
@@ -51,7 +81,10 @@ const renderList = (list: HTMLElement, ordered: boolean): string => {
   for (const child of list.childNodes) {
     if (!isElement(child) || child.tagName?.toUpperCase() !== 'LI') continue;
     index += 1;
-    const body = blocks(child).trim().replace(/\n{2,}/g, '\n').replace(/\n/g, '\n  ');
+    const body = blocks(child)
+      .trim()
+      .replace(/\n{2,}/g, '\n')
+      .replace(/\n/g, '\n  ');
     if (!body) continue;
     items.push(`${ordered ? `${index}.` : '-'} ${body}`);
   }
@@ -111,6 +144,8 @@ const blocks = (parent: HTMLElement): string => {
 export const htmlToMarkdown = (html: string, meta: MarkdownMeta): string => {
   const root = parse(html);
   const main = root.querySelector('main') ?? root;
-  const body = blocks(main).replace(/\n{3,}/g, '\n\n').trim();
+  const body = blocks(main)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
   return `# ${meta.title}\n\nURL: ${meta.url}\n\n${meta.description}\n\n${body}\n`;
 };

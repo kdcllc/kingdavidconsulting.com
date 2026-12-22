@@ -22,7 +22,18 @@ const organizationJsonLd = () => ({
   logo: LOGO_URL,
   description: homeDescription(),
   areaServed: AREA_SERVED,
-  knowsAbout: ['Forward-deployed engineering', 'AI strategy', 'Agentic AI', 'Microsoft Azure', '.NET modernization', 'Microsoft Copilot', 'Azure cost optimization', 'Python', 'Rust', 'TypeScript'],
+  knowsAbout: [
+    'Forward-deployed engineering',
+    'AI strategy',
+    'Agentic AI',
+    'Microsoft Azure',
+    '.NET modernization',
+    'Microsoft Copilot',
+    'Azure cost optimization',
+    'Python',
+    'Rust',
+    'TypeScript',
+  ],
 });
 
 const websiteJsonLd = () => ({

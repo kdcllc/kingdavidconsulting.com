@@ -3,7 +3,12 @@ import { MemoryRouter } from 'react-router-dom';
 import Capabilities from './Capabilities';
 import { defined } from '../test/defined';
 
-const setup = () => render(<MemoryRouter><Capabilities /></MemoryRouter>);
+const setup = () =>
+  render(
+    <MemoryRouter>
+      <Capabilities />
+    </MemoryRouter>,
+  );
 
 type Expected = {
   id: string;
@@ -30,7 +35,11 @@ const expected: Expected[] = [
     href: '/dotnet-modernization',
     linkLabel: 'See .NET modernization',
     repos: [
-      { name: 'CronScheduler.AspNetCore', url: `${org}/CronScheduler.AspNetCore`, summary: 'Cron job scheduling for ASP.NET Core and .NET hosted services.' },
+      {
+        name: 'CronScheduler.AspNetCore',
+        url: `${org}/CronScheduler.AspNetCore`,
+        summary: 'Cron job scheduling for ASP.NET Core and .NET hosted services.',
+      },
       { name: 'Bet.AspNetCore', url: `${org}/Bet.AspNetCore`, summary: 'ASP.NET Core extensions, including hosting ML.NET models.' },
     ],
   },
@@ -47,8 +56,16 @@ const expected: Expected[] = [
     href: '/azure-migration-modernization',
     linkLabel: 'See Azure migration and modernization',
     repos: [
-      { name: 'NetCore.HashiCorp.Vault', url: `${org}/NetCore.HashiCorp.Vault`, summary: 'Securing .NET apps on Kubernetes with HashiCorp Vault.' },
-      { name: 'Moedim.ACA.Sessions', url: `${org}/Moedim.ACA.Sessions`, summary: 'A library for dynamic sessions in Azure Container Apps.' },
+      {
+        name: 'NetCore.HashiCorp.Vault',
+        url: `${org}/NetCore.HashiCorp.Vault`,
+        summary: 'Securing .NET apps on Kubernetes with HashiCorp Vault.',
+      },
+      {
+        name: 'Moedim.ACA.Sessions',
+        url: `${org}/Moedim.ACA.Sessions`,
+        summary: 'A library for dynamic sessions in Azure Container Apps.',
+      },
     ],
   },
   {
@@ -64,8 +81,16 @@ const expected: Expected[] = [
     href: '/ai-agent-development-azure',
     linkLabel: 'See AI agent development on Azure',
     repos: [
-      { name: 'SemanticKernel-MultiAgent-Copilot-Integration', url: `${org}/SemanticKernel-MultiAgent-Copilot-Integration`, summary: 'Multi-agent group chats on Semantic Kernel.' },
-      { name: 'sk-mcp-playwright', url: `${org}/sk-mcp-playwright`, summary: 'Model Context Protocol tools with Semantic Kernel and Playwright.' },
+      {
+        name: 'SemanticKernel-MultiAgent-Copilot-Integration',
+        url: `${org}/SemanticKernel-MultiAgent-Copilot-Integration`,
+        summary: 'Multi-agent group chats on Semantic Kernel.',
+      },
+      {
+        name: 'sk-mcp-playwright',
+        url: `${org}/sk-mcp-playwright`,
+        summary: 'Model Context Protocol tools with Semantic Kernel and Playwright.',
+      },
     ],
   },
   {

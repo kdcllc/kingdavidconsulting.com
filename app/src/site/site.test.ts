@@ -6,7 +6,8 @@ import { CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, absolut
 import type { SiteRoute } from './types';
 import { defined } from '../test/defined';
 
-const parseHead = (route: SiteRoute): Document => new DOMParser().parseFromString(`<html><head>${renderHeadTags(route)}</head><body></body></html>`, 'text/html');
+const parseHead = (route: SiteRoute): Document =>
+  new DOMParser().parseFromString(`<html><head>${renderHeadTags(route)}</head><body></body></html>`, 'text/html');
 
 const jsonLdTypes = (doc: Document): string[] =>
   Array.from(doc.querySelectorAll('script[type="application/ld+json"]')).flatMap((el) => {
@@ -78,7 +79,9 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('head tags for %s', (
     expect(doc.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(route.ogDescription ?? route.description);
     expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(absoluteUrl(route.path));
     expect(doc.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('website');
-    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(/^https:\/\/kingdavidconsulting\.com\/.+\.png$/);
+    expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(
+      /^https:\/\/kingdavidconsulting\.com\/.+\.png$/,
+    );
     expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
   });
 

@@ -3,12 +3,17 @@ import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { WorkPage } from './WorkPage';
 
-const banned = /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
+const banned =
+  /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
 
 describe('WorkPage', () => {
   const setup = async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }));
-    const view = render(<MemoryRouter><WorkPage /></MemoryRouter>);
+    const view = render(
+      <MemoryRouter>
+        <WorkPage />
+      </MemoryRouter>,
+    );
     await screen.findByRole('heading', { level: 2, name: 'What you can inspect after an engagement' });
     return view;
   };

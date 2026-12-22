@@ -12,16 +12,49 @@ import { TOPICS } from '../site/contactContract';
 import { defined } from '../test/defined';
 
 const pages = [
-  { path: '/azure-migration-modernization', Page: AzureMigrationModernizationPage, topic: 'azure-migration', related: [['Azure cost optimization services', '/azure-cost-optimization'], ['.NET modernization services', '/dotnet-modernization']] },
-  { path: '/microsoft-copilot-consulting', Page: MicrosoftCopilotConsultingPage, topic: 'copilot', related: [['Azure AI agent development', '/ai-agent-development-azure']] },
-  { path: '/ai-agent-development-azure', Page: AIAgentDevelopmentAzurePage, topic: 'ai-agents', related: [['Microsoft Copilot consulting', '/microsoft-copilot-consulting']] },
-  { path: '/dotnet-modernization', Page: DotnetModernizationPage, topic: 'dotnet-modernization', related: [['Azure migration and modernization', '/azure-migration-modernization']] },
+  {
+    path: '/azure-migration-modernization',
+    Page: AzureMigrationModernizationPage,
+    topic: 'azure-migration',
+    related: [
+      ['Azure cost optimization services', '/azure-cost-optimization'],
+      ['.NET modernization services', '/dotnet-modernization'],
+    ],
+  },
+  {
+    path: '/microsoft-copilot-consulting',
+    Page: MicrosoftCopilotConsultingPage,
+    topic: 'copilot',
+    related: [['Azure AI agent development', '/ai-agent-development-azure']],
+  },
+  {
+    path: '/ai-agent-development-azure',
+    Page: AIAgentDevelopmentAzurePage,
+    topic: 'ai-agents',
+    related: [['Microsoft Copilot consulting', '/microsoft-copilot-consulting']],
+  },
+  {
+    path: '/dotnet-modernization',
+    Page: DotnetModernizationPage,
+    topic: 'dotnet-modernization',
+    related: [['Azure migration and modernization', '/azure-migration-modernization']],
+  },
   { path: '/for-ministries', Page: ForMinistriesPage, topic: 'ministries', related: [] as string[][] },
-  { path: '/azure-cost-optimization', Page: AzureCostOptimizationPage, topic: 'cost-optimization', related: [['Azure migration and modernization', '/azure-migration-modernization']] },
+  {
+    path: '/azure-cost-optimization',
+    Page: AzureCostOptimizationPage,
+    topic: 'cost-optimization',
+    related: [['Azure migration and modernization', '/azure-migration-modernization']],
+  },
 ];
 
 describe.each(pages)('service page $path', ({ path, Page, topic, related }) => {
-  const setup = () => render(<MemoryRouter><Page /></MemoryRouter>);
+  const setup = () =>
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
 
   it('renders a single h1 and multiple h2 sections', () => {
     setup();
@@ -52,7 +85,11 @@ describe.each(pages)('service page $path', ({ path, Page, topic, related }) => {
 
 describe('ContactPage', () => {
   it('renders the hero h1, the contact form and the contact FAQs', () => {
-    const { container } = render(<MemoryRouter><ContactPage /></MemoryRouter>);
+    const { container } = render(
+      <MemoryRouter>
+        <ContactPage />
+      </MemoryRouter>,
+    );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(container.querySelector('form[action="/api/contact"]')).not.toBeNull();
     expect(container.querySelector('iframe')).toBeNull();

@@ -4,7 +4,11 @@ import ProofStrip from './ProofStrip';
 
 describe('ProofStrip', () => {
   it('has exactly the four proof links', () => {
-    render(<MemoryRouter><ProofStrip /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <ProofStrip />
+      </MemoryRouter>,
+    );
     const links = screen.getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       'https://github.com/kdcllc/skills',

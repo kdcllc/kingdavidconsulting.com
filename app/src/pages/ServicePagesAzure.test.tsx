@@ -6,7 +6,8 @@ import { AzureCostOptimizationPage } from './AzureCostOptimizationPage';
 import { AzureMigrationModernizationPage } from './AzureMigrationModernizationPage';
 import { DotnetModernizationPage } from './DotnetModernizationPage';
 
-const BANNED = /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
+const BANNED =
+  /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
 const FRAMEWORK = /readiness stage|value driver|Exploring|Realizing/i;
 
 const pages: { path: string; Page: ComponentType; offerId: OfferId }[] = [
@@ -18,7 +19,12 @@ const pages: { path: string; Page: ComponentType; offerId: OfferId }[] = [
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 describe.each(pages)('service page $path', ({ Page, offerId }) => {
-  const setup = () => render(<MemoryRouter><Page /></MemoryRouter>);
+  const setup = () =>
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
   const offer = getOffer(offerId);
 
   it('has one h1', () => {

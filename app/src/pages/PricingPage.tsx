@@ -40,12 +40,7 @@ export function PricingPage() {
           <ActionLink label="See how we serve ministries" href="/for-ministries" variant="secondary" />
         </article>
       </PageSection>
-      <PageSection
-        id="terms"
-        kicker="Terms"
-        title="Engagement terms"
-        description="The commitments that apply to every engagement."
-      >
+      <PageSection id="terms" kicker="Terms" title="Engagement terms" description="The commitments that apply to every engagement.">
         <div className="pillar-grid">
           {ENGAGEMENT_TERMS.map((term) => (
             <article key={term.id} className="pillar-card">

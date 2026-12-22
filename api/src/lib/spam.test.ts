@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { MAX_MESSAGE_LINKS, spamReason } from './spam.js'
+import { describe, expect, it } from 'vitest';
+import { MAX_MESSAGE_LINKS, spamReason } from './spam.js';
 
-const msg = (message: string) => spamReason({ name: 'Jane', company: 'Contoso', message })
+const msg = (message: string) => spamReason({ name: 'Jane', company: 'Contoso', message });
 
 describe('spamReason markup', () => {
   it.each([
@@ -18,53 +18,51 @@ describe('spamReason markup', () => {
     '[img]x[/img]',
     '[link=x]',
   ])('flags %s in the message', (message) => {
-    expect(msg(message)).toBe('spam_markup')
-  })
+    expect(msg(message)).toBe('spam_markup');
+  });
 
   it('flags markup in name and company', () => {
-    expect(spamReason({ name: '<b>x</b>', message: 'hello' })).toBe('spam_markup')
-    expect(spamReason({ name: 'Jane', company: '<div>', message: 'hello' })).toBe('spam_markup')
-  })
-})
+    expect(spamReason({ name: '<b>x</b>', message: 'hello' })).toBe('spam_markup');
+    expect(spamReason({ name: 'Jane', company: '<div>', message: 'hello' })).toBe('spam_markup');
+  });
+});
 
 describe('spamReason links', () => {
   it('flags a link in name or company', () => {
-    expect(spamReason({ name: 'visit http://x.com', message: 'hello' })).toBe('spam_link_in_name')
-    expect(spamReason({ name: 'Jane', company: 'www.x.com', message: 'hello' })).toBe('spam_link_in_name')
-  })
+    expect(spamReason({ name: 'visit http://x.com', message: 'hello' })).toBe('spam_link_in_name');
+    expect(spamReason({ name: 'Jane', company: 'www.x.com', message: 'hello' })).toBe('spam_link_in_name');
+  });
 
   it('allows exactly 2 links and flags 3', () => {
-    expect(MAX_MESSAGE_LINKS).toBe(2)
-    expect(msg('see http://a.com and https://b.com')).toBeNull()
-    expect(msg('see http://a.com and https://b.com and www.c.com')).toBe('spam_links')
-  })
+    expect(MAX_MESSAGE_LINKS).toBe(2);
+    expect(msg('see http://a.com and https://b.com')).toBeNull();
+    expect(msg('see http://a.com and https://b.com and www.c.com')).toBe('spam_links');
+  });
 
   it('matches uppercase schemes', () => {
-    expect(msg('HTTP://a.com HTTPS://b.com WWW.c.com')).toBe('spam_links')
-    expect(spamReason({ name: 'WWW.x.com', message: 'hi' })).toBe('spam_link_in_name')
-  })
+    expect(msg('HTTP://a.com HTTPS://b.com WWW.c.com')).toBe('spam_links');
+    expect(spamReason({ name: 'WWW.x.com', message: 'hi' })).toBe('spam_link_in_name');
+  });
 
   it('does not count a bare scheme or www. with nothing after', () => {
-    expect(msg('http:// https:// www. ')).toBeNull()
-  })
-})
+    expect(msg('http:// https:// www. ')).toBeNull();
+  });
+});
 
 describe('spamReason ordering and defaults', () => {
   it('markup wins over links', () => {
-    expect(msg('<a href="x">a</a> http://a.com http://b.com http://c.com')).toBe('spam_markup')
-    expect(spamReason({ name: 'http://x.com', message: '<br/>' })).toBe('spam_markup')
-  })
+    expect(msg('<a href="x">a</a> http://a.com http://b.com http://c.com')).toBe('spam_markup');
+    expect(spamReason({ name: 'http://x.com', message: '<br/>' })).toBe('spam_markup');
+  });
 
   it('link in name wins over message links', () => {
-    expect(spamReason({ name: 'http://x.com', message: 'http://a.com http://b.com http://c.com' })).toBe(
-      'spam_link_in_name',
-    )
-  })
+    expect(spamReason({ name: 'http://x.com', message: 'http://a.com http://b.com http://c.com' })).toBe('spam_link_in_name');
+  });
 
   it('treats a missing company as empty', () => {
-    expect(spamReason({ name: 'Jane', message: 'hello' })).toBeNull()
-  })
-})
+    expect(spamReason({ name: 'Jane', message: 'hello' })).toBeNull();
+  });
+});
 
 describe('spamReason clean cases', () => {
   it.each([
@@ -79,10 +77,10 @@ describe('spamReason clean cases', () => {
     'Hello, can we talk? Thanks! (soon) - Jane; ok.',
     '[/img] and [/link]',
   ])('allows %s in the message', (message) => {
-    expect(msg(message)).toBeNull()
-  })
+    expect(msg(message)).toBeNull();
+  });
 
   it('allows an email-style name', () => {
-    expect(spamReason({ name: 'Jane Doe <jane@contoso.com>', message: 'hello' })).toBeNull()
-  })
-})
+    expect(spamReason({ name: 'Jane Doe <jane@contoso.com>', message: 'hello' })).toBeNull();
+  });
+});

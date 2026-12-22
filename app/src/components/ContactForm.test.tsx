@@ -290,7 +290,11 @@ describe('ContactForm', () => {
   });
 
   it('shows the alert with fallback on a non-JSON response', async () => {
-    postMock.mockResolvedValue({ json: async () => { throw new SyntaxError('bad'); } } as unknown as Response);
+    postMock.mockResolvedValue({
+      json: async () => {
+        throw new SyntaxError('bad');
+      },
+    } as unknown as Response);
     await readyForm();
     fill();
     answer('5');
@@ -336,9 +340,17 @@ describe('ContactForm quick check', () => {
   it('is unavailable for non-2xx, bad JSON, wrong shape and network errors, and Try again refetches', async () => {
     const bad: Array<() => Promise<unknown>> = [
       async () => ({ ok: false, status: 500, json: async () => ({ question: 'q', token: 't' }) }),
-      async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('bad'); } }),
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError('bad');
+        },
+      }),
       async () => jsonResponse({ question: '', token: 't' }),
-      async () => { throw new TypeError('network'); },
+      async () => {
+        throw new TypeError('network');
+      },
     ];
     for (const failure of bad) {
       challengeMock.mockReset();

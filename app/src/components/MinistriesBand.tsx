@@ -12,7 +12,8 @@ const MinistriesBand = () => (
           Technology stewardship for ministries
         </h2>
         <p>
-          Ministries get the same embedded engineering at the stewardship rate, so more of your giving goes to the mission. We also check which Microsoft nonprofit grants and discounts you qualify for.
+          Ministries get the same embedded engineering at the stewardship rate, so more of your giving goes to the mission. We also check
+          which Microsoft nonprofit grants and discounts you qualify for.
         </p>
         <p className="ministries-band-rate">{STEWARDSHIP_RATE}</p>
         <MinistriesServed variant="compact" headingLevel={3} />

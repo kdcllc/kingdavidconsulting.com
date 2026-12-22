@@ -21,9 +21,18 @@ const deliverables = [
 ];
 
 const steps = [
-  { title: 'Listen to the mission', text: 'We learn how your staff and volunteers work, which tools they use and where work gets dropped.' },
-  { title: 'Review and secure', text: 'We review your Microsoft setup, check the basics of access and backups, and rank what to fix first.' },
-  { title: 'Fix the first thing', text: 'We repair or build the highest-value workflow in your own tenant and repos, with your team watching.' },
+  {
+    title: 'Listen to the mission',
+    text: 'We learn how your staff and volunteers work, which tools they use and where work gets dropped.',
+  },
+  {
+    title: 'Review and secure',
+    text: 'We review your Microsoft setup, check the basics of access and backups, and rank what to fix first.',
+  },
+  {
+    title: 'Fix the first thing',
+    text: 'We repair or build the highest-value workflow in your own tenant and repos, with your team watching.',
+  },
   { title: 'Hand it over', text: 'You receive runbooks, architecture decision records and a handover session, and you own the result.' },
 ];
 
@@ -37,7 +46,11 @@ export const ForMinistriesPage = () => (
       primaryAction={{ label: 'Talk to us about your ministry', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See Diagnostic Sprint pricing', href: '/pricing#diagnostic-sprint', variant: 'secondary' }}
     />
-    <PageSection kicker="Problems we fix" title="What lean ministry teams run into" description="Ministries often run on a few staff, volunteer IT and systems that grew one need at a time.">
+    <PageSection
+      kicker="Problems we fix"
+      title="What lean ministry teams run into"
+      description="Ministries often run on a few staff, volunteer IT and systems that grew one need at a time."
+    >
       <TwoColumnList
         leftTitle="What we see"
         rightTitle="What changes"
@@ -70,15 +83,27 @@ export const ForMinistriesPage = () => (
         ]}
       />
     </PageSection>
-    <PageSection kicker="Deliverables" title="What we build and hand over" description="Work happens in your repos and your Microsoft tenant, and you own it once invoices are paid.">
+    <PageSection
+      kicker="Deliverables"
+      title="What we build and hand over"
+      description="Work happens in your repos and your Microsoft tenant, and you own it once invoices are paid."
+    >
       <div className="pillar-grid">
         {deliverables.map((item) => (
-          <article key={item} className="pillar-card"><p>{item}</p></article>
+          <article key={item} className="pillar-card">
+            <p>{item}</p>
+          </article>
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="Microsoft nonprofit program" title="Grants and discounts" description="We check which Microsoft nonprofit grants and discounts you qualify for, then plan your setup around what you actually receive.">
-      <p className="section-description">Eligibility and terms come from Microsoft, so we point you to the source and do not print amounts here.</p>
+    <PageSection
+      kicker="Microsoft nonprofit program"
+      title="Grants and discounts"
+      description="We check which Microsoft nonprofit grants and discounts you qualify for, then plan your setup around what you actually receive."
+    >
+      <p className="section-description">
+        Eligibility and terms come from Microsoft, so we point you to the source and do not print amounts here.
+      </p>
       <ActionLink label="Microsoft for Nonprofits" href={NONPROFIT_URL} variant="secondary" />
     </PageSection>
     <PageSection kicker="Process" title="How the engagement runs">
@@ -95,8 +120,15 @@ export const ForMinistriesPage = () => (
     <PageSection kicker="Starting point" title="Where to start">
       <OfferCallout offerId="diagnostic-sprint" nonprofit />
     </PageSection>
-    <PageSection kicker="Related" title="Related services" description="Ministries often need help with Microsoft 365 and Azure spend as well.">
-      <p className="section-description">See <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for a safe Copilot rollout, or <Link to="/azure-cost-optimization">Azure cost optimization</Link> to lower your Azure bill.</p>
+    <PageSection
+      kicker="Related"
+      title="Related services"
+      description="Ministries often need help with Microsoft 365 and Azure spend as well."
+    >
+      <p className="section-description">
+        See <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for a safe Copilot rollout, or{' '}
+        <Link to="/azure-cost-optimization">Azure cost optimization</Link> to lower your Azure bill.
+      </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/for-ministries']} />
     <PillarCTA

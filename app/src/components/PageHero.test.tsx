@@ -6,7 +6,11 @@ const base = { eyebrow: 'Eyebrow', title: 'Hero title', description: 'Hero descr
 
 describe('PageHero', () => {
   it('renders eyebrow, h1 and description without an actions block when no actions are given', () => {
-    const { container } = render(<MemoryRouter><PageHero {...base} /></MemoryRouter>);
+    const { container } = render(
+      <MemoryRouter>
+        <PageHero {...base} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Hero title' })).toBeInTheDocument();
     expect(screen.getByText('Eyebrow')).toBeInTheDocument();
     expect(screen.getByText('Hero description')).toBeInTheDocument();
@@ -54,12 +58,20 @@ describe('PageHero', () => {
   });
 
   it('adds a decorative background image only when image is given', () => {
-    const { container, rerender } = render(<MemoryRouter><PageHero {...base} /></MemoryRouter>);
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <PageHero {...base} />
+      </MemoryRouter>,
+    );
     const plain = container.querySelector('section')!;
     expect(plain).not.toHaveClass('page-hero--image');
     expect(plain.getAttribute('style')).toBeNull();
 
-    rerender(<MemoryRouter><PageHero {...base} image="/images/services/x.webp" /></MemoryRouter>);
+    rerender(
+      <MemoryRouter>
+        <PageHero {...base} image="/images/services/x.webp" />
+      </MemoryRouter>,
+    );
     const withImage = container.querySelector('section')!;
     expect(withImage).toHaveClass('page-hero', 'page-hero--image');
     expect(withImage.style.getPropertyValue('--page-hero-image')).toBe("url('/images/services/x.webp')");

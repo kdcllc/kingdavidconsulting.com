@@ -1,117 +1,127 @@
-import { configDefaults, defineConfig } from 'vitest/config'
-import { searchForWorkspaceRoot } from 'vite'
-import react from '@vitejs/plugin-react'
-import { VitePWA } from 'vite-plugin-pwa'
-import { copyFileSync } from 'fs'
-import { resolve } from 'path'
+import { configDefaults, defineConfig } from 'vitest/config';
+import { searchForWorkspaceRoot } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+import { copyFileSync } from 'fs';
+import { resolve } from 'path';
 
 // .test.ts files that need the DOM (matched by the jsdom project instead of node).
-const DOM_TEST_TS: string[] = ['src/site/generators.test.ts', 'src/site/site.test.ts']
+const DOM_TEST_TS: string[] = ['src/site/generators.test.ts', 'src/site/site.test.ts'];
 
 // https://vite.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: isSsrBuild ? [react()] : [
-    react(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['images/logos/*.png', 'robots.txt'],
-      manifest: {
-        name: 'King David Consulting LLC',
-        short_name: 'KDCLLC',
-        description: 'Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.',
-        theme_color: '#1e40af',
-        background_color: '#ffffff',
-        display: 'standalone',
-        orientation: 'portrait',
-        scope: '/',
-        start_url: '/',
-        icons: [
-          {
-            src: '/images/logos/icon192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: '/images/logos/icon512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: '/images/logos/icon512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable'
-          }
-        ]
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg,webp}'],
-        // Page illustrations load on demand; og-default.png is only fetched by link-preview crawlers.
-        globIgnores: ['**/node_modules/**/*', 'images/og-default.png', 'images/roadmap-path.webp', 'images/contact-accent.webp', 'images/services/**', 'assets/AdminPage-*'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
+  plugins: isSsrBuild
+    ? [react()]
+    : [
+        react(),
+        VitePWA({
+          registerType: 'autoUpdate',
+          includeAssets: ['images/logos/*.png', 'robots.txt'],
+          manifest: {
+            name: 'King David Consulting LLC',
+            short_name: 'KDCLLC',
+            description:
+              'Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.',
+            theme_color: '#1e40af',
+            background_color: '#ffffff',
+            display: 'standalone',
+            orientation: 'portrait',
+            scope: '/',
+            start_url: '/',
+            icons: [
+              {
+                src: '/images/logos/icon192x192.png',
+                sizes: '192x192',
+                type: 'image/png',
+                purpose: 'any',
               },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'gstatic-fonts-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
+              {
+                src: '/images/logos/icon512x512.png',
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any',
               },
-              cacheableResponse: {
-                statuses: [0, 200]
-              }
-            }
+              {
+                src: '/images/logos/icon512x512.png',
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'maskable',
+              },
+            ],
           },
-          {
-            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'images-cache',
-              expiration: {
-                maxEntries: 60,
-                maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
-              }
-            }
-          }
-        ],
-        navigateFallback: null
-      },
-      devOptions: {
-        enabled: true,
-        type: 'module',
-        suppressWarnings: true
-      }
-    }),
-    {
-      name: 'copy-staticwebapp-config',
-      // Build-only: without this, closeBundle also fires during vitest runs
-      // and writes into app/dist.
-      apply: 'build',
-      closeBundle() {
-        copyFileSync(
-          resolve(import.meta.dirname, '../staticwebapp.config.json'),
-          resolve(import.meta.dirname, 'dist/staticwebapp.config.json')
-        )
-      }
-    }
-  ],
+          workbox: {
+            globPatterns: ['**/*.{js,css,ico,png,svg,jpg,jpeg,webp}'],
+            // Page illustrations load on demand; og-default.png is only fetched by link-preview crawlers.
+            globIgnores: [
+              '**/node_modules/**/*',
+              'images/og-default.png',
+              'images/roadmap-path.webp',
+              'images/contact-accent.webp',
+              'images/services/**',
+              'assets/AdminPage-*',
+            ],
+            runtimeCaching: [
+              {
+                urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'google-fonts-cache',
+                  expiration: {
+                    maxEntries: 10,
+                    maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+                  },
+                  cacheableResponse: {
+                    statuses: [0, 200],
+                  },
+                },
+              },
+              {
+                urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'gstatic-fonts-cache',
+                  expiration: {
+                    maxEntries: 10,
+                    maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+                  },
+                  cacheableResponse: {
+                    statuses: [0, 200],
+                  },
+                },
+              },
+              {
+                urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
+                handler: 'CacheFirst',
+                options: {
+                  cacheName: 'images-cache',
+                  expiration: {
+                    maxEntries: 60,
+                    maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                  },
+                },
+              },
+            ],
+            navigateFallback: null,
+          },
+          devOptions: {
+            enabled: true,
+            type: 'module',
+            suppressWarnings: true,
+          },
+        }),
+        {
+          name: 'copy-staticwebapp-config',
+          // Build-only: without this, closeBundle also fires during vitest runs
+          // and writes into app/dist.
+          apply: 'build',
+          closeBundle() {
+            copyFileSync(
+              resolve(import.meta.dirname, '../staticwebapp.config.json'),
+              resolve(import.meta.dirname, 'dist/staticwebapp.config.json'),
+            );
+          },
+        },
+      ],
   build: {
     outDir: 'dist',
     sourcemap: false,
@@ -160,15 +170,9 @@ export default defineConfig(({ isSsrBuild }) => ({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: [
-        'src/**/*.test.{ts,tsx}',
-        'src/test/**',
-        'src/entry-server.tsx',
-        'src/main.tsx',
-        'src/**/*.d.ts',
-      ],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/entry-server.tsx', 'src/main.tsx', 'src/**/*.d.ts'],
       reporter: ['text-summary', 'html'],
       thresholds: { statements: 94, branches: 84, functions: 95, lines: 95 },
     },
   },
-}))
+}));

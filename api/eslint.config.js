@@ -1,10 +1,9 @@
-import js from '@eslint/js'
-import globals from 'globals'
-import tseslint from 'typescript-eslint'
-import { defineConfig, globalIgnores } from 'eslint/config'
+import js from '@eslint/js';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import { defineConfig, globalIgnores } from 'eslint/config';
 
-const clockMessage =
-  'Read the clock only in the composition roots (src/index.ts, src/mcp/main.ts); inject a clock or pass the time in.'
+const clockMessage = 'Read the clock only in the composition roots (src/index.ts, src/mcp/main.ts); inject a clock or pass the time in.';
 
 export default defineConfig([
   globalIgnores(['dist', 'node_modules', 'coverage']),
@@ -64,4 +63,4 @@ export default defineConfig([
     files: ['eslint.config.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },
-])
+]);

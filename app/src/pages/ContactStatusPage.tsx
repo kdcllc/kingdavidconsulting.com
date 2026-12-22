@@ -13,8 +13,12 @@ const ContactStatusPage = ({ variant }: ContactStatusPageProps) => {
         <h1>{status.title}</h1>
         <p>{status.body}</p>
         <div className="cta-band-actions">
-          <Link to="/" className="cta-button">Back to home</Link>
-          <Link to="/contact" className="secondary-button">Back to the contact form</Link>
+          <Link to="/" className="cta-button">
+            Back to home
+          </Link>
+          <Link to="/contact" className="secondary-button">
+            Back to the contact form
+          </Link>
         </div>
       </div>
     </section>

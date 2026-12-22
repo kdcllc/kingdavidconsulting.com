@@ -25,7 +25,8 @@ const About = ({ linkToAbout = false }: AboutProps) => {
             <span className="section-kicker">About the practice</span>
             <h2 className="section-title section-title--left">Who does the work</h2>
             <p>
-              King David Consulting LLC is a small practice of senior engineers. We build and ship in your environment rather than advising from the outside.
+              King David Consulting LLC is a small practice of senior engineers. We build and ship in your environment rather than advising
+              from the outside.
             </p>
             <div className="about-links">
               {linkToAbout ? <Link to="/about">How we work and on what terms</Link> : null}

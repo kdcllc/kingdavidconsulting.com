@@ -18,10 +18,22 @@ const handover = [
 ];
 
 const steps = [
-  { title: '1. Read the code', body: 'We review framework versions, dependencies, integrations and hosting, and write down what is risky and what is simply old.' },
-  { title: '2. Pick the path', body: 'Upgrade in place, extract services, rewrite one part or replatform with little code change. We recommend one and say why.' },
-  { title: '3. Prove it on one slice', body: 'We modernize a single module end to end, deploy it through the new pipeline and let your team review it before we scale out.' },
-  { title: '4. Scale and hand over', body: 'We work through the remaining modules in priority order, then hand over documentation and the pipeline.' },
+  {
+    title: '1. Read the code',
+    body: 'We review framework versions, dependencies, integrations and hosting, and write down what is risky and what is simply old.',
+  },
+  {
+    title: '2. Pick the path',
+    body: 'Upgrade in place, extract services, rewrite one part or replatform with little code change. We recommend one and say why.',
+  },
+  {
+    title: '3. Prove it on one slice',
+    body: 'We modernize a single module end to end, deploy it through the new pipeline and let your team review it before we scale out.',
+  },
+  {
+    title: '4. Scale and hand over',
+    body: 'We work through the remaining modules in priority order, then hand over documentation and the pipeline.',
+  },
 ];
 
 export const DotnetModernizationPage = () => (
@@ -70,14 +82,22 @@ export const DotnetModernizationPage = () => (
         ]}
       />
     </PageSection>
-    <PageSection kicker="Deliverables" title="What we build and hand over" description="All work happens in your repositories, build system and Azure tenant.">
+    <PageSection
+      kicker="Deliverables"
+      title="What we build and hand over"
+      description="All work happens in your repositories, build system and Azure tenant."
+    >
       <ul className="pillar-list">
         {handover.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
     </PageSection>
-    <PageSection kicker="Process" title="How the engagement runs" description="We prove the approach on a small piece before committing the whole application.">
+    <PageSection
+      kicker="Process"
+      title="How the engagement runs"
+      description="We prove the approach on a small piece before committing the whole application."
+    >
       <div className="pillar-grid">
         {steps.map((step) => (
           <article key={step.title} className="pillar-card">
@@ -87,12 +107,17 @@ export const DotnetModernizationPage = () => (
         ))}
       </div>
     </PageSection>
-    <PageSection kicker="Start here" title="Start with the Diagnostic Sprint" description="It ends with findings on your codebase, an architecture and risk review, and a scoped and priced next step.">
+    <PageSection
+      kicker="Start here"
+      title="Start with the Diagnostic Sprint"
+      description="It ends with findings on your codebase, an architecture and risk review, and a scoped and priced next step."
+    >
       <OfferCallout offerId="diagnostic-sprint" />
     </PageSection>
     <PageSection kicker="Related" title="Related service">
       <p className="section-description">
-        See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for landing zone, governance and migration sequencing support.
+        See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for landing zone, governance and migration
+        sequencing support.
       </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/dotnet-modernization']} />

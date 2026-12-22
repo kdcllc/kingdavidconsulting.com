@@ -25,7 +25,12 @@ const pages: { path: string; Page: () => React.ReactElement; offerId: OfferId }[
   { path: '/for-ministries', Page: ForMinistriesPage, offerId: 'diagnostic-sprint' },
 ];
 
-const setup = (Page: () => React.ReactElement) => render(<MemoryRouter><Page /></MemoryRouter>);
+const setup = (Page: () => React.ReactElement) =>
+  render(
+    <MemoryRouter>
+      <Page />
+    </MemoryRouter>,
+  );
 
 describe.each(pages)('AI and ministry service page $path', ({ Page, offerId }) => {
   const offer = getOffer(offerId);

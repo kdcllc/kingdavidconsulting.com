@@ -101,7 +101,8 @@ export const siteRoutes: SiteRoute[] = [
     title: 'Azure AI Agent Development',
     description:
       'We build one working AI agent workflow on Azure and run it in production, with evaluation measures and a clear go or no-go decision.',
-    ogDescription: 'Production AI agent pilots on Azure in Python or .NET, with Agent Framework, Semantic Kernel or LangGraph, MCP and observability.',
+    ogDescription:
+      'Production AI agent pilots on Azure in Python or .NET, with Agent Framework, Semantic Kernel or LangGraph, MCP and observability.',
     breadcrumb: 'Azure AI Agent Development',
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'service',
@@ -123,7 +124,8 @@ export const siteRoutes: SiteRoute[] = [
     title: 'Church and Ministry Technology',
     description:
       'Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.',
-    ogDescription: 'Forward-deployed engineers for ministries and nonprofits, with a stewardship rate for registered 501(c)(3) organizations.',
+    ogDescription:
+      'Forward-deployed engineers for ministries and nonprofits, with a stewardship rate for registered 501(c)(3) organizations.',
     breadcrumb: 'Technology Consulting for Ministries',
     sitemap: { priority: 0.7, changefreq: 'monthly' },
     kind: 'service',
@@ -189,8 +191,7 @@ export const ADMIN_ROUTE: SiteRoute = route({
 });
 
 /** True for `/admin`, `/admin/` and `/admin/...`; false for look-alikes such as `/administrator`. */
-export const isAdminPath = (pathname: string): boolean =>
-  pathname === ADMIN_ROUTE.path || pathname.startsWith(`${ADMIN_ROUTE.path}/`);
+export const isAdminPath = (pathname: string): boolean => pathname === ADMIN_ROUTE.path || pathname.startsWith(`${ADMIN_ROUTE.path}/`);
 
 /** Whether analytics (Microsoft Clarity) may run on `pathname`: never on the admin area. */
 export const shouldTrack = (pathname: string): boolean => !isAdminPath(pathname);
