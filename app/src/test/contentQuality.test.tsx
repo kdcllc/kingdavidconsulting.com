@@ -7,6 +7,7 @@ import { capabilities } from '../content/capabilities';
 import { outcomes } from '../content/proof';
 import { CHALLENGE_ENDPOINT } from '../site/contactContract';
 import { siteRoutes } from '../site/routes';
+import { defined } from './defined';
 
 // Site-wide content guards for the fde-positioning-overhaul goal. Every network call is mocked.
 
@@ -206,7 +207,7 @@ describe('content quality: registry and content consistency', () => {
     const h1s = container.querySelectorAll('h1');
     expect(h1s, `route ${path}`).toHaveLength(1);
     expect(workH1, '/work h1').toBeTruthy();
-    expect(h1s[0].textContent, `route ${path}`).toBe(workH1);
+    expect(defined(h1s[0]).textContent, `route ${path}`).toBe(workH1);
   });
 });
 

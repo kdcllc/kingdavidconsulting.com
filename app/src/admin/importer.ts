@@ -100,6 +100,7 @@ export async function runImport(
 
   for (let b = 0; b < batches.length; b += 1) {
     const batch = batches[b]
+    if (!batch) continue
     onProgress?.({ batch: b + 1, batches: batches.length })
     try {
       const result = await client.importLeads(batch.map((r) => r.lead))

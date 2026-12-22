@@ -1,5 +1,7 @@
 // Single-use challenge nonce store. SDK-free: `table` is a TableClient subset.
 
+import type { TableClient } from '@azure/data-tables'
+
 export const NONCE_PK = 'n'
 export const NONCE_TABLE = 'challengenonces'
 export const NONCE_CLEAN_MAX = 25
@@ -10,8 +12,8 @@ type NumLike = number | { value: number } | undefined
 
 export interface NonceTableLike {
   createEntity(entity: Record<string, unknown>): Promise<unknown>
-  deleteEntity(pk: string, rk: string): Promise<unknown>
-  listEntities(options: { queryOptions: { filter: string } }): AsyncIterable<{
+  deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>
+  listEntities(options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0]): AsyncIterable<{
     partitionKey?: string
     rowKey?: string
     expiresAt?: NumLike
@@ -25,7 +27,7 @@ export interface NonceStore {
 }
 
 const num = (v: unknown): number =>
-  Number(v && typeof v === 'object' && 'value' in v ? (v as { value: unknown }).value : v)
+  Number(v && typeof v === 'object' && 'value' in v ? (v).value : v)
 // Epoch milliseconds exceed Int32, which the Tables SDK would pick for a plain integer.
 const dbl = (n: number) => ({ value: n, type: 'Double' })
 

@@ -16,7 +16,7 @@ describe('contactMessage', () => {
   it('sets sender, recipient, reply-to', () => {
     expect(m.senderAddress).toBe('from@x.com')
     expect(m.recipients.to).toEqual([{ address: 'to@x.com' }])
-    expect(m.replyTo?.[0].address).toBe('visitor@example.com')
+    expect(m.replyTo?.[0]?.address).toBe('visitor@example.com')
   })
   it('strips CRLF from the subject and uses the topic label', () => {
     expect(m.content.subject).not.toMatch(/[\r\n]/)

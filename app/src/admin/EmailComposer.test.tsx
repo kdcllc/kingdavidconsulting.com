@@ -4,6 +4,7 @@ import EmailComposer from './EmailComposer'
 import { ApiError, RecentlyEmailedError } from './api'
 import { EMAIL_TEMPLATES, fillTemplate } from './outreachContract'
 import type { EmailDraft, EmailPreview, EmailSendRequest, EmailSentResponse, Lead } from './outreachContract'
+import { defined } from '../test/defined'
 
 const lead: Lead = {
   id: 'l1',
@@ -140,7 +141,7 @@ describe('EmailComposer', () => {
     await waitFor(() => expect(s.onSent).toHaveBeenCalledTimes(1))
     expect(s.onSent).toHaveBeenCalledWith(sent)
     expect(s.sendEmail).toHaveBeenCalledTimes(1)
-    const [id, req] = s.sendEmail.mock.calls[0]
+    const [id, req] = defined(s.sendEmail.mock.calls[0])
     expect(id).toBe('l1')
     expect(req).toEqual({ subject: field('Subject').value, body: field('Message').value, proposalUrl: 'https://example.com/p' })
     expect(req).not.toHaveProperty('confirmRecent')
@@ -163,7 +164,7 @@ describe('EmailComposer', () => {
     expect(send).toBeEnabled()
     fireEvent.click(send)
     await waitFor(() => expect(s.onSent).toHaveBeenCalledTimes(1))
-    expect(s.sendEmail.mock.calls[0][1]).toMatchObject({ confirmRecent: true })
+    expect(defined(s.sendEmail.mock.calls[0])[1]).toMatchObject({ confirmRecent: true })
   })
 
   it('shows the recent warning when the server answers 409', async () => {

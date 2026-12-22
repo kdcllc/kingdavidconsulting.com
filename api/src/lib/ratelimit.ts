@@ -1,5 +1,7 @@
 // Table-backed fixed-window rate limiter. SDK-free: `table` is a TableClient subset.
 
+import type { TableClient } from '@azure/data-tables'
+
 export const RATE_WINDOW_MS = 3600000
 const RATE_LIMIT = 5
 const PK = 'rl'
@@ -8,10 +10,10 @@ const CLEAN_MAX = 25
 type NumLike = number | { value: number } | undefined
 
 export interface TableLike {
-  getEntity(pk: string, rk: string): Promise<{ count?: NumLike }>
-  upsertEntity(entity: Record<string, unknown>, mode: 'Replace' | 'Merge'): Promise<unknown>
-  deleteEntity(pk: string, rk: string): Promise<unknown>
-  listEntities(options: { queryOptions: { filter: string } }): AsyncIterable<{
+  getEntity(...a: Parameters<TableClient['getEntity']>): Promise<{ count?: NumLike }>
+  upsertEntity(entity: Record<string, unknown>, mode?: Parameters<TableClient['upsertEntity']>[1]): Promise<unknown>
+  deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>
+  listEntities(options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0]): AsyncIterable<{
     partitionKey?: string
     rowKey?: string
     windowStart?: NumLike
@@ -23,7 +25,7 @@ export interface Limiter {
 }
 
 const num = (v: unknown): number =>
-  Number(v && typeof v === 'object' && 'value' in v ? (v as { value: unknown }).value : v)
+  Number(v && typeof v === 'object' && 'value' in v ? (v).value : v)
 // Epoch milliseconds exceed Int32, which the Tables SDK would pick for a plain integer.
 const dbl = (n: number) => ({ value: n, type: 'Double' })
 

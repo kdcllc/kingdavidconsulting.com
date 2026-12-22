@@ -93,3 +93,9 @@ describe('clientIp', () => {
     expect(clientIp(undefined)).toBe('unknown')
   })
 })
+
+describe('parseBody malformed JSON shapes (pinned)', () => {
+  it.each(['null', '"text"', '7', 'true', ''])('returns {} for JSON body %j', (text) => {
+    expect(parseBody({ contentType: 'application/json', text })).toEqual({})
+  })
+})

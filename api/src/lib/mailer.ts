@@ -1,5 +1,5 @@
 // Message builder and ACS mailer wrapper. Depends only on an EmailClient-shaped `beginSend`.
-import type { EmailMessage } from '@azure/communication-email'
+import type { EmailClient, EmailMessage } from '@azure/communication-email'
 import { TOPICS, type ContactInput } from '../shared/contract.js'
 
 export class MailThrottledError extends Error {
@@ -47,7 +47,7 @@ interface SendOptions {
 }
 
 export interface EmailClientLike {
-  beginSend(message: EmailMessage, options: SendOptions): Promise<unknown>
+  beginSend(message: EmailMessage, options: SendOptions & Parameters<EmailClient['beginSend']>[1]): Promise<unknown>
 }
 
 export interface Mailer {
@@ -56,7 +56,7 @@ export interface Mailer {
 
 const isThrottle = (e: unknown): boolean => {
   const x = e as { statusCode?: number; code?: unknown } | null | undefined
-  return x?.statusCode === 429 || /throttl|toomanyrequests|too_many_requests/i.test(String(x?.code ?? ''))
+  return x?.statusCode === 429 || /throttl|toomanyrequests|too_many_requests/i.test(typeof x?.code === 'string' ? x.code : '')
 }
 
 export function createMailer({ client, log }: { client: EmailClientLike; log?: (...a: unknown[]) => void }): Mailer {

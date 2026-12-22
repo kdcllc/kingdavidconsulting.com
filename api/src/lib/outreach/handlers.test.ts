@@ -27,7 +27,7 @@ interface FakeTable extends OutreachTableLike {
   /** Number of table calls made so far. */
   calls: number
   /** When set, every table call throws this error. */
-  failWith?: unknown
+  failWith?: Error
 }
 
 function fakeTable(): FakeTable {
@@ -57,7 +57,7 @@ function fakeTable(): FakeTable {
       t.calls += 1
       const m = /^PartitionKey eq '((?:[^']|'')*)'$/.exec(filter)
       if (!m) throw new Error(`unsupported filter: ${filter}`)
-      const pk = m[1].replace(/''/g, "'")
+      const pk = (m[1] ?? '').replace(/''/g, "'")
       const fail = t.failWith
       return (async function* () {
         if (fail) throw fail
@@ -457,7 +457,7 @@ describe('storage failures and configuration', () => {
   it('a throwing activities table during add returns 500', async () => {
     const h = harness()
     const lead = await created(h)
-    h.activities.failWith = { code: 'ECONNRESET' }
+    h.activities.failWith = Object.assign(new Error('reset'), { code: 'ECONNRESET' })
     const r = await createActivity(request('POST', { kind: 'email', date: '2026-12-01' }), { id: lead.id }, h.deps)
     expect(r).toMatchObject({ status: 500, headers: NO_STORE, jsonBody: { error: 'Storage error' } })
     expect(h.log.calls).toEqual([['outreach: storage error', 'addActivity', 'ECONNRESET']])
@@ -503,5 +503,17 @@ describe('store entity mapping', () => {
     const mapped = entityToLead(raw)
     expect(Object.keys(mapped).sort()).toEqual([...Object.keys(lead)].sort())
     expect(mapped).toMatchObject({ id: lead.id, status: 'new', type: 'business' })
+  })
+})
+
+describe('request body shape (pinned)', () => {
+  it('answers a non-object JSON body with 400, an unparseable one with the Invalid JSON 400', async () => {
+    const h = harness()
+    const arr = await createLead(request('POST', '[]'), {}, h.deps)
+    const nul = await createLead(request('POST', 'null'), {}, h.deps)
+    const bad = await createLead(request('POST', '{nope'), {}, h.deps)
+    expect(arr.status).toBe(400)
+    expect(nul.status).toBe(400)
+    expect(bad).toMatchObject({ status: 400, jsonBody: { error: 'Invalid JSON' } })
   })
 })

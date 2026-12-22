@@ -49,6 +49,7 @@ const StageSelfCheck = () => {
   const totalSelected = selected.size;
   const current = readinessStages[index];
   const next = readinessStages[index + 1];
+  if (!current) return null;
 
   return (
     <div className="roadmap-selfcheck">
@@ -212,4 +213,3 @@ export const AIStrategyRoadmapPage = () => (
   </>
 );
 
-export default AIStrategyRoadmapPage;

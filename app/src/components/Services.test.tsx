@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { siteRoutes } from '../site/routes';
 import { renderSitemapXml } from '../site/sitemap';
 import Services from './Services';
+import { defined } from '../test/defined';
 
 const solutionPaths = [
   '/azure-migration-modernization',
@@ -36,7 +37,7 @@ describe('Services entry offers', () => {
     cards.forEach((card, i) => {
       expect(card.textContent).toContain(`Start with: ${expected[i]}`);
     });
-    expect(cards[4].textContent).toContain('20% off every engagement');
+    expect(defined(cards[4]).textContent).toContain('20% off every engagement');
     expect(document.body.textContent).not.toMatch(/driver|stage/i);
   });
 });

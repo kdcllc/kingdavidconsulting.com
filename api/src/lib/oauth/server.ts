@@ -9,6 +9,8 @@
 //
 // Logs carry only operation names and status codes: never tokens, codes, user ids or emails.
 import { createHash } from 'node:crypto'
+import { safeParse } from 'valibot'
+import { oauthFormBodySchema, oauthRegisterBodySchema } from '../../shared/schemas.js'
 import { readPrincipal, ADMIN_ROLE } from '../outreach/auth.js'
 import { newToken, type AuthRecord, type AuthStore, type Grant } from './store.js'
 
@@ -171,16 +173,12 @@ async function guarded(deps: OAuthDeps, opName: string, onError: () => OAuthRes,
 }
 
 function formBody(req: OAuthReq): Record<string, string> {
-  const ct = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
+  const ct = (req.headers['content-type'] ?? '').split(';')[0]?.trim().toLowerCase()
   if (ct === 'application/x-www-form-urlencoded') return Object.fromEntries(new URLSearchParams(req.text ?? ''))
   if (ct === 'application/json') {
     try {
-      const v: unknown = JSON.parse(req.text ?? '')
-      if (v && typeof v === 'object' && !Array.isArray(v)) {
-        const out: Record<string, string> = {}
-        for (const [k, val] of Object.entries(v)) if (typeof val === 'string') out[k] = val
-        return out
-      }
+      const parsed = safeParse(oauthFormBodySchema, JSON.parse(req.text ?? ''))
+      if (parsed.success) return parsed.output
     } catch {
       return {}
     }
@@ -192,7 +190,11 @@ function formBody(req: OAuthReq): Record<string, string> {
 // POST /api/oauth/register
 // ---------------------------------------------------------------------------
 
-export async function handleRegister(req: OAuthReq): Promise<OAuthRes> {
+export function handleRegister(req: OAuthReq): Promise<OAuthRes> {
+  return Promise.resolve(registerClient(req))
+}
+
+function registerClient(req: OAuthReq): OAuthRes {
   if (req.method !== 'POST') return { status: 405, headers: { Allow: 'POST', 'Cache-Control': 'no-store' } }
   if (req.tooLarge) return oauthError(413, 'invalid_client_metadata', 'Request body too large')
   let raw: unknown
@@ -201,8 +203,9 @@ export async function handleRegister(req: OAuthReq): Promise<OAuthRes> {
   } catch {
     return oauthError(400, 'invalid_client_metadata', 'Body must be JSON')
   }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return oauthError(400, 'invalid_client_metadata')
-  const body = raw as Record<string, unknown>
+  const parsed = safeParse(oauthRegisterBodySchema, raw)
+  if (!parsed.success) return oauthError(400, 'invalid_client_metadata')
+  const body = parsed.output
   const uris = body.redirect_uris
   if (!Array.isArray(uris) || uris.length === 0 || uris.length > MAX_REDIRECT_URIS || !uris.every(isAllowedRedirectUri)) {
     return oauthError(400, 'invalid_redirect_uri', 'Only Claude callback URLs are accepted')

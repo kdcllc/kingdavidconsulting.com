@@ -111,7 +111,7 @@ async function tool(deps: McpDeps, name: string, args: Record<string, unknown>) 
   const r = await call(deps, rpc('tools/call', { name, arguments: args }))
   expect(r.status).toBe(200)
   const result = (r.jsonBody as { result: { content: { text: string }[]; isError?: boolean } }).result
-  return { isError: result.isError === true, text: result.content[0].text, data: parseJson(result.content[0].text) }
+  return { isError: result.isError === true, text: result.content[0]?.text ?? '', data: parseJson(result.content[0]?.text ?? '') }
 }
 
 describe('auth', () => {
@@ -224,7 +224,7 @@ describe('tools', () => {
   it('add_note adds a note without changing the lead, and get_lead shows it', async () => {
     const { deps, leads } = await harness()
     const created = await tool(deps, 'add_leads', { leads: [{ organization: 'Beth Shalom' }] })
-    const id = (created.data as { leads: { id: string }[] }).leads[0].id
+    const id = (created.data as { leads: { id: string }[] }).leads[0]?.id ?? ''
     const before = { ...leads.leads.get(id) }
     const note = await tool(deps, 'add_note', { leadId: id, summary: 'Found via their conference page' })
     expect(note.data).toMatchObject({ added: { leadId: id, date: '2026-12-13' } })
@@ -246,5 +246,22 @@ describe('tools', () => {
     const r = await tool(deps, 'find_leads', { query: 'x' })
     expect(r.isError).toBe(true)
     expect(logs).toEqual([['mcp: find_leads failed', 503]])
+  })
+})
+
+describe('JSON-RPC body shape (pinned)', () => {
+  it('answers a non-object message with -32600 and unparseable text with -32700', async () => {
+    const { deps } = await harness()
+    const scalar = await call(deps, '7')
+    expect(scalar.status).toBe(200)
+    expect(scalar.jsonBody).toMatchObject({ error: { code: -32600 } })
+    const empty = await call(deps, '[]')
+    expect(empty.status).toBe(400)
+    expect(empty.jsonBody).toMatchObject({ error: { code: -32600 } })
+    const v1 = await call(deps, { jsonrpc: '1.0', id: 1, method: 'ping' })
+    expect(v1.jsonBody).toMatchObject({ error: { code: -32600 } })
+    const bad = await call(deps, '{nope')
+    expect(bad.status).toBe(400)
+    expect(bad.jsonBody).toMatchObject({ error: { code: -32700 } })
   })
 })

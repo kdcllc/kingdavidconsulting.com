@@ -83,7 +83,7 @@ describe('createChallenge', () => {
 
   it('keeps the plain answer out of the payload and encodes the expected fields', () => {
     const c = make([0, 3, 4])
-    const [p, s] = c.token.split('.')
+    const [p = '', s = ''] = c.token.split('.')
     const json = Buffer.from(p, 'base64url').toString('utf8')
     expect(JSON.parse(json)).toEqual({ v: 1, n: NONCE, iat: NOW, h: ansHash(SECRET, NONCE, 7) })
     expect(Object.keys(JSON.parse(json))).toEqual(['v', 'n', 'iat', 'h'])
@@ -145,21 +145,21 @@ describe('readToken', () => {
   })
 
   it('rejects the wrong shape', () => {
-    const [p, s] = token.split('.')
+    const [p = '', s = ''] = token.split('.')
     for (const t of ['nodots', `${p}.${s}.x`, `${p}.`, '.', `.${s}`]) {
       expect(at(CHALLENGE_LIMITS.minAgeMs, t)).toEqual({ ok: false, reason: 'challenge_bad_token' })
     }
   })
 
   it('rejects a tampered payload', () => {
-    const [p, s] = token.split('.')
+    const [p = '', s = ''] = token.split('.')
     const obj = JSON.parse(Buffer.from(p, 'base64url').toString('utf8'))
     const forged = `${b64({ ...obj, iat: NOW - 1000 })}.${s}`
     expect(at(CHALLENGE_LIMITS.minAgeMs, forged)).toEqual({ ok: false, reason: 'challenge_bad_token' })
   })
 
   it('rejects a tampered signature', () => {
-    const [p, s] = token.split('.')
+    const [p = '', s = ''] = token.split('.')
     const flipped = (s[0] === 'A' ? 'B' : 'A') + s.slice(1)
     expect(at(CHALLENGE_LIMITS.minAgeMs, `${p}.${flipped}`)).toEqual({ ok: false, reason: 'challenge_bad_token' })
     expect(at(CHALLENGE_LIMITS.minAgeMs, `${p}.${s.slice(1)}`)).toEqual({ ok: false, reason: 'challenge_bad_token' })
@@ -238,5 +238,22 @@ describe('answerMatches', () => {
     expect(answerMatches({ ...base, nonce: 'other', answer: '7' })).toBe(false)
     expect(answerMatches({ ...base, answerHash: 'short', answer: '7' })).toBe(false)
     expect(answerMatches({ ...base, answerHash: '', answer: '7' })).toBe(false)
+  })
+})
+
+describe('readToken payload shape (pinned)', () => {
+  const signed = (payload: unknown) => {
+    const p = b64(payload)
+    return `${p}.${sign(SECRET, p)}`
+  }
+  it.each([
+    ['wrong version', { v: 2, n: 'x', iat: NOW - 10_000, h: 'h' }],
+    ['non-string nonce', { v: 1, n: 5, iat: NOW - 10_000, h: 'h' }],
+    ['non-string hash', { v: 1, n: 'x', iat: NOW - 10_000, h: 5 }],
+    ['string issue time', { v: 1, n: 'x', iat: 'soon', h: 'h' }],
+    ['array payload', [1, 2]],
+    ['null payload', null],
+  ])('rejects a signed token with %s as challenge_bad_token', (_label, payload) => {
+    expect(readToken({ secret: SECRET, token: signed(payload), now: NOW })).toEqual({ ok: false, reason: 'challenge_bad_token' })
   })
 })

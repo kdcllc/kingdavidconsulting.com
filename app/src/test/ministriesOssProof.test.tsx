@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { CHALLENGE_ENDPOINT } from '../site/contactContract';
+import { defined } from './defined';
 
 // Integration pins for the ministries-oss-proof goal. Every expected literal is written here (from the
 // goal's copy-brief), not imported from the content modules, so a data change turns this file red.
@@ -114,7 +115,7 @@ const linkNamed = (scope: HTMLElement, name: string) => {
     .getAllByRole('link')
     .filter((a) => (a.textContent ?? '').replace(NEW_TAB, '').trim() === name);
   expect(matches, `link "${name}"`).toHaveLength(1);
-  return matches[0];
+  return defined(matches[0]);
 };
 
 const expectMinistryLinks = (scope: HTMLElement) => {
@@ -235,9 +236,9 @@ describe('/work', () => {
     const { container } = renderAt('/work');
     const org = [...byId(container, 'capabilities').querySelectorAll('a')].filter((a) => a.getAttribute('href') === ORG_URL);
     expect(org).toHaveLength(1);
-    expect(org[0].getAttribute('target')).toBe('_blank');
-    expect(org[0].getAttribute('rel')).toBe('noopener noreferrer');
-    expect(org[0].textContent).toContain('See all our open-source projects on GitHub');
+    expect(defined(org[0]).getAttribute('target')).toBe('_blank');
+    expect(defined(org[0]).getAttribute('rel')).toBe('noopener noreferrer');
+    expect(defined(org[0]).textContent).toContain('See all our open-source projects on GitHub');
   });
 
   it('cites https://github.com/kdcllc/skills exactly once, in the OssProof card', () => {

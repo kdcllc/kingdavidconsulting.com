@@ -1,9 +1,12 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { copyFileSync } from 'fs'
 import { resolve } from 'path'
+
+// .test.ts files that need the DOM (matched by the jsdom project instead of node).
+const DOM_TEST_TS: string[] = ['src/site/generators.test.ts', 'src/site/site.test.ts']
 
 // https://vite.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({
@@ -112,11 +115,6 @@ export default defineConfig(({ isSsrBuild }) => ({
   build: {
     outDir: 'dist',
     sourcemap: false,
-    rollupOptions: {
-      output: {
-        manualChunks: undefined,
-      },
-    },
   },
   base: '/',
   server: {
@@ -135,9 +133,30 @@ export default defineConfig(({ isSsrBuild }) => ({
     },
   },
   test: {
-    environment: 'jsdom',
-    setupFiles: './src/test/setup.ts',
     globals: true,
+    // Non-DOM .test.ts files run in node; .test.tsx files and DOM-dependent
+    // .test.ts files (listed explicitly below) run in jsdom.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          setupFiles: './src/test/setup.ts',
+          include: ['src/**/*.test.tsx', ...DOM_TEST_TS],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          setupFiles: './src/test/setup.ts',
+          include: ['src/**/*.test.ts'],
+          exclude: [...configDefaults.exclude, ...DOM_TEST_TS],
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
@@ -149,6 +168,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         'src/**/*.d.ts',
       ],
       reporter: ['text-summary', 'html'],
+      thresholds: { statements: 94, branches: 84, functions: 95, lines: 95 },
     },
   },
 }))

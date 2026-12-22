@@ -16,6 +16,8 @@ import {
   type Activity,
   type Lead,
 } from '../shared/outreach.js'
+import { safeParse } from 'valibot'
+import { rpcBodySchema, rpcMessageSchema, type RpcBody } from '../shared/schemas.js'
 import { importLeadRows } from '../lib/outreach/leadImport.js'
 import type { OutreachStore } from '../lib/outreach/store.js'
 import type { AuthStore } from '../lib/oauth/store.js'
@@ -258,13 +260,15 @@ function unauthorized(deps: McpDeps, invalid: boolean): McpRes {
 const sameResource = (a: string, b: string): boolean => a.replace(/\/$/, '') === b.replace(/\/$/, '')
 
 async function handleMessage(msg: unknown, store: () => Promise<OutreachStore>, deps: McpDeps): Promise<RpcResponse | null> {
-  if (!isObj(msg) || msg.jsonrpc !== '2.0') return rpcError(null, -32600, 'Invalid Request')
-  const hasId = typeof msg.id === 'string' || typeof msg.id === 'number'
+  const parsed = safeParse(rpcMessageSchema, msg)
+  if (!parsed.success) return rpcError(null, -32600, 'Invalid Request')
+  const { output: m } = parsed
+  const hasId = typeof m.id === 'string' || typeof m.id === 'number'
   // A notification, or a response to us: nothing to answer.
-  if (!hasId || typeof msg.method !== 'string') return null
-  const id = msg.id as Id
-  const params = isObj(msg.params) ? msg.params : {}
-  switch (msg.method) {
+  if (!hasId || typeof m.method !== 'string') return null
+  const id = m.id as Id
+  const params = isObj(m.params) ? m.params : {}
+  switch (m.method) {
     case 'initialize': {
       const asked = typeof params.protocolVersion === 'string' ? params.protocolVersion : ''
       const protocolVersion = (SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).includes(asked) ? asked : DEFAULT_PROTOCOL_VERSION
@@ -298,7 +302,7 @@ async function handleMessage(msg: unknown, store: () => Promise<OutreachStore>, 
       }
     }
     default:
-      return rpcError(id, -32601, `Method not found: ${msg.method}`)
+      return rpcError(id, -32601, `Method not found: ${m.method}`)
   }
 }
 
@@ -309,11 +313,12 @@ export async function handleMcp(req: McpReq, deps: McpDeps): Promise<McpRes> {
 
   const header = req.headers.authorization ?? ''
   const match = /^Bearer\s+([A-Za-z0-9._~+/-]+=*)$/i.exec(header.trim())
-  if (!match) return unauthorized(deps, false)
+  const bearer = match?.[1]
+  if (!bearer) return unauthorized(deps, false)
   try {
     const auth = await deps.getAuth()
     if (!auth) return { status: 503, headers: { ...JSON_HEADERS }, jsonBody: { error: 'not_configured' } }
-    const grant = await auth.get('access', match[1], deps.now())
+    const grant = await auth.get('access', bearer, deps.now())
     if (!grant || !sameResource(grant.resource, deps.resource)) return unauthorized(deps, true)
   } catch (err) {
     const e = err as { statusCode?: unknown; code?: unknown; name?: unknown } | null
@@ -322,12 +327,14 @@ export async function handleMcp(req: McpReq, deps: McpDeps): Promise<McpRes> {
   }
 
   if (req.tooLarge) return { status: 413, headers: { ...JSON_HEADERS }, jsonBody: rpcError(null, -32600, 'Request too large') }
-  let body: unknown
+  let body: RpcBody
   try {
-    body = JSON.parse(req.text ?? '')
+    const parsed = safeParse(rpcBodySchema, JSON.parse(req.text ?? ''))
+    if (parsed.success) body = parsed.output
   } catch {
-    return { status: 400, headers: { ...JSON_HEADERS }, jsonBody: rpcError(null, -32700, 'Parse error') }
+    // an unparseable body gets the same -32700 below
   }
+  if (body === undefined) return { status: 400, headers: { ...JSON_HEADERS }, jsonBody: rpcError(null, -32700, 'Parse error') }
 
   let cached: OutreachStore | undefined
   const store = async (): Promise<OutreachStore> => {
@@ -340,7 +347,7 @@ export async function handleMcp(req: McpReq, deps: McpDeps): Promise<McpRes> {
   }
 
   const batch = Array.isArray(body)
-  const messages = batch ? (body as unknown[]) : [body]
+  const messages: unknown[] = Array.isArray(body) ? body : [body]
   if (batch && messages.length === 0) return { status: 400, headers: { ...JSON_HEADERS }, jsonBody: rpcError(null, -32600, 'Invalid Request') }
   const responses: RpcResponse[] = []
   for (const m of messages) {

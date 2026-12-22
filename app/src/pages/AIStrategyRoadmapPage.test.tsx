@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { faqsByPath } from '../content/faqs';
 import { getOffer } from '../content/offers';
 import { readinessStages, ROADMAP_SOURCE, valueDrivers } from '../content/roadmap';
-import AIStrategyRoadmapPage from './AIStrategyRoadmapPage';
+import { AIStrategyRoadmapPage } from './AIStrategyRoadmapPage';
+import { defined } from '../test/defined';
 
 const renderPage = () =>
   render(
@@ -28,7 +29,7 @@ describe('AIStrategyRoadmapPage', () => {
     for (const driver of valueDrivers) {
       expect(screen.getByRole('heading', { level: 3, name: driver.name })).toBeInTheDocument();
     }
-    for (const faq of faqsByPath['/ai-strategy-roadmap']) {
+    for (const faq of defined(faqsByPath['/ai-strategy-roadmap'])) {
       expect(screen.getByText(faq.question)).toBeInTheDocument();
     }
     const sourceSection = screen.getByRole('heading', { name: 'Source and attribution' }).closest('section') as HTMLElement;
@@ -88,12 +89,12 @@ describe('AIStrategyRoadmapPage', () => {
     expect(within(result).getByText('Exploring', { selector: 'p' })).toBeInTheDocument();
 
     const scaling = readinessStages.find((stage) => stage.id === 'scaling')!;
-    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
-    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[0])));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[1])));
     expect(within(result).getByText('Scaling', { selector: 'p' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
-    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[0])));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[1])));
     expect(within(result).getByText('Exploring', { selector: 'p' })).toBeInTheDocument();
 
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -103,17 +104,17 @@ describe('AIStrategyRoadmapPage', () => {
     renderPage();
     const result = screen.getByTestId('selfcheck-result');
     const scaling = readinessStages.find((stage) => stage.id === 'scaling')!;
-    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
-    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[0])));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[1])));
     expect(within(result).getByText('You selected 2 statements; 2 match Scaling.')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(scaling.signals[0]));
-    fireEvent.click(screen.getByLabelText(scaling.signals[1]));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[0])));
+    fireEvent.click(screen.getByLabelText(defined(scaling.signals[1])));
 
     const exploring = readinessStages.find((stage) => stage.id === 'exploring')!;
     const planning = readinessStages.find((stage) => stage.id === 'planning')!;
-    fireEvent.click(screen.getByLabelText(exploring.signals[0]));
+    fireEvent.click(screen.getByLabelText(defined(exploring.signals[0])));
     expect(within(result).getByText('You selected 1 statement; 1 matches Exploring.')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(planning.signals[0]));
+    fireEvent.click(screen.getByLabelText(defined(planning.signals[0])));
     expect(within(result).getByText('Exploring', { selector: 'p' })).toBeInTheDocument();
     expect(result.textContent).toContain('You selected 2 statements; 1 matches Exploring.');
     expect(result.textContent).toContain('Ties go to the earlier stage.');

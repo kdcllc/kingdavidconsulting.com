@@ -10,6 +10,7 @@ import {
 } from './api'
 import { OUTREACH_ENDPOINTS } from './outreachContract'
 import type { Lead, LeadInput } from './outreachContract'
+import { defined } from '../test/defined'
 
 const res = (status: number, body?: unknown, extra: Partial<Response> = {}) =>
   ({
@@ -152,7 +153,7 @@ describe('outreach client: requests', () => {
         expect(init?.body).toBeUndefined()
       }
     }
-    const importInit = fetch.mock.calls[6][1]
+    const importInit = defined(fetch.mock.calls[6])[1]
     expect(JSON.parse(importInit?.body as string)).toEqual({ leads: [{ organization: 'X' }] })
   })
 })

@@ -111,9 +111,9 @@ describe('contact function wiring', () => {
     expect(res.status).toBe(200)
     expect(res.jsonBody).toEqual({ ok: true })
     expect(sends).toHaveLength(1)
-    expect(sends[0].senderAddress).toBe(ENV.MAIL_FROM)
-    expect(sends[0].recipients.to?.[0].address).toBe(ENV.CONTACT_TO)
-    expect(sends[0].replyTo?.[0].address).toBe('ada@example.com')
+    expect(sends[0]?.senderAddress).toBe(ENV.MAIL_FROM)
+    expect(sends[0]?.recipients.to?.[0]?.address).toBe(ENV.CONTACT_TO)
+    expect(sends[0]?.replyTo?.[0]?.address).toBe('ada@example.com')
   })
 
   it('serves a challenge, accepts its solution once, and rejects a replay as expired', async () => {

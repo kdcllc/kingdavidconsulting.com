@@ -9,6 +9,7 @@ import { ForMinistriesPage } from './ForMinistriesPage';
 import { MicrosoftCopilotConsultingPage } from './MicrosoftCopilotConsultingPage';
 import ContactPage from './ContactPage';
 import { TOPICS } from '../site/contactContract';
+import { defined } from '../test/defined';
 
 const pages = [
   { path: '/azure-migration-modernization', Page: AzureMigrationModernizationPage, topic: 'azure-migration', related: [['Azure cost optimization services', '/azure-cost-optimization'], ['.NET modernization services', '/dotnet-modernization']] },
@@ -31,7 +32,7 @@ describe.each(pages)('service page $path', ({ path, Page, topic, related }) => {
   it('renders every FAQ for the path from content/faqs', () => {
     const { container } = setup();
     const summaries = [...container.querySelectorAll('details summary')].map((s) => s.textContent);
-    expect(summaries).toEqual(faqsByPath[path].map((f) => f.question));
+    expect(summaries).toEqual(defined(faqsByPath[path]).map((f) => f.question));
   });
 
   it('has a primary CTA and at least two links to /contact?topic=<id>, with no mailto draft', () => {
@@ -58,6 +59,6 @@ describe('ContactPage', () => {
     expect(screen.queryByRole('link', { name: 'Open booking page' })).toBeNull();
     expect(container.querySelector('a[href="mailto:inquiries@kingdavidconsulting.com"]')).toBeNull();
     const summaries = [...container.querySelectorAll('details summary')].map((s) => s.textContent);
-    expect(summaries).toEqual(faqsByPath['/contact'].map((f) => f.question));
+    expect(summaries).toEqual(defined(faqsByPath['/contact']).map((f) => f.question));
   });
 });

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import App from '../App';
 import { CHALLENGE_ENDPOINT, CHALLENGE_LIMITS, CONTACT_ENDPOINT, STATUS, validateContact } from '../site/contactContract';
 import type { ApiResponse } from '../site/contactContract';
+import { defined } from './defined';
 
 type Responder = (body: unknown) => { status: number; body: ApiResponse | null };
 
@@ -66,7 +67,7 @@ describe('contact flow (browser form <-> API contract)', () => {
     expect(await screen.findByText(STATUS.sent.body)).toBeInTheDocument();
     const posts = fetchMock.mock.calls.filter(([url]) => url === CONTACT_ENDPOINT);
     expect(posts).toHaveLength(1);
-    const sent = JSON.parse(String(posts[0][1].body));
+    const sent = JSON.parse(String(defined(posts[0])[1]?.body));
     expect(sent).toMatchObject({
       name: 'Ada Lovelace',
       email: 'ada@example.com',

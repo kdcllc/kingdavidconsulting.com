@@ -17,7 +17,7 @@ function fakeTable() {
       rows.delete(rk)
     },
     async *listEntities() {
-      for (const r of [...rows.values()]) yield r as { partitionKey?: string; rowKey?: string; windowStart?: number }
+      for (const r of [...rows.values()]) yield r
     },
   }
   return { rows, table }

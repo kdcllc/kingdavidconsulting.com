@@ -4,6 +4,7 @@ import AdminPage from './AdminPage'
 import { createOutreachClient } from './api'
 import { OUTREACH_ENDPOINTS } from './outreachContract'
 import type { Activity, Lead } from './outreachContract'
+import { defined } from '../test/defined'
 
 const TODAY = '2026-12-12'
 
@@ -110,7 +111,7 @@ describe('AdminPage', () => {
 
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'ministry' } })
-    expect(tableRows().map((r) => within(r).getAllByRole('button')[0].textContent)).toEqual(['Beth Shalom'])
+    expect(tableRows().map((r) => defined(within(r).getAllByRole('button')[0]).textContent)).toEqual(['Beth Shalom'])
 
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'ANN LEE' } })
@@ -204,7 +205,7 @@ describe('AdminPage', () => {
     expect(await screen.findByRole('region', { name: 'New Ministry' })).toBeInTheDocument()
     const posts = calls('POST', OUTREACH_ENDPOINTS.leads)
     expect(posts).toHaveLength(2)
-    expect(JSON.parse(posts[1][1]?.body as string)).toMatchObject({ organization: 'New Ministry', type: 'ministry', email: 'hi@new.org', status: 'new' })
+    expect(JSON.parse(defined(posts[1])[1]?.body as string)).toMatchObject({ organization: 'New Ministry', type: 'ministry', email: 'hi@new.org', status: 'new' })
     expect(tableRows()).toHaveLength(5)
     expect(tableRows()[0]).toHaveTextContent('New Ministry')
   })
@@ -269,7 +270,7 @@ describe('AdminPage', () => {
 
     expect(await within(detail).findByText('Sent intro')).toBeInTheDocument()
     const posted = calls('POST', OUTREACH_ENDPOINTS.activities('l1'))
-    expect(JSON.parse(posted[0][1]?.body as string)).toEqual({ kind: 'email', date: TODAY, summary: 'Sent intro' })
+    expect(JSON.parse(defined(posted[0])[1]?.body as string)).toEqual({ kind: 'email', date: TODAY, summary: 'Sent intro' })
     const items = within(detail).getAllByRole('listitem')
     expect(items[0]).toHaveTextContent(`${TODAY} Email`)
     expect(within(rowFor('Beth Shalom')).getByText('Contacted')).toBeInTheDocument()
@@ -340,7 +341,7 @@ describe('AdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
     expect(click).toHaveBeenCalledTimes(1)
     expect(downloaded).toEqual({ name: `outreach-leads-${TODAY}.csv`, href: 'blob:outreach' })
-    const blob = createObjectURL.mock.calls[0][0]
+    const blob = defined(createObjectURL.mock.calls[0])[0]
     const text = await blob.text()
     expect(text).toContain('Beth Shalom')
     expect(text).not.toContain('Acme Works')

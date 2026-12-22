@@ -13,6 +13,7 @@ import {
   STATUS,
 } from '../site/contactContract';
 import ContactForm from './ContactForm';
+import { defined } from '../test/defined';
 
 const fetchMock = vi.fn();
 const postMock = vi.fn();
@@ -158,7 +159,7 @@ describe('ContactForm', () => {
     expect(ids).toHaveLength(2);
     expect(ids[0]).toMatch(/-message-hint$/);
     expect(ids[1]).toMatch(/-message-error$/);
-    expect(document.getElementById(ids[1])).toBeInTheDocument();
+    expect(document.getElementById(defined(ids[1]))).toBeInTheDocument();
     expect(answerInput()).toHaveAttribute('aria-invalid', 'true');
     expect(document.activeElement).toBe(name);
   });
@@ -166,7 +167,7 @@ describe('ContactForm', () => {
   it('states the minimum message length in a hint linked by aria-describedby', () => {
     setup();
     const message = screen.getByLabelText('Message');
-    const hintId = message.getAttribute('aria-describedby')!.split(/\s+/)[0];
+    const hintId = defined(message.getAttribute('aria-describedby')!.split(/\s+/)[0]);
     const hint = document.getElementById(hintId)!;
     expect(hint).toHaveClass('contact-form__hint');
     expect(hint).toHaveTextContent(`At least ${LIMITS.messageMin} characters.`);
@@ -382,10 +383,10 @@ describe('ContactForm quick check', () => {
     );
     await waitFor(() => expect(pending).toHaveLength(2));
     await act(async () => {
-      pending[1](jsonResponse({ question: 'New?', token: 'new' }));
+      defined(pending[1])(jsonResponse({ question: 'New?', token: 'new' }));
     });
     await act(async () => {
-      pending[0](jsonResponse({ question: 'Old?', token: 'old' }));
+      defined(pending[0])(jsonResponse({ question: 'Old?', token: 'old' }));
     });
     expect(screen.getByLabelText('Quick check: New?')).toBeInTheDocument();
     expect(screen.queryByLabelText('Quick check: Old?')).toBeNull();

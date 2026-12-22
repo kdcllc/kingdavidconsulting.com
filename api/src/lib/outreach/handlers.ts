@@ -21,6 +21,8 @@ import {
   type RecentlyEmailedResponse,
   type ValidationErrorResponse,
 } from '../../shared/outreach.js'
+import { safeParse } from 'valibot'
+import { outreachImportBodySchema, outreachRequestBodySchema } from '../../shared/schemas.js'
 import type { Req, Res } from '../http.js'
 import { MailThrottledError, type Mailer } from '../mailer.js'
 import { requireAdmin } from './auth.js'
@@ -30,7 +32,7 @@ import { importLeadRows } from './leadImport.js'
 import type { OutreachStore } from './store.js'
 
 export interface OutreachParams {
-  id?: string
+  id?: string | undefined
 }
 
 /** Outreach email settings plus a mailer bound to the ACS client. */
@@ -89,7 +91,7 @@ async function guarded(deps: OutreachDeps, fn: () => Promise<Res>): Promise<Res>
 
 const isJson = (req: Req): boolean => {
   const ct = req.headers['content-type'] ?? ''
-  return ct.split(';')[0].trim().toLowerCase() === 'application/json'
+  return ct.split(';')[0]?.trim().toLowerCase() === 'application/json'
 }
 
 type Body = { ok: true; value: unknown } | { ok: false; res: Res }
@@ -99,10 +101,12 @@ function readJson(req: Req): Body {
   if (req.tooLarge) return { ok: false, res: error(413, 'Request body too large') }
   if (!isJson(req)) return { ok: false, res: error(415, 'Content-Type must be application/json') }
   try {
-    return { ok: true, value: JSON.parse(req.text ?? '') as unknown }
+    const parsed = safeParse(outreachRequestBodySchema, JSON.parse(req.text ?? ''))
+    if (parsed.success) return { ok: true, value: parsed.output }
   } catch {
-    return { ok: false, res: error(400, 'Invalid JSON') }
+    // fall through to the same 400 as a body that is not valid JSON
   }
+  return { ok: false, res: error(400, 'Invalid JSON') }
 }
 
 const validId = (params: OutreachParams): string | null =>
@@ -383,10 +387,9 @@ export const importLeads: OutreachHandler = async (req, _params, deps) => {
   const body = readJson(req)
   if (!body.ok) return body.res
   return guarded(deps, async () => {
-    const raw = body.value
-    const rows =
-      raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? (raw as { leads?: unknown }).leads : undefined
-    if (!Array.isArray(rows)) return validationFailed({ leads: 'invalid' })
+    const parsed = safeParse(outreachImportBodySchema, body.value)
+    if (!parsed.success) return validationFailed({ leads: 'invalid' })
+    const rows = parsed.output.leads
     if (rows.length > IMPORT_MAX_ROWS) return validationFailed({ leads: 'too_long' })
     const s = await store(deps)
     if (!s.ok) return s.res

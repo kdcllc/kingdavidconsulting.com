@@ -52,3 +52,19 @@ describe('requireAdmin', () => {
     expect(requireAdmin(req({ 'x-ms-client-principal': principal(['authenticated', 'admin']) }))).toBeNull()
   })
 })
+
+describe('readPrincipal payload shape (pinned)', () => {
+  it('returns null for an array payload or a non-array userRoles', () => {
+    expect(readPrincipal({ 'x-ms-client-principal': b64([1]) })).toBeNull()
+    expect(readPrincipal({ 'x-ms-client-principal': b64({ userRoles: 'admin' }) })).toBeNull()
+    expect(readPrincipal({ 'x-ms-client-principal': b64('null') })).toBeNull()
+  })
+  it('blanks non-string identity fields', () => {
+    expect(readPrincipal({ 'x-ms-client-principal': b64({ userId: 7, userRoles: ['admin'] }) })).toEqual({
+      identityProvider: '',
+      userId: '',
+      userDetails: '',
+      userRoles: ['admin'],
+    })
+  })
+})

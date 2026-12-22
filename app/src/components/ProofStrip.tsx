@@ -7,7 +7,7 @@ const ProofStrip = () => (
     <div className="container">
       <ul className="proof-strip-list">
         <li>
-          <a href={ossProjects[0].url} target="_blank" rel="noopener noreferrer">
+          <a href={ossProjects[0]?.url} target="_blank" rel="noopener noreferrer">
             Open-source agent skills
             <span className="visually-hidden"> (opens in a new tab)</span>
           </a>

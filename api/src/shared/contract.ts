@@ -94,7 +94,7 @@ export function isEmail(s: unknown): boolean {
   if (/\s/.test(s)) return false
   const parts = s.split('@')
   if (parts.length !== 2) return false
-  const [local, domain] = parts
+  const [local = '', domain = ''] = parts
   return local.length > 0 && domain.includes('.') && !domain.startsWith('.') && !domain.endsWith('.')
 }
 

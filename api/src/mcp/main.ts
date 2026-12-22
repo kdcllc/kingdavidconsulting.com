@@ -8,14 +8,14 @@
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions'
 import { TableClient } from '@azure/data-tables'
 import { toReq } from '../lib/http.js'
-import { AUTH_TABLE, createAuthStore, type AuthStore, type AuthTableLike } from '../lib/oauth/store.js'
+import { AUTH_TABLE, createAuthStore, type AuthStore } from '../lib/oauth/store.js'
 import {
   ACTIVITIES_TABLE,
   createOutreachStore,
   LEADS_TABLE,
   type OutreachStore,
-  type OutreachTableLike,
 } from '../lib/outreach/store.js'
+import { ensureTable } from '../lib/tables.js'
 import { handleMcp, protectedResourceMetadata } from './server.js'
 
 type Log = (...a: unknown[]) => void
@@ -27,12 +27,7 @@ const metadataUrl = (): string => `${new URL(resourceUrl()).origin}/.well-known/
 
 async function openTable(cs: string, name: string, log: Log): Promise<TableClient> {
   const t = TableClient.fromConnectionString(cs, name)
-  try {
-    await t.createTable() // no-op when it already exists
-  } catch (err) {
-    const e = err as { statusCode?: number; code?: string; name?: string }
-    log(`createTable ${name} failed`, e?.statusCode ?? e?.code ?? e?.name) // best effort
-  }
+  await ensureTable(t, name, log)
   return t
 }
 
@@ -43,7 +38,7 @@ async function getAuth(log: Log): Promise<AuthStore | null> {
     log('missing app setting(s): STORAGE_CONNECTION_STRING')
     return null
   }
-  authStore ??= createAuthStore((await openTable(cs, AUTH_TABLE, log)) as unknown as AuthTableLike)
+  authStore ??= createAuthStore(await openTable(cs, AUTH_TABLE, log))
   return authStore
 }
 
@@ -52,8 +47,8 @@ async function getStore(log: Log): Promise<OutreachStore | null> {
   const cs = process.env.STORAGE_CONNECTION_STRING
   if (!cs) return null
   if (!outreachStore) {
-    const leads = (await openTable(cs, LEADS_TABLE, log)) as unknown as OutreachTableLike
-    const activities = (await openTable(cs, ACTIVITIES_TABLE, log)) as unknown as OutreachTableLike
+    const leads = await openTable(cs, LEADS_TABLE, log)
+    const activities = await openTable(cs, ACTIVITIES_TABLE, log)
     outreachStore = createOutreachStore({ leads, activities })
   }
   return outreachStore
@@ -78,12 +73,12 @@ export async function mcpHandler(request: HttpRequest, context: InvocationContex
   }
 }
 
-export async function protectedResourceHandler(): Promise<HttpResponseInit> {
-  return {
+export function protectedResourceHandler(): Promise<HttpResponseInit> {
+  return Promise.resolve({
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' },
     jsonBody: protectedResourceMetadata(resourceUrl(), issuer()),
-  }
+  })
 }
 
 app.http('mcp', { methods: ['GET', 'POST', 'DELETE'], authLevel: 'anonymous', route: 'mcp', handler: mcpHandler })

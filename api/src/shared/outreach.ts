@@ -283,7 +283,7 @@ export function isIsoDate(value: unknown): value is string {
   const day = Number(m[3])
   if (month < 1 || month > 12 || day < 1) return false
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
-  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 0
   return day <= daysInMonth
 }
 
@@ -292,7 +292,7 @@ function isEmailShape(s: string): boolean {
   if (s.length === 0 || /\s/.test(s)) return false
   const parts = s.split('@')
   if (parts.length !== 2) return false
-  const [local, domain] = parts
+  const [local = '', domain = ''] = parts
   return local.length > 0 && domain.includes('.') && !domain.startsWith('.') && !domain.endsWith('.')
 }
 
@@ -567,7 +567,7 @@ export function leadOpener(notes: string): string {
   if (typeof notes !== 'string') return ''
   for (const line of notes.split(/\r?\n/)) {
     const m = /^\s*opener:\s*(.*)$/i.exec(line)
-    if (m) return m[1].trim()
+    if (m) return (m[1] ?? '').trim()
   }
   return ''
 }
@@ -732,11 +732,12 @@ export function fillTemplate(text: string, lead: Pick<Lead, 'contactName' | 'org
   const lines = text.split('\n')
   const kept: string[] = []
   for (let i = 0; i < lines.length; i++) {
-    if (!opener && lines[i].trim() === '{{opener}}') {
-      if (i + 1 < lines.length && lines[i + 1].trim() === '') i++
+    const line = lines[i] ?? ''
+    if (!opener && line.trim() === '{{opener}}') {
+      if (lines[i + 1]?.trim() === '') i++
       continue
     }
-    kept.push(lines[i])
+    kept.push(line)
   }
   return kept
     .join('\n')

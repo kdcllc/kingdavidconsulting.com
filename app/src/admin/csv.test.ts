@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CSV_EXPORT_COLUMNS, csvCell, leadsToCsv, parseCsv, parseCsvRecords, rowsToLeadInputs } from './csv'
 import type { Lead } from './outreachContract'
+import { defined } from '../test/defined'
 
 const lead = (overrides: Partial<Lead> = {}): Lead => ({
   id: 'id-1',
@@ -84,18 +85,18 @@ describe('csvCell / leadsToCsv', () => {
     expect(rows[0]).toEqual(CSV_EXPORT_COLUMNS.map((c) => c.header))
     expect(rows).toHaveLength(3)
     const col = (key: keyof Lead) => CSV_EXPORT_COLUMNS.findIndex((c) => c.key === key)
-    expect(rows[1][col('organization')]).toBe('Beth Shalom')
-    expect(rows[2][col('organization')]).toBe('Acme, "The" Company')
-    expect(rows[2][col('notes')]).toBe('Met at conference.\nFollow up in "Q1".')
-    expect(rows[2][col('contactName')]).toBe("'=cmd|calc")
-    expect(rows[2][col('status')]).toBe('do_not_contact')
-    expect(rows[2][col('id')]).toBe('id-2')
+    expect(defined(rows[1])[col('organization')]).toBe('Beth Shalom')
+    expect(defined(rows[2])[col('organization')]).toBe('Acme, "The" Company')
+    expect(defined(rows[2])[col('notes')]).toBe('Met at conference.\nFollow up in "Q1".')
+    expect(defined(rows[2])[col('contactName')]).toBe("'=cmd|calc")
+    expect(defined(rows[2])[col('status')]).toBe('do_not_contact')
+    expect(defined(rows[2])[col('id')]).toBe('id-2')
 
     // The exported headers map back onto the lead fields on import.
     const mapped = rowsToLeadInputs(parseCsvRecords(csv), 'partner')
     expect(mapped.missingOrganization).toBe(false)
     expect(mapped.unknownHeaders).toEqual(['id', 'created at', 'updated at'])
-    expect(mapped.rows[1].lead).toMatchObject({
+    expect(defined(mapped.rows[1]).lead).toMatchObject({
       organization: 'Acme, "The" Company',
       type: 'business',
       status: 'do_not_contact',

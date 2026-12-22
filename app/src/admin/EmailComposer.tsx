@@ -79,8 +79,9 @@ const EmailComposer = ({ lead, client, onSent, onCancel, onError }: EmailCompose
       clearPreview()
       return
     }
-    if (err instanceof ApiError && SEND_ERROR_TEXT[err.message]) {
-      setMessage(SEND_ERROR_TEXT[err.message])
+    const sendErrorText = err instanceof ApiError ? SEND_ERROR_TEXT[err.message] : undefined
+    if (sendErrorText) {
+      setMessage(sendErrorText)
       return
     }
     setMessage(fallback)

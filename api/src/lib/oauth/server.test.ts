@@ -329,3 +329,23 @@ describe('token', () => {
     expect(h.logs).toEqual([['oauth: token failed', 503]])
   })
 })
+
+describe('request body shape (pinned)', () => {
+  const reg = (text: string) => handleRegister({ method: 'POST', url: '', headers: { 'content-type': 'application/json' }, text })
+  it('register: array, scalar and unparseable bodies keep their errors', async () => {
+    for (const text of ['[]', '7', 'null']) {
+      const r = await reg(text)
+      expect(r.status).toBe(400)
+      expect(r.jsonBody).toMatchObject({ error: 'invalid_client_metadata' })
+    }
+    expect((await reg('{nope')).jsonBody).toMatchObject({ error: 'invalid_client_metadata', error_description: 'Body must be JSON' })
+    expect((await reg('{"redirect_uris":"x"}')).jsonBody).toMatchObject({ error: 'invalid_redirect_uri' })
+  })
+  it('token: a JSON array body is treated as an empty form', async () => {
+    const h = harness()
+    const r = await handleToken({ method: 'POST', url: '', headers: { 'content-type': 'application/json' }, text: '[1]' }, h.deps)
+    const empty = await handleToken({ method: 'POST', url: '', headers: { 'content-type': 'application/json' }, text: '{}' }, h.deps)
+    expect(r.status).toBe(empty.status)
+    expect(r.jsonBody).toEqual(empty.jsonBody)
+  })
+})

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError, RecentlyEmailedError, createOutreachClient } from './api'
 import { OUTREACH_ENDPOINTS } from './outreachContract'
 import type { EmailPreview } from './outreachContract'
+import { defined } from '../test/defined'
 
 const res = (status: number, body?: unknown) =>
   ({
@@ -33,7 +34,7 @@ describe('outreach client: proposal email', () => {
     const { client, fetch } = setup(async () => res(200, { preview }))
     await expect(client.previewEmail('a/b', draft)).resolves.toEqual(preview)
     expect(fetch).toHaveBeenCalledTimes(1)
-    const [url, init] = fetch.mock.calls[0]
+    const [url, init] = defined(fetch.mock.calls[0])
     expect(url).toBe(OUTREACH_ENDPOINTS.emailPreview('a/b'))
     expect(url).toBe('/api/outreach/leads/a%2Fb/email/preview')
     expect(init?.method).toBe('POST')
@@ -45,11 +46,11 @@ describe('outreach client: proposal email', () => {
     const { client, fetch } = setup(async () => res(201, sent))
     await expect(client.sendEmail('l1', { ...draft, confirmRecent: false })).resolves.toEqual(sent)
     await client.sendEmail('l1', { ...draft, confirmRecent: true })
-    const [url, init] = fetch.mock.calls[0]
+    const [url, init] = defined(fetch.mock.calls[0])
     expect(url).toBe(OUTREACH_ENDPOINTS.email('l1'))
     expect(init?.method).toBe('POST')
     expect(JSON.parse(String(init?.body))).toEqual(draft)
-    expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toEqual({ ...draft, confirmRecent: true })
+    expect(JSON.parse(String(defined(fetch.mock.calls[1])[1]?.body))).toEqual({ ...draft, confirmRecent: true })
   })
 
   it('throws RecentlyEmailedError with the date on 409 recently_emailed', async () => {

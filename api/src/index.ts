@@ -6,6 +6,7 @@ import { STATUS } from './shared/contract.js'
 import { fail, handleChallenge, handleContact, type ContactDeps } from './lib/handlers.js'
 import { json, parseBody, redirect, toReq, toResponse, wantsJson } from './lib/http.js'
 import { createNonceStore, NONCE_TABLE, type NonceTableLike } from './lib/nonces.js'
+import { ensureTable } from './lib/tables.js'
 import { createMailer, type EmailClientLike } from './lib/mailer.js'
 import { createRateLimiter, type TableLike } from './lib/ratelimit.js'
 import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js'
@@ -13,7 +14,7 @@ import { OUTREACH_HANDLERS, type EmailSender, type OutreachHandler } from './lib
 import { readEmailConfig } from './lib/outreach/email.js'
 import { handleUnsubscribe } from './lib/outreach/unsubscribe.js'
 import { error as outreachError } from './lib/outreach/respond.js'
-import { AUTH_TABLE, createAuthStore, type AuthStore, type AuthTableLike } from './lib/oauth/store.js'
+import { AUTH_TABLE, createAuthStore, type AuthStore } from './lib/oauth/store.js'
 import { handleAuthorize, handleRegister, handleToken, OAUTH_ROUTES, type OAuthDeps, type OAuthReq, type OAuthRes } from './lib/oauth/server.js'
 import {
   ACTIVITIES_TABLE,
@@ -38,19 +39,9 @@ async function getBase(log: Log): Promise<Base | null> {
   }
   if (!cached) {
     const t = TableClient.fromConnectionString(env.STORAGE_CONNECTION_STRING!, 'ratelimits')
-    try {
-      await t.createTable() // no-op when it already exists
-    } catch (err) {
-      const e = err as { statusCode?: number; code?: string; name?: string }
-      log('createTable ratelimits failed', e?.statusCode ?? e?.code ?? e?.name) // best effort
-    }
+    await ensureTable(t, 'ratelimits', log)
     const nt = TableClient.fromConnectionString(env.STORAGE_CONNECTION_STRING!, NONCE_TABLE)
-    try {
-      await nt.createTable() // no-op when it already exists
-    } catch (err) {
-      const e = err as { statusCode?: number; code?: string; name?: string }
-      log(`createTable ${NONCE_TABLE} failed`, e?.statusCode ?? e?.code ?? e?.name) // best effort
-    }
+    await ensureTable(nt, NONCE_TABLE, log)
     cached = {
       config: {
         mailFrom: env.MAIL_FROM!,
@@ -58,9 +49,9 @@ async function getBase(log: Log): Promise<Base | null> {
         ipSalt: env.IP_HASH_SALT!,
         challengeSecret: env.CHALLENGE_SECRET!,
       },
-      client: new EmailClient(env.ACS_CONNECTION_STRING!, { retryOptions: { maxRetries: 0 } }) as unknown as EmailClientLike,
-      table: t as unknown as TableLike,
-      nonceTable: nt as unknown as NonceTableLike,
+      client: new EmailClient(env.ACS_CONNECTION_STRING!, { retryOptions: { maxRetries: 0 } }),
+      table: t,
+      nonceTable: nt,
     }
   }
   return cached
@@ -69,10 +60,10 @@ async function getBase(log: Log): Promise<Base | null> {
 async function contactHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
   const log: Log = (...a) => context.log(...a)
   const req = await toReq(request)
-  if (req.tooLarge) return toResponse(fail(req, 413, 'invalid')) as HttpResponseInit
+  if (req.tooLarge) return toResponse(fail(req, 413, 'invalid'))
   try {
     const base = await getBase(log)
-    if (!base) return toResponse(fail(req, 500, 'server')) as HttpResponseInit
+    if (!base) return toResponse(fail(req, 500, 'server'))
     const deps: ContactDeps = {
       mailer: createMailer({ client: base.client, log }),
       limiter: createRateLimiter({ table: base.table, now: () => Date.now(), log }),
@@ -81,13 +72,13 @@ async function contactHandler(request: HttpRequest, context: InvocationContext):
       config: base.config,
       log,
     }
-    return toResponse(await handleContact(req, deps)) as HttpResponseInit
+    return toResponse(await handleContact(req, deps))
   } catch (err) {
     const e = err as { statusCode?: number; code?: string; name?: string }
     log('handler failed', e?.statusCode ?? e?.code ?? e?.name)
     return toResponse(
       wantsJson(req.headers.accept) ? json(500, { ok: false, error: 'server' }) : redirect(STATUS.error.path),
-    ) as HttpResponseInit
+    )
   }
 }
 
@@ -97,14 +88,14 @@ export async function challengeHandler(request: HttpRequest, context: Invocation
     const secret = process.env.CHALLENGE_SECRET
     if (!secret) {
       log('missing app setting(s): CHALLENGE_SECRET')
-      return toResponse(json(500, { ok: false, error: 'server' })) as HttpResponseInit
+      return toResponse(json(500, { ok: false, error: 'server' }))
     }
     const req = await toReq(request)
-    return toResponse(handleChallenge(req, { secret, now: () => Date.now() })) as HttpResponseInit
+    return toResponse(handleChallenge(req, { secret, now: () => Date.now() }))
   } catch (err) {
     const e = err as { statusCode?: number; code?: string; name?: string }
     log('challenge failed', e?.statusCode ?? e?.code ?? e?.name)
-    return toResponse(json(500, { ok: false, error: 'server' })) as HttpResponseInit
+    return toResponse(json(500, { ok: false, error: 'server' }))
   }
 }
 
@@ -123,30 +114,30 @@ async function getOutreachStore(log: Log): Promise<OutreachStore | null> {
     return null
   }
   if (!outreachStore) {
-    const tables: Record<string, OutreachTableLike> = {}
-    for (const name of [LEADS_TABLE, ACTIVITIES_TABLE]) {
+    const open = async (name: string): Promise<OutreachTableLike> => {
       const t = TableClient.fromConnectionString(cs, name)
-      try {
-        await t.createTable() // no-op when it already exists
-      } catch (err) {
-        const e = err as { statusCode?: number; code?: string; name?: string }
-        log(`createTable ${name} failed`, e?.statusCode ?? e?.code ?? e?.name) // best effort
-      }
-      tables[name] = t as unknown as OutreachTableLike
+      await ensureTable(t, name, log)
+      return t
     }
-    outreachStore = createOutreachStore({ leads: tables[LEADS_TABLE], activities: tables[ACTIVITIES_TABLE] })
+    const leads = await open(LEADS_TABLE)
+    const activities = await open(ACTIVITIES_TABLE)
+    outreachStore = createOutreachStore({ leads, activities })
   }
   return outreachStore
 }
 
 // Proposal email: OUTREACH_* settings + UNSUBSCRIBE_SECRET + ACS_CONNECTION_STRING. Missing → null (503).
 let outreachEmailClient: EmailClientLike | undefined
-async function getOutreachEmail(log: Log): Promise<EmailSender | null> {
+function getOutreachEmail(log: Log): Promise<EmailSender | null> {
+  return Promise.resolve(buildOutreachEmail(log))
+}
+
+function buildOutreachEmail(log: Log): EmailSender | null {
   const config = readEmailConfig(process.env)
   const cs = process.env.ACS_CONNECTION_STRING
   if (!config || !cs) return null
   if (!outreachEmailClient) {
-    outreachEmailClient = new EmailClient(cs, { retryOptions: { maxRetries: 0 } }) as unknown as EmailClientLike
+    outreachEmailClient = new EmailClient(cs, { retryOptions: { maxRetries: 0 } })
   }
   return { config, mailer: createMailer({ client: outreachEmailClient, log }) }
 }
@@ -161,11 +152,11 @@ function outreachFunction(handler: OutreachHandler) {
         { id: request.params?.id },
         { getStore: () => getOutreachStore(log), now: () => Date.now(), log, getEmail: () => getOutreachEmail(log) },
       )
-      return toResponse(res) as HttpResponseInit
+      return toResponse(res)
     } catch (err) {
       const e = err as { statusCode?: number; code?: string; name?: string }
       log('outreach failed', e?.statusCode ?? e?.code ?? e?.name)
-      return toResponse(outreachError(500, 'Server error')) as HttpResponseInit
+      return toResponse(outreachError(500, 'Server error'))
     }
   }
 }
@@ -221,13 +212,8 @@ async function getAuthStore(log: Log): Promise<AuthStore | null> {
   }
   if (!authStore) {
     const t = TableClient.fromConnectionString(cs, AUTH_TABLE)
-    try {
-      await t.createTable() // no-op when it already exists
-    } catch (err) {
-      const e = err as { statusCode?: number; code?: string; name?: string }
-      log(`createTable ${AUTH_TABLE} failed`, e?.statusCode ?? e?.code ?? e?.name) // best effort
-    }
-    authStore = createAuthStore(t as unknown as AuthTableLike)
+    await ensureTable(t, AUTH_TABLE, log)
+    authStore = createAuthStore(t)
   }
   return authStore
 }

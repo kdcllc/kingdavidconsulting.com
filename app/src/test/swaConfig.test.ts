@@ -83,13 +83,10 @@ describe('staticwebapp.config.json public behavior unchanged', () => {
     expect(find('/api/*')).toEqual({ route: '/api/*', headers: { 'Cache-Control': 'no-store' } })
   })
 
-  it('keeps the CSP and global headers', () => {
-    expect(config.globalHeaders).toEqual({
-      'content-security-policy':
-        "default-src 'self' 'unsafe-inline' 'unsafe-eval' https:; img-src 'self' data: https:; font-src 'self' data: https:;",
-      Vary: 'Accept,Accept-Encoding',
-      'Cache-Control': 'public, max-age=3600',
-    })
+  it('keeps the caching headers and no longer enforces a CSP (Report-Only lives in securityHeaders.test.ts)', () => {
+    expect(config.globalHeaders.Vary).toBe('Accept,Accept-Encoding')
+    expect(config.globalHeaders['Cache-Control']).toBe('public, max-age=3600')
+    expect(config.globalHeaders['content-security-policy']).toBeUndefined()
   })
 
   it('keeps platform, trailingSlash and no navigationFallback', () => {

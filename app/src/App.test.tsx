@@ -4,6 +4,7 @@ import App from './App';
 import { CONTACT_STATUS_ROUTES, siteRoutes } from './site/routes';
 import { faqsByPath } from './content/faqs';
 import appSource from './App.tsx?raw';
+import { defined } from './test/defined';
 
 const canonicalPageSourceLoaders = import.meta.glob<{ default: string }>('./pages/*.tsx', {
   query: '?raw',
@@ -59,7 +60,7 @@ describe('App routes', () => {
     );
 
   it('declares routes that match the siteRoutes path set', () => {
-    const declared = [...appSource.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]);
+    const declared = [...appSource.matchAll(/<Route path="([^"]+)"/g)].map((m) => defined(m[1]));
     const paths = declared.filter((p) => p !== '*' && !REDIRECT_PATHS.includes(p)).sort();
     const statusPaths = CONTACT_STATUS_ROUTES.map((r) => r.path);
     expect(paths).toEqual([...siteRoutes.map((r) => r.path), ...statusPaths].sort());
@@ -88,7 +89,7 @@ describe('App routes', () => {
 
   it.each([['/'], ['/services']])('shows visible FAQ questions at %s', (path) => {
     renderAt(path);
-    for (const faq of faqsByPath[path]) {
+    for (const faq of defined(faqsByPath[path])) {
       expect(screen.getByText(faq.question)).toBeInTheDocument();
     }
   });

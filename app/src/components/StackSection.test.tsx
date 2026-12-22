@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import StackSection from './StackSection';
 import { HomePage } from '../pages/HomePage';
 import { AI_STACK_LINE, PLATFORM_LABEL, STACK_HEADING, STACK_INTRO, languages } from '../content/stack';
+import { defined } from '../test/defined';
 
 describe('StackSection', () => {
   it('renders the kicker, heading, intro and AI line from stack.ts', () => {
@@ -20,8 +21,8 @@ describe('StackSection', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(languages.length);
     languages.forEach((language, i) => {
-      expect(within(items[i]).getByRole('heading', { name: language.name })).toBeInTheDocument();
-      expect(within(items[i]).getByText(language.usedFor)).toBeInTheDocument();
+      expect(within(defined(items[i])).getByRole('heading', { name: language.name })).toBeInTheDocument();
+      expect(within(defined(items[i])).getByText(language.usedFor)).toBeInTheDocument();
     });
   });
 

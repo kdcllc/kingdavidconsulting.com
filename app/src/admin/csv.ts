@@ -168,9 +168,9 @@ function mapType(cell: string, defaultType: LeadType): LeadType {
  */
 export function rowsToLeadInputs(rows: ReadonlyArray<CsvRecord | readonly string[]>, defaultType: LeadType): MappedImport {
   const records: CsvRecord[] = rows.map((r, i) => (Array.isArray(r) ? { line: i + 1, fields: [...(r as readonly string[])] } : (r as CsvRecord)))
-  if (records.length === 0) return { rows: [], missingOrganization: true, unknownHeaders: [] }
-
   const [header, ...data] = records
+  if (!header) return { rows: [], missingOrganization: true, unknownHeaders: [] }
+
   const columns = new Map<keyof LeadInput, number>()
   const unknownHeaders: string[] = []
   header.fields.forEach((cell, index) => {

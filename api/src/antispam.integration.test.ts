@@ -67,7 +67,7 @@ async function load(): Promise<void> {
       async createEntity(e: { partitionKey: string; rowKey: string }) {
         const k = key(e.partitionKey, e.rowKey)
         if (rows.has(k)) throw Object.assign(new Error('conflict'), { statusCode: 409 })
-        rows.set(k, e as unknown as Record<string, unknown>)
+        rows.set(k, e)
       },
       async getEntity(pk: string, rk: string) {
         const e = rows.get(key(pk, rk))
@@ -75,7 +75,7 @@ async function load(): Promise<void> {
         return e
       },
       async upsertEntity(e: { partitionKey: string; rowKey: string }) {
-        rows.set(key(e.partitionKey, e.rowKey), e as unknown as Record<string, unknown>)
+        rows.set(key(e.partitionKey, e.rowKey), e)
       },
       async deleteEntity(pk: string, rk: string) { rows.delete(key(pk, rk)) },
       async *listEntities() {},
@@ -247,7 +247,7 @@ describe('no-JS form post', () => {
 describe('log hygiene', () => {
   it('logs reason codes and never the email, message, token, nonce or answer', async () => {
     const c = await issue()
-    const payload = JSON.parse(Buffer.from(c.challengeToken.split('.')[0], 'base64url').toString('utf8')) as { n: string }
+    const payload = JSON.parse(Buffer.from(c.challengeToken.split('.')[0] ?? '', 'base64url').toString('utf8')) as { n: string }
     advance(MIN_AGE + 1)
     const wrong = String(Number(c.challengeAnswer) + 7)
 

@@ -1,0 +1,106 @@
+name: Verify
+description: >
+  Shared verification for CI and Deploy. Installs Node from .nvmrc, then for the app and the api runs
+  npm ci, lint, format check, arch, deadcode, tests with coverage, the api typecheck, both builds, verify:dist and
+  the lead connector entry check. The caller checks out the repository first. No inputs.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: |
+          app/package-lock.json
+          api/package-lock.json
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: app
+      run: npm ci
+
+    - name: Lint
+      shell: bash
+      working-directory: app
+      run: npm run lint
+
+    - name: Format check
+      shell: bash
+      working-directory: app
+      run: npm run format:check
+
+    - name: Architecture rules
+      shell: bash
+      working-directory: app
+      run: npm run arch
+
+    - name: Dead code
+      shell: bash
+      working-directory: app
+      run: npm run deadcode
+
+    # Enforces the coverage thresholds.
+    - name: Test
+      shell: bash
+      working-directory: app
+      run: npm run test:coverage
+
+    - name: Install API dependencies
+      shell: bash
+      working-directory: api
+      run: npm ci
+
+    - name: Lint API
+      shell: bash
+      working-directory: api
+      run: npm run lint
+
+    - name: Format check API
+      shell: bash
+      working-directory: api
+      run: npm run format:check
+
+    - name: Architecture rules API
+      shell: bash
+      working-directory: api
+      run: npm run arch
+
+    - name: Dead code API
+      shell: bash
+      working-directory: api
+      run: npm run deadcode
+
+    - name: Typecheck API
+      shell: bash
+      working-directory: api
+      run: npm run typecheck
+
+    - name: Test API
+      shell: bash
+      working-directory: api
+      run: npm run test:coverage
+
+    - name: Build API
+      shell: bash
+      working-directory: api
+      run: npm run build
+
+    # The lead connector package loads dist/mcp/main.js; check it was built.
+    - name: Check the lead connector entry is built
+      shell: bash
+      working-directory: api
+      run: test -f dist/mcp/main.js || { echo '::error::api/dist/mcp/main.js is missing'; exit 1; }
+
+    # app/vite.config.ts copies staticwebapp.config.json into app/dist during the build.
+    # `npm run build` runs `tsc -b` first, so this step is also the app typecheck.
+    - name: Build
+      shell: bash
+      working-directory: app
+      run: npm run build
+
+    - name: Verify dist
+      shell: bash
+      working-directory: app
+      run: npm run verify:dist

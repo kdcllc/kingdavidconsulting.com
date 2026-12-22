@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { HomePage } from './HomePage';
 import { RESPONSE_PROMISE } from '../content/offers';
+import { defined } from '../test/defined';
 
 const banned = /digital transformation|unlock value|holistic|end-to-end solutions|readiness journey|cutting-edge|best-in-class|partner on your journey|proven track record|heavy technical noise/i;
 
@@ -36,7 +37,7 @@ describe('HomePage', () => {
       screen.getByRole('heading', { level: 2, name: 'Tell us about your project.' }),
     ];
     for (let i = 0; i < nodes.length - 1; i += 1) {
-      expect(Boolean(nodes[i].compareDocumentPosition(nodes[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+      expect(Boolean(defined(nodes[i]).compareDocumentPosition(defined(nodes[i + 1])) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     }
   });
 

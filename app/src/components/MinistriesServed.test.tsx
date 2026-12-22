@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import MinistriesServed from './MinistriesServed';
+import { defined } from '../test/defined';
 
 const M = [
   { name: 'ElijahNet', url: 'https://elijahnet.net/', scope: 'Ebooks and back-end systems' },
@@ -18,10 +19,10 @@ const checkLinks = () => {
   const links = screen.getAllByRole('link');
   expect(links).toHaveLength(3);
   links.forEach((link, i) => {
-    expect(link).toHaveAttribute('href', M[i].url);
+    expect(link).toHaveAttribute('href', defined(M[i]).url);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(link).toHaveTextContent(`${M[i].name} (opens in a new tab)`);
+    expect(link).toHaveTextContent(`${defined(M[i]).name} (opens in a new tab)`);
     expect(link.querySelector('.visually-hidden')).toHaveTextContent('(opens in a new tab)');
   });
 };
@@ -42,8 +43,8 @@ describe('MinistriesServed full', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(3);
     items.forEach((li, i) => {
-      expect(li).toHaveTextContent(M[i].name);
-      expect(li.querySelector('p')?.textContent).toBe(`What we did: ${M[i].scope}`);
+      expect(li).toHaveTextContent(defined(M[i]).name);
+      expect(li.querySelector('p')?.textContent).toBe(`What we did: ${defined(M[i]).scope}`);
     });
   });
 
@@ -68,7 +69,7 @@ describe('MinistriesServed compact', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(3);
     items.forEach((li, i) => {
-      expect(li.textContent).toBe(`${M[i].name} (opens in a new tab) — ${M[i].scope}`);
+      expect(li.textContent).toBe(`${defined(M[i]).name} (opens in a new tab) — ${defined(M[i]).scope}`);
     });
   });
 });

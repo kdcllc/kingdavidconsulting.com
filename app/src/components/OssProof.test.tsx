@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import OssProof from './OssProof';
 import { ossProjects } from '../content/proof';
+import { defined } from '../test/defined';
 
 describe('OssProof', () => {
   it('renders the repo link as an accessible external link', () => {
@@ -17,7 +18,7 @@ describe('OssProof', () => {
     expect(screen.getByText('License: MIT')).toBeInTheDocument();
     const code = document.querySelector('code');
     expect(code?.textContent).toBe('npx skills add kdcllc/skills');
-    for (const h of ossProjects[0].highlights) {
+    for (const h of defined(ossProjects[0]).highlights) {
       const li = screen.getByText(h.name, { selector: 'strong' }).closest('li')!;
       expect(within(li).getByText(new RegExp(h.proves.slice(0, 20)))).toBeInTheDocument();
     }

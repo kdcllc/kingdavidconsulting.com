@@ -1,5 +1,7 @@
 // Static Web Apps client-principal check for the outreach API.
 // SWA sets `x-ms-client-principal` (base64 JSON) on requests from a signed-in user.
+import { safeParse } from 'valibot'
+import { clientPrincipalSchema } from '../../shared/schemas.js'
 import type { Req, Res } from '../http.js'
 import { error } from './respond.js'
 
@@ -26,9 +28,9 @@ export function readPrincipal(headers: Record<string, string | undefined> | unde
   if (typeof raw !== 'string' || !raw.trim()) return null
   try {
     const v: unknown = JSON.parse(Buffer.from(raw.trim(), 'base64').toString('utf8'))
-    if (v === null || typeof v !== 'object' || Array.isArray(v)) return null
-    const o = v as Record<string, unknown>
-    if (!Array.isArray(o.userRoles)) return null
+    const parsed = safeParse(clientPrincipalSchema, v)
+    if (!parsed.success) return null
+    const o = parsed.output
     return {
       identityProvider: str(o.identityProvider),
       userId: str(o.userId),

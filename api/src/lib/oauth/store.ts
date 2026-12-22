@@ -5,6 +5,9 @@
 // Only hashes of codes and tokens are stored, so a copy of the table can't be replayed.
 // Every row carries expiresAt; an expired row reads as missing and is deleted when found.
 import { randomBytes, scrypt, type ScryptOptions } from 'node:crypto'
+import type { TableClient } from '@azure/data-tables'
+import { safeParse } from 'valibot'
+import { storedAuthRecordSchema } from '../../shared/schemas.js'
 
 export const AUTH_TABLE = 'mcpauth'
 
@@ -34,9 +37,9 @@ export interface AuthRecord extends Grant {
 type Entity = Record<string, unknown>
 
 export interface AuthTableLike {
-  getEntity(pk: string, rk: string): Promise<Entity>
-  upsertEntity(entity: Entity, mode: 'Replace' | 'Merge'): Promise<unknown>
-  deleteEntity(pk: string, rk: string): Promise<unknown>
+  getEntity(...a: Parameters<TableClient['getEntity']>): Promise<Entity>
+  upsertEntity(entity: Entity, mode?: Parameters<TableClient['upsertEntity']>[1]): Promise<unknown>
+  deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>
 }
 
 export interface AuthStore {
@@ -69,8 +72,9 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 function parseRecord(e: Entity): AuthRecord | null {
   try {
-    const v = JSON.parse(str(e.data)) as Record<string, unknown>
-    if (typeof v !== 'object' || v === null || typeof v.expiresAt !== 'number') return null
+    const parsed = safeParse(storedAuthRecordSchema, JSON.parse(str(e.data)))
+    if (!parsed.success) return null
+    const v = parsed.output
     const rec: AuthRecord = {
       userId: str(v.userId),
       clientId: str(v.clientId),

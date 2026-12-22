@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { faqsByPath } from '../content/faqs';
 import { siteRoutes } from '../site/routes';
+import { defined } from './defined';
 
 const WORK_DESCRIPTION =
   'Inspect our work: what our embedded engineers deliver, open-source projects on GitHub, ministries we have served, and past client logos.';
@@ -18,7 +19,7 @@ describe('work proof copy', () => {
   });
 
   it('pins the first /work FAQ answer exactly', () => {
-    expect(faqsByPath['/work'][0].answer).toBe(WORK_FAQ_ANSWER);
+    expect(defined(defined(faqsByPath['/work'])[0]).answer).toBe(WORK_FAQ_ANSWER);
   });
 
   it.each(['llms.txt', 'sitemap.json', 'info.md'])('%s no longer carries the old /work sentence', (name) => {

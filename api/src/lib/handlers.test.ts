@@ -116,8 +116,8 @@ describe('handleContact', () => {
     expect(await handleContact(jsonReq(valid), s.deps)).toMatchObject({ status: 200, jsonBody: { ok: true } })
     expect(s.mailer.send).toHaveBeenCalledTimes(1)
     const m = (s.mailer.send.mock.calls[0] as unknown as [EmailMessage])[0]
-    expect(m.replyTo?.[0].address).toBe(EMAIL)
-    expect(m.recipients.to?.[0].address).toBe('t@x.com')
+    expect(m.replyTo?.[0]?.address).toBe(EMAIL)
+    expect(m.recipients.to?.[0]?.address).toBe('t@x.com')
     expect(m.senderAddress).toBe('f@x.com')
   })
   it('success form: 303 to thank-you', async () => {

@@ -1,4 +1,6 @@
 // SDK-free HTTP adapters and helpers.
+import { safeParse } from 'valibot'
+import { contactFormBodySchema } from '../shared/schemas.js'
 
 export const MAX_BODY_BYTES = 32 * 1024
 
@@ -76,12 +78,12 @@ export function toResponse(result: Res): Res {
 }
 
 /** Parse a JSON or form-encoded body to a plain object; malformed or other -> {}. */
-export function parseBody({ contentType, text }: { contentType?: string; text?: string }): Record<string, unknown> {
+export function parseBody({ contentType, text }: { contentType?: string | undefined; text?: string | undefined }): Record<string, unknown> {
   const ct = String(contentType || '').toLowerCase()
   try {
     if (ct.includes('application/json')) {
-      const v: unknown = JSON.parse(text ?? '')
-      return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+      const parsed = safeParse(contactFormBodySchema, JSON.parse(text ?? ''))
+      return parsed.success ? parsed.output : {}
     }
     if (ct.includes('application/x-www-form-urlencoded')) {
       return Object.fromEntries(new URLSearchParams(text ?? ''))
@@ -102,7 +104,7 @@ export function clientIp(headers: Record<string, string> | undefined): string {
   if (typeof az === 'string' && az.trim()) return stripPort(az.trim())
   const xff = headers?.['x-forwarded-for']
   if (typeof xff === 'string' && xff.trim()) {
-    const first = xff.split(',')[0].trim()
+    const first = (xff.split(',')[0] ?? '').trim()
     if (first) return stripPort(first)
   }
   return 'unknown'
@@ -110,9 +112,9 @@ export function clientIp(headers: Record<string, string> | undefined): string {
 
 function stripPort(v: string): string {
   const v4 = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(v)
-  if (v4) return v4[1]
+  if (v4?.[1]) return v4[1]
   const v6 = /^\[([^\]]+)\](?::\d+)?$/.exec(v)
-  if (v6) return v6[1]
+  if (v6?.[1]) return v6[1]
   return v
 }
 

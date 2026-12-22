@@ -22,7 +22,7 @@ function fakeTable() {
     async *listEntities(options) {
       calls.list += 1
       filters.push(options.queryOptions.filter)
-      for (const r of [...rows.values()]) yield r as { partitionKey?: string; rowKey?: string; expiresAt?: number }
+      for (const r of [...rows.values()]) yield r
     },
   }
   return { rows, table, calls, filters }

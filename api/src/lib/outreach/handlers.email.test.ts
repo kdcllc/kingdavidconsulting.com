@@ -65,7 +65,7 @@ function memoryStore() {
   return { store, leads, acts }
 }
 
-function harness(opts: { configured?: boolean; sendError?: unknown } = {}) {
+function harness(opts: { configured?: boolean; sendError?: Error } = {}) {
   const mem = memoryStore()
   const sent: EmailMessage[] = []
   const logs: unknown[][] = []
@@ -180,7 +180,7 @@ describe('previewEmail', () => {
       subject: 'Hello Dana',
       recentlyEmailedOn: '',
     })
-    expect(p.text.startsWith('Hi Dana,\n\nA short note.\n\nProposal: https://example.com/p\n\nTest Sender\n')).toBe(true)
+    expect(p.text?.startsWith('Hi Dana,\n\nA short note.\n\nProposal: https://example.com/p\n\nTest Sender\n')).toBe(true)
     await h.store.addActivity(lead.id, { kind: 'email', date: '2026-12-10', summary: 's' }, '2026-12-10T00:00:00.000Z')
     const again = await previewEmail(request('POST', draft), { id: lead.id }, h.deps)
     expect((again.jsonBody as { preview: { recentlyEmailedOn: string } }).preview.recentlyEmailedOn).toBe('2026-12-10')
@@ -195,7 +195,7 @@ describe('sendEmail', () => {
     const r = await sendEmail(request('POST', draft), { id: lead.id }, h.deps)
     expect(r.status).toBe(201)
     expect(h.sent).toHaveLength(1)
-    expect(h.sent[0].recipients).toEqual({ to: [{ address: 'dana@example.org' }] })
+    expect(h.sent[0]?.recipients).toEqual({ to: [{ address: 'dana@example.org' }] })
     const out = r.jsonBody as { activity: Activity; lead: Lead }
     expect(out.activity).toMatchObject({ kind: 'email', date: '2026-12-15', summary: 'Sent "Hello Dana"\nProposal: https://example.com/p' })
     expect(out.lead).toMatchObject({ status: 'contacted', lastContactedAt: '2026-12-15' })

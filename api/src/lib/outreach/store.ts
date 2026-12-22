@@ -3,6 +3,7 @@
 //   outreachleads       PartitionKey 'lead',   RowKey <lead uuid>
 //   outreachactivities  PartitionKey <leadId>, RowKey <YYYY-MM-DD>_<activity uuid>
 import { randomUUID } from 'node:crypto'
+import type { TableClient } from '@azure/data-tables'
 import {
   ACTIVITY_KINDS,
   DEFAULT_LEAD_STATUS,
@@ -25,10 +26,10 @@ export const LEAD_PK = 'lead'
 export type Entity = Record<string, unknown>
 
 export interface OutreachTableLike {
-  getEntity(pk: string, rk: string): Promise<Entity>
-  upsertEntity(entity: Entity, mode: 'Replace' | 'Merge'): Promise<unknown>
-  deleteEntity(pk: string, rk: string): Promise<unknown>
-  listEntities(options: { queryOptions: { filter: string } }): AsyncIterable<Entity>
+  getEntity(...a: Parameters<TableClient['getEntity']>): Promise<Entity>
+  upsertEntity(entity: Entity, mode?: Parameters<TableClient['upsertEntity']>[1]): Promise<unknown>
+  deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>
+  listEntities(options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0]): AsyncIterable<Entity>
 }
 
 export interface OutreachStore {

@@ -19,5 +19,4 @@ export type {
   FieldError,
   ContactErrors,
   ApiResponse,
-  ChallengeResponse,
 } from '../../../api/src/shared/contract.ts'

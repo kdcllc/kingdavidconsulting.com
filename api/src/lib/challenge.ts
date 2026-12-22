@@ -1,4 +1,6 @@
 import { createHmac, randomBytes, randomInt as cryptoRandomInt, timingSafeEqual } from 'node:crypto'
+import { safeParse } from 'valibot'
+import { challengeTokenPayloadSchema } from '../shared/schemas.js'
 import { CHALLENGE_LIMITS, parseChallengeAnswer, type ChallengeResponse } from '../shared/contract.js'
 
 export type TokenFailure = 'challenge_missing' | 'challenge_bad_token' | 'challenge_too_fast' | 'challenge_stale'
@@ -68,14 +70,13 @@ export function readToken(opts: { secret: string; token: unknown; now: number })
     const parts = token.split('.')
     if (parts.length !== 2) return bad
     const [payload, signature] = parts
+    if (payload === undefined || signature === undefined) return bad
     if (!safeEqual(signature, hmac(secret, `tok:${payload}`, 'base64url'))) return bad
 
     const data: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
-    if (data === null || typeof data !== 'object' || Array.isArray(data)) return bad
-    const { v, n, iat, h } = data as Record<string, unknown>
-    if (v !== 1 || typeof n !== 'string' || typeof h !== 'string' || typeof iat !== 'number' || !Number.isFinite(iat)) {
-      return bad
-    }
+    const parsed = safeParse(challengeTokenPayloadSchema, data)
+    if (!parsed.success) return bad
+    const { n, iat, h } = parsed.output
 
     if (iat > now + FUTURE_SKEW_MS) return bad
     const age = now - iat
