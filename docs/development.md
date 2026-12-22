@@ -22,6 +22,16 @@ npm run verify:dist
 # Lint
 npm run lint
 
+# Format with Prettier, or only check formatting
+npm run format
+npm run format:check
+
+# Architecture rules (dependency-cruiser)
+npm run arch
+
+# Unused files, exports and dependencies (knip)
+npm run deadcode
+
 # Tests (vitest, watch mode)
 npm test
 
@@ -32,7 +42,15 @@ npm test -- --run
 npm run test:coverage
 ```
 
-CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflows/ci.yml`), then installs, lints, typechecks, tests and builds the `api/` project, plus a gitleaks secret scan.
+CI runs the shared composite action `.github/actions/verify/action.yml` (the `build` job in `.github/workflows/ci.yml`, and again in `deploy.yml`). It sets up Node from `.nvmrc` (22), then for `app/` runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`, and for `api/` the same plus `typecheck`, then builds `api/` (checking that `dist/mcp/main.js` exists), builds the app and runs `verify:dist`. Pull requests also run a `dependency-review` job (fails on high severity) and a gitleaks secret scan.
+
+## Code quality
+
+- **Formatting:** Prettier, configured once in the root `.prettierrc.json` (semicolons, single quotes, print width 140, trailing commas) and skipping the paths in the root `.prettierignore`. The `format` and `format:check` scripts in `app/` and `api/` pass `--ignore-path ../.prettierignore`. The one-time reformat commit is listed in `.git-blame-ignore-revs`; to hide it in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- **TypeScript:** `api/tsconfig.json` enables `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`; `app/tsconfig.app.json` and `app/tsconfig.node.json` also enable `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
+- **API lint:** `api/eslint.config.js` uses the type-checked `recommendedTypeChecked` rules (`projectService`), with `no-floating-promises` and `no-misused-promises` as errors. `Date.now()` and `new Date()` are banned outside `src/index.ts`, `src/mcp/main.ts` and tests.
+- **Architecture:** `app/.dependency-cruiser.cjs` enforces `no-circular` and `app-to-api-shared-only`; `api/.dependency-cruiser.cjs` enforces `no-circular`, `shared-not-to-lib`, `lib-sdk-types-only` and `not-to-unresolvable`. Dead code is checked with knip (`app/knip.json`, `api/knip.json`).
+- **Tests:** `app/vite.config.ts` defines two Vitest projects: `dom` (jsdom; `*.test.tsx` plus `src/site/generators.test.ts` and `src/site/site.test.ts`) and `node` (the other `*.test.ts`); both load `src/test/setup.ts`. `test:coverage` enforces thresholds (statements/branches/functions/lines): 94/84/95/95 in `app/`, 92/84/93/94 in `api/` (`api/vitest.config.ts`).
 
 `npm run build` generates `sw.js`, the manifest, static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`) and `llms-full.txt`.
 
@@ -60,7 +78,7 @@ CI runs lint, tests, build and `verify:dist` on pull requests (`.github/workflow
 ## Environment
 
 - Frontend env vars must start with `VITE_`. See the root [README](../README.md) for details.
-- The contact API reads its settings from app settings, not `VITE_` variables. Locally, copy `api/local.settings.example.json` to `api/local.settings.json` (gitignored) and fill in the values (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`; the example file has `"CHALLENGE_SECRET": "<random-secret>"`). Install the API with `npm --prefix api ci`. The API scripts are `build`, `test`, `typecheck`, `lint` (ESLint) and `start`; `npm --prefix api start` runs only the API with Azure Functions Core Tools (`func start`).
+- The contact API reads its settings from app settings, not `VITE_` variables. Locally, copy `api/local.settings.example.json` to `api/local.settings.json` (gitignored) and fill in the values (`ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`; the example file has `"CHALLENGE_SECRET": "<random-secret>"`). Install the API with `npm --prefix api ci`. The API scripts are `build`, `test`, `test:coverage`, `typecheck`, `lint` (ESLint), `format`, `format:check`, `arch`, `deadcode` and `start`; `npm --prefix api start` runs only the API with Azure Functions Core Tools (`func start`).
 - The Vite dev server is allowed to read `api/src/shared` (`server.fs.allow` in `app/vite.config.ts`).
 - Production app settings, the Infrastructure workflow and owner setup are in [deployment.md](deployment.md) and [contact-setup.md](contact-setup.md).
 

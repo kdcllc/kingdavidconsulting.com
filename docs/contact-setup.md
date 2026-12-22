@@ -153,7 +153,8 @@ Later runs keep the link automatically once the domain status is `Verified`, eve
    serves both on `http://localhost:4280`.
 
 To run only the API, use `npm --prefix api start` (`func start`). The API scripts in
-[`api/package.json`](../api/package.json) are `build`, `test`, `typecheck`, `lint` and `start`.
+[`api/package.json`](../api/package.json) are `build`, `test`, `test:coverage`, `typecheck`, `lint`, `format`, `format:check`, `arch`, `deadcode` and `start`.
 
 The form and the API share one dependency-free contract, `api/src/shared/contract.ts`. The Vite dev
 server is allowed to read it through `server.fs.allow` in [`app/vite.config.ts`](../app/vite.config.ts).
+Parsed JSON is shape-checked by valibot schemas in `api/src/shared/schemas.ts` (API only; the app does not import it), while the field rules stay in `contract.ts`.

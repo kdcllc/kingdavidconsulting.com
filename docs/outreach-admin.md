@@ -57,7 +57,9 @@ the storage account, in [contact-setup.md](contact-setup.md).
 | `/api/unsubscribe?t=<token>` | GET, POST | Public unsubscribe page (no sign-in). GET asks to confirm; POST marks the lead do not contact. |
 
 The Functions routes live under `outreach/...` because the Functions host reserves the `admin` prefix.
-The shared request and response shapes are in [`api/src/shared/outreach.ts`](../api/src/shared/outreach.ts).
+The shared request and response shapes are in [`api/src/shared/outreach.ts`](../api/src/shared/outreach.ts). The API parses request bodies through valibot
+schemas in [`api/src/shared/schemas.ts`](../api/src/shared/schemas.ts) (API only; the JSON body of a CSV import is
+checked for a `leads` array); the field rules stay in `outreach.ts`.
 
 API status codes: `200` list/update/import, `201` create, `204` delete, `400` validation errors or malformed
 JSON, `401` signed out, `403` signed in without the `admin` role, `404` lead not found, `405` method not allowed, `413` body over 32 KiB, `415` body not

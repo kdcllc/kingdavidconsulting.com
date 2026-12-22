@@ -66,12 +66,17 @@ kingdavidconsulting.com/
 ├── .github/
 │   ├── CODEOWNERS
 │   ├── dependabot.yml
+│   ├── actions/
+│   │   └── verify/action.yml   # Shared verification used by CI and Deploy
 │   └── workflows/
 │       ├── ci.yml
 │       ├── deploy.yml
 │       └── infra.yml
 ├── SECURITY.md
 ├── .gitleaks.toml
+├── .nvmrc                      # Node version for CI
+├── .prettierrc.json, .prettierignore   # Prettier config (app/ and api/)
+├── .git-blame-ignore-revs      # Prettier reformat commit, skipped by git blame
 ├── azure.yaml                  # Azure Developer CLI config
 ├── staticwebapp.config.json
 └── swa-cli.config.json
@@ -105,7 +110,7 @@ Contributions go through a branch and a pull request to `master`. The site deplo
 
 ### Prerequisites
 
-- Node.js 22.13+, 24.x or 26+ (22.13 or newer on the 22 line; odd 25.x is excluded by Vitest) and npm (the intersection of the engines of Vite 8, Vitest 5, ESLint 10, jsdom 29 and jest-dom 8; `app/package.json` has no `engines` field, and CI uses Node 22)
+- Node.js 22.13+, 24.x or 26+ (22.13 or newer on the 22 line; odd 25.x is excluded by Vitest) and npm (the intersection of the engines of Vite 8, Vitest 5, ESLint 10, jsdom 29 and jest-dom 8; `app/package.json` has no `engines` field, and CI reads the Node version from `.nvmrc`, currently 22)
 - Azure CLI
 - Azure Developer CLI (`azd`)
 
@@ -170,6 +175,9 @@ cd app && npm run build
 1. **Run linting and type checks** to catch issues early
    ```bash
    cd app && npm run lint
+   cd app && npm run format:check  # Prettier
+   cd app && npm run arch          # dependency-cruiser rules
+   cd app && npm run deadcode      # knip
    cd app && npm run build  # TypeScript via tsc -b
    ```
 
@@ -179,7 +187,7 @@ cd app && npm run build
    cd app && npm test -- --run     # single run
    cd app && npm run test:coverage # with coverage
    ```
-   The `CI` workflow runs lint, tests, build and `verify:dist` for `app/`, typechecks, tests and builds `api/`, plus a gitleaks secret scan, on pull requests.
+   `api/` has the same `format:check`, `arch` and `deadcode` scripts. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
 
 3. **Start the dev server** and verify locally
    ```bash
@@ -330,7 +338,7 @@ npm --prefix app run dev                 # Vite on http://localhost:5173
 npx @azure/static-web-apps-cli start     # from the repo root; site and API on http://localhost:4280
 ```
 
-`swa-cli.config.json` sets `appLocation` `app`, `apiLocation` `api` and `appDevserverUrl` `http://localhost:5173`. `npm --prefix api start` runs `func start` for the API alone. The API scripts are `build`, `test`, `typecheck`, `lint` and `start` in `api/package.json`. See [docs/development.md](./docs/development.md#run-the-site-and-api-together).
+`swa-cli.config.json` sets `appLocation` `app`, `apiLocation` `api` and `appDevserverUrl` `http://localhost:5173`. `npm --prefix api start` runs `func start` for the API alone. The API scripts are `build`, `test`, `test:coverage`, `typecheck`, `lint`, `format`, `format:check`, `arch`, `deadcode` and `start` in `api/package.json`. See [docs/development.md](./docs/development.md#run-the-site-and-api-together).
 
 The earlier form backend (Azure Functions, Table Storage, Microsoft Graph, Application Insights) was removed. The live Azure, Entra, and GitHub leftovers were removed on 2026-12-05.
 
