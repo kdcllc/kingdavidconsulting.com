@@ -33,6 +33,11 @@ jobs:
             exit 1
           fi
 
+      # Layer placement, directory naming and test location per design/layout.txt
+      # (software-design layout unit; see design/adr/0001-architecture.md).
+      - name: Check design layout
+        run: bash .agents/skills/software-design/scripts/layout.sh check --scope full
+
       - name: Verify
         uses: ./.github/actions/verify
 

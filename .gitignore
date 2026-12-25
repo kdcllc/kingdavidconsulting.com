@@ -56,7 +56,9 @@ Thumbs.db
 *.tmp
 .cache/
 .playwright-mcp/
-_kit/
 _memory/.index/
 _memory/raw/
 _memory/work/
+
+# software-design scratch
+design/.preflight-*
