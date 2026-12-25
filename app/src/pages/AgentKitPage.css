@@ -1,0 +1,68 @@
+.agent-kit__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.agent-kit__proof ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.agent-kit__proof li {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--text-light);
+  font-weight: 700;
+}
+
+.agent-kit__offers {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.agent-kit__card,
+.agent-kit__form {
+  padding: 1.25rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--text-light);
+}
+
+.agent-kit__price {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.agent-kit__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  scroll-margin-top: 6rem;
+}
+
+@media (min-width: 1024px) {
+  .agent-kit__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: 3rem;
+  }
+
+  .agent-kit__grid > * {
+    grid-column: 1;
+  }
+
+  .agent-kit__grid > .agent-kit__form {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+
+  .agent-kit__grid > .agent-kit__next {
+    grid-column: 1 / -1;
+  }
+}

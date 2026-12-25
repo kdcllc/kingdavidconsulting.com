@@ -9,6 +9,10 @@ import { createNonceStore, NONCE_TABLE, type NonceTableLike } from './lib/nonces
 import { ensureTable } from './lib/tables.js';
 import { createMailer, type EmailClientLike } from './lib/mailer.js';
 import { createRateLimiter, type TableLike } from './lib/ratelimit.js';
+import { handleWaitlist, type WaitlistDeps } from './lib/waitlist/signup.js';
+import { handleWaitlistList, handleWaitlistPromote, handleWaitlistUpdate, type WaitlistAdminHandler } from './lib/waitlist/admin.js';
+import { createWaitlistStore, WAITLIST_TABLE, type WaitlistStore } from './lib/waitlist/store.js';
+import { WAITLIST_FUNCTION_ROUTES } from './shared/waitlist.js';
 import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js';
 import { OUTREACH_HANDLERS, type EmailSender, type OutreachHandler } from './lib/outreach/handlers.js';
 import { readEmailConfig } from './lib/outreach/email.js';
@@ -109,6 +113,86 @@ export async function challengeHandler(request: HttpRequest, context: Invocation
 app.http('contact', { methods: ['POST'], authLevel: 'anonymous', route: 'contact', handler: contactHandler });
 app.http('challenge', { methods: ['GET'], authLevel: 'anonymous', route: 'challenge', handler: challengeHandler });
 
+// --- Waitlist sign-up (/api/waitlist, anonymous) -------------------------------
+// Needs storage and the anti-spam secrets only: without mail settings the sign-up is still stored.
+const WAITLIST_REQUIRED = ['STORAGE_CONNECTION_STRING', 'IP_HASH_SALT', 'CHALLENGE_SECRET'] as const;
+const DEFAULT_POSTAL_ADDRESS = 'P.O. Box 201, Monroe, NC 28111';
+
+type WaitlistBase = { store: WaitlistStore; table: TableLike; nonceTable: NonceTableLike };
+
+let waitlistBase: WaitlistBase | undefined;
+async function getWaitlistBase(log: Log): Promise<WaitlistBase | null> {
+  const missing = WAITLIST_REQUIRED.filter((n) => !process.env[n]);
+  if (missing.length) {
+    log(`missing app setting(s): ${missing.join(', ')}`);
+    return null;
+  }
+  if (!waitlistBase) {
+    const cs = process.env.STORAGE_CONNECTION_STRING!;
+    const open = async (name: string): Promise<TableClient> => {
+      const t = TableClient.fromConnectionString(cs, name);
+      await ensureTable(t, name, log);
+      return t;
+    };
+    const table = await open('ratelimits');
+    const nonceTable = await open(NONCE_TABLE);
+    const store = createWaitlistStore({ table: await open(WAITLIST_TABLE) });
+    waitlistBase = { store, table, nonceTable };
+  }
+  return waitlistBase;
+}
+
+let waitlistEmailClient: EmailClientLike | undefined;
+function getWaitlistMailer(log: Log): WaitlistDeps['mailer'] {
+  const env = process.env;
+  if (!env.ACS_CONNECTION_STRING || !env.MAIL_FROM || !env.CONTACT_TO) return null;
+  waitlistEmailClient ??= new EmailClient(env.ACS_CONNECTION_STRING, { retryOptions: { maxRetries: 0 } });
+  return createMailer({ client: waitlistEmailClient, log });
+}
+
+function waitlistConfig(): WaitlistDeps['config'] {
+  const env = process.env;
+  return {
+    ipSalt: env.IP_HASH_SALT!,
+    challengeSecret: env.CHALLENGE_SECRET!,
+    mailFrom: env.MAIL_FROM ?? '',
+    confirmationFrom: env.OUTREACH_MAIL_FROM || env.MAIL_FROM || '',
+    ownerTo: env.CONTACT_TO ?? '',
+    replyTo: env.OUTREACH_REPLY_TO || env.CONTACT_TO || '',
+    postalAddress: env.OUTREACH_POSTAL_ADDRESS || DEFAULT_POSTAL_ADDRESS,
+    siteOrigin: (env.SITE_ORIGIN || 'https://kingdavidconsulting.com').replace(/\/$/, ''),
+  };
+}
+
+async function waitlistHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+  const log: Log = (...a) => context.log(...a);
+  try {
+    const req = await toReq(request);
+    if (req.tooLarge) return toResponse(json(413, { ok: false, error: 'invalid' }));
+    const base = await getWaitlistBase(log);
+    if (!base) return toResponse(json(500, { ok: false, error: 'server' }));
+    const res = await handleWaitlist(
+      { ...req, method: request.method },
+      {
+        store: base.store,
+        limiter: createRateLimiter({ table: base.table, now: () => Date.now(), log }),
+        nonces: createNonceStore({ table: base.nonceTable, now: () => Date.now(), log }),
+        mailer: getWaitlistMailer(log),
+        now: () => Date.now(),
+        config: waitlistConfig(),
+        log,
+      },
+    );
+    return toResponse(res);
+  } catch (err) {
+    const e = err as { statusCode?: number; code?: string; name?: string };
+    log('waitlist failed', e?.statusCode ?? e?.code ?? e?.name);
+    return toResponse(json(500, { ok: false, error: 'server' }));
+  }
+}
+
+app.http('waitlist', { methods: ['POST'], authLevel: 'anonymous', route: WAITLIST_FUNCTION_ROUTES.signup, handler: waitlistHandler });
+
 // --- Outreach admin API (/api/outreach/*) ---------------------------------------
 // Uses STORAGE_CONNECTION_STRING only (never getBase), so missing mail/ACS settings never break the admin.
 // Auth: SWA routes require the `admin` role and every handler re-checks x-ms-client-principal.
@@ -184,6 +268,50 @@ registerOutreach('activities'); // GET, POST outreach/leads/{id}/activities
 registerOutreach('import'); // POST         outreach/import
 registerOutreach('emailPreview'); // POST  outreach/leads/{id}/email/preview
 registerOutreach('email'); // POST         outreach/leads/{id}/email
+
+// Waitlist admin (/api/outreach/waitlist*), under the same admin rule and checks.
+function waitlistAdminFunction(handler: WaitlistAdminHandler) {
+  return async (request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> => {
+    const log: Log = (...a) => context.log(...a);
+    try {
+      const req = { ...(await toReq(request)), method: request.method };
+      const res = await handler(
+        req,
+        { id: request.params?.id },
+        {
+          getWaitlist: async () => (await getWaitlistBase(log))?.store ?? null,
+          getOutreach: () => getOutreachStore(log),
+          now: () => Date.now(),
+          log,
+        },
+      );
+      return toResponse(res);
+    } catch (err) {
+      const e = err as { statusCode?: number; code?: string; name?: string };
+      log('waitlist admin failed', e?.statusCode ?? e?.code ?? e?.name);
+      return toResponse(outreachError(500, 'Server error'));
+    }
+  };
+}
+
+app.http('outreach-waitlist-list', {
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  route: WAITLIST_FUNCTION_ROUTES.entries,
+  handler: waitlistAdminFunction(handleWaitlistList),
+});
+app.http('outreach-waitlist-entry', {
+  methods: ['PATCH'],
+  authLevel: 'anonymous',
+  route: WAITLIST_FUNCTION_ROUTES.entry,
+  handler: waitlistAdminFunction(handleWaitlistUpdate),
+});
+app.http('outreach-waitlist-promote', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: WAITLIST_FUNCTION_ROUTES.promote,
+  handler: waitlistAdminFunction(handleWaitlistPromote),
+});
 
 // --- Unsubscribe (/api/unsubscribe, anonymous) ---------------------------------
 // GET shows a confirm page; POST (form or RFC 8058 one-click) marks the lead do_not_contact.

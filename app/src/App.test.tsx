@@ -20,7 +20,7 @@ const readCanonicalPageSources = async () => ({
   ),
 });
 
-const REDIRECT_PATHS = ['/azure-consulting-north-carolina', '/case-studies', '/projects', '/clients'];
+const REDIRECT_PATHS = ['/azure-consulting-north-carolina', '/case-studies', '/projects', '/clients', '/waitlist'];
 
 const LocationProbe = () => {
   const location = useLocation();
@@ -56,6 +56,18 @@ describe('App routes', () => {
         <App />
       </MemoryRouter>,
     );
+
+  it('redirects /waitlist to /agent-kit', async () => {
+    render(
+      <MemoryRouter initialEntries={['/waitlist']}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/agent-kit$/);
+    });
+  });
 
   it('declares routes that match the siteRoutes path set', () => {
     const declared = [...appSource.matchAll(/<Route path="([^"]+)"/g)].map((m) => defined(m[1]));

@@ -17,6 +17,8 @@ import { AzureCostOptimizationPage } from './pages/AzureCostOptimizationPage';
 import ContactPage from './pages/ContactPage';
 import ContactStatusPage from './pages/ContactStatusPage';
 import { AIStrategyRoadmapPage } from './pages/AIStrategyRoadmapPage';
+import { AgentKitPage } from './pages/AgentKitPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { isAdminPath } from './site/routes';
 
 // Private admin area: its own lazily loaded chunk, never part of the public site bundle.
@@ -90,6 +92,9 @@ function App() {
           <Route path="/dotnet-modernization" element={<DotnetModernizationPage />} />
           <Route path="/for-ministries" element={<ForMinistriesPage />} />
           <Route path="/azure-cost-optimization" element={<AzureCostOptimizationPage />} />
+          <Route path="/agent-kit" element={<AgentKitPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/waitlist" element={<Navigate to="/agent-kit" replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

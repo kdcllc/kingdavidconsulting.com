@@ -42,6 +42,10 @@ is covered in [deployment.md](deployment.md).
   `CHALLENGE_SECRET` also makes `GET /api/challenge` return `500` `server` (a form-encoded contact
   POST gets a 303 to `/contact/error`); the form instead shows "We could not load the quick check."
   with a "Try again" button and a disabled submit, so nothing can be sent.
+- The waitlist sign-up (`POST /api/waitlist`, see [waitlist.md](waitlist.md)) reuses the quick-check
+  challenge, the nonce table and the rate limiter (its keys are prefixed `w:` in `ratelimits`), and stores
+  sign-ups in its own `waitlist` table. It needs no new settings. If `STORAGE_CONNECTION_STRING`,
+  `IP_HASH_SALT` or `CHALLENGE_SECRET` is missing, `POST /api/waitlist` returns `500` `server`.
 
 ## Owner one-time steps
 

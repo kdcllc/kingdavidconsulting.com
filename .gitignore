@@ -11,6 +11,9 @@ package-lock.json
 # Build outputs
 dist/
 build/
+app/test-results/
+app/playwright-report/
+app/blob-report/
 output/
 
 # Azure Functions compiled output
@@ -56,7 +59,9 @@ Thumbs.db
 *.tmp
 .cache/
 .playwright-mcp/
-_kit/
 _memory/.index/
 _memory/raw/
 _memory/work/
+
+# software-design scratch
+design/.preflight-*

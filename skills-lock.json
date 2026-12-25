@@ -1,8 +1,8 @@
 {
   "skills": {
     "agent-kit": {
-      "commit": "44ebfa4273a40aa76e5fc18b869c5930ad04fb8c",
-      "computedHash": "71356c91babc7208e917f106474485a3cbf2c872c941fc4dfe6f17ae434640ae",
+      "commit": "e8554604c4fc5a763a5cf0ce7fefe3bb90659884",
+      "computedHash": "80de45a942217b409f794b6313060f910a69df4c64eb18af6ec7ed06cec7c8f1",
       "skillPath": "skills/agent-kit/SKILL.md",
       "source": "kdcllc/skills",
       "sourceType": "github"
@@ -43,7 +43,7 @@
       "sourceType": "github"
     },
     "software-design": {
-      "commit": "44ebfa4273a40aa76e5fc18b869c5930ad04fb8c",
+      "commit": "8e916a35e2e0ea26b9e3fa053ec88a2f74e019fc",
       "computedHash": "fda71eebab125667164f9e33de8befa5fe7ea7482845d76253d7ecc3574c4bd5",
       "skillPath": "skills/software-design/SKILL.md",
       "source": "kdcllc/skills",

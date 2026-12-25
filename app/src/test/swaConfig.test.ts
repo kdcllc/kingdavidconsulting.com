@@ -95,6 +95,11 @@ describe('staticwebapp.config.json public behavior unchanged', () => {
     expect(config.navigationFallback).toBeUndefined();
   });
 
+  it('redirects the waitlist aliases to the Agent Kit page with 301', () => {
+    expect(find('/waitlist')).toEqual({ route: '/waitlist', redirect: '/agent-kit', statusCode: 301 });
+    expect(find('/waitlist.md')).toEqual({ route: '/waitlist.md', redirect: '/agent-kit.md', statusCode: 301 });
+  });
+
   it('keeps the public rewrites and redirects', () => {
     expect(find('/sitemap')).toEqual({ route: '/sitemap', rewrite: '/sitemap.json' });
     expect(find('/info')).toEqual({ route: '/info', rewrite: '/info.json' });

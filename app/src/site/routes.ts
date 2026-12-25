@@ -142,6 +142,24 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'service',
     serviceName: 'Azure Cost Optimization',
   }),
+  route({
+    path: '/agent-kit',
+    title: 'Agent Kit Adoption for Teams',
+    description:
+      'Join the waitlist to have agent-kit installed and tuned in your repo, with an orchestrator, worker and evaluator loop your team can trust.',
+    breadcrumb: 'Agent Kit',
+    sitemap: { priority: 0.8, changefreq: 'monthly' },
+    kind: 'info',
+  }),
+  route({
+    path: '/privacy',
+    title: 'Privacy Notice',
+    description:
+      'How King David Consulting LLC collects, uses, stores and deletes personal data across this website, and how to ask for access or deletion.',
+    breadcrumb: 'Privacy',
+    sitemap: { priority: 0.3, changefreq: 'yearly' },
+    kind: 'info',
+  }),
 ];
 
 export const NOT_FOUND_ROUTE: SiteRoute = route({

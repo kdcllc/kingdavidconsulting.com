@@ -7,6 +7,7 @@ import { capabilities } from '../content/capabilities';
 import { outcomes } from '../content/proof';
 import { CHALLENGE_ENDPOINT } from '../site/contactContract';
 import { siteRoutes } from '../site/routes';
+import { BUDGET_OPTIONS } from '../site/waitlistContract';
 import { defined } from './defined';
 
 // Site-wide content guards for the fde-positioning-overhaul goal. Every network call is mocked.
@@ -110,11 +111,22 @@ afterEach(() => {
 
 const mainText = (container: HTMLElement) => container.querySelector('main')?.textContent ?? '';
 
+// Waitlist answer labels from the frozen contract ("Under $2.5k") are a visitor's choices,
+// not our prices. Only those exact labels inside the waitlist form are set aside.
+const FORM_ANSWER_LABELS = new Set<string>([...BUDGET_OPTIONS].map((o) => o.label));
+const textWithoutFormAnswers = (container: HTMLElement) => {
+  const main = container.querySelector('main')?.cloneNode(true) as HTMLElement | undefined;
+  for (const label of main?.querySelectorAll('.waitlist-form label') ?? []) {
+    if (FORM_ANSWER_LABELS.has(label.textContent ?? '')) label.remove();
+  }
+  return main?.textContent ?? '';
+};
+
 const paths = siteRoutes.map((r) => r.path);
 
 describe('content quality: sanity', () => {
-  it('covers all 13 indexable routes', () => {
-    expect(paths).toHaveLength(13);
+  it('covers all 15 indexable routes', () => {
+    expect(paths).toHaveLength(15);
   });
 });
 
@@ -150,7 +162,7 @@ describe.each(paths)('content quality guards at %s', (path) => {
 
   it(`[${path}] shows only offers.ts starting prices`, () => {
     const { container } = renderAt(path);
-    expect(findUnknownPrices(mainText(container)), `route ${path}`).toEqual([]);
+    expect(findUnknownPrices(textWithoutFormAnswers(container)), `route ${path}`).toEqual([]);
   });
 
   it(`[${path}] links only to kdcllc org repos we cite on GitHub`, () => {
@@ -290,6 +302,20 @@ describe('content quality: matchers fire on bad fixtures (true positives)', () =
         'https://gist.github.com/kdcllc/skills',
       ]),
     ).toEqual(['https://github.com/kdcllc/skills-evil', 'http://github.com/kdcllc/skills', 'https://gist.github.com/kdcllc/skills']);
+  });
+
+  it('sets aside only the exact answer labels inside the waitlist form', () => {
+    const { container } = render(
+      <main>
+        <p>Under $2.5k</p>
+        <form className="waitlist-form">
+          <label>Under $2.5k</label>
+          <label>Not sure</label>
+          <label>Only $9 today</label>
+        </form>
+      </main>,
+    );
+    expect(textWithoutFormAnswers(container)).toBe('Under $2.5kOnly $9 today');
   });
 
   it('renders a bad fixture through the DOM text path and flags it', () => {

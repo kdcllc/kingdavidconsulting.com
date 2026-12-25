@@ -9,6 +9,15 @@ the storage account, in [contact-setup.md](contact-setup.md).
 
 ## What the admin does
 
+The page has two tabs, **Outreach leads** and **Waitlist**. Apart from the **Waitlist tab** item, the list
+below describes the Outreach leads tab.
+
+- **Waitlist tab**: lists the sign-ups from the `/agent-kit` waitlist form, with counts per tier (hot, warm,
+  cool) and for the ministry tag. Filter by tier, status or ministry only, and search by name, email or goal.
+  Opening an entry shows every answer; you can edit its status, outcome and notes. **Export CSV** downloads
+  `waitlist-YYYY-MM-DD.csv` of the filtered list. **Copy to outreach leads** creates a lead with source
+  `waitlist`. If a lead already exists for the entry (the one it was copied to earlier, or one with the same
+  email), no new lead is made. See [waitlist.md](waitlist.md).
 - **Dashboard**: a count of leads per status and a "Follow-ups due" count (leads whose next follow-up date
   is today or earlier and whose status is not won, lost or do not contact).
 - **Lead table**: organization, type, contact, country, status, last contacted and next follow-up. Filter by
@@ -54,6 +63,9 @@ the storage account, in [contact-setup.md](contact-setup.md).
 | `/api/outreach/import` | POST | Import one batch of up to 50 rows (and at most 24 KiB of JSON). |
 | `/api/outreach/leads/{id}/email/preview` | POST | Build the exact email (from, to, reply-to, subject, full text) without sending. |
 | `/api/outreach/leads/{id}/email` | POST | Send that email to the lead and log it → `201` with the log entry and the updated lead. |
+| `/api/outreach/waitlist` | GET | List waitlist sign-ups (newest first). |
+| `/api/outreach/waitlist/{id}` | PATCH | Update an entry's status, outcome or notes. |
+| `/api/outreach/waitlist/{id}/promote` | POST | Copy an entry to the outreach leads → `201` with `created: true`, or `200` with the existing lead and `created: false`. |
 | `/api/unsubscribe?t=<token>` | GET, POST | Public unsubscribe page (no sign-in). GET asks to confirm; POST marks the lead do not contact. |
 
 The Functions routes live under `outreach/...` because the Functions host reserves the `admin` prefix.
@@ -69,9 +81,15 @@ JSON, `401` signed out, `403` signed in without the `admin` role, `404` lead not
 accept it; nothing is logged) and `503` `email_not_configured` (an outreach email setting is missing). Every outreach response carries
 `Cache-Control: no-store`, and logs hold no names, emails or notes.
 
+The waitlist routes need the same `admin` role. Their shapes are in
+[`api/src/shared/waitlist.ts`](../api/src/shared/waitlist.ts). They answer `404` for an unknown entry, and
+`503` when storage is not configured: they need `STORAGE_CONNECTION_STRING`, `IP_HASH_SALT` and
+`CHALLENGE_SECRET`.
+
 ## Tables
 
-Both tables live in the Storage account the contact form already uses (`STORAGE_CONNECTION_STRING`); the API
+The waitlist has its own `waitlist` table in the same Storage account, also created on first use (see
+[waitlist.md](waitlist.md)). Both outreach tables live in the Storage account the contact form already uses (`STORAGE_CONNECTION_STRING`); the API
 creates them on first use. Proposal emails add one Azure resource and some app settings; see
 [Proposal emails](#proposal-emails).
 
