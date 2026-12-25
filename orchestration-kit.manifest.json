@@ -1,6 +1,6 @@
 {
   "kit": "agent-kit",
-  "kitVersion": "2.7.2",
+  "kitVersion": "2.8.0",
   "installedAt": "2026-08-27T09:56:27-04:00",
   "harnesses": [
     "claude-code"
@@ -29,7 +29,7 @@
     ".claude/agents/qa-evaluator.md": "b02ef8d64372c93ea8add6826c151f00b156b2a7fbe4a804d60e6c2e14bea7ff",
     ".claude/agents/terminal.md": "23ebc3ebc5f3de48adde209cfe50869809d80edd2cc456b15899cc5d03356129",
     ".claude/agents/test-writer.md": "5202e98fff7b35a56310e43cadc02d0d1ebcc9c77036618e54a772c85c0274b7",
-    ".claude/settings.json": "72f5bc3578a97aa798f9eff07a6eb1c8d8bd0766d617ad36ea8608763a58da06",
+    ".claude/settings.json": "9349af81107237522aa6772b627da3e722e28f66a5aa66d30bfce8e3c8cda2b2",
     ".claude/skills/agent-kit-models.map.md": "989aa65f02dac78128f77dbda011f5d542a39108f9aced8dcf9770409d037340",
     ".claude/skills/align-docs/SKILL.md": "dd312e2a9912a29ae94d9159339b7f9b6b8084bf517294409de4112042a7ddef",
     ".claude/skills/dispatch-budget/SKILL.md": "fce35c3c195741eb2c711b30983132a4119a85acada43b37a480c9dedb53e0d4",
