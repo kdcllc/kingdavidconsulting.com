@@ -10,3 +10,6 @@ _memory/
 .agents/
 .claude/
 infra/main.json
+app/test-results/
+app/playwright-report/
+app/blob-report/

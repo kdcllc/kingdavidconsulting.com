@@ -8,7 +8,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 
 - **Frontend**: React 19 + TypeScript + Vite
 - **Contact**: contact form on `/contact` posting to `POST /api/contact` (after fetching a quick-check question from `GET /api/challenge`), a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel
-- **Pages**: 13 routes: home, services, pricing, work, about, contact, six service pages (Azure migration and modernization, Microsoft Copilot consulting, AI agent development on Azure, .NET modernization, ministries, Azure cost optimization) and `/ai-strategy-roadmap`, a free self-assessment (five readiness stages, five value drivers, self-check, FAQ). The old `/case-studies`, `/projects` and `/clients` URLs 301 to `/work`
+- **Pages**: 15 routes: home, services, pricing, work, about, contact, six service pages (Azure migration and modernization, Microsoft Copilot consulting, AI agent development on Azure, .NET modernization, ministries, Azure cost optimization) and `/ai-strategy-roadmap`, a free self-assessment (five readiness stages, five value drivers, self-check, FAQ), `/agent-kit` (Agent Kit offers and waitlist, see [docs/waitlist.md](docs/waitlist.md)) and `/privacy`. The old `/case-studies`, `/projects` and `/clients` URLs 301 to `/work`
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
 - **Infrastructure**: Bicep + Azure Developer CLI (Static Web App, Azure Communication Services Email, Storage)
@@ -22,6 +22,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 kingdavidconsulting.com/
 ├── app/                        # React frontend
 │   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs
+│   ├── e2e/                    # Playwright tests (local only)
 │   ├── src/
 │   │   ├── components/         # React components
 │   │   │   ├── Navbar.tsx
@@ -34,9 +35,10 @@ kingdavidconsulting.com/
 │   │   │   ├── About.tsx
 │   │   │   ├── Contact.tsx
 │   │   │   ├── ContactForm.tsx
+│   │   │   ├── WaitlistForm.tsx
 │   │   │   └── Footer.tsx
-│   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, service pages)
-│   │   ├── content/           # offers.ts (prices, terms), proof.ts, faqs.ts, roadmap.ts
+│   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, AgentKitPage, PrivacyPage, service pages)
+│   │   ├── content/           # offers.ts (prices, terms), proof.ts, faqs.ts, roadmap.ts, agentKit.ts, privacy.ts, company.ts
 │   │   ├── admin/             # Private outreach admin at /admin (see docs/outreach-admin.md)
 │   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
 │   │   ├── App.tsx            # Main app component
@@ -47,9 +49,10 @@ kingdavidconsulting.com/
 │   │   └── images/            # Static assets & logos
 │   ├── index.html
 │   ├── vite.config.ts
+│   ├── playwright.config.ts
 │   └── package.json
-├── api/                        # Azure Functions (TypeScript, v4): /api/contact, /api/challenge and the private /api/outreach/*
-│   ├── src/                    # index.ts, lib/ (lib/outreach/ admin API, lib/oauth/ connector sign-in), mcp/ (Claude lead connector), shared/
+├── api/                        # Azure Functions (TypeScript, v4): /api/contact, /api/challenge, /api/waitlist and the private /api/outreach/*
+│   ├── src/                    # index.ts, lib/ (lib/outreach/ admin API, lib/waitlist/, lib/oauth/ connector sign-in), mcp/ (Claude lead connector), shared/ (includes waitlist.ts)
 │   ├── local.settings.example.json
 │   └── package.json
 ├── infra/                      # Bicep infrastructure
@@ -62,7 +65,8 @@ kingdavidconsulting.com/
 │   ├── README.md               # Index of the docs
 │   ├── deployment.md
 │   ├── development.md
-│   └── contact-setup.md
+│   ├── contact-setup.md
+│   └── waitlist.md
 ├── .github/
 │   ├── CODEOWNERS
 │   ├── dependabot.yml
@@ -87,6 +91,7 @@ kingdavidconsulting.com/
 - [docs/development.md](./docs/development.md) - app scripts, tests, PWA, configuration, client logos
 - [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [docs/contact-setup.md](./docs/contact-setup.md) - owner one-time setup for the contact form (OIDC, secrets, Infrastructure workflow, DNS, domain verification)
+- [docs/waitlist.md](./docs/waitlist.md) - Agent Kit waitlist: scoring, sign-up API, emails, admin review, app settings
 - [docs/README.md](./docs/README.md) - index of the docs folder
 
 ## 🚀 Basic Contribution
@@ -186,6 +191,7 @@ cd app && npm run build
    cd app && npm test              # vitest, watch mode
    cd app && npm test -- --run     # single run
    cd app && npm run test:coverage # with coverage
+   npm --prefix app run e2e        # Playwright, local only; build first
    ```
    `api/` has the same `format:check`, `arch` and `deadcode` scripts. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
 
@@ -308,11 +314,11 @@ gh pr create --base master --fill
 
 `/contact` renders a form with name, email, company (optional), topic, message, a "Quick check" numeric field (a small arithmetic question), and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 8 topics; CTAs across the site link to it. With JavaScript, the form fetches the quick-check question from `GET /api/challenge` after it mounts (submit stays disabled until it loads, with a "Try again" button if it fails), then posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state ("Your message was not sent. Please try again in a few minutes."; there is no email fallback). JavaScript is required to send: the prerendered submit button is disabled without it (with a `<noscript>` notice), and a form-encoded POST without a challenge token is answered with a 303 to `/contact/error` (`/contact/thank-you` only for the silent fake success on honeypot or spam hits). Both pages are prerendered, noindex, and excluded from the sitemap and `llms.txt`.
 
-The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions: `contact` and `challenge` for the public contact form, plus the private outreach admin functions under `/api/outreach/*` and the public `/api/unsubscribe` page for proposal emails (described in [docs/outreach-admin.md](docs/outreach-admin.md)). `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Contact messages are not stored and logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
+The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions: `contact` and `challenge` for the public contact form, plus the private outreach admin functions under `/api/outreach/*` and the public `/api/unsubscribe` page for proposal emails (described in [docs/outreach-admin.md](docs/outreach-admin.md)). The public `waitlist` function (`POST /api/waitlist`) stores Agent Kit sign-ups in the Table Storage table `waitlist` (see [docs/waitlist.md](docs/waitlist.md)). `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Contact messages are not stored and logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
 
 ### Static Web App app settings
 
-The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`. A missing `CHALLENGE_SECRET` makes both `GET /api/challenge` and `POST /api/contact` return `500` `server` (a form-encoded contact POST gets a 303 to `/contact/error`); any other missing setting fails only `POST /api/contact`. Both log "missing app setting(s)". The `Infrastructure` workflow sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, sets `CONTACT_TO` from the secret (keeping an existing value when the secret is empty), and generates `IP_HASH_SALT` and `CHALLENGE_SECRET` only once each (never overwritten). Proposal emails from the outreach admin also use `OUTREACH_MAIL_FROM`, `OUTREACH_SENDER_NAME`, `OUTREACH_REPLY_TO`, `OUTREACH_POSTAL_ADDRESS` and `UNSUBSCRIBE_SECRET`, which the same workflow sets from production secrets (see [docs/outreach-admin.md](docs/outreach-admin.md#proposal-emails)); without them only proposal emails are off. The Claude lead connector's sign-in (`/api/oauth/*`) uses `MCP_RESOURCE_URL`, which the Deploy workflow sets when it creates or updates the connector's Function App (see [docs/outreach-admin.md](docs/outreach-admin.md#claude-connector-add-leads-from-claude)).
+The API reads these Static Web App application settings (runtime, not build-time): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`, `IP_HASH_SALT`, `CHALLENGE_SECRET`. A missing `CHALLENGE_SECRET` makes both `GET /api/challenge` and `POST /api/contact` return `500` `server` (a form-encoded contact POST gets a 303 to `/contact/error`); any other missing setting fails only `POST /api/contact`, except that a missing `STORAGE_CONNECTION_STRING`, `IP_HASH_SALT` or `CHALLENGE_SECRET` also makes `POST /api/waitlist` return `500`. Both log "missing app setting(s)". The `Infrastructure` workflow sets `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` on every run, sets `CONTACT_TO` from the secret (keeping an existing value when the secret is empty), and generates `IP_HASH_SALT` and `CHALLENGE_SECRET` only once each (never overwritten). Proposal emails from the outreach admin also use `OUTREACH_MAIL_FROM`, `OUTREACH_SENDER_NAME`, `OUTREACH_REPLY_TO`, `OUTREACH_POSTAL_ADDRESS` and `UNSUBSCRIBE_SECRET`, which the same workflow sets from production secrets (see [docs/outreach-admin.md](docs/outreach-admin.md#proposal-emails)); without them only proposal emails are off. The Claude lead connector's sign-in (`/api/oauth/*`) uses `MCP_RESOURCE_URL`, which the Deploy workflow sets when it creates or updates the connector's Function App (see [docs/outreach-admin.md](docs/outreach-admin.md#claude-connector-add-leads-from-claude)).
 
 ### Owner setup (one time)
 
@@ -431,7 +437,7 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Verify PWA installability (browser install prompt)
 - [ ] Configure custom domain (optional)
 - [ ] Submit the form on `/contact` and answer the quick check, confirm the success state and that the email arrives at `CONTACT_TO`
-- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina`, the `/blog/*` routes, and `/case-studies`, `/projects` and `/clients` plus their `.md` variants, which 301 to `/work` and `/work.md`), the 404 status and the trailing-slash 301 on the deployed site
+- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina`, the `/blog/*` routes, `/case-studies`, `/projects` and `/clients` plus their `.md` variants, which 301 to `/work` and `/work.md`, and `/waitlist` and `/waitlist.md`, which 301 to `/agent-kit` and `/agent-kit.md`), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Open `/admin` signed out and confirm it sends you to Microsoft sign-in; signed in with the `admin` role, confirm the outreach list loads (see [docs/outreach-admin.md](docs/outreach-admin.md))
 - [ ] Configure backup/retention policies
 

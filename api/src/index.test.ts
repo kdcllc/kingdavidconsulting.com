@@ -110,3 +110,20 @@ describe('challenge handler', () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe('waitlist handler setup', () => {
+  it('registers POST waitlist', async () => {
+    await load();
+    expect(registered.get('waitlist')).toMatchObject({ methods: ['POST'], route: 'waitlist' });
+  });
+
+  it('answers 500 server, logs the missing names and builds no client', async () => {
+    await load();
+    const res = await call('waitlist');
+    expect(res.status).toBe(500);
+    expect(res.jsonBody).toEqual({ ok: false, error: 'server' });
+    expect(ctx.log).toHaveBeenCalledWith('missing app setting(s): STORAGE_CONNECTION_STRING, IP_HASH_SALT, CHALLENGE_SECRET');
+    expect(fromConnectionString).not.toHaveBeenCalled();
+    expect(emailCtor).not.toHaveBeenCalled();
+  });
+});

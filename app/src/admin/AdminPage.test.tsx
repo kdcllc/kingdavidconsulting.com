@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import AdminPage from './AdminPage';
 import { createOutreachClient } from './api';
+import type { WaitlistClient } from './waitlistApi';
 import { OUTREACH_ENDPOINTS } from './outreachContract';
 import type { Activity, Lead } from './outreachContract';
 import { defined } from '../test/defined';
@@ -405,5 +406,33 @@ describe('AdminPage', () => {
     expect(text).not.toContain('Acme Works');
     expect(text.split('\r\n')[0]).toContain('organization,type,contact name,email');
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:outreach'));
+  });
+
+  it('switches to the waitlist tab with the injected client and back again', async () => {
+    const listEntries = vi.fn().mockResolvedValue([]);
+    const waitlistClient: WaitlistClient = { listEntries, updateEntry: vi.fn(), promoteEntry: vi.fn() };
+    render(<AdminPage today={TODAY} waitlistClient={waitlistClient} />);
+    await screen.findByRole('table');
+
+    const leadsTab = screen.getByRole('tab', { name: 'Outreach leads' });
+    const waitlistTab = screen.getByRole('tab', { name: 'Waitlist' });
+    expect(screen.getByRole('tablist')).toContainElement(waitlistTab);
+    expect(leadsTab).toHaveAttribute('aria-selected', 'true');
+    expect(waitlistTab).toHaveAttribute('aria-selected', 'false');
+    expect(listEntries).not.toHaveBeenCalled();
+
+    fireEvent.click(waitlistTab);
+    expect(waitlistTab).toHaveAttribute('aria-selected', 'true');
+    expect(leadsTab).toHaveAttribute('aria-selected', 'false');
+    const panel = screen.getByRole('tabpanel', { name: 'Waitlist' });
+    expect(await within(panel).findByText('No waitlist entries yet.')).toBeInTheDocument();
+    expect(listEntries).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Add lead' })).toBeNull();
+
+    fireEvent.keyDown(waitlistTab, { key: 'ArrowLeft' });
+    expect(leadsTab).toHaveAttribute('aria-selected', 'true');
+    expect(leadsTab).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Add lead' })).toBeInTheDocument();
+    expect(screen.queryByText('No waitlist entries yet.')).toBeNull();
   });
 });

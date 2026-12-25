@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { POSTAL_ADDRESS } from '../content/company';
 import { POSITIONING_LINE } from '../content/stack';
 
 const Footer = () => {
@@ -20,6 +21,9 @@ const Footer = () => {
               <Link to="/services">Services</Link>
             </li>
             <li>
+              <Link to="/agent-kit">Agent Kit</Link>
+            </li>
+            <li>
               <Link to="/pricing">Pricing</Link>
             </li>
             <li>
@@ -38,6 +42,9 @@ const Footer = () => {
               <Link to="/contact">Contact</Link>
             </li>
             <li>
+              <Link to="/privacy">Privacy</Link>
+            </li>
+            <li>
               <a href="/llms.txt">llms.txt</a>
             </li>
             <li>
@@ -47,7 +54,7 @@ const Footer = () => {
         </nav>
       </div>
       <div className="container footer-bottom">
-        <p>&copy; 2026 King David Consulting LLC. All rights reserved.</p>
+        <p>&copy; 2026 King David Consulting LLC. All rights reserved. &middot; {POSTAL_ADDRESS}</p>
       </div>
     </footer>
   );

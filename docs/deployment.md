@@ -23,12 +23,12 @@ The contact form needs an Entra app registration for GitHub OIDC (used by the In
 
 ### Contact API app settings
 
-The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows "Your message was not sent. Please try again in a few minutes." A missing `CHALLENGE_SECRET` also makes `GET /api/challenge` return `500` (a form-encoded contact post gets a `303` to `/contact/error`); the form instead shows "We could not load the quick check." with a "Try again" button and a disabled submit.
+The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows "Your message was not sent. Please try again in a few minutes." `POST /api/waitlist` also returns `500` if `STORAGE_CONNECTION_STRING`, `IP_HASH_SALT` or `CHALLENGE_SECRET` is missing (see [Waitlist](waitlist.md)); the waitlist needs no new settings. A missing `CHALLENGE_SECRET` also makes `GET /api/challenge` return `500` (a form-encoded contact post gets a `303` to `/contact/error`); the form instead shows "We could not load the quick check." with a "Try again" button and a disabled submit.
 
 | Setting | Purpose |
 | --- | --- |
 | `ACS_CONNECTION_STRING` | Communication Service connection string used to send mail |
-| `STORAGE_CONNECTION_STRING` | Storage connection string for the `ratelimits` and `challengenonces` tables |
+| `STORAGE_CONNECTION_STRING` | Storage connection string for the `ratelimits` and `challengenonces` tables, and the `waitlist` table (created by the API at runtime) |
 | `MAIL_FROM` | Sender address (`DoNotReply@kingdavidconsulting.com`) |
 | `CONTACT_TO` | Inbox that receives contact messages (`info@kingdavidconsulting.com`); the visitor's address is set as Reply-To |
 | `IP_HASH_SALT` | Salt for hashing visitor IPs before they are stored |
@@ -54,6 +54,7 @@ The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.c
 
 - A `301` redirect from `/azure-consulting-north-carolina` to `/azure-migration-modernization`
 - `301` redirects from `/case-studies`, `/projects` and `/clients` to `/work`, and from `/case-studies.md`, `/projects.md` and `/clients.md` to `/work.md`
+- `301` redirects from `/waitlist` to `/agent-kit` and from `/waitlist.md` to `/agent-kit.md`
 - 27 `301` redirects from old `/blog/<slug>` posts to `https://moedim.dev/posts/<slug>/`
 - Rewrites: `/sitemap` serves `/sitemap.json` and `/info` serves `/info.json`
 - `/api/*` responses carry `Cache-Control: no-store`
@@ -179,7 +180,7 @@ These are checked on the deployed site; the local servers do not apply Static We
 
 1. **Contact form** - on `/contact`, answer the quick check, submit the form and confirm the inline success state and that the email arrives at the `CONTACT_TO` inbox.
 2. `/contact/thank-you` and `/contact/error` return `200`, and their HTML has a `<meta name="robots" content="noindex…">` tag.
-3. `/azure-consulting-north-carolina` returns a `301`, `/case-studies` (or `/projects` or `/clients`) returns a `301` to `/work`, `/case-studies.md` returns a `301` to `/work.md`, and an old `/blog/<slug>` URL returns a `301` to `moedim.dev`.
+3. `/azure-consulting-north-carolina` returns a `301`, `/case-studies` (or `/projects` or `/clients`) returns a `301` to `/work`, `/case-studies.md` returns a `301` to `/work.md`, `/waitlist` returns a `301` to `/agent-kit` (and `/waitlist.md` to `/agent-kit.md`), and an old `/blog/<slug>` URL returns a `301` to `moedim.dev`.
 4. An unknown path returns the `404.html` page with status `404`.
 5. A trailing-slash URL returns a `301` to the slash-less URL (`trailingSlash: never`).
 6. **Outreach admin** - signed out, `/admin` and `/api/outreach/leads` redirect to Microsoft sign-in; signed in with the `admin` role, `/admin` lists leads; `curl -I` on `/admin` shows `X-Robots-Tag: noindex, nofollow`. See [Outreach admin](outreach-admin.md).

@@ -16,6 +16,7 @@ describe('Navbar', () => {
     const desktop = container.querySelector('.nav-desktop') as HTMLElement;
     const hrefOf = (name: string) => within(desktop).getByRole('link', { name }).getAttribute('href');
     expect(hrefOf('Ministries')).toBe('/for-ministries');
+    expect(hrefOf('Agent Kit')).toBe('/agent-kit');
     expect(hrefOf('Pricing')).toBe('/pricing');
     expect(hrefOf('Work')).toBe('/work');
     expect(hrefOf('About')).toBe('/about');
@@ -62,6 +63,18 @@ describe('Navbar', () => {
     const desktop = container.querySelector('.nav-desktop') as HTMLElement;
     expect(within(desktop).getByRole('link', { name: 'Pricing' })).toHaveAttribute('aria-current', 'page');
     expect(within(desktop).getByRole('link', { name: 'Work' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('lists Agent Kit before Pricing and marks it current on /agent-kit, on desktop and mobile', () => {
+    const { container } = renderAt('/agent-kit');
+    for (const selector of ['.nav-menu', '.mobile-menu-links']) {
+      const list = container.querySelector(selector) as HTMLElement;
+      const labels = Array.from(list.querySelectorAll(':scope > li'), (li) => li.textContent);
+      expect(labels.indexOf('Agent Kit')).toBe(labels.indexOf('Pricing') - 1);
+      const link = list.querySelector('a[href="/agent-kit"]');
+      expect(link).toHaveTextContent('Agent Kit');
+      expect(link).toHaveAttribute('aria-current', 'page');
+    }
   });
 
   it('marks the Services trigger and All services as current on /services', () => {

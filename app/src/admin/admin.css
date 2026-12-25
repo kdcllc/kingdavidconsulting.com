@@ -537,3 +537,53 @@
   gap: 0.4rem;
   margin-top: 0.5rem;
 }
+
+/* Tabs */
+.admin-page .admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-soft, rgba(60, 47, 42, 0.12));
+}
+
+.admin-page .admin-tab {
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text-muted, #5f5a56);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-page .admin-tab[aria-selected='true'] {
+  border-bottom-color: var(--primary-color, #3c2f2a);
+  color: var(--primary-color, #3c2f2a);
+}
+
+/* Waitlist tier badges (text contrast is above 4.5:1) */
+.admin-page .admin-tier {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.admin-page .admin-tier--hot {
+  background: #8f3520;
+  color: #fff;
+}
+
+.admin-page .admin-tier--warm {
+  background: #f6dfa8;
+  color: #4a3000;
+}
+
+.admin-page .admin-tier--cool {
+  background: #dfe8ef;
+  color: #1f3a52;
+}

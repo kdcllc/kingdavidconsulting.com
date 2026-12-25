@@ -96,6 +96,16 @@
       "statusCode": 301
     },
     {
+      "route": "/waitlist",
+      "redirect": "/agent-kit",
+      "statusCode": 301
+    },
+    {
+      "route": "/waitlist.md",
+      "redirect": "/agent-kit.md",
+      "statusCode": 301
+    },
+    {
       "route": "/blog/discovering-moses-burning-bush",
       "redirect": "https://moedim.dev/posts/discovering-moses-burning-bush/",
       "statusCode": 301

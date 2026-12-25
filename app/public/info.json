@@ -113,6 +113,16 @@
       "title": "Azure Cost Optimization",
       "url": "https://kingdavidconsulting.com/azure-cost-optimization",
       "markdown": "https://kingdavidconsulting.com/azure-cost-optimization.md"
+    },
+    {
+      "title": "Agent Kit",
+      "url": "https://kingdavidconsulting.com/agent-kit",
+      "markdown": "https://kingdavidconsulting.com/agent-kit.md"
+    },
+    {
+      "title": "Privacy",
+      "url": "https://kingdavidconsulting.com/privacy",
+      "markdown": "https://kingdavidconsulting.com/privacy.md"
     }
   ],
   "available_formats": [

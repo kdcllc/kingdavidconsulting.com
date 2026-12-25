@@ -40,6 +40,9 @@ npm test -- --run
 
 # Tests with coverage
 npm run test:coverage
+
+# End-to-end tests (Playwright, local only; run `npm run build` first; uses port 4318)
+npm run e2e
 ```
 
 CI runs the shared composite action `.github/actions/verify/action.yml` (the `build` job in `.github/workflows/ci.yml`, and again in `deploy.yml`). It sets up Node from `.nvmrc` (22), then for `app/` runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`, and for `api/` the same plus `typecheck`, then builds `api/` (checking that `dist/mcp/main.js` exists), builds the app and runs `verify:dist`. Pull requests also run a `dependency-review` job (fails on high severity) and a gitleaks secret scan.
@@ -51,6 +54,7 @@ CI runs the shared composite action `.github/actions/verify/action.yml` (the `bu
 - **API lint:** `api/eslint.config.js` uses the type-checked `recommendedTypeChecked` rules (`projectService`), with `no-floating-promises` and `no-misused-promises` as errors. `Date.now()` and `new Date()` are banned outside `src/index.ts`, `src/mcp/main.ts` and tests.
 - **Architecture:** `app/.dependency-cruiser.cjs` enforces `no-circular` and `app-to-api-shared-only`; `api/.dependency-cruiser.cjs` enforces `no-circular`, `shared-not-to-lib`, `lib-sdk-types-only` and `not-to-unresolvable`. Dead code is checked with knip (`app/knip.json`, `api/knip.json`).
 - **Tests:** `app/vite.config.ts` defines two Vitest projects: `dom` (jsdom; `*.test.tsx` plus `src/site/generators.test.ts` and `src/site/site.test.ts`) and `node` (the other `*.test.ts`); both load `src/test/setup.ts`. `test:coverage` enforces thresholds (statements/branches/functions/lines): 94/84/95/95 in `app/`, 92/84/93/94 in `api/` (`api/vitest.config.ts`).
+- **End-to-end:** `app/playwright.config.ts` runs the specs in `app/e2e/` (declared as a test location in `design/layout.txt`) against the built site, on desktop and Pixel 7. CI does not run them.
 
 `npm run build` generates `sw.js`, the manifest, static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`) and `llms-full.txt`.
 

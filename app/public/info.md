@@ -32,6 +32,8 @@ Businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript (
 - [.NET Modernization Services](https://kingdavidconsulting.com/dotnet-modernization): Senior .NET engineers who modernize legacy .NET Framework apps with you: assessment, migration, Azure-native architecture and DevOps.
 - [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.
 - [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.
+- [Agent Kit](https://kingdavidconsulting.com/agent-kit): Join the waitlist to have agent-kit installed and tuned in your repo, with an orchestrator, worker and evaluator loop your team can trust.
+- [Privacy](https://kingdavidconsulting.com/privacy): How King David Consulting LLC collects, uses, stores and deletes personal data across this website, and how to ask for access or deletion.
 
 ## Contact
 

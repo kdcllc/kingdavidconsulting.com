@@ -71,8 +71,8 @@ describe('positioning guards: retired-phrase matcher', () => {
 });
 
 describe('positioning guards: rendered routes and metadata (R2)', () => {
-  it('covers all 13 indexable routes', () => {
-    expect(siteRoutes).toHaveLength(13);
+  it('covers all 15 indexable routes', () => {
+    expect(siteRoutes).toHaveLength(15);
   });
 
   describe.each(siteRoutes.map((r) => [r.path, r] as const))('route %s', (path, r) => {

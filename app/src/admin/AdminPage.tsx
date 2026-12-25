@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { LEAD_STATUSES, LEAD_STATUS_LABELS, LEAD_TYPES, LEAD_TYPE_LABELS } from './outreachContract';
 import type { Lead, LeadInput, LeadStatus, LeadType } from './outreachContract';
 import { LOGIN_URL, LOGOUT_URL, NotAuthorizedError, SignedOutError, createOutreachClient, fetchCurrentUser } from './api';
@@ -10,6 +11,9 @@ import LeadTable from './LeadTable';
 import LeadForm from './LeadForm';
 import LeadDetail from './LeadDetail';
 import ImportPanel from './ImportPanel';
+import WaitlistPanel from './WaitlistPanel';
+import { createWaitlistClient } from './waitlistApi';
+import type { WaitlistClient } from './waitlistApi';
 import './admin.css';
 
 export interface AdminPageProps {
@@ -17,12 +21,20 @@ export interface AdminPageProps {
   client?: OutreachClient;
   /** Today's local date (YYYY-MM-DD); defaults to the browser's local date. */
   today?: string;
+  /** Injected in tests; defaults to a client using the global fetch. */
+  waitlistClient?: WaitlistClient;
 }
 
 /** Byte-order mark so spreadsheet apps read the export as UTF-8. */
 const CSV_BOM = '\uFEFF';
 
 type PageState = 'loading' | 'ready' | 'error' | 'forbidden' | 'signed_out';
+const TABS = [
+  { id: 'leads', label: 'Outreach leads' },
+  { id: 'waitlist', label: 'Waitlist' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
+
 type Panel = { kind: 'none' } | { kind: 'detail'; id: string } | { kind: 'add' } | { kind: 'edit'; id: string };
 
 const stateForError = (err: unknown): PageState | null => {
@@ -31,10 +43,12 @@ const stateForError = (err: unknown): PageState | null => {
   return null;
 };
 
-const AdminPage = ({ client: clientProp, today: todayProp }: AdminPageProps) => {
+const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitlistClientProp }: AdminPageProps) => {
   const uid = useId();
   const client = useMemo(() => clientProp ?? createOutreachClient(), [clientProp]);
+  const waitlistClient = useMemo(() => waitlistClientProp ?? createWaitlistClient(), [waitlistClientProp]);
   const today = todayProp ?? todayLocal();
+  const [tab, setTab] = useState<TabId>('leads');
   const [pageState, setPageState] = useState<PageState>('loading');
   const [leads, setLeads] = useState<Lead[]>([]);
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -127,6 +141,18 @@ const AdminPage = ({ client: clientProp, today: todayProp }: AdminPageProps) => 
     setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
+  /** Arrow, Home and End keys move between tabs and select the focused one. */
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const targets: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TABS.length - 1 };
+    const target = targets[e.key];
+    if (target === undefined) return;
+    const next = TABS[(target + TABS.length) % TABS.length];
+    if (!next) return;
+    e.preventDefault();
+    setTab(next.id);
+    document.getElementById(`${uid}-tab-${next.id}`)?.focus();
+  };
+
   const header = (
     <header className="admin-header">
       <h1 className="admin-header__title">Outreach</h1>
@@ -187,106 +213,131 @@ const AdminPage = ({ client: clientProp, today: todayProp }: AdminPageProps) => 
   return (
     <div className="admin-page">
       {header}
-      <Dashboard leads={leads} today={today} />
-
-      <section className="admin-toolbar" aria-label="Filter leads">
-        <div className="admin-field">
-          <label htmlFor={`${uid}-type`}>Type</label>
-          <select id={`${uid}-type`} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as LeadType | '')}>
-            <option value="">All types</option>
-            {LEAD_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {LEAD_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="admin-field">
-          <label htmlFor={`${uid}-status`}>Status</label>
-          <select id={`${uid}-status`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as LeadStatus | '')}>
-            <option value="">All statuses</option>
-            {LEAD_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {LEAD_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="admin-field admin-field--grow">
-          <label htmlFor={`${uid}-search`}>Search</label>
-          <input
-            id={`${uid}-search`}
-            type="search"
-            placeholder="Organization, contact or email"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="admin-actions">
+      <div className="admin-tabs" role="tablist" aria-label="Admin views">
+        {TABS.map((t, index) => (
           <button
+            key={t.id}
+            id={`${uid}-tab-${t.id}`}
             type="button"
-            className="admin-button admin-button--primary"
-            onClick={() => {
-              setNotice('');
-              setPanel({ kind: 'add' });
-            }}
+            role="tab"
+            className="admin-tab"
+            aria-selected={tab === t.id}
+            aria-controls={`${uid}-panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            onKeyDown={(e) => onTabKey(e, index)}
           >
-            Add lead
+            {t.label}
           </button>
-          <button type="button" className="admin-button" onClick={exportCsv} disabled={filtered.length === 0}>
-            Export CSV
-          </button>
-        </div>
-      </section>
-
-      <p className="admin-count" role="status">
-        Showing {filtered.length} of {leads.length} leads.{notice ? ` ${notice}` : ''}
-      </p>
-
-      <div className="admin-layout">
-        <LeadTable leads={filtered} today={today} selectedId={selectedId} onSelect={(id) => setPanel({ kind: 'detail', id })} />
-        <div className="admin-side">
-          {panel.kind === 'add' ? (
-            <LeadForm
-              key="add"
-              mode="add"
-              initial={emptyLeadInput()}
-              onSubmit={saveLead}
-              onCancel={() => setPanel({ kind: 'none' })}
-              onError={handleError}
-            />
-          ) : null}
-          {panel.kind === 'edit' && selected ? (
-            <LeadForm
-              key={`edit-${selected.id}`}
-              mode="edit"
-              initial={leadToInput(selected)}
-              onSubmit={saveLead}
-              onCancel={() => setPanel({ kind: 'detail', id: selected.id })}
-              onError={handleError}
-            />
-          ) : null}
-          {panel.kind === 'detail' && selected ? (
-            <LeadDetail
-              key={selected.id}
-              lead={selected}
-              client={client}
-              today={today}
-              onEdit={() => setPanel({ kind: 'edit', id: selected.id })}
-              onClose={() => setPanel({ kind: 'none' })}
-              onDeleted={(id) => {
-                setLeads((list) => list.filter((l) => l.id !== id));
-                setPanel({ kind: 'none' });
-                setNotice(`Deleted ${selected.organization}.`);
-              }}
-              onLeadUpdated={replaceLead}
-              onError={handleError}
-            />
-          ) : null}
-        </div>
+        ))}
       </div>
 
-      <ImportPanel client={client} onImported={() => setReloadKey((k) => k + 1)} onError={handleError} />
+      {/* Kept mounted while hidden so an open form or import preview survives a tab switch. */}
+      <div id={`${uid}-panel-leads`} role="tabpanel" aria-labelledby={`${uid}-tab-leads`} hidden={tab !== 'leads'}>
+        <Dashboard leads={leads} today={today} />
+
+        <section className="admin-toolbar" aria-label="Filter leads">
+          <div className="admin-field">
+            <label htmlFor={`${uid}-type`}>Type</label>
+            <select id={`${uid}-type`} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as LeadType | '')}>
+              <option value="">All types</option>
+              {LEAD_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {LEAD_TYPE_LABELS[t]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="admin-field">
+            <label htmlFor={`${uid}-status`}>Status</label>
+            <select id={`${uid}-status`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as LeadStatus | '')}>
+              <option value="">All statuses</option>
+              {LEAD_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {LEAD_STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="admin-field admin-field--grow">
+            <label htmlFor={`${uid}-search`}>Search</label>
+            <input
+              id={`${uid}-search`}
+              type="search"
+              placeholder="Organization, contact or email"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="admin-actions">
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={() => {
+                setNotice('');
+                setPanel({ kind: 'add' });
+              }}
+            >
+              Add lead
+            </button>
+            <button type="button" className="admin-button" onClick={exportCsv} disabled={filtered.length === 0}>
+              Export CSV
+            </button>
+          </div>
+        </section>
+
+        <p className="admin-count" role="status">
+          Showing {filtered.length} of {leads.length} leads.{notice ? ` ${notice}` : ''}
+        </p>
+
+        <div className="admin-layout">
+          <LeadTable leads={filtered} today={today} selectedId={selectedId} onSelect={(id) => setPanel({ kind: 'detail', id })} />
+          <div className="admin-side">
+            {panel.kind === 'add' ? (
+              <LeadForm
+                key="add"
+                mode="add"
+                initial={emptyLeadInput()}
+                onSubmit={saveLead}
+                onCancel={() => setPanel({ kind: 'none' })}
+                onError={handleError}
+              />
+            ) : null}
+            {panel.kind === 'edit' && selected ? (
+              <LeadForm
+                key={`edit-${selected.id}`}
+                mode="edit"
+                initial={leadToInput(selected)}
+                onSubmit={saveLead}
+                onCancel={() => setPanel({ kind: 'detail', id: selected.id })}
+                onError={handleError}
+              />
+            ) : null}
+            {panel.kind === 'detail' && selected ? (
+              <LeadDetail
+                key={selected.id}
+                lead={selected}
+                client={client}
+                today={today}
+                onEdit={() => setPanel({ kind: 'edit', id: selected.id })}
+                onClose={() => setPanel({ kind: 'none' })}
+                onDeleted={(id) => {
+                  setLeads((list) => list.filter((l) => l.id !== id));
+                  setPanel({ kind: 'none' });
+                  setNotice(`Deleted ${selected.organization}.`);
+                }}
+                onLeadUpdated={replaceLead}
+                onError={handleError}
+              />
+            ) : null}
+          </div>
+        </div>
+
+        <ImportPanel client={client} onImported={() => setReloadKey((k) => k + 1)} onError={handleError} />
+      </div>
+      <div id={`${uid}-panel-waitlist`} role="tabpanel" aria-labelledby={`${uid}-tab-waitlist`} hidden={tab !== 'waitlist'}>
+        {tab === 'waitlist' ? <WaitlistPanel client={waitlistClient} today={today} onAuthError={handleError} /> : null}
+      </div>
     </div>
   );
 };

@@ -8,6 +8,7 @@ interface NavbarProps {
 
 const coreMenuItems = [
   { label: 'Ministries', href: '/for-ministries' },
+  { label: 'Agent Kit', href: '/agent-kit' },
   { label: 'Pricing', href: '/pricing' },
   { label: 'Work', href: '/work' },
   { label: 'About', href: '/about' },

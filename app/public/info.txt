@@ -28,6 +28,8 @@ ALL PAGES
 * .NET Modernization Services: https://kingdavidconsulting.com/dotnet-modernization
 * Technology Consulting for Ministries: https://kingdavidconsulting.com/for-ministries
 * Azure Cost Optimization: https://kingdavidconsulting.com/azure-cost-optimization
+* Agent Kit: https://kingdavidconsulting.com/agent-kit
+* Privacy: https://kingdavidconsulting.com/privacy
 
 CONTACT
 Contact form: https://kingdavidconsulting.com/contact

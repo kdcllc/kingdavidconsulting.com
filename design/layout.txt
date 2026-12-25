@@ -19,6 +19,7 @@ naming typescript dir kebab-case
 tests typescript *.test.ts  # detected
 tests typescript *.test.tsx  # detected
 tests typescript app/src/test/
+tests typescript app/e2e/
 
 exclude **/node_modules/
 exclude **/dist/

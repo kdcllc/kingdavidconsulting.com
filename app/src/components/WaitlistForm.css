@@ -1,0 +1,37 @@
+.waitlist-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  border: 0;
+}
+
+.waitlist-form__group legend {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.waitlist-form__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.waitlist-form__option input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.25rem;
+  accent-color: var(--primary-color);
+}
+
+.waitlist-form__option input:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Focusing the thank-you block must not scroll it under the sticky header (same offset as `section`). */
+.waitlist-form__sent {
+  scroll-margin-top: 110px;
+}
