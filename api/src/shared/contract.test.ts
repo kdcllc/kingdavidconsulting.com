@@ -36,9 +36,11 @@ describe('constants', () => {
       'dotnet-modernization',
       'cost-optimization',
       'ministries',
+      'privacy',
       'other',
     ]);
-    expect(TOPICS[7].label).toBe('Something else');
+    expect(TOPICS.find((t) => t.id === 'privacy')?.label).toBe('Privacy request');
+    expect(TOPICS.at(-1)).toEqual({ id: 'other', label: 'Something else' });
     expect(DEFAULT_TOPIC).toBe('other');
   });
   it('exposes limits, honeypot, endpoint and status', () => {
@@ -142,6 +144,7 @@ describe('normalizeEmail / isEmail / isTopicId', () => {
   });
   it('checks topic ids', () => {
     expect(isTopicId('other')).toBe(true);
+    expect(isTopicId('privacy')).toBe(true);
     expect(isTopicId('nope')).toBe(false);
     expect(isTopicId(undefined)).toBe(false);
   });

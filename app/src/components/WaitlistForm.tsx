@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AGENT_KIT_THANK_YOU } from '../content/agentKit';
+import { AGENT_KIT_FORM_INTRO, AGENT_KIT_THANK_YOU } from '../content/agentKit';
 import { CHALLENGE_ENDPOINT, CHALLENGE_LIMITS, isChallengeResponse, parseChallengeAnswer } from '../site/contactContract';
 import {
   AGENT_STAGES,
@@ -261,6 +261,10 @@ const WaitlistForm = () => {
   }
 
   const sending = status === 'sending';
+  // The "new question" messages are wrong when that question failed to load: only the load error shows then.
+  const questionMissing = newQuestion && challenge.state === 'unavailable';
+  const challengeError = questionMissing ? undefined : errors.challenge;
+  const showInvalidNotice = status === 'invalid' && !(questionMissing && Object.keys(errors).every((field) => field === 'challenge'));
   const ready = challenge.state === 'ready';
   const errorId = (field: FieldName) => `${fid(field)}-error`;
   const invalidProps = (field: FieldName) => ({
@@ -305,7 +309,7 @@ const WaitlistForm = () => {
   );
 
   // After a rate limit or server error the answer is cleared without a field error: say why.
-  const challengeHintId = newQuestion && !errors.challenge ? `${fid('challenge')}-hint` : undefined;
+  const challengeHintId = newQuestion && !questionMissing && !errors.challenge ? `${fid('challenge')}-hint` : undefined;
   const goalCounterId = `${fid('goal')}-counter`;
 
   return (
@@ -313,6 +317,7 @@ const WaitlistForm = () => {
       className="contact-form waitlist-form"
       method="post"
       action={WAITLIST_ENDPOINT}
+      aria-label={AGENT_KIT_FORM_INTRO.heading}
       onSubmit={onSubmit}
       noValidate={hydrated}
       aria-busy={sending}
@@ -413,7 +418,8 @@ const WaitlistForm = () => {
         </label>
         <input
           {...fieldProps('challenge')}
-          aria-describedby={errors.challenge ? errorId('challenge') : challengeHintId}
+          aria-invalid={challengeError ? true : undefined}
+          aria-describedby={challengeError ? errorId('challenge') : challengeHintId}
           ref={answerRef}
           name={CHALLENGE_ANSWER_FIELD}
           type="text"
@@ -431,7 +437,7 @@ const WaitlistForm = () => {
             {NEW_QUESTION_TEXT}
           </p>
         )}
-        {fieldError('challenge')}
+        {challengeError && fieldError('challenge')}
       </div>
 
       <div className="contact-form__trap" aria-hidden="true">
@@ -448,7 +454,7 @@ const WaitlistForm = () => {
         />
       </div>
 
-      <div aria-live="polite">{status === 'invalid' && <p className="contact-form__notice">Please check the highlighted fields.</p>}</div>
+      <div aria-live="polite">{showInvalidNotice && <p className="contact-form__notice">Please check the highlighted fields.</p>}</div>
       {challenge.state === 'unavailable' && (
         <p className="contact-form__notice" role="alert">
           We could not load the quick check.{' '}

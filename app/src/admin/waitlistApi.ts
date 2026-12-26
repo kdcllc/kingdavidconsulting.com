@@ -1,9 +1,10 @@
 // Typed fetch client for the waitlist admin routes, built only from the shared waitlist contract.
 // Errors and sign-in handling match the outreach client in api.ts.
-import { ApiError, LOGIN_URL, NotAuthorizedError, SignedOutError, ValidationError } from './api';
+import { ApiError, NotAuthorizedError, ValidationError, createSignedOutHandler } from './api';
 import type { FetchLike } from './api';
 import { WAITLIST_ADMIN_ENDPOINTS } from './waitlistContract';
 import type {
+  WaitlistDeleteResponse,
   WaitlistEntry,
   WaitlistEntryResponse,
   WaitlistListResponse,
@@ -23,6 +24,8 @@ export interface WaitlistClient {
   updateEntry(id: string, patch: WaitlistUpdate): Promise<WaitlistEntry>;
   /** Copies the entry into outreach leads; `created` is false when the lead already existed. */
   promoteEntry(id: string): Promise<WaitlistPromoteResponse>;
+  /** Permanently deletes the entry; any outreach lead copied from it is kept. Throws the same errors as the other calls. */
+  deleteWaitlistEntry(id: string): Promise<WaitlistDeleteResponse>;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -35,23 +38,14 @@ const readJson = async (res: Response): Promise<unknown> => {
   }
 };
 
-const defaultNavigate = (url: string): void => {
-  window.location.assign(url);
-};
-
 export function createWaitlistClient(options: WaitlistClientOptions = {}): WaitlistClient {
   const doFetch: FetchLike = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
-  const navigate = options.navigate ?? defaultNavigate;
+  const signedOut = createSignedOutHandler(options.navigate);
 
-  const signedOut = (): never => {
-    navigate(LOGIN_URL);
-    throw new SignedOutError();
-  };
-
-  async function sendJson<T>(method: 'GET' | 'POST' | 'PATCH', url: string, body?: unknown): Promise<T> {
+  async function sendJson<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     const init: RequestInit = { method, credentials: 'same-origin', redirect: 'manual', headers };
-    if (method !== 'GET') {
+    if (method === 'POST' || method === 'PATCH') {
       headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body ?? {});
     }
@@ -87,6 +81,9 @@ export function createWaitlistClient(options: WaitlistClientOptions = {}): Waitl
     },
     async promoteEntry(id) {
       return sendJson<WaitlistPromoteResponse>('POST', WAITLIST_ADMIN_ENDPOINTS.promote(id));
+    },
+    async deleteWaitlistEntry(id) {
+      return sendJson<WaitlistDeleteResponse>('DELETE', WAITLIST_ADMIN_ENDPOINTS.entry(id));
     },
   };
 }

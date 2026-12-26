@@ -1,6 +1,7 @@
 // Wiring test for the outreach registrations in api/src/index.ts: real handlers + mocked Azure SDKs.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OUTREACH_FUNCTION_ROUTES } from '../../shared/outreach.js';
+import { WAITLIST_FUNCTION_ROUTES } from '../../shared/waitlist.js';
 
 type Res = { status: number; headers?: Record<string, string>; jsonBody?: unknown };
 type Handler = (req: unknown, ctx: unknown) => Promise<Res>;
@@ -120,6 +121,11 @@ describe('outreach function wiring', () => {
     expect(r('outreach-import')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.import });
     expect(r('outreach-emailPreview')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.emailPreview });
     expect(r('outreach-email')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: OUTREACH_FUNCTION_ROUTES.email });
+    expect(r('outreach-waitlist-entry')).toEqual({
+      methods: ['PATCH', 'DELETE'],
+      authLevel: 'anonymous',
+      route: WAITLIST_FUNCTION_ROUTES.entry,
+    });
     expect(r('unsubscribe')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'unsubscribe' });
     expect(r('oauth-register')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'oauth/register' });
     expect(r('oauth-authorize')).toEqual({ methods: ['GET', 'POST'], authLevel: 'anonymous', route: 'oauth/authorize' });

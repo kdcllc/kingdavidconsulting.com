@@ -9,6 +9,7 @@ export const TOPICS = [
   { id: 'dotnet-modernization', label: '.NET modernization' },
   { id: 'cost-optimization', label: 'Azure cost optimization' },
   { id: 'ministries', label: 'Ministries and nonprofits' },
+  { id: 'privacy', label: 'Privacy request' },
   { id: 'other', label: 'Something else' },
 ] as const;
 

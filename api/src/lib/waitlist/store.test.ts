@@ -14,6 +14,13 @@ function fakeTable() {
     async upsertEntity(e) {
       rows.set(String(e.rowKey), { ...e });
     },
+    async createEntity(e) {
+      if (rows.has(String(e.rowKey))) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+      rows.set(String(e.rowKey), { ...e });
+    },
+    async deleteEntity(_pk, rk) {
+      if (!rows.delete(String(rk))) throw Object.assign(new Error('nf'), { statusCode: 404 });
+    },
     async *listEntities() {
       yield* rows.values();
     },
@@ -76,6 +83,39 @@ describe('waitlist store', () => {
       score: scoreWaitlist(next).score,
       submissions: 2,
     });
+  });
+
+  it('treats a create conflict as a repeat sign-up, merging into the row that won', async () => {
+    const { rows, table } = fakeTable();
+    const store = createWaitlistStore({ table });
+    const create = table.createEntity.bind(table);
+    table.createEntity = async (e) => {
+      await create({ ...e, createdAt: 'T0', status: 'contacted', submissions: 1 }); // the concurrent winner
+      await create(e);
+    };
+    const { entry, existed } = await store.upsertSignup(input, scored, 'T1');
+    expect(existed).toBe(true);
+    expect(rows.size).toBe(1);
+    expect(entry).toMatchObject({ createdAt: 'T0', updatedAt: 'T1', status: 'contacted', submissions: 2 });
+    expect(await store.get(entry.id)).toEqual(entry);
+  });
+
+  it('throws a create error other than 409 without writing', async () => {
+    const { rows, table } = fakeTable();
+    table.createEntity = () => Promise.reject(Object.assign(new Error('boom'), { statusCode: 500 }));
+    await expect(createWaitlistStore({ table }).upsertSignup(input, scored, 'T1')).rejects.toThrow('boom');
+    expect(rows.size).toBe(0);
+  });
+
+  it('deletes an entry, answers false for a missing one and throws other errors', async () => {
+    const { rows, table } = fakeTable();
+    const store = createWaitlistStore({ table });
+    const { entry } = await store.upsertSignup(input, scored, 'T1');
+    expect(await store.deleteEntry(entry.id)).toBe(true);
+    expect(rows.size).toBe(0);
+    expect(await store.deleteEntry(entry.id)).toBe(false);
+    table.deleteEntity = () => Promise.reject(Object.assign(new Error('boom'), { statusCode: 500 }));
+    await expect(store.deleteEntry(entry.id)).rejects.toThrow('boom');
   });
 
   it('reads corrupt tools and tags as empty lists', async () => {

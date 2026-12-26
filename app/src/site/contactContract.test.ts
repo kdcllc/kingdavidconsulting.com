@@ -13,7 +13,7 @@ import {
 
 describe('contactContract re-export', () => {
   it('resolves the shared contract at runtime', () => {
-    expect(TOPICS).toHaveLength(8);
+    expect(TOPICS).toHaveLength(9);
     expect(CONTACT_ENDPOINT).toBe('/api/contact');
     expect(validateContact({}).ok).toBe(false);
   });

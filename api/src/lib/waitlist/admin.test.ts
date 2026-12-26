@@ -3,7 +3,7 @@ import { LEAD_LIMITS, type Lead, type LeadInput } from '../../shared/outreach.js
 import type { WaitlistEntry } from '../../shared/waitlist.js';
 import type { Req } from '../http.js';
 import type { OutreachStore } from '../outreach/store.js';
-import { handleWaitlistList, handleWaitlistPromote, handleWaitlistUpdate, type WaitlistAdminDeps } from './admin.js';
+import { handleWaitlistEntry, handleWaitlistList, handleWaitlistPromote, handleWaitlistUpdate, type WaitlistAdminDeps } from './admin.js';
 import type { WaitlistStore } from './store.js';
 
 const NOW = Date.parse('2026-12-20T12:00:00.000Z');
@@ -71,6 +71,7 @@ function setup(entries: WaitlistEntry[] = [makeEntry()], leads: Lead[] = []) {
     list: vi.fn(async () => [...rows.values()]),
     get: vi.fn(async (id: string) => rows.get(id) ?? null),
     save: vi.fn(async (e: WaitlistEntry) => void rows.set(e.id, e)),
+    deleteEntry: vi.fn(async (id: string) => rows.delete(id)),
   } satisfies WaitlistStore;
   const outreach = {
     listLeads: vi.fn(async () => [...leads]),
@@ -90,6 +91,7 @@ const HANDLERS = [
   ['list', handleWaitlistList, 'GET'],
   ['update', handleWaitlistUpdate, 'PATCH'],
   ['promote', handleWaitlistPromote, 'POST'],
+  ['delete', handleWaitlistEntry, 'DELETE'],
 ] as const;
 
 describe.each(HANDLERS)('waitlist admin %s: guards', (_name, handle, method) => {
@@ -110,7 +112,7 @@ describe.each(HANDLERS)('waitlist admin %s: guards', (_name, handle, method) => 
 
   it('answers 405 for the wrong method without touching a store', async () => {
     const { deps } = setup();
-    expect((await handle(req('DELETE'), { id: ID }, deps)).status).toBe(405);
+    expect((await handle(req('PUT'), { id: ID }, deps)).status).toBe(405);
     expect(deps.getWaitlist).not.toHaveBeenCalled();
   });
 
@@ -126,9 +128,12 @@ describe.each(HANDLERS)('waitlist admin %s: guards', (_name, handle, method) => 
     const boom = Object.assign(new Error('ada@acme.example'), { statusCode: 503 });
     waitlist.list.mockRejectedValue(boom);
     waitlist.get.mockRejectedValue(boom);
+    waitlist.deleteEntry.mockRejectedValue(boom);
     const res = await handle(req(method, { status: 'closed' }), { id: ID }, deps);
     expect(res.status).toBe(500);
-    expect(deps.log.mock.calls).toEqual([['waitlist admin: storage error', method === 'GET' ? 'list' : 'get', 503]]);
+    expect(deps.log.mock.calls).toEqual([
+      ['waitlist admin: storage error', ({ GET: 'list', DELETE: 'delete' } as Record<string, string>)[method] ?? 'get', 503],
+    ]);
   });
 });
 
@@ -182,6 +187,34 @@ describe('waitlist admin update', () => {
     expect((await handleWaitlistUpdate(req('PATCH', { status: 'closed' }, { headers }), { id: ID }, deps)).status).toBe(415);
     expect((await handleWaitlistUpdate(req('PATCH', undefined, { text: '{' }), { id: ID }, deps)).status).toBe(400);
     expect(waitlist.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('waitlist admin delete', () => {
+  const remove = (s: ReturnType<typeof setup>, id: string | undefined = ID) => handleWaitlistEntry(req('DELETE'), { id }, s.deps);
+
+  it('removes the entry, answers 200 and leaves the outreach leads alone', async () => {
+    const s = setup([makeEntry({ promotedLeadId: 'lead-1' })], [makeLead()]);
+    const res = await remove(s);
+    expect(res).toMatchObject({ status: 200, headers: { 'Cache-Control': 'no-store' } });
+    expect(res.jsonBody).toEqual({ ok: true });
+    expect(s.rows.size).toBe(0);
+    expect(s.deps.getOutreach).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for an unknown id and 400 for a bad one', async () => {
+    const s = setup([]);
+    expect((await remove(s)).status).toBe(404);
+    expect((await remove(s, 'nope')).status).toBe(400);
+    expect(s.waitlist.deleteEntry).toHaveBeenCalledExactlyOnceWith(ID);
+  });
+
+  it('routes PATCH on the same entry function to the update', async () => {
+    const s = setup();
+    const res = await handleWaitlistEntry(req('PATCH', { status: 'closed' }), { id: ID }, s.deps);
+    expect(res.status).toBe(200);
+    expect(s.rows.get(ID)!.status).toBe('closed');
+    expect(s.waitlist.deleteEntry).not.toHaveBeenCalled();
   });
 });
 
@@ -250,6 +283,15 @@ describe('waitlist admin promote', () => {
     expect(res.jsonBody).toMatchObject({ leadId: 'lead-1', created: false });
     expect(s.outreach.createLead).not.toHaveBeenCalled();
     expect(s.waitlist.save).not.toHaveBeenCalled();
+  });
+
+  it('replaces a stale promotedLeadId with the lead that matches the email', async () => {
+    const s = setup([makeEntry({ promotedLeadId: 'gone', status: 'contacted' })], [makeLead()]);
+    const res = await promote(s);
+    expect(res.status).toBe(200);
+    expect(res.jsonBody).toMatchObject({ leadId: 'lead-1', created: false, entry: { promotedLeadId: 'lead-1' } });
+    expect(s.rows.get(ID)).toMatchObject({ promotedLeadId: 'lead-1', updatedAt: NOW_ISO });
+    expect(s.outreach.createLead).not.toHaveBeenCalled();
   });
 
   it('creates a new lead when the promoted one was deleted', async () => {

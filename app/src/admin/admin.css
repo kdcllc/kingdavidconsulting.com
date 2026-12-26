@@ -587,3 +587,11 @@
   background: #dfe8ef;
   color: #1f3a52;
 }
+
+.admin-page .admin-confirm {
+  margin-top: 1rem;
+}
+
+.admin-page .admin-confirm p {
+  overflow-wrap: anywhere;
+}

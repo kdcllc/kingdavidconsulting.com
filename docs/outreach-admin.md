@@ -17,7 +17,9 @@ below describes the Outreach leads tab.
   Opening an entry shows every answer; you can edit its status, outcome and notes. **Export CSV** downloads
   `waitlist-YYYY-MM-DD.csv` of the filtered list. **Copy to outreach leads** creates a lead with source
   `waitlist`. If a lead already exists for the entry (the one it was copied to earlier, or one with the same
-  email), no new lead is made. See [waitlist.md](waitlist.md).
+  email), no new lead is made. **Delete** removes an entry permanently after you confirm on the page; an
+  outreach lead copied from it is kept. The tab still works when the outreach leads list fails to load.
+  Retention is manual; see [waitlist.md](waitlist.md).
 - **Dashboard**: a count of leads per status and a "Follow-ups due" count (leads whose next follow-up date
   is today or earlier and whose status is not won, lost or do not contact).
 - **Lead table**: organization, type, contact, country, status, last contacted and next follow-up. Filter by
@@ -65,6 +67,7 @@ below describes the Outreach leads tab.
 | `/api/outreach/leads/{id}/email` | POST | Send that email to the lead and log it → `201` with the log entry and the updated lead. |
 | `/api/outreach/waitlist` | GET | List waitlist sign-ups (newest first). |
 | `/api/outreach/waitlist/{id}` | PATCH | Update an entry's status, outcome or notes. |
+| `/api/outreach/waitlist/{id}` | DELETE | Delete an entry → `200` `{ ok: true }`. A copied lead is kept. |
 | `/api/outreach/waitlist/{id}/promote` | POST | Copy an entry to the outreach leads → `201` with `created: true`, or `200` with the existing lead and `created: false`. |
 | `/api/unsubscribe?t=<token>` | GET, POST | Public unsubscribe page (no sign-in). GET asks to confirm; POST marks the lead do not contact. |
 
@@ -83,8 +86,7 @@ accept it; nothing is logged) and `503` `email_not_configured` (an outreach emai
 
 The waitlist routes need the same `admin` role. Their shapes are in
 [`api/src/shared/waitlist.ts`](../api/src/shared/waitlist.ts). They answer `404` for an unknown entry, and
-`503` when storage is not configured: they need `STORAGE_CONNECTION_STRING`, `IP_HASH_SALT` and
-`CHALLENGE_SECRET`.
+`503` when storage is not configured: they need only `STORAGE_CONNECTION_STRING`.
 
 ## Tables
 
@@ -237,8 +239,10 @@ API itself.
 sign-in page, which then redirects to Microsoft's sign-in on another origin. The admin client sends its
 requests with `redirect: 'manual'`, so it sees an `opaqueredirect` response (or a network `TypeError`, or a
 plain `401` from the API itself) and treats all three as "signed out": it moves the whole page to
-`/.auth/login/aad?post_login_redirect_uri=/admin` instead of showing an error. Today only the admin routes
-require a role, so public pages never produce a `401`.
+`/.auth/login/aad?post_login_redirect_uri=/admin` instead of showing an error. To avoid a sign-in loop, it
+redirects at most once per 2 minutes (recorded in `sessionStorage` under `kdc.admin.loginRedirectAt`);
+otherwise the page shows "Your session could not be confirmed. Sign in again." with a link. Today only the
+admin routes require a role, so public pages never produce a `401`.
 
 ## Owner steps (one time)
 

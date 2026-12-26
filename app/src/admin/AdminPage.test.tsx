@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import AdminPage from './AdminPage';
 import { createOutreachClient } from './api';
 import type { WaitlistClient } from './waitlistApi';
+import type { WaitlistEntry } from './waitlistContract';
 import { OUTREACH_ENDPOINTS } from './outreachContract';
 import type { Activity, Lead } from './outreachContract';
 import { defined } from '../test/defined';
@@ -83,6 +84,7 @@ const calls = (method: string, url?: string) =>
 beforeEach(() => {
   api = defaultApi;
   fetchMock.mockClear();
+  window.sessionStorage.clear();
   vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -189,6 +191,81 @@ describe('AdminPage', () => {
     render(<AdminPage today={TODAY} client={createOutreachClient({ navigate })} />);
     expect(await screen.findByText(/Your session has ended/)).toBeInTheDocument();
     expect(navigate).toHaveBeenCalledWith('/.auth/login/aad?post_login_redirect_uri=/admin');
+  });
+
+  it('shows a sign-in link instead of redirecting again right after a redirect', async () => {
+    api = () => json(401);
+    const navigate = vi.fn();
+    const client = createOutreachClient({ navigate });
+    const first = render(<AdminPage today={TODAY} client={client} />);
+    expect(await screen.findByText(/Your session has ended/)).toBeInTheDocument();
+    first.unmount();
+
+    render(<AdminPage today={TODAY} client={client} />);
+    expect(await screen.findByText(/Your session could not be confirmed/)).toHaveTextContent(
+      'Your session could not be confirmed. Sign in again.',
+    );
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/.auth/login/aad?post_login_redirect_uri=/admin');
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  const waitlistStub = (): WaitlistClient => ({
+    listEntries: vi.fn().mockResolvedValue([]),
+    updateEntry: vi.fn(),
+    promoteEntry: vi.fn(),
+    deleteWaitlistEntry: vi.fn(),
+  });
+
+  it.each([
+    ['failed', () => json(500, { error: 'storage' }), 'Could not load the leads. Please try again.'],
+    ['is pending', () => new Promise<Response>(() => {}), 'Loading leads…'],
+  ])('keeps the Waitlist tab usable when the leads request %s', async (_name, response, message) => {
+    api = response;
+    render(<AdminPage today={TODAY} waitlistClient={waitlistStub()} />);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Waitlist' }));
+    expect(await screen.findByText('No waitlist entries yet.')).toBeInTheDocument();
+  });
+
+  it('reloads the outreach leads after an entry is copied from the waitlist', async () => {
+    const entry: WaitlistEntry = {
+      id: 'w1',
+      name: 'Wendy',
+      email: 'wendy@new.org',
+      orgType: 'ministry',
+      agentStage: 'experimenting',
+      tools: ['cursor'],
+      help: 'workshop',
+      goal: 'goal',
+      start: '',
+      budget: '',
+      source: { ref: '', utmSource: '', utmCampaign: '' },
+      score: 3,
+      tier: 'cool',
+      tags: [],
+      status: 'new',
+      outcome: '',
+      notes: '',
+      consentAt: '2026-12-01T00:00:00.000Z',
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      submissions: 1,
+      promotedLeadId: '',
+    };
+    let leads = LEADS;
+    api = (url, init) => (url === OUTREACH_ENDPOINTS.leads ? json(200, { leads }) : defaultApi(url, init));
+    const promoteEntry = vi.fn(async () => {
+      leads = [...LEADS, makeLead({ id: 'l9', organization: 'Copied Org' })];
+      return { entry: { ...entry, promotedLeadId: 'l9' }, leadId: 'l9', created: true };
+    });
+    render(<AdminPage today={TODAY} waitlistClient={{ ...waitlistStub(), listEntries: async () => [entry], promoteEntry }} />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('tab', { name: 'Waitlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Wendy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to outreach leads' }));
+    await screen.findByText('Lead created');
+    fireEvent.click(screen.getByRole('tab', { name: 'Outreach leads' }));
+    expect(await screen.findByRole('button', { name: 'Copied Org' })).toBeInTheDocument();
   });
 
   it('shows an error with Try again on a server error', async () => {
@@ -410,7 +487,7 @@ describe('AdminPage', () => {
 
   it('switches to the waitlist tab with the injected client and back again', async () => {
     const listEntries = vi.fn().mockResolvedValue([]);
-    const waitlistClient: WaitlistClient = { listEntries, updateEntry: vi.fn(), promoteEntry: vi.fn() };
+    const waitlistClient: WaitlistClient = { listEntries, updateEntry: vi.fn(), promoteEntry: vi.fn(), deleteWaitlistEntry: vi.fn() };
     render(<AdminPage today={TODAY} waitlistClient={waitlistClient} />);
     await screen.findByRole('table');
 

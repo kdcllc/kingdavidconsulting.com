@@ -2,10 +2,12 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { PRIVACY_CONTACT_LINK_TEXT, PRIVACY_SECTIONS, PRIVACY_UPDATED } from '../content/privacy';
 
+const CONTACT_PATH = '/contact?topic=privacy';
+
 const withContactLinks = (paragraph: string) =>
   paragraph.split(PRIVACY_CONTACT_LINK_TEXT).map((part, index) => (
     <Fragment key={index}>
-      {index > 0 && <Link to="/contact">{PRIVACY_CONTACT_LINK_TEXT}</Link>}
+      {index > 0 && <Link to={CONTACT_PATH}>{PRIVACY_CONTACT_LINK_TEXT}</Link>}
       {part}
     </Fragment>
   ));
@@ -27,7 +29,7 @@ export const PrivacyPage = () => (
           </section>
         ))}
         <p>
-          <Link to="/contact">Use the contact form</Link>
+          <Link to={CONTACT_PATH}>Use the contact form</Link>
         </p>
       </div>
     </div>

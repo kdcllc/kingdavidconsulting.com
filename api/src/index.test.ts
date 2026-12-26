@@ -1,10 +1,21 @@
 // Entry-point wiring tests: the Azure SDKs are mocked, so no client is built for real and nothing hits the network.
+import type { EmailMessage } from '@azure/communication-email';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createChallenge } from './lib/challenge.js';
 
 type Handler = (req: unknown, ctx: unknown) => Promise<{ status?: number; jsonBody?: unknown; headers?: unknown; body?: unknown }>;
 const registered = new Map<string, { handler: Handler; methods: string[]; route: string }>();
 const createTable = vi.fn().mockResolvedValue({});
-const fromConnectionString = vi.fn((_cs: string, _name: string) => ({ createTable }));
+const notFound = () => Promise.reject(Object.assign(new Error('nf'), { statusCode: 404 }));
+const fromConnectionString = vi.fn((_cs: string, _name: string) => ({
+  createTable,
+  getEntity: notFound,
+  createEntity: async () => {},
+  upsertEntity: async () => {},
+  deleteEntity: notFound,
+  async *listEntities() {},
+}));
+const beginSend = vi.fn(async (_m: EmailMessage) => ({}));
 const emailCtor = vi.fn();
 
 vi.mock('@azure/functions', () => ({
@@ -20,10 +31,12 @@ vi.mock('@azure/communication-email', () => ({
     constructor(...a: unknown[]) {
       emailCtor(...a);
     }
+    beginSend = beginSend;
   },
 }));
 
 const ENV_KEYS = ['ACS_CONNECTION_STRING', 'STORAGE_CONNECTION_STRING', 'MAIL_FROM', 'CONTACT_TO', 'IP_HASH_SALT', 'CHALLENGE_SECRET'];
+const OPTIONAL_KEYS = ['OUTREACH_MAIL_FROM', 'OUTREACH_REPLY_TO', 'OUTREACH_POSTAL_ADDRESS', 'SITE_ORIGIN'];
 const savedEnv = { ...process.env };
 const ctx = { log: vi.fn() };
 const request = (method: string, text = '{}') => ({
@@ -50,7 +63,8 @@ beforeEach(() => {
   fromConnectionString.mockClear();
   emailCtor.mockClear();
   ctx.log.mockClear();
-  for (const k of ENV_KEYS) delete process.env[k];
+  beginSend.mockClear();
+  for (const k of [...ENV_KEYS, ...OPTIONAL_KEYS]) delete process.env[k];
 });
 afterEach(() => {
   process.env = { ...savedEnv };
@@ -125,5 +139,96 @@ describe('waitlist handler setup', () => {
     expect(ctx.log).toHaveBeenCalledWith('missing app setting(s): STORAGE_CONNECTION_STRING, IP_HASH_SALT, CHALLENGE_SECRET');
     expect(fromConnectionString).not.toHaveBeenCalled();
     expect(emailCtor).not.toHaveBeenCalled();
+  });
+});
+
+describe('waitlist sender settings', () => {
+  const REQUIRED_ENV = {
+    ACS_CONNECTION_STRING: 'x',
+    STORAGE_CONNECTION_STRING: 'x',
+    IP_HASH_SALT: 'salt',
+    CHALLENGE_SECRET: 'secret',
+    MAIL_FROM: 'from@example.test',
+    CONTACT_TO: 'inbox@example.test',
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Signs up once with a solved challenge and returns the confirmation message. */
+  async function confirmation(env: Record<string, string>): Promise<EmailMessage> {
+    Object.assign(process.env, REQUIRED_ENV, env);
+    await load();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { token } = createChallenge({ secret: 'secret', now: Date.now(), randomInt: (min) => min }); // 1 plus 1
+    vi.setSystemTime(Date.now() + 3001);
+    const body = {
+      name: 'Ada',
+      email: 'ada@example.com',
+      orgType: 'biz_51_500',
+      agentStage: 'team_no_rules',
+      tools: ['cursor'],
+      help: 'adoption_sprint',
+      goal: 'Ship',
+      consent: true,
+      challengeToken: token,
+      challengeAnswer: '2',
+    };
+    const res = await registered.get('waitlist')!.handler(request('POST', JSON.stringify(body)), ctx);
+    expect(res.status).toBe(200);
+    const message = beginSend.mock.calls[0]![0];
+    expect(message.recipients.to?.[0]?.address).toBe('ada@example.com');
+    return message;
+  }
+
+  it('sends the confirmation from OUTREACH_MAIL_FROM with OUTREACH_REPLY_TO when set', async () => {
+    const m = await confirmation({ OUTREACH_MAIL_FROM: 'hello@example.test', OUTREACH_REPLY_TO: 'reply@example.test' });
+    expect(m.senderAddress).toBe('hello@example.test');
+    expect(m.replyTo?.[0]?.address).toBe('reply@example.test');
+  });
+
+  it('falls back to MAIL_FROM and CONTACT_TO', async () => {
+    const m = await confirmation({});
+    expect(m.senderAddress).toBe('from@example.test');
+    expect(m.replyTo?.[0]?.address).toBe('inbox@example.test');
+  });
+
+  it('answers 413 to an oversized body without building a client', async () => {
+    Object.assign(process.env, REQUIRED_ENV);
+    await load();
+    const res = await registered.get('waitlist')!.handler(request('POST', 'x'.repeat(33 * 1024)), ctx);
+    expect(res).toMatchObject({ status: 413, jsonBody: { ok: false, error: 'invalid' } });
+    expect(fromConnectionString).not.toHaveBeenCalled();
+  });
+});
+
+describe('waitlist admin setup', () => {
+  const admin = (method: string) => {
+    const req = request(method, '{"status":"closed"}');
+    req.headers.set('x-ms-client-principal', Buffer.from(JSON.stringify({ userRoles: ['admin'] })).toString('base64'));
+    return { ...req, params: { id: 'a'.repeat(64) } };
+  };
+
+  it('works with only STORAGE_CONNECTION_STRING set', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    const list = await registered.get('outreach-waitlist-list')!.handler(admin('GET'), ctx);
+    expect(list).toMatchObject({ status: 200, jsonBody: { entries: [] } });
+    // The fake table is empty, so 404 shows each handler reached the store.
+    for (const [name, method] of [
+      ['outreach-waitlist-entry', 'PATCH'],
+      ['outreach-waitlist-entry', 'DELETE'],
+      ['outreach-waitlist-promote', 'POST'],
+    ] as const) {
+      expect((await registered.get(name)!.handler(admin(method), ctx)).status, `${method} ${name}`).toBe(404);
+    }
+    expect(ctx.log).not.toHaveBeenCalledWith(expect.stringContaining('missing app setting'));
+  });
+
+  it('answers 503 without STORAGE_CONNECTION_STRING', async () => {
+    await load();
+    const res = await registered.get('outreach-waitlist-list')!.handler(admin('GET'), ctx);
+    expect(res.status).toBe(503);
+    expect(fromConnectionString).not.toHaveBeenCalled();
   });
 });

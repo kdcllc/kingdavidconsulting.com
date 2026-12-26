@@ -32,7 +32,7 @@ const signup = {
 
 let handlers: Map<string, Handler>;
 let sends: EmailMessage[];
-let upserts: { table: string; entity: Entity }[];
+let upserts: { table: string; entity: Entity }[]; // every row write (create or upsert)
 let tableCalls: number;
 let mailClients: number;
 let mailFails: boolean;
@@ -48,7 +48,6 @@ async function load(): Promise<void> {
   mailFails = false;
   sendAttempts = 0;
   const rows = new Map<string, Entity>();
-  const nonces = new Set<string>();
   vi.doMock('@azure/functions', () => ({
     app: { http: (name: string, opts: { handler: Handler }) => handlers.set(name, opts.handler) },
   }));
@@ -80,13 +79,20 @@ async function load(): Promise<void> {
           upserts.push({ table, entity });
           rows.set(`${table}|${String(entity.partitionKey)}|${String(entity.rowKey)}`, entity);
         },
-        async createEntity(e: { rowKey: string }) {
+        async createEntity(entity: Entity) {
           tableCalls += 1;
-          if (nonces.has(e.rowKey)) throw Object.assign(new Error('conflict'), { statusCode: 409 });
-          nonces.add(e.rowKey);
+          const key = `${table}|${String(entity.partitionKey)}|${String(entity.rowKey)}`;
+          if (rows.has(key)) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+          upserts.push({ table, entity });
+          rows.set(key, entity);
         },
-        async deleteEntity() {},
-        async *listEntities() {},
+        async deleteEntity(pk: string, rk: string) {
+          tableCalls += 1;
+          if (!rows.delete(`${table}|${pk}|${rk}`)) throw Object.assign(new Error('not found'), { statusCode: 404 });
+        },
+        async *listEntities() {
+          for (const [k, e] of rows) if (k.startsWith(`${table}|`)) yield e;
+        },
       }),
     },
   }));
@@ -180,9 +186,36 @@ describe('waitlist function wiring', () => {
     expect(mailClients).toBe(0);
   });
 
+  it('deletes an entry for an admin only; an unknown id is 404', async () => {
+    expect((await submit()).status).toBe(200);
+    const id = String(stored()[0]?.rowKey);
+    const remove = (roles: string[], entryId = id) => {
+      const principal = Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails: 'o', userRoles: roles })).toString('base64');
+      const headers = new Headers({ 'x-ms-client-principal': principal });
+      return handlers.get('outreach-waitlist-entry')!(
+        { method: 'DELETE', headers, params: { id: entryId }, text: async () => '' },
+        { log: vi.fn() },
+      );
+    };
+    const list = async () => {
+      const principal = Buffer.from(JSON.stringify({ userRoles: ['admin'] })).toString('base64');
+      const headers = new Headers({ 'x-ms-client-principal': principal });
+      const res = await handlers.get('outreach-waitlist-list')!({ method: 'GET', headers, text: async () => '' }, { log: vi.fn() });
+      return (res.jsonBody as { entries: { id: string }[] }).entries.map((e) => e.id);
+    };
+
+    expect((await remove(['authenticated'])).status).toBe(403);
+    expect(await list()).toEqual([id]);
+    expect(await remove(['admin'])).toMatchObject({ status: 200, jsonBody: { ok: true } });
+    expect(await list()).toEqual([]);
+    expect((await remove(['admin'])).status).toBe(404);
+    expect((await remove(['admin'], 'f'.repeat(64))).status).toBe(404);
+  });
+
   it.each([
     ['outreach-waitlist-list', 'GET'],
     ['outreach-waitlist-entry', 'PATCH'],
+    ['outreach-waitlist-entry', 'DELETE'],
     ['outreach-waitlist-promote', 'POST'],
   ])('registers %s and answers 401 without a principal', async (name, method) => {
     const handler = handlers.get(name);

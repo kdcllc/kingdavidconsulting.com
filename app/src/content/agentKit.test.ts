@@ -24,6 +24,11 @@ describe('agent kit copy', () => {
     for (const offer of AGENT_KIT_OFFERS) expect(offer.price, offer.title).toBe('Pricing shared on the call');
   });
 
+  it('starts every offer outcome with a capital letter', () => {
+    expect(AGENT_KIT_OFFERS.length).toBeGreaterThan(0);
+    for (const offer of AGENT_KIT_OFFERS) expect(offer.outcome, offer.title).toMatch(/^[A-Z]/);
+  });
+
   it('publishes no price figure', () => {
     expect(JSON.stringify(AGENT_KIT_OFFERS)).not.toContain('$');
   });
@@ -57,5 +62,6 @@ describe('no public email address', () => {
     }
     expect(Object.values(company).length).toBeGreaterThan(0);
     expect(Object.values(company).join(' ')).not.toContain('@');
+    expect(Object.keys(company).filter((key) => /email/i.test(key))).toEqual([]);
   });
 });

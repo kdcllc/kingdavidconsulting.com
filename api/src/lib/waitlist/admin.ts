@@ -1,4 +1,4 @@
-// SDK-free admin handlers for the waitlist: list, update, and copy an entry into the outreach leads.
+// SDK-free admin handlers for the waitlist: list, update, delete, and copy an entry into the outreach leads.
 // Each handler checks the admin principal first. Logs carry only operation names and status codes.
 import { LEAD_LIMITS, validateLead, type Lead } from '../../shared/outreach.js';
 import {
@@ -11,6 +11,7 @@ import {
   START_OPTIONS,
   TOOLS,
   validateWaitlistUpdate,
+  type WaitlistDeleteResponse,
   type WaitlistEntry,
   type WaitlistEntryResponse,
   type WaitlistListResponse,
@@ -126,6 +127,21 @@ export const handleWaitlistUpdate = handler('PATCH', async (req, params, deps) =
   return reply(200, out);
 });
 
+/** DELETE outreach/waitlist/{id} → 200 { ok: true }. A lead copied from the entry is kept. */
+const handleWaitlistDelete = handler('DELETE', async (_req, params, deps) => {
+  const id = validId(params);
+  if (!id) return badId();
+  const waitlist = await op('connect', () => deps.getWaitlist());
+  if (!waitlist) return notConfigured();
+  if (!(await op('delete', () => waitlist.deleteEntry(id)))) return notFound();
+  const out: WaitlistDeleteResponse = { ok: true };
+  return reply(200, out);
+});
+
+/** The single outreach/waitlist/{id} route: DELETE, otherwise PATCH (which answers 405 to any other method). */
+export const handleWaitlistEntry: WaitlistAdminHandler = (req, params, deps) =>
+  String(req.method ?? '').toUpperCase() === 'DELETE' ? handleWaitlistDelete(req, params, deps) : handleWaitlistUpdate(req, params, deps);
+
 /** The lead this entry was already copied to, else any lead with the same email. */
 async function findLead(outreach: OutreachStore, entry: WaitlistEntry): Promise<Lead | null> {
   if (entry.promotedLeadId) {
@@ -179,7 +195,8 @@ export const handleWaitlistPromote = handler('POST', async (_req, params, deps) 
   const found = await findLead(outreach, entry);
   if (found) {
     let current = entry;
-    if (!entry.promotedLeadId) {
+    // Also replaces an id that no longer resolves to a lead.
+    if (entry.promotedLeadId !== found.id) {
       current = { ...entry, promotedLeadId: found.id, updatedAt: nowIso(deps) };
       await op('save', () => waitlist.save(current));
     }

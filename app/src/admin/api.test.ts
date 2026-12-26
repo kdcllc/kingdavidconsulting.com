@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ApiError, LOGIN_URL, NotAuthorizedError, SignedOutError, ValidationError, createOutreachClient, fetchCurrentUser } from './api';
 import { OUTREACH_ENDPOINTS } from './outreachContract';
 import type { Lead, LeadInput } from './outreachContract';
+import { createWaitlistClient } from './waitlistApi';
 import { defined } from '../test/defined';
 
 const res = (status: number, body?: unknown, extra: Partial<Response> = {}) =>
@@ -36,6 +38,63 @@ const setup = (impl: (url: string, init?: RequestInit) => Promise<Response>) => 
   const navigate = vi.fn();
   return { fetch, navigate, client: createOutreachClient({ fetch, navigate }) };
 };
+
+beforeEach(() => window.sessionStorage.clear());
+
+describe('sign-in redirect guard', () => {
+  const clock = () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    onTestFinished(() => now.mockRestore());
+    return now;
+  };
+  const signedOutError = async (request: Promise<unknown>) => {
+    const err: unknown = await request.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(SignedOutError);
+    return err as SignedOutError;
+  };
+
+  it('navigates once per two minutes, shared by both admin clients', async () => {
+    const now = clock();
+    const navigate = vi.fn();
+    const fetch = async () => res(401);
+    const outreach = createOutreachClient({ fetch, navigate });
+    const waitlist = createWaitlistClient({ fetch, navigate });
+    expect(window.sessionStorage).toHaveLength(0);
+
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage).toHaveLength(1);
+
+    now.mockReturnValue(1_000_000 + 119_999);
+    expect((await signedOutError(waitlist.listEntries())).redirected).toBe(false);
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + 120_000);
+    expect((await signedOutError(waitlist.listEntries())).redirected).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(2);
+  });
+
+  it('applies to a network TypeError', async () => {
+    clock();
+    const { client, navigate } = setup(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect((await signedOutError(client.listLeads())).redirected).toBe(true);
+    expect((await signedOutError(client.listLeads())).redirected).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not navigate when the redirect cannot be recorded', async () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    onTestFinished(() => getItem.mockRestore());
+    const { client, navigate } = setup(async () => res(401));
+    expect((await signedOutError(client.listLeads())).redirected).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
 
 describe('outreach client: signed out', () => {
   it('treats a 401 as signed out and navigates to Microsoft sign-in', async () => {
