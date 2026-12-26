@@ -34,8 +34,17 @@ function setup() {
   const sends: EmailMessage[] = [];
   const logs: unknown[][] = [];
   const keys: string[] = [];
+  const creates: string[] = [];
   const store = createWaitlistStore({
     table: {
+      async createEntity(e) {
+        creates.push(String(e.rowKey));
+        if (rows.has(String(e.rowKey))) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+        rows.set(String(e.rowKey), e);
+      },
+      async deleteEntity(_pk, rk) {
+        rows.delete(String(rk));
+      },
       async getEntity(_pk, rk) {
         const e = rows.get(rk);
         if (!e) throw Object.assign(new Error('nf'), { statusCode: 404 });
@@ -74,7 +83,7 @@ function setup() {
     },
     log: (...a) => logs.push(a),
   };
-  return { deps, rows, sends, logs, keys };
+  return { deps, rows, sends, logs, keys, creates };
 }
 
 const post = (body: unknown, method = 'POST') => ({
@@ -105,6 +114,15 @@ describe('handleWaitlist', () => {
     expect([...rows.values()]).toEqual([expect.objectContaining({ submissions: 2 })]);
     expect(sends.map((m) => m.recipients.to?.[0]?.address)).toEqual(['owner@x.test']);
     expect(sends[0]?.content.subject).toMatch(/^Updated: \[waitlist\]/);
+  });
+
+  it('sends one confirmation for two concurrent first sign-ups', async () => {
+    const { deps, rows, sends, creates } = setup();
+    const results = await Promise.all([handleWaitlist(post(sample), deps), handleWaitlist(post(sample), deps)]);
+    expect(creates).toHaveLength(2); // both read "no row" before either wrote; the second create got 409
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect(sends.filter((m) => m.recipients.to?.[0]?.address === sample.email)).toHaveLength(1);
+    expect([...rows.values()]).toEqual([expect.objectContaining({ submissions: 2 })]);
   });
 
   it('rejects a non-POST with 405', async () => {

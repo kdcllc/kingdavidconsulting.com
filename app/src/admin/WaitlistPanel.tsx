@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { NotAuthorizedError, SignedOutError, ValidationError } from './api';
 import type { WaitlistClient } from './waitlistApi';
@@ -27,6 +27,8 @@ interface WaitlistPanelProps {
   today: string;
   /** Receives signed-out and forbidden errors. */
   onAuthError: (err: unknown) => void;
+  /** Called after an entry was copied to outreach leads. */
+  onPromoted?: () => void;
 }
 
 /** Byte-order mark so spreadsheet apps read the export as UTF-8. */
@@ -43,11 +45,13 @@ interface EntryDetailProps {
   client: WaitlistClient;
   onUpdated: (entry: WaitlistEntry) => void;
   onClose: () => void;
+  onDeleted: (entry: WaitlistEntry) => void;
+  onPromoted: (() => void) | undefined;
   onAuthError: (err: unknown) => void;
 }
 
-/** Every answer, the edit form and the copy-to-leads action. Mount with `key={entry.id}`. */
-const EntryDetail = ({ entry, client, onUpdated, onClose, onAuthError }: EntryDetailProps) => {
+/** Every answer, the edit form, the copy-to-leads action and the confirmed delete. Mount with `key={entry.id}`. */
+const EntryDetail = ({ entry, client, onUpdated, onClose, onDeleted, onPromoted, onAuthError }: EntryDetailProps) => {
   const uid = useId();
   const fid = (field: string) => `${uid}-${field}`;
   const [status, setStatus] = useState<WaitlistStatus>(entry.status);
@@ -55,6 +59,17 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onAuthError }: EntryDe
   const [notes, setNotes] = useState(entry.notes);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+
+  // Focus follows the confirm step: onto Cancel when it opens, back to Delete when it closes.
+  useEffect(() => {
+    if (confirming) cancelRef.current?.focus();
+    else if (wasConfirming.current) deleteRef.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
 
   const fail = (err: unknown, fallback: string) => {
     if (isAuthError(err)) onAuthError(err);
@@ -87,9 +102,24 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onAuthError }: EntryDe
     try {
       const result = await client.promoteEntry(entry.id);
       onUpdated(result.entry);
+      onPromoted?.();
       setMessage(result.created ? 'Lead created' : 'Already in outreach leads');
     } catch (err) {
       fail(err, 'Could not copy the entry. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setMessage('');
+    setBusy(true);
+    try {
+      await client.deleteWaitlistEntry(entry.id);
+      onDeleted(entry);
+    } catch (err) {
+      setConfirming(false);
+      fail(err, 'Could not delete the entry. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -180,6 +210,36 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onAuthError }: EntryDe
           </button>
         </div>
       </form>
+      {confirming ? (
+        <div className="admin-confirm" role="group" aria-labelledby={fid('confirm')}>
+          <p id={fid('confirm')}>
+            Delete {entry.name}? This is permanent.{entry.promotedLeadId ? ' The outreach lead copied from this entry is kept.' : ''}
+          </p>
+          <div className="admin-actions">
+            <button type="button" className="admin-button admin-button--danger" onClick={remove} disabled={busy}>
+              Confirm delete
+            </button>
+            <button ref={cancelRef} type="button" className="admin-button" onClick={() => setConfirming(false)} disabled={busy}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="admin-actions">
+          <button
+            ref={deleteRef}
+            type="button"
+            className="admin-button admin-button--danger"
+            onClick={() => {
+              setMessage('');
+              setConfirming(true);
+            }}
+            disabled={busy}
+          >
+            Delete
+          </button>
+        </div>
+      )}
       <p className="admin-hint" role="status">
         {message}
       </p>
@@ -187,7 +247,7 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onAuthError }: EntryDe
   );
 };
 
-const WaitlistPanel = ({ client, today, onAuthError }: WaitlistPanelProps) => {
+const WaitlistPanel = ({ client, today, onAuthError, onPromoted }: WaitlistPanelProps) => {
   const uid = useId();
   const [load, setLoad] = useState<LoadState>('loading');
   const [entries, setEntries] = useState<WaitlistEntry[]>([]);
@@ -197,6 +257,8 @@ const WaitlistPanel = ({ client, today, onAuthError }: WaitlistPanelProps) => {
   const [ministryOnly, setMinistryOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -274,6 +336,13 @@ const WaitlistPanel = ({ client, today, onAuthError }: WaitlistPanelProps) => {
   ];
   const selected = entries.find((e) => e.id === selectedId) ?? null;
 
+  const removeEntry = (deleted: WaitlistEntry) => {
+    setEntries((list) => list.filter((e) => e.id !== deleted.id));
+    setSelectedId((current) => (current === deleted.id ? null : current));
+    setNotice(`Deleted ${deleted.name}.`);
+    searchRef.current?.focus();
+  };
+
   return (
     <>
       <ul className="admin-stats" aria-label="Waitlist summary">
@@ -315,6 +384,7 @@ const WaitlistPanel = ({ client, today, onAuthError }: WaitlistPanelProps) => {
         <div className="admin-field admin-field--grow">
           <label htmlFor={`${uid}-search`}>Search</label>
           <input
+            ref={searchRef}
             id={`${uid}-search`}
             type="search"
             placeholder="Name, email or goal"
@@ -330,7 +400,7 @@ const WaitlistPanel = ({ client, today, onAuthError }: WaitlistPanelProps) => {
       </section>
 
       <p className="admin-count" role="status">
-        Showing {filtered.length} of {entries.length} entries.
+        Showing {filtered.length} of {entries.length} entries.{notice ? ` ${notice}` : ''}
       </p>
 
       <div className="admin-layout">
@@ -354,7 +424,10 @@ const WaitlistPanel = ({ client, today, onAuthError }: WaitlistPanelProps) => {
                   <tr
                     key={e.id}
                     className={e.id === selectedId ? 'admin-row admin-row--selected' : 'admin-row'}
-                    onClick={() => setSelectedId(e.id)}
+                    onClick={() => {
+                      setNotice('');
+                      setSelectedId(e.id);
+                    }}
                   >
                     <td>{e.createdAt.slice(0, 10)}</td>
                     <th scope="row">
@@ -387,6 +460,8 @@ const WaitlistPanel = ({ client, today, onAuthError }: WaitlistPanelProps) => {
               client={client}
               onUpdated={(updated) => setEntries((list) => list.map((e) => (e.id === updated.id ? updated : e)))}
               onClose={() => setSelectedId(null)}
+              onDeleted={removeEntry}
+              onPromoted={onPromoted}
               onAuthError={onAuthError}
             />
           ) : null}

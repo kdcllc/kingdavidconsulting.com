@@ -27,6 +27,11 @@ export const LOGOUT_URL = '/.auth/logout?post_logout_redirect_uri=/';
 /** Static Web Apps endpoint describing the signed-in user. */
 export const AUTH_ME_URL = '/.auth/me';
 
+/** sessionStorage key holding when the admin page last sent the user to sign-in. */
+const LOGIN_REDIRECT_KEY = 'kdc.admin.loginRedirectAt';
+/** At most one automatic sign-in redirect per this window, so the page cannot loop with sign-in. */
+const LOGIN_REDIRECT_WINDOW_MS = 2 * 60 * 1000;
+
 /** A non-2xx response from the outreach API. */
 export class ApiError extends Error {
   readonly status: number;
@@ -37,11 +42,14 @@ export class ApiError extends Error {
   }
 }
 
-/** The session has ended (401, a redirect to sign-in, or a network failure); the page is moving to sign-in. */
+/** The session has ended (401, a redirect to sign-in, or a network failure). */
 export class SignedOutError extends ApiError {
-  constructor() {
+  /** False when the page did not move to sign-in because it already tried moments ago. */
+  readonly redirected: boolean;
+  constructor(redirected = true) {
     super(401, 'Signed out');
     this.name = 'SignedOutError';
+    this.redirected = redirected;
   }
 }
 
@@ -112,14 +120,34 @@ const defaultNavigate = (url: string): void => {
   window.location.assign(url);
 };
 
+/** Records a sign-in redirect and returns true, unless one was made within the window or it cannot be recorded. */
+const claimLoginRedirect = (): boolean => {
+  try {
+    const now = Date.now();
+    const last = window.sessionStorage.getItem(LOGIN_REDIRECT_KEY);
+    if (last !== null) {
+      const age = now - Number(last);
+      if (age >= 0 && age < LOGIN_REDIRECT_WINDOW_MS) return false;
+    }
+    window.sessionStorage.setItem(LOGIN_REDIRECT_KEY, String(now));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** The signed-out handling shared by the admin API clients. Always throws SignedOutError. */
+export const createSignedOutHandler =
+  (navigate: (url: string) => void = defaultNavigate) =>
+  (): never => {
+    const redirected = claimLoginRedirect();
+    if (redirected) navigate(LOGIN_URL);
+    throw new SignedOutError(redirected);
+  };
+
 export function createOutreachClient(options: OutreachClientOptions = {}): OutreachClient {
   const doFetch: FetchLike = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
-  const navigate = options.navigate ?? defaultNavigate;
-
-  const signedOut = (): never => {
-    navigate(LOGIN_URL);
-    throw new SignedOutError();
-  };
+  const signedOut = createSignedOutHandler(options.navigate);
 
   async function send(method: Method, url: string, body?: unknown): Promise<Response> {
     const headers: Record<string, string> = { Accept: 'application/json' };

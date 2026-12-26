@@ -11,6 +11,7 @@ import {
   WAITLIST_ENDPOINT,
   WAITLIST_QUESTIONS,
 } from '../site/waitlistContract';
+import { AGENT_KIT_FORM_INTRO } from '../content/agentKit';
 import { SKILLS_REPO_URL } from '../content/company';
 import { defined } from '../test/defined';
 import WaitlistForm from './WaitlistForm';
@@ -83,6 +84,11 @@ describe('WaitlistForm', () => {
     const html = renderToString(tree);
     expect(html).toContain('Join the waitlist');
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('names the form', async () => {
+    await setup();
+    expect(screen.getByRole('form', { name: AGENT_KIT_FORM_INTRO.heading })).toBeInTheDocument();
   });
 
   it('starts with consent unticked and blocks a submit without consent', async () => {
@@ -164,8 +170,9 @@ describe('WaitlistForm', () => {
 
   it.each([
     [429, { ok: false, error: 'rate_limited' }, 'Too many attempts. Please try again in an hour.'],
+    [429, {}, 'Too many attempts. Please try again in an hour.'],
     [500, { ok: false, error: 'server' }, 'Something went wrong. Please try again, or use the contact form.'],
-  ])('shows the message for a %i response', async (status, body, message) => {
+  ])('shows the message for a %i response with body %j', async (status, body, message) => {
     postMock.mockResolvedValue(reply(status, body));
     await setup();
     fill();
@@ -173,8 +180,14 @@ describe('WaitlistForm', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(message));
   });
 
-  it('says to answer the new question after a server error', async () => {
-    postMock.mockResolvedValue(reply(500, { ok: false, error: 'server' }));
+  const failures: [string, () => void][] = [
+    ['a 429', () => postMock.mockResolvedValue(reply(429, { ok: false, error: 'rate_limited' }))],
+    ['a 500', () => postMock.mockResolvedValue(reply(500, { ok: false, error: 'server' }))],
+    ['a network error', () => postMock.mockRejectedValue(new TypeError('offline'))],
+  ];
+
+  it.each(failures)('says to answer the new question after %s', async (_name, arrange) => {
+    arrange();
     await setup();
     fill();
     submit();
@@ -182,6 +195,41 @@ describe('WaitlistForm', () => {
     expect(screen.getByText('Please answer the new question.')).toBeVisible();
     expect(screen.getByLabelText(/^Quick check/)).toHaveValue('');
     expect(screen.getByLabelText(/^Quick check/)).toHaveAccessibleDescription('Please answer the new question.');
+  });
+
+  // The first challenge loads; every later one fails.
+  const failChallengeReload = () =>
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (url !== CHALLENGE_ENDPOINT) return postMock(url, init) as Promise<Response>;
+      issued += 1;
+      return issued === 1 ? reply(200, { question: 'What is 1 + 4?', token: 'tok-1' }) : reply(500, {});
+    });
+
+  it.each([
+    ...failures,
+    ['a challenge error', () => postMock.mockResolvedValue(reply(400, { ok: false, error: 'invalid', fields: { challenge: 'invalid' } }))],
+  ] as [string, () => void][])('shows only the load error when the reload after %s fails', async (_name, arrange) => {
+    arrange();
+    failChallengeReload();
+    await setup();
+    fill();
+    submit();
+    expect(await screen.findByText(/We could not load the quick check/)).toBeInTheDocument();
+    expect(screen.queryByText('Please answer the new question.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Please check the highlighted fields.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Quick check/)).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByLabelText(/^Quick check/)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('keeps other field errors when the reload after a challenge error fails', async () => {
+    postMock.mockResolvedValue(reply(400, { ok: false, error: 'invalid', fields: { email: 'invalid', challenge: 'invalid' } }));
+    failChallengeReload();
+    await setup();
+    fill();
+    submit();
+    expect(await screen.findByText(/We could not load the quick check/)).toBeInTheDocument();
+    expect(screen.getByText('Please check the highlighted fields.')).toBeInTheDocument();
+    expect(screen.getByText('Please enter a valid email address.')).toBeInTheDocument();
   });
 
   it('shows the error message with a contact link on a network failure', async () => {

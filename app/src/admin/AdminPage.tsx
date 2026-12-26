@@ -28,7 +28,9 @@ export interface AdminPageProps {
 /** Byte-order mark so spreadsheet apps read the export as UTF-8. */
 const CSV_BOM = '\uFEFF';
 
-type PageState = 'loading' | 'ready' | 'error' | 'forbidden' | 'signed_out';
+type LeadsState = 'loading' | 'ready' | 'error';
+/** Sign-in problems replace the whole page. `unconfirmed`: signed out again right after a sign-in redirect. */
+type AuthProblem = 'forbidden' | 'signed_out' | 'unconfirmed';
 const TABS = [
   { id: 'leads', label: 'Outreach leads' },
   { id: 'waitlist', label: 'Waitlist' },
@@ -37,8 +39,8 @@ type TabId = (typeof TABS)[number]['id'];
 
 type Panel = { kind: 'none' } | { kind: 'detail'; id: string } | { kind: 'add' } | { kind: 'edit'; id: string };
 
-const stateForError = (err: unknown): PageState | null => {
-  if (err instanceof SignedOutError) return 'signed_out';
+const authProblemFor = (err: unknown): AuthProblem | null => {
+  if (err instanceof SignedOutError) return err.redirected ? 'signed_out' : 'unconfirmed';
   if (err instanceof NotAuthorizedError) return 'forbidden';
   return null;
 };
@@ -49,7 +51,8 @@ const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitl
   const waitlistClient = useMemo(() => waitlistClientProp ?? createWaitlistClient(), [waitlistClientProp]);
   const today = todayProp ?? todayLocal();
   const [tab, setTab] = useState<TabId>('leads');
-  const [pageState, setPageState] = useState<PageState>('loading');
+  const [leadsState, setLeadsState] = useState<LeadsState>('loading');
+  const [authProblem, setAuthProblem] = useState<AuthProblem | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -75,10 +78,13 @@ const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitl
       (list) => {
         if (!active) return;
         setLeads(list);
-        setPageState('ready');
+        setLeadsState('ready');
       },
       (err: unknown) => {
-        if (active) setPageState(stateForError(err) ?? 'error');
+        if (!active) return;
+        const problem = authProblemFor(err);
+        if (problem) setAuthProblem(problem);
+        else setLeadsState('error');
       },
     );
     return () => {
@@ -88,12 +94,18 @@ const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitl
 
   /** Errors from child actions: switch the page for signed-out/forbidden, otherwise the child shows its own message. */
   const handleError = useCallback((err: unknown) => {
-    const next = stateForError(err);
-    if (next) setPageState(next);
+    const problem = authProblemFor(err);
+    if (problem) setAuthProblem(problem);
   }, []);
 
+  /** Picks up a lead copied from the waitlist. A loaded list is refreshed in place and kept if the request fails. */
+  const refreshLeads = useCallback(() => {
+    if (leadsState !== 'ready') setReloadKey((k) => k + 1);
+    else client.listLeads().then(setLeads, handleError);
+  }, [client, leadsState, handleError]);
+
   const reload = () => {
-    setPageState('loading');
+    setLeadsState('loading');
     setReloadKey((k) => k + 1);
   };
 
@@ -163,49 +175,23 @@ const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitl
     </header>
   );
 
-  if (pageState === 'forbidden') {
+  if (authProblem) {
     return (
       <div className="admin-page">
         {header}
-        <p className="admin-message" role="alert">
-          Your account is not allowed to use the outreach admin. Sign out and sign in with the account that has the admin role.
-        </p>
-      </div>
-    );
-  }
-
-  if (pageState === 'signed_out') {
-    return (
-      <div className="admin-page">
-        {header}
-        <p className="admin-message" role="status">
-          Your session has ended. Taking you to sign in… If nothing happens, <a href={LOGIN_URL}>sign in again</a>.
-        </p>
-      </div>
-    );
-  }
-
-  if (pageState === 'loading') {
-    return (
-      <div className="admin-page">
-        {header}
-        <p className="admin-message" role="status">
-          Loading leads…
-        </p>
-      </div>
-    );
-  }
-
-  if (pageState === 'error') {
-    return (
-      <div className="admin-page">
-        {header}
-        <div className="admin-message" role="alert">
-          <p>Could not load the leads. Please try again.</p>
-          <button type="button" className="admin-button" onClick={reload}>
-            Try again
-          </button>
-        </div>
+        {authProblem === 'forbidden' ? (
+          <p className="admin-message" role="alert">
+            Your account is not allowed to use the outreach admin. Sign out and sign in with the account that has the admin role.
+          </p>
+        ) : authProblem === 'signed_out' ? (
+          <p className="admin-message" role="status">
+            Your session has ended. Taking you to sign in… If nothing happens, <a href={LOGIN_URL}>sign in again</a>.
+          </p>
+        ) : (
+          <p className="admin-message" role="alert">
+            Your session could not be confirmed. <a href={LOGIN_URL}>Sign in again</a>.
+          </p>
+        )}
       </div>
     );
   }
@@ -234,109 +220,128 @@ const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitl
 
       {/* Kept mounted while hidden so an open form or import preview survives a tab switch. */}
       <div id={`${uid}-panel-leads`} role="tabpanel" aria-labelledby={`${uid}-tab-leads`} hidden={tab !== 'leads'}>
-        <Dashboard leads={leads} today={today} />
-
-        <section className="admin-toolbar" aria-label="Filter leads">
-          <div className="admin-field">
-            <label htmlFor={`${uid}-type`}>Type</label>
-            <select id={`${uid}-type`} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as LeadType | '')}>
-              <option value="">All types</option>
-              {LEAD_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {LEAD_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="admin-field">
-            <label htmlFor={`${uid}-status`}>Status</label>
-            <select id={`${uid}-status`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as LeadStatus | '')}>
-              <option value="">All statuses</option>
-              {LEAD_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {LEAD_STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="admin-field admin-field--grow">
-            <label htmlFor={`${uid}-search`}>Search</label>
-            <input
-              id={`${uid}-search`}
-              type="search"
-              placeholder="Organization, contact or email"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="admin-actions">
-            <button
-              type="button"
-              className="admin-button admin-button--primary"
-              onClick={() => {
-                setNotice('');
-                setPanel({ kind: 'add' });
-              }}
-            >
-              Add lead
-            </button>
-            <button type="button" className="admin-button" onClick={exportCsv} disabled={filtered.length === 0}>
-              Export CSV
+        {leadsState === 'loading' ? (
+          <p className="admin-message" role="status">
+            Loading leads…
+          </p>
+        ) : null}
+        {leadsState === 'error' ? (
+          <div className="admin-message" role="alert">
+            <p>Could not load the leads. Please try again.</p>
+            <button type="button" className="admin-button" onClick={reload}>
+              Try again
             </button>
           </div>
-        </section>
+        ) : null}
+        {leadsState === 'ready' ? (
+          <>
+            <Dashboard leads={leads} today={today} />
 
-        <p className="admin-count" role="status">
-          Showing {filtered.length} of {leads.length} leads.{notice ? ` ${notice}` : ''}
-        </p>
+            <section className="admin-toolbar" aria-label="Filter leads">
+              <div className="admin-field">
+                <label htmlFor={`${uid}-type`}>Type</label>
+                <select id={`${uid}-type`} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as LeadType | '')}>
+                  <option value="">All types</option>
+                  {LEAD_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {LEAD_TYPE_LABELS[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="admin-field">
+                <label htmlFor={`${uid}-status`}>Status</label>
+                <select id={`${uid}-status`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as LeadStatus | '')}>
+                  <option value="">All statuses</option>
+                  {LEAD_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {LEAD_STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="admin-field admin-field--grow">
+                <label htmlFor={`${uid}-search`}>Search</label>
+                <input
+                  id={`${uid}-search`}
+                  type="search"
+                  placeholder="Organization, contact or email"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="admin-actions">
+                <button
+                  type="button"
+                  className="admin-button admin-button--primary"
+                  onClick={() => {
+                    setNotice('');
+                    setPanel({ kind: 'add' });
+                  }}
+                >
+                  Add lead
+                </button>
+                <button type="button" className="admin-button" onClick={exportCsv} disabled={filtered.length === 0}>
+                  Export CSV
+                </button>
+              </div>
+            </section>
 
-        <div className="admin-layout">
-          <LeadTable leads={filtered} today={today} selectedId={selectedId} onSelect={(id) => setPanel({ kind: 'detail', id })} />
-          <div className="admin-side">
-            {panel.kind === 'add' ? (
-              <LeadForm
-                key="add"
-                mode="add"
-                initial={emptyLeadInput()}
-                onSubmit={saveLead}
-                onCancel={() => setPanel({ kind: 'none' })}
-                onError={handleError}
-              />
-            ) : null}
-            {panel.kind === 'edit' && selected ? (
-              <LeadForm
-                key={`edit-${selected.id}`}
-                mode="edit"
-                initial={leadToInput(selected)}
-                onSubmit={saveLead}
-                onCancel={() => setPanel({ kind: 'detail', id: selected.id })}
-                onError={handleError}
-              />
-            ) : null}
-            {panel.kind === 'detail' && selected ? (
-              <LeadDetail
-                key={selected.id}
-                lead={selected}
-                client={client}
-                today={today}
-                onEdit={() => setPanel({ kind: 'edit', id: selected.id })}
-                onClose={() => setPanel({ kind: 'none' })}
-                onDeleted={(id) => {
-                  setLeads((list) => list.filter((l) => l.id !== id));
-                  setPanel({ kind: 'none' });
-                  setNotice(`Deleted ${selected.organization}.`);
-                }}
-                onLeadUpdated={replaceLead}
-                onError={handleError}
-              />
-            ) : null}
-          </div>
-        </div>
+            <p className="admin-count" role="status">
+              Showing {filtered.length} of {leads.length} leads.{notice ? ` ${notice}` : ''}
+            </p>
 
-        <ImportPanel client={client} onImported={() => setReloadKey((k) => k + 1)} onError={handleError} />
+            <div className="admin-layout">
+              <LeadTable leads={filtered} today={today} selectedId={selectedId} onSelect={(id) => setPanel({ kind: 'detail', id })} />
+              <div className="admin-side">
+                {panel.kind === 'add' ? (
+                  <LeadForm
+                    key="add"
+                    mode="add"
+                    initial={emptyLeadInput()}
+                    onSubmit={saveLead}
+                    onCancel={() => setPanel({ kind: 'none' })}
+                    onError={handleError}
+                  />
+                ) : null}
+                {panel.kind === 'edit' && selected ? (
+                  <LeadForm
+                    key={`edit-${selected.id}`}
+                    mode="edit"
+                    initial={leadToInput(selected)}
+                    onSubmit={saveLead}
+                    onCancel={() => setPanel({ kind: 'detail', id: selected.id })}
+                    onError={handleError}
+                  />
+                ) : null}
+                {panel.kind === 'detail' && selected ? (
+                  <LeadDetail
+                    key={selected.id}
+                    lead={selected}
+                    client={client}
+                    today={today}
+                    onEdit={() => setPanel({ kind: 'edit', id: selected.id })}
+                    onClose={() => setPanel({ kind: 'none' })}
+                    onDeleted={(id) => {
+                      setLeads((list) => list.filter((l) => l.id !== id));
+                      setPanel({ kind: 'none' });
+                      setNotice(`Deleted ${selected.organization}.`);
+                    }}
+                    onLeadUpdated={replaceLead}
+                    onError={handleError}
+                  />
+                ) : null}
+              </div>
+            </div>
+
+            <ImportPanel client={client} onImported={() => setReloadKey((k) => k + 1)} onError={handleError} />
+          </>
+        ) : null}
       </div>
       <div id={`${uid}-panel-waitlist`} role="tabpanel" aria-labelledby={`${uid}-tab-waitlist`} hidden={tab !== 'waitlist'}>
-        {tab === 'waitlist' ? <WaitlistPanel client={waitlistClient} today={today} onAuthError={handleError} /> : null}
+        {tab === 'waitlist' ? (
+          <WaitlistPanel client={waitlistClient} today={today} onAuthError={handleError} onPromoted={refreshLeads} />
+        ) : null}
       </div>
     </div>
   );

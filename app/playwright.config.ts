@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Local end-to-end run against the built site: `npm run build && npm run e2e` (not part of CI).
+// Local end-to-end run (not part of CI): `npm run e2e` builds the site, then serves it.
 // Port 4318 is a fixed port not used by dev (5173), preview or serve:dist defaults (4173).
 const PORT = 4318;
 
@@ -18,8 +18,11 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `npm run serve:dist -- --port ${PORT}`,
+    command: `npm run build && npm run serve:dist -- --port ${PORT}`,
     url: `http://localhost:${PORT}/agent-kit`,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a running server: it could be serving a stale build.
+    reuseExistingServer: false,
+    // Covers the type check, both Vite builds and prerendering.
+    timeout: 180_000,
   },
 });

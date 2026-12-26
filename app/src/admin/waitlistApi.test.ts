@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, LOGIN_URL, NotAuthorizedError, SignedOutError, ValidationError } from './api';
 import { createWaitlistClient } from './waitlistApi';
 import { defined } from '../test/defined';
@@ -21,7 +22,34 @@ const request = (fetch: ReturnType<typeof setup>['fetch']) => {
   return { url, method: init?.method, body: init?.body, redirect: init?.redirect };
 };
 
+beforeEach(() => window.sessionStorage.clear());
+
 describe('createWaitlistClient', () => {
+  it('deletes with DELETE, no body and an encoded id', async () => {
+    const { fetch, client } = setup(res(200, { ok: true }));
+    await expect(client.deleteWaitlistEntry('a/b')).resolves.toEqual({ ok: true });
+    expect(request(fetch)).toEqual({ url: '/api/outreach/waitlist/a%2Fb', method: 'DELETE', body: undefined, redirect: 'manual' });
+  });
+
+  it.each([404, 503])('reports a %s delete as an ApiError with that status', async (status) => {
+    const { client } = setup(res(status, { error: 'x' }));
+    const err: unknown = await client.deleteWaitlistEntry('a').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(status);
+  });
+
+  it('reports a 403 delete as NotAuthorizedError', async () => {
+    const { client } = setup(res(403));
+    await expect(client.deleteWaitlistEntry('a')).rejects.toBeInstanceOf(NotAuthorizedError);
+  });
+
+  it('reports a network failure on delete as signed out', async () => {
+    const navigate = vi.fn();
+    const client = createWaitlistClient({ fetch: () => Promise.reject(new TypeError('Failed to fetch')), navigate });
+    await expect(client.deleteWaitlistEntry('a')).rejects.toBeInstanceOf(SignedOutError);
+    expect(navigate).toHaveBeenCalledWith(LOGIN_URL);
+  });
+
   it('lists with GET and no body', async () => {
     const { fetch, client } = setup(res(200, { entries: [{ id: 'a' }] }));
     await expect(client.listEntries()).resolves.toEqual([{ id: 'a' }]);

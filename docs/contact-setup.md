@@ -9,7 +9,8 @@ is covered in [deployment.md](deployment.md).
 ## How it works
 
 - The form has name, email, company (optional), topic and message fields, a "Quick check" numeric
-  field, plus a hidden honeypot field named `kdc_hp`. `/contact?topic=<id>` preselects one of the 8 topics.
+  field, plus a hidden honeypot field named `kdc_hp`. `/contact?topic=<id>` preselects one of the 9 topics, including
+  "Privacy request" (`privacy`), which the `/privacy` page links to.
 - With JavaScript, the form fetches a quick-check question from `GET /api/challenge` after it
   mounts (submit stays disabled until it loads; a "Try again" button appears if it fails), waits at
   least 3.25 s after the load before posting, sends JSON to `POST /api/contact` and shows an inline success, field

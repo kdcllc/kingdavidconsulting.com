@@ -10,9 +10,9 @@ import { ensureTable } from './lib/tables.js';
 import { createMailer, type EmailClientLike } from './lib/mailer.js';
 import { createRateLimiter, type TableLike } from './lib/ratelimit.js';
 import { handleWaitlist, type WaitlistDeps } from './lib/waitlist/signup.js';
-import { handleWaitlistList, handleWaitlistPromote, handleWaitlistUpdate, type WaitlistAdminHandler } from './lib/waitlist/admin.js';
+import { handleWaitlistEntry, handleWaitlistList, handleWaitlistPromote, type WaitlistAdminHandler } from './lib/waitlist/admin.js';
 import { createWaitlistStore, WAITLIST_TABLE, type WaitlistStore } from './lib/waitlist/store.js';
-import { WAITLIST_FUNCTION_ROUTES } from './shared/waitlist.js';
+import { WAITLIST_ENTRY_METHODS, WAITLIST_FUNCTION_ROUTES } from './shared/waitlist.js';
 import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js';
 import { OUTREACH_HANDLERS, type EmailSender, type OutreachHandler } from './lib/outreach/handlers.js';
 import { readEmailConfig } from './lib/outreach/email.js';
@@ -120,6 +120,24 @@ const DEFAULT_POSTAL_ADDRESS = 'P.O. Box 201, Monroe, NC 28111';
 
 type WaitlistBase = { store: WaitlistStore; table: TableLike; nonceTable: NonceTableLike };
 
+async function openTable(connectionString: string, name: string, log: Log): Promise<TableClient> {
+  const t = TableClient.fromConnectionString(connectionString, name);
+  await ensureTable(t, name, log);
+  return t;
+}
+
+// The admin handlers use this alone: they need storage, not the anti-spam secrets.
+let waitlistStore: WaitlistStore | undefined;
+async function getWaitlistStore(log: Log): Promise<WaitlistStore | null> {
+  const cs = process.env.STORAGE_CONNECTION_STRING;
+  if (!cs) {
+    log('missing app setting(s): STORAGE_CONNECTION_STRING');
+    return null;
+  }
+  waitlistStore ??= createWaitlistStore({ table: await openTable(cs, WAITLIST_TABLE, log) });
+  return waitlistStore;
+}
+
 let waitlistBase: WaitlistBase | undefined;
 async function getWaitlistBase(log: Log): Promise<WaitlistBase | null> {
   const missing = WAITLIST_REQUIRED.filter((n) => !process.env[n]);
@@ -129,14 +147,9 @@ async function getWaitlistBase(log: Log): Promise<WaitlistBase | null> {
   }
   if (!waitlistBase) {
     const cs = process.env.STORAGE_CONNECTION_STRING!;
-    const open = async (name: string): Promise<TableClient> => {
-      const t = TableClient.fromConnectionString(cs, name);
-      await ensureTable(t, name, log);
-      return t;
-    };
-    const table = await open('ratelimits');
-    const nonceTable = await open(NONCE_TABLE);
-    const store = createWaitlistStore({ table: await open(WAITLIST_TABLE) });
+    const table = await openTable(cs, 'ratelimits', log);
+    const nonceTable = await openTable(cs, NONCE_TABLE, log);
+    const store = (await getWaitlistStore(log))!; // the connection string was checked above
     waitlistBase = { store, table, nonceTable };
   }
   return waitlistBase;
@@ -279,7 +292,7 @@ function waitlistAdminFunction(handler: WaitlistAdminHandler) {
         req,
         { id: request.params?.id },
         {
-          getWaitlist: async () => (await getWaitlistBase(log))?.store ?? null,
+          getWaitlist: () => getWaitlistStore(log),
           getOutreach: () => getOutreachStore(log),
           now: () => Date.now(),
           log,
@@ -301,10 +314,10 @@ app.http('outreach-waitlist-list', {
   handler: waitlistAdminFunction(handleWaitlistList),
 });
 app.http('outreach-waitlist-entry', {
-  methods: ['PATCH'],
+  methods: [...WAITLIST_ENTRY_METHODS],
   authLevel: 'anonymous',
   route: WAITLIST_FUNCTION_ROUTES.entry,
-  handler: waitlistAdminFunction(handleWaitlistUpdate),
+  handler: waitlistAdminFunction(handleWaitlistEntry),
 });
 app.http('outreach-waitlist-promote', {
   methods: ['POST'],

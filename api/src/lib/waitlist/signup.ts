@@ -101,7 +101,8 @@ export async function handleWaitlist(req: Req, deps: WaitlistDeps): Promise<Res>
     deps.log?.('waitlist: mail not configured');
     return reply(200, { ok: true });
   }
-  // Confirm only the first sign-up, so resubmissions cannot be used to mail an address repeatedly.
+  // Confirm only the first sign-up, so resubmissions cannot be used to mail an address repeatedly. Of concurrent first
+  // sign-ups only the one whose create succeeded has existed=false; the others got a 409 and count as repeats.
   if (!existed) {
     try {
       const { replyTo, postalAddress, siteOrigin } = config;

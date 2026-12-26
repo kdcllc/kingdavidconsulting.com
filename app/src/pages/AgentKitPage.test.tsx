@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AGENT_KIT_HERO, AGENT_KIT_MINISTRY, AGENT_KIT_OFFERS, AGENT_KIT_PROOF } from '../content/agentKit';
+import { AGENT_KIT_FORM_INTRO, AGENT_KIT_HERO, AGENT_KIT_MINISTRY, AGENT_KIT_OFFERS, AGENT_KIT_PROOF } from '../content/agentKit';
 import { defined } from '../test/defined';
 import { AgentKitPage } from './AgentKitPage';
 
@@ -32,12 +32,17 @@ describe('AgentKitPage', () => {
       'agent-kit__hero',
       'agent-kit__proof',
       'agent-kit__offers',
-      'agent-kit__ministry',
       'agent-kit__form',
+      'agent-kit__ministry',
       'agent-kit__next',
     ]);
-    const form = defined(container.querySelector('section#waitlist'));
-    expect(form.querySelector('form')).not.toBeNull();
+    const form = defined(container.querySelector<HTMLElement>('section#waitlist'));
+    expect(within(form).getByRole('form', { name: AGENT_KIT_FORM_INTRO.heading })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'What you get',
+      AGENT_KIT_FORM_INTRO.heading,
+      'What happens next',
+    ]);
     expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
   });
 

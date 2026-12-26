@@ -53,6 +53,7 @@ const setup = async (overrides: Partial<WaitlistClient> = {}) => {
     listEntries: vi.fn().mockResolvedValue(ENTRIES),
     updateEntry: vi.fn(),
     promoteEntry: vi.fn(),
+    deleteWaitlistEntry: vi.fn(),
     ...overrides,
   };
   const onAuthError = vi.fn();
@@ -144,6 +145,47 @@ describe('WaitlistPanel', () => {
     expect(within(detail).getByRole('button', { name: 'In outreach leads' })).toBeDisabled();
   });
 
+  it('deletes only after the in-page confirm, then removes the entry and announces it', async () => {
+    const deleteWaitlistEntry = vi.fn().mockResolvedValue({ ok: true });
+    const confirm = vi.spyOn(window, 'confirm');
+    onTestFinished(() => confirm.mockRestore());
+    await setup({ deleteWaitlistEntry });
+    const detail = open('Ann Old');
+    fireEvent.click(within(detail).getByRole('button', { name: 'Delete' }));
+    expect(deleteWaitlistEntry).not.toHaveBeenCalled();
+    expect(detail).toHaveTextContent('This is permanent.');
+    expect(detail).not.toHaveTextContent('outreach lead copied');
+    expect(within(detail).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+
+    fireEvent.click(within(detail).getByRole('button', { name: 'Confirm delete' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Ann Old' })).toBeNull());
+    expect(deleteWaitlistEntry).toHaveBeenCalledWith('a');
+    expect(names()).toEqual(['Ben New', 'Cat Mid', 'Dee Done']);
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted Ann Old.');
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('says the outreach lead is kept, and cancelling deletes nothing', async () => {
+    const { client } = await setup();
+    const detail = open('Dee Done');
+    fireEvent.click(within(detail).getByRole('button', { name: 'Delete' }));
+    expect(detail).toHaveTextContent('The outreach lead copied from this entry is kept.');
+    fireEvent.click(within(detail).getByRole('button', { name: 'Cancel' }));
+    expect(within(detail).queryByRole('button', { name: 'Confirm delete' })).toBeNull();
+    expect(within(detail).getByRole('button', { name: 'Delete' })).toHaveFocus();
+    expect(client.deleteWaitlistEntry).not.toHaveBeenCalled();
+    expect(names()).toContain('Dee Done');
+  });
+
+  it('keeps the entry and shows an error when the delete fails', async () => {
+    await setup({ deleteWaitlistEntry: vi.fn().mockRejectedValue(new Error('boom')) });
+    const detail = open('Ann Old');
+    fireEvent.click(within(detail).getByRole('button', { name: 'Delete' }));
+    fireEvent.click(within(detail).getByRole('button', { name: 'Confirm delete' }));
+    expect(await within(detail).findByText('Could not delete the entry. Please try again.')).toBeInTheDocument();
+    expect(names()).toContain('Ann Old');
+  });
+
   it('disables copying for a promoted entry', async () => {
     await setup();
     const detail = open('Dee Done');
@@ -220,5 +262,5 @@ describe('WaitlistPanel', () => {
 });
 
 function stub(): WaitlistClient {
-  return { listEntries: vi.fn(), updateEntry: vi.fn(), promoteEntry: vi.fn() };
+  return { listEntries: vi.fn(), updateEntry: vi.fn(), promoteEntry: vi.fn(), deleteWaitlistEntry: vi.fn() };
 }

@@ -42,16 +42,16 @@ export const AgentKitPage = () => (
         ))}
       </section>
 
-      <section className="agent-kit__ministry">
-        <p>
-          <Link to="/for-ministries">{AGENT_KIT_MINISTRY}</Link>
-        </p>
-      </section>
-
       <section id="waitlist" className="agent-kit__form">
         <h2>{AGENT_KIT_FORM_INTRO.heading}</h2>
         <p>{AGENT_KIT_FORM_INTRO.note}</p>
         <WaitlistForm />
+      </section>
+
+      <section className="agent-kit__ministry">
+        <p>
+          <Link to="/for-ministries">{AGENT_KIT_MINISTRY}</Link>
+        </p>
       </section>
 
       <section className="agent-kit__next">

@@ -45,7 +45,7 @@ const PRICE_ON_CALL = 'Pricing shared on the call';
 export const AGENT_KIT_OFFERS: readonly AgentKitOffer[] = [
   {
     title: 'Adoption Sprint',
-    outcome: 'agent-kit installed and tuned in your repo with CI evaluator gates and a working /feature loop in 2–3 weeks',
+    outcome: 'The agent-kit installed and tuned in your repo with CI evaluator gates and a working /feature loop in 2–3 weeks',
     price: PRICE_ON_CALL,
   },
   {

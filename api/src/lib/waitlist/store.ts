@@ -30,6 +30,8 @@ export type Entity = Record<string, unknown>;
 export interface WaitlistTableLike {
   getEntity(...a: Parameters<TableClient['getEntity']>): Promise<Entity>;
   upsertEntity(entity: Entity, mode?: Parameters<TableClient['upsertEntity']>[1]): Promise<unknown>;
+  createEntity(entity: Entity): Promise<unknown>;
+  deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>;
   listEntities(options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0]): AsyncIterable<Entity>;
 }
 
@@ -40,12 +42,17 @@ export interface Scored {
 }
 
 export interface WaitlistStore {
-  /** Inserts, or updates the row for the same email (admin fields are kept). */
+  /**
+   * Inserts, or updates the row for the same email (admin fields are kept).
+   * existed is false for only one caller per email: the one whose create-only insert succeeded.
+   */
   upsertSignup(input: WaitlistInput, scored: Scored, nowIso: string): Promise<{ entry: WaitlistEntry; existed: boolean }>;
   list(): Promise<WaitlistEntry[]>;
   /** null when the entry does not exist (404); any other table error is thrown. */
   get(id: string): Promise<WaitlistEntry | null>;
   save(entry: WaitlistEntry): Promise<void>;
+  /** false when the entry does not exist (404); any other table error is thrown. */
+  deleteEntry(id: string): Promise<boolean>;
 }
 
 const s = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -109,12 +116,14 @@ function toEntry(e: Entity): WaitlistEntry {
   };
 }
 
+const hasStatus = (err: unknown, status: number): boolean => (err as { statusCode?: number } | null)?.statusCode === status;
+
 export function createWaitlistStore({ table }: { table: WaitlistTableLike }): WaitlistStore {
   async function get(id: string): Promise<WaitlistEntry | null> {
     try {
       return toEntry(await table.getEntity(WAITLIST_PK, id));
     } catch (err) {
-      if ((err as { statusCode?: number } | null)?.statusCode === 404) return null;
+      if (hasStatus(err, 404)) return null;
       throw err;
     }
   }
@@ -129,9 +138,8 @@ export function createWaitlistStore({ table }: { table: WaitlistTableLike }): Wa
 
     async upsertSignup(input, scored, nowIso) {
       const id = waitlistId(input.email);
-      const old = await get(id);
       const { consent: _consent, ...answers } = input;
-      const entry: WaitlistEntry = {
+      const merge = (old: WaitlistEntry | null): WaitlistEntry => ({
         ...answers,
         ...scored,
         id,
@@ -143,9 +151,33 @@ export function createWaitlistStore({ table }: { table: WaitlistTableLike }): Wa
         createdAt: old?.createdAt ?? nowIso,
         updatedAt: nowIso,
         submissions: (old?.submissions ?? 0) + 1,
-      };
+      });
+
+      let old = await get(id);
+      if (!old) {
+        const first = merge(null);
+        try {
+          await table.createEntity(toEntity(first));
+          return { entry: first, existed: false };
+        } catch (err) {
+          if (!hasStatus(err, 409)) throw err;
+          // A concurrent first sign-up created the row: this one is a repeat.
+          old = await get(id);
+        }
+      }
+      const entry = merge(old);
       await save(entry);
-      return { entry, existed: old !== null };
+      return { entry, existed: true };
+    },
+
+    async deleteEntry(id) {
+      try {
+        await table.deleteEntity(WAITLIST_PK, id);
+        return true;
+      } catch (err) {
+        if (hasStatus(err, 404)) return false;
+        throw err;
+      }
     },
 
     async list() {

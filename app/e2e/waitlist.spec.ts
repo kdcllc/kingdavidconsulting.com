@@ -50,7 +50,7 @@ test('a visitor joins the waitlist with consent and campaign attribution', async
   await expect(page.getByLabel('Quick check: What is 2 + 3?')).toBeVisible();
 
   if (testInfo.project.name === 'desktop') {
-    const box = await page.locator('form').boundingBox();
+    const box = await page.getByRole('form', { name: 'Join the Agent Kit waitlist' }).boundingBox();
     expect(box).not.toBeNull();
     expect(box?.y).toBeLessThan(page.viewportSize()?.height ?? 0);
   }
@@ -99,4 +99,13 @@ test('a server-side email error is shown on the email field', async ({ page }) =
   await expect(page.getByLabel('Work email')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByLabel('Work email')).toHaveAccessibleDescription('Please enter a valid email address.');
   expect(posts).toHaveLength(1);
+});
+
+test('the privacy notice link opens the contact form with the privacy topic selected', async ({ page }) => {
+  await mockApi(page, { status: 200, body: { ok: true } });
+  await page.goto('/privacy');
+  await page.getByRole('link', { name: 'Use the contact form' }).click();
+
+  await expect(page).toHaveURL('/contact?topic=privacy');
+  await expect(page.getByLabel('Topic').locator('option:checked')).toHaveText('Privacy request');
 });

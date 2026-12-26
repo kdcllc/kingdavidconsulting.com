@@ -12,6 +12,7 @@ import {
   TOOLS,
   WAITLIST_ADMIN_ENDPOINTS,
   WAITLIST_ENDPOINT,
+  WAITLIST_ENTRY_METHODS,
   WAITLIST_FUNCTION_ROUTES,
   WAITLIST_OUTCOME_LABELS,
   WAITLIST_QUESTIONS,
@@ -24,6 +25,7 @@ import {
   validateWaitlist,
   validateWaitlistUpdate,
   type WaitlistInput,
+  type WaitlistDeleteResponse,
 } from './waitlist.js';
 
 type ScoreInput = Parameters<typeof scoreWaitlist>[0];
@@ -237,6 +239,11 @@ describe('isWorkEmail', () => {
     for (const domain of FREE_EMAIL_DOMAINS) expect(isWorkEmail(`a@${domain}`)).toBe(false);
     expect(isWorkEmail(' A@GMail.COM ')).toBe(false);
   });
+
+  it('is false for anything that is not a valid email', () => {
+    for (const s of ['nope', '', 'a@', '@acme.com', 'a@acme', 'a b@acme.com']) expect(isWorkEmail(s)).toBe(false);
+    expect(isWorkEmail('ceo@acme.com')).toBe(true);
+  });
 });
 
 describe('validateWaitlistUpdate', () => {
@@ -291,6 +298,24 @@ describe('constants', () => {
     expect(WAITLIST_ADMIN_ENDPOINTS.entry('a/b c')).toBe('/api/outreach/waitlist/a%2Fb%20c');
     expect(WAITLIST_ADMIN_ENDPOINTS.promote('a/b')).toBe('/api/outreach/waitlist/a%2Fb/promote');
     expect(WAITLIST_FUNCTION_ROUTES.signup).toBe('waitlist');
+  });
+});
+
+describe('admin delete of one entry', () => {
+  it('declares PATCH and DELETE on the existing entry route', () => {
+    expect(WAITLIST_ENTRY_METHODS).toEqual(['PATCH', 'DELETE']);
+    expect(WAITLIST_ADMIN_ENDPOINTS.entryMethods).toBe(WAITLIST_ENTRY_METHODS);
+    expect(WAITLIST_FUNCTION_ROUTES).toEqual({
+      signup: 'waitlist',
+      entries: 'outreach/waitlist',
+      entry: 'outreach/waitlist/{id}',
+      promote: 'outreach/waitlist/{id}/promote',
+    });
+  });
+
+  it('types the 200 body', () => {
+    const body: WaitlistDeleteResponse = { ok: true };
+    expect(body).toEqual({ ok: true });
   });
 });
 

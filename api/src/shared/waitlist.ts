@@ -200,10 +200,14 @@ export const WAITLIST_FUNCTION_ROUTES = {
   promote: 'outreach/waitlist/{id}/promote',
 } as const;
 
+/** Methods served by the single `entry` route. */
+export const WAITLIST_ENTRY_METHODS = ['PATCH', 'DELETE'] as const;
+
 /** Browser-side URLs for the admin routes above; ids are URI-encoded. */
 export const WAITLIST_ADMIN_ENDPOINTS = {
   entries: '/api/outreach/waitlist',
   entry: (id: string): string => `/api/outreach/waitlist/${encodeURIComponent(id)}`,
+  entryMethods: WAITLIST_ENTRY_METHODS,
   promote: (id: string): string => `/api/outreach/waitlist/${encodeURIComponent(id)}/promote`,
 } as const;
 
@@ -216,6 +220,9 @@ export interface WaitlistListResponse {
 export interface WaitlistEntryResponse {
   entry: WaitlistEntry;
 }
+
+/** 200 body of DELETE on the entry route. */
+export type WaitlistDeleteResponse = { ok: true };
 
 export interface WaitlistPromoteResponse {
   entry: WaitlistEntry;
@@ -308,11 +315,11 @@ export function validateWaitlist(raw: unknown): WaitlistValidationResult {
   };
 }
 
-/** True when the email's domain is not a free mail provider. */
+/** True for a valid email whose domain is not a free mail provider. */
 export function isWorkEmail(email: string): boolean {
   const normalized = normalizeEmail(email);
   const domain = normalized.slice(normalized.lastIndexOf('@') + 1);
-  return domain !== '' && !FREE_EMAIL_DOMAINS.includes(domain);
+  return isEmail(normalized) && !FREE_EMAIL_DOMAINS.includes(domain);
 }
 
 const ORG_POINTS: Record<OrgTypeId, number> = { biz_1_50: 2, biz_51_500: 3, biz_500_plus: 3, ministry: 1, independent: 0 };
