@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { faqsByPath } from '../content/faqs';
 import { pageTitle, renderHeadTags } from './head';
 import { renderSitemapXml } from './sitemap';
-import { CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_NAME, SITE_ORIGIN, absoluteUrl, getRoute, siteRoutes } from './routes';
+import {
+  CONTACT_STATUS_ROUTES,
+  NOT_FOUND_ROUTE,
+  SITE_NAME,
+  SITE_ORIGIN,
+  SITE_SHORT_NAME,
+  absoluteUrl,
+  getRoute,
+  siteRoutes,
+} from './routes';
 import type { SiteRoute } from './types';
 import { defined } from '../test/defined';
 
@@ -23,6 +32,12 @@ const expectedTypes = (route: SiteRoute): string[] => {
   if (route.path !== '/') types.push('BreadcrumbList');
   return types;
 };
+
+describe('SITE_SHORT_NAME', () => {
+  it('is the PWA short name', () => {
+    expect(SITE_SHORT_NAME).toBe('KDCLLC');
+  });
+});
 
 describe('absoluteUrl', () => {
   it('formats root with trailing slash and other paths without', () => {

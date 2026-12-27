@@ -116,7 +116,6 @@ describe('App routes', () => {
       scrollTo = vi.fn();
       vi.stubGlobal('scrollTo', scrollTo);
     });
-    afterEach(() => vi.unstubAllGlobals());
 
     const Nav = () => {
       const navigate = useNavigate();

@@ -110,6 +110,28 @@ describe('mcpHandler', () => {
     expect(createTable).toHaveBeenCalledTimes(1);
   });
 
+  it('opens one auth table for two concurrent cold calls', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    const call = () => registered.get('mcp')!.handler(request('POST', { authorization: 'Bearer abc' }), ctx);
+    const results = await Promise.all([call(), call()]);
+    expect(results.map((r) => r.status)).toEqual([401, 401]);
+    expect(fromConnectionString).toHaveBeenCalledTimes(1);
+    expect(createTable).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets a rejected auth open so the next call retries', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    fromConnectionString.mockImplementationOnce(() => {
+      throw new Error('bad connection string');
+    });
+    const call = () => registered.get('mcp')!.handler(request('POST', { authorization: 'Bearer abc' }), ctx);
+    expect((await call()).status).toBe(500);
+    expect((await call()).status).toBe(401);
+    expect(fromConnectionString).toHaveBeenCalledTimes(2);
+  });
+
   it('answers 500 server_error when the request cannot be read', async () => {
     await load();
     const bad = { ...request('POST'), text: () => Promise.reject(new Error('boom')) };
@@ -120,27 +142,56 @@ describe('mcpHandler', () => {
 });
 
 describe('outreach store cache', () => {
-  it('builds the store once across two tool calls', async () => {
+  const grant = {
+    userId: 'u',
+    clientId: 'c',
+    redirectUri: 'https://claude.ai/cb',
+    resource: 'https://mcp.example.test/mcp',
+    scope: 'leads',
+    expiresAt: Date.now() + 60_000,
+  };
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_leads', arguments: {} } });
+  const find = () =>
+    registered.get('mcp')!.handler({ ...request('POST', { authorization: 'Bearer abc' }), text: () => Promise.resolve(body) }, ctx);
+  const expectOk = (res: Res) => {
+    expect(res).toMatchObject({ status: 200, jsonBody: { result: { content: [{ type: 'text' }] } } });
+    expect(JSON.stringify(res.jsonBody)).not.toContain('isError');
+  };
+  const tables = () => fromConnectionString.mock.calls.map((c) => c[1]);
+
+  beforeEach(async () => {
     process.env.STORAGE_CONNECTION_STRING = 'x';
     process.env.MCP_RESOURCE_URL = 'https://mcp.example.test/mcp';
-    const grant = {
-      userId: 'u',
-      clientId: 'c',
-      redirectUri: 'https://claude.ai/cb',
-      resource: 'https://mcp.example.test/mcp',
-      scope: 'leads',
-      expiresAt: Date.now() + 60_000,
-    };
-    getEntity.mockResolvedValueOnce({ data: JSON.stringify(grant) }).mockResolvedValueOnce({ data: JSON.stringify(grant) });
+    getEntity.mockResolvedValue({ data: JSON.stringify(grant) });
     await load();
-    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_leads', arguments: {} } });
-    const find = () =>
-      registered.get('mcp')!.handler({ ...request('POST', { authorization: 'Bearer abc' }), text: () => Promise.resolve(body) }, ctx);
-    for (const res of [await find(), await find()]) {
-      expect(res).toMatchObject({ status: 200, jsonBody: { result: { content: [{ type: 'text' }] } } });
-      expect(JSON.stringify(res.jsonBody)).not.toContain('isError');
-    }
-    expect(fromConnectionString.mock.calls.map((c) => c[1])).toEqual([AUTH_TABLE, 'outreachleads', 'outreachactivities']);
+  });
+  afterEach(() => {
+    createTable.mockReset().mockResolvedValue({});
+    getEntity.mockReset().mockRejectedValue({ statusCode: 404 });
+  });
+
+  it('builds the store once across two tool calls', async () => {
+    expectOk(await find());
+    expectOk(await find());
+    expect(tables()).toEqual([AUTH_TABLE, 'outreachleads', 'outreachactivities']);
+  });
+
+  it('builds the store once for two concurrent cold calls', async () => {
+    // The token hash finishes off the microtask queue, so hold each table open long enough for both calls to reach the store.
+    createTable.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    for (const res of await Promise.all([find(), find()])) expectOk(res);
+    expect(tables()).toEqual([AUTH_TABLE, 'outreachleads', 'outreachactivities']);
+    expect(createTable).toHaveBeenCalledTimes(3);
+  });
+
+  it('forgets a rejected store open so the next call retries', async () => {
+    const build = fromConnectionString.getMockImplementation()!;
+    fromConnectionString.mockImplementationOnce(build).mockImplementationOnce(() => {
+      throw new Error('bad connection string');
+    });
+    expect(JSON.stringify(await find())).toMatch(/isError|server_error/);
+    expectOk(await find());
+    expect(tables()).toEqual([AUTH_TABLE, 'outreachleads', 'outreachleads', 'outreachactivities']);
   });
 });
 

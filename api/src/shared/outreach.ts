@@ -110,9 +110,11 @@ export interface Activity extends ActivityInput {
 /** Field error codes used in `errors` maps ('form' is the key for a non-object body). */
 export type OutreachFieldError = 'required' | 'too_long' | 'invalid';
 
+export type OutreachFieldErrors = Record<string, OutreachFieldError>;
+
 export type ValidationErrors = Record<string, string>;
 
-export type OutreachValidationResult<T> = { ok: true; value: T } | { ok: false; errors: ValidationErrors };
+export type OutreachValidationResult<T> = { ok: true; value: T } | { ok: false; errors: OutreachFieldErrors };
 
 export type LeadValidationResult = OutreachValidationResult<LeadInput>;
 export type ActivityValidationResult = OutreachValidationResult<ActivityInput>;
@@ -317,7 +319,7 @@ function readString(input: Record<string, unknown>, key: string): string | null 
  */
 export function validateLead(raw: unknown): LeadValidationResult {
   if (!isPlainObject(raw)) return { ok: false, errors: { form: 'invalid' } };
-  const errors: ValidationErrors = {};
+  const errors: OutreachFieldErrors = {};
 
   const text = (key: keyof typeof LEAD_LIMITS, required = false): string => {
     const v = readString(raw, key);
@@ -406,7 +408,7 @@ export function validateLead(raw: unknown): LeadValidationResult {
 /** Validate and normalize an activity entry. Never throws. Summary may be empty. */
 export function validateActivity(raw: unknown): ActivityValidationResult {
   if (!isPlainObject(raw)) return { ok: false, errors: { form: 'invalid' } };
-  const errors: ValidationErrors = {};
+  const errors: OutreachFieldErrors = {};
 
   const rawKind = readString(raw, 'kind');
   const kindKey = rawKind === null ? '' : rawKind.toLowerCase();
@@ -505,7 +507,7 @@ export type EmailDraftValidationResult = OutreachValidationResult<EmailDraft>;
 /** Validate and normalize an email draft. Never throws. Subject, body and link are trimmed at the ends. */
 export function validateEmailDraft(raw: unknown): EmailDraftValidationResult {
   if (!isPlainObject(raw)) return { ok: false, errors: { form: 'invalid' } };
-  const errors: ValidationErrors = {};
+  const errors: OutreachFieldErrors = {};
 
   const subject = readString(raw, 'subject');
   if (subject === null || /[\r\n]/.test(subject)) errors.subject = 'invalid';

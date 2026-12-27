@@ -365,18 +365,19 @@ app.http('unsubscribe', { methods: ['GET', 'POST'], authLevel: 'anonymous', rout
 // --- Claude connector sign-in (/api/oauth/*, anonymous) ----------------------------
 // OAuth for the lead connector's MCP server, which runs on its own Function App. Only a
 // signed-in site admin can approve a connection; tokens are stored hashed in the mcpauth table.
-let authStore: AuthStore | undefined;
+// The promise is cached, as for the outreach store above.
+let authStore: Promise<AuthStore> | undefined;
 async function getAuthStore(log: Log): Promise<AuthStore | null> {
   const cs = process.env.STORAGE_CONNECTION_STRING;
   if (!cs) {
     log('missing app setting(s): STORAGE_CONNECTION_STRING');
     return null;
   }
-  if (!authStore) {
-    const t = TableClient.fromConnectionString(cs, AUTH_TABLE);
-    await ensureTable(t, AUTH_TABLE, log);
-    authStore = createAuthStore(t);
-  }
+  const open = async (): Promise<AuthStore> => createAuthStore(await openTable(cs, AUTH_TABLE, log));
+  authStore ??= open().catch((err: unknown) => {
+    authStore = undefined;
+    throw err;
+  });
   return authStore;
 }
 

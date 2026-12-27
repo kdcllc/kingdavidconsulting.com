@@ -21,7 +21,7 @@ clean every surface is.
 
 | Web UI | Verify routing, responsive layout, accessibility, content hierarchy, and the inquiry/contact journey. |
 | Contact API | Verify contract, validation, anti-spam, rate limiting, persistence, and notification fallback behavior. |
-| Health API | Verify stable status semantics and deployment-safe response behavior. |
+| Waitlist and outreach admin APIs | Verify contract, validation, authorization of admin requests, and persistence behavior. |
 
 ## Cross-cutting checks
 

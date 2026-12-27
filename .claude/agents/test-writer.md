@@ -19,7 +19,7 @@ test is a failed task.
 - **Assert outcomes.** A test must fail if the behavior regresses. Asserting "no
   exception was raised" or mocking the unit under test itself are auto-fails.
 - **Mock all external services.** No test may hit the network or a live service.
-Mock Azure Table Storage, Microsoft Graph, notification delivery, environment configuration, rate limiting, and time-dependent behavior in tests. Keep browser tests local and deterministic; never send test notifications or write to live Azure resources.
+Mock Azure Table Storage, Azure Communication Services Email, notification delivery, environment configuration, rate limiting, and time-dependent behavior in tests. Keep browser tests local and deterministic; never send test notifications or write to live Azure resources.
 - **Follow the project's test conventions.** Read existing tests first and match their
   structure, naming, and fixture usage. Test framework(s): Vitest, Testing Library, jsdom.
 - **Use the file-read tool.** Where your harness has a file-read tool, read files with it rather than `cat`/`head`/`sed` through the shell (running a criterion's or test's command is still fine); at least one harness loads path-scoped rules only on file-read tool reads.

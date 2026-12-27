@@ -346,14 +346,35 @@ describe('outreach store cache', () => {
 });
 
 describe('auth store cache', () => {
+  const token = () => {
+    const req = request('POST', 'grant_type=refresh_token&refresh_token=nope&client_id=kdc-' + 'a'.repeat(32));
+    req.headers.set('content-type', 'application/x-www-form-urlencoded');
+    return registered.get('oauth-token')!.handler(req, ctx);
+  };
+
+  it('builds one TableClient for two concurrent cold calls', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    const results = await Promise.all([token(), token()]);
+    expect(results.map((r) => r.status)).toEqual([400, 400]);
+    expect(fromConnectionString).toHaveBeenCalledTimes(1);
+    expect(createTable).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets a rejected attempt so the next call retries', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    fromConnectionString.mockImplementationOnce(() => {
+      throw new Error('bad connection string');
+    });
+    expect((await token()).status).toBe(500);
+    expect((await token()).status).toBe(400);
+    expect(fromConnectionString).toHaveBeenCalledTimes(2);
+  });
+
   it('builds the store once across two calls', async () => {
     process.env.STORAGE_CONNECTION_STRING = 'x';
     await load();
-    const token = () => {
-      const req = request('POST', 'grant_type=refresh_token&refresh_token=nope&client_id=kdc-' + 'a'.repeat(32));
-      req.headers.set('content-type', 'application/x-www-form-urlencoded');
-      return registered.get('oauth-token')!.handler(req, ctx);
-    };
     expect((await token()).status).toBe(400);
     expect((await token()).status).toBe(400);
     expect(fromConnectionString.mock.calls.map((c) => c[1])).toEqual(['mcpauth']);

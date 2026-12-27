@@ -21,7 +21,7 @@ guessing.
   skills before touching code. Match the existing patterns you find there.
 - **Use the file-read tool.** Where your harness has a file-read tool, read files with it rather than `cat`/`head`/`sed` through the shell (running a criterion's or test's command is still fine); at least one harness loads path-scoped rules only on file-read tool reads.
 - **Rules before placement.** Before creating or moving a file, read every path-scoped rule file in "Files to Read" whose globs match it; if no listed rule covers an area where you create files, say so in your report.
-- **Reuse shared infrastructure.** King David Consulting has Reuse the existing API contact modules for contract validation, spam checks, rate limiting, persistence, Graph access, and notification fallback. Reuse the frontend's existing routing, shared components, CSS variables, and test setup.
+- **Reuse shared infrastructure.** King David Consulting has Reuse the existing API contact modules for contract validation, spam checks, rate limiting, persistence, Azure Communication Services Email access, and notification fallback. Reuse the frontend's existing routing, shared components, CSS variables, and test setup.
 - **Verify as you go.** Climb rungs 1–2 of the `test-ladder` skill: new tests
   first, then impacted tests (`npm --prefix app test -- --run src/App.test.tsx`-style runs). Never run
   rung 3 (the full suites) — that runs once at cycle

@@ -70,6 +70,13 @@ describe('rate limiter', () => {
     expect([...rows.keys()]).toEqual([`k-${RATE_WINDOW_MS * 3}`]);
     expect(filters).toEqual([`PartitionKey eq 'rl' and windowStart lt ${RATE_WINDOW_MS * 2}.0`]);
   });
+  it('floors now before computing a fractional window', async () => {
+    const { table, rows } = fakeTable();
+    expect(await createRateLimiter({ table, now: () => 1000.7, windowMs: 0.5 }).check('k')).toBe(true);
+    const [rowKey] = [...rows.keys()];
+    expect(rowKey).toMatch(/-1000$/);
+    expect(rowKey).not.toContain('1000.5');
+  });
   it('ignores cleanup errors', async () => {
     const { table } = fakeTable();
     table.listEntities = () => {
