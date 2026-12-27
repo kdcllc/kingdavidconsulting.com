@@ -56,11 +56,11 @@ async function load(): Promise<void> {
       constructor() {
         mailClients += 1;
       }
-      async beginSend(message: EmailMessage) {
+      beginSend(message: EmailMessage) {
         sendAttempts += 1;
-        if (mailFails) throw new Error('mail down');
+        if (mailFails) return Promise.reject(new Error('mail down'));
         sends.push(message);
-        return {};
+        return Promise.resolve({});
       }
     },
   }));
@@ -68,29 +68,33 @@ async function load(): Promise<void> {
     TableClient: {
       fromConnectionString: (_cs: string, table: string) => ({
         async createTable() {},
-        async getEntity(pk: string, rk: string) {
+        getEntity(pk: string, rk: string) {
           tableCalls += 1;
           const e = rows.get(`${table}|${pk}|${rk}`);
-          if (!e) throw Object.assign(new Error('not found'), { statusCode: 404 });
-          return e;
+          if (!e) return Promise.reject(Object.assign(new Error('not found'), { statusCode: 404 }));
+          return Promise.resolve(e);
         },
-        async upsertEntity(entity: Entity) {
+        upsertEntity(entity: Entity) {
           tableCalls += 1;
           upserts.push({ table, entity });
           rows.set(`${table}|${String(entity.partitionKey)}|${String(entity.rowKey)}`, entity);
+          return Promise.resolve();
         },
-        async createEntity(entity: Entity) {
+        createEntity(entity: Entity) {
           tableCalls += 1;
           const key = `${table}|${String(entity.partitionKey)}|${String(entity.rowKey)}`;
-          if (rows.has(key)) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+          if (rows.has(key)) return Promise.reject(Object.assign(new Error('conflict'), { statusCode: 409 }));
           upserts.push({ table, entity });
           rows.set(key, entity);
+          return Promise.resolve();
         },
-        async deleteEntity(pk: string, rk: string) {
+        deleteEntity(pk: string, rk: string) {
           tableCalls += 1;
-          if (!rows.delete(`${table}|${pk}|${rk}`)) throw Object.assign(new Error('not found'), { statusCode: 404 });
+          if (!rows.delete(`${table}|${pk}|${rk}`)) return Promise.reject(Object.assign(new Error('not found'), { statusCode: 404 }));
+          return Promise.resolve();
         },
         async *listEntities() {
+          await Promise.resolve();
           for (const [k, e] of rows) if (k.startsWith(`${table}|`)) yield e;
         },
       }),
@@ -102,7 +106,7 @@ async function load(): Promise<void> {
 const post = (body: unknown) => ({
   method: 'POST',
   headers: new Headers({ 'content-type': 'application/json', accept: 'application/json', 'x-azure-clientip': '203.0.113.7' }),
-  text: async () => JSON.stringify(body),
+  text: () => Promise.resolve(JSON.stringify(body)),
 });
 
 /** A real token made with the test secret, then the clock moved past the 3 s time-trap. */
@@ -193,14 +197,17 @@ describe('waitlist function wiring', () => {
       const principal = Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails: 'o', userRoles: roles })).toString('base64');
       const headers = new Headers({ 'x-ms-client-principal': principal });
       return handlers.get('outreach-waitlist-entry')!(
-        { method: 'DELETE', headers, params: { id: entryId }, text: async () => '' },
+        { method: 'DELETE', headers, params: { id: entryId }, text: () => Promise.resolve('') },
         { log: vi.fn() },
       );
     };
     const list = async () => {
       const principal = Buffer.from(JSON.stringify({ userRoles: ['admin'] })).toString('base64');
       const headers = new Headers({ 'x-ms-client-principal': principal });
-      const res = await handlers.get('outreach-waitlist-list')!({ method: 'GET', headers, text: async () => '' }, { log: vi.fn() });
+      const res = await handlers.get('outreach-waitlist-list')!(
+        { method: 'GET', headers, text: () => Promise.resolve('') },
+        { log: vi.fn() },
+      );
       return (res.jsonBody as { entries: { id: string }[] }).entries.map((e) => e.id);
     };
 
@@ -220,7 +227,12 @@ describe('waitlist function wiring', () => {
   ])('registers %s and answers 401 without a principal', async (name, method) => {
     const handler = handlers.get(name);
     expect(handler).toBeDefined();
-    const req = { method, headers: new Headers({ accept: 'application/json' }), params: { id: 'a'.repeat(64) }, text: async () => '{}' };
+    const req = {
+      method,
+      headers: new Headers({ accept: 'application/json' }),
+      params: { id: 'a'.repeat(64) },
+      text: () => Promise.resolve('{}'),
+    };
     const res = await handler!(req, { log: vi.fn() });
     expect(res.status).toBe(401);
     expect(tableCalls).toBe(0);

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readinessStages } from '../content/roadmap';
 import { pageTitle } from './head';
 import { SITE_ORIGIN, siteRoutes } from './routes';
 
@@ -12,6 +13,7 @@ const infoMd = read('public/info.md');
 const infoTxt = read('public/info.txt');
 const infoJson = JSON.parse(read('public/info.json')) as {
   pages: { title: string; url: string }[];
+  readiness_stages: string[];
   services: { name: string; url: string; description: string }[];
 };
 const sitemapJson = JSON.parse(read('public/sitemap.json')) as {
@@ -79,6 +81,27 @@ describe('discovery files match routes.ts', () => {
     for (const r of siteRoutes) expect(pages, r.path).toContain(`- [${r.breadcrumb}](${url(r.path)}): ${r.description}\n`);
   });
 
+  it('llms.txt, info.md and info.txt list exactly one line per route', () => {
+    const txtStart = infoTxt.indexOf('ALL PAGES\n');
+    expect(txtStart).toBeGreaterThan(-1);
+    const txtPages = infoTxt.slice(txtStart, infoTxt.indexOf('\n\n', txtStart));
+    const counts = {
+      llms: section(llms, 'Pages')
+        .split('\n')
+        .filter((l) => l.startsWith('- ')).length,
+      infoMd: section(infoMd, 'All Pages')
+        .split('\n')
+        .filter((l) => l.startsWith('- ')).length,
+      infoTxt: txtPages.split('\n').filter((l) => l.startsWith('* ')).length,
+    };
+    expect(counts).toEqual({ llms: siteRoutes.length, infoMd: siteRoutes.length, infoTxt: siteRoutes.length });
+  });
+
+  it('info.json readiness_stages names the roadmap stages in order', () => {
+    expect(infoJson.readiness_stages).toEqual(['Exploring', 'Planning', 'Implementing', 'Scaling', 'Realizing']);
+    expect(infoJson.readiness_stages).toEqual(readinessStages.map((stage) => stage.name));
+  });
+
   it('info.txt lines use the breadcrumb', () => {
     for (const r of siteRoutes) expect(infoTxt, r.path).toContain(`* ${r.breadcrumb}: ${url(r.path)}\n`);
   });
@@ -89,7 +112,10 @@ describe('framework wording stays on the roadmap entry', () => {
   const files = { 'llms.txt': llms, 'info.md': infoMd, 'info.txt': infoTxt, 'info.json': JSON.stringify(infoJson, null, 2) };
 
   it.each(Object.entries(files))('%s has no readiness-stage or value-driver wording outside /ai-strategy-roadmap lines', (_name, text) => {
-    const offending = text.split('\n').filter((line) => !line.includes('/ai-strategy-roadmap') && banned.test(line));
+    // The info.json `readiness_stages` key is a published field; its name alone is allowed.
+    const offending = text
+      .split('\n')
+      .filter((line) => !line.includes('/ai-strategy-roadmap') && line !== '  "readiness_stages": [' && banned.test(line));
     expect(offending).toEqual([]);
   });
 });
@@ -98,7 +124,11 @@ describe('index.html head block', () => {
   it('keeps the home description copies in sync with routes.ts', () => {
     const home = siteRoutes.find((r) => r.path === '/');
     expect(home).toBeDefined();
-    const block = indexHtml.slice(indexHtml.indexOf('<!--head:start-->'), indexHtml.indexOf('<!--head:end-->')).replace(/\s+/g, ' ');
+    const start = indexHtml.indexOf('<!--head:start-->');
+    const end = indexHtml.indexOf('<!--head:end-->');
+    expect(start, 'head:start marker').toBeGreaterThan(-1);
+    expect(end, 'head:end marker').toBeGreaterThan(start);
+    const block = indexHtml.slice(start, end).replace(/\s+/g, ' ');
     const escaped = home!.description
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')

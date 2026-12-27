@@ -38,6 +38,11 @@ export default defineConfig([
           message: clockMessage,
         },
         {
+          selector:
+            "CallExpression[callee.object.object.name='globalThis'][callee.object.property.name='Date'][callee.property.name='now']",
+          message: clockMessage,
+        },
+        {
           selector: "NewExpression[callee.name='Date'][arguments.length=0]",
           message: clockMessage,
         },
@@ -45,19 +50,9 @@ export default defineConfig([
     },
   },
   {
+    // Composition roots read the real clock; tests read it to build fixtures relative to now. Only the clock ban is off.
     files: ['src/index.ts', 'src/mcp/main.ts', '**/*.test.ts'],
     rules: { 'no-restricted-syntax': 'off' },
-  },
-  {
-    // Test doubles are often async stubs or loosely typed fixtures; keep the promise rules, relax the rest.
-    files: ['**/*.test.ts'],
-    rules: {
-      '@typescript-eslint/require-await': 'off',
-      '@typescript-eslint/no-unsafe-assignment': 'off',
-      '@typescript-eslint/no-unsafe-argument': 'off',
-      '@typescript-eslint/no-unsafe-return': 'off',
-      '@typescript-eslint/restrict-template-expressions': 'off',
-    },
   },
   {
     files: ['eslint.config.js'],

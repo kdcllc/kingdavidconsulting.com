@@ -58,7 +58,7 @@ export const siteRoutes: SiteRoute[] = [
   }),
   route({
     path: '/about',
-    title: 'About King David Consulting LLC',
+    title: 'About Our Practice',
     description:
       'Senior Azure and AI engineers working in .NET, Python, Rust and TypeScript, taking a small number of engagements at a time.',
     breadcrumb: 'About',

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   AI_STACK_LINE,
@@ -32,6 +34,9 @@ describe('joinNames', () => {
   it('joins four names with commas and a final "and"', () => {
     expect(joinNames(['A', 'B', 'C', 'D'])).toBe('A, B, C and D');
   });
+  it('returns an empty string for no names', () => {
+    expect(joinNames([])).toBe('');
+  });
   it('handles one and two names', () => {
     expect(joinNames(['A'])).toBe('A');
     expect(joinNames(['A', 'B'])).toBe('A and B');
@@ -49,6 +54,11 @@ describe('stack content contract', () => {
 
   it('derives LANGUAGES_LABEL from languages', () => {
     expect(LANGUAGES_LABEL).toBe(joinNames(languages.map((l) => l.name)));
+  });
+
+  it('computes LANGUAGES_LABEL with joinNames in the source rather than a literal', () => {
+    const source = readFileSync(resolve(__dirname, 'stack.ts'), 'utf8');
+    expect(source).toMatch(/export const LANGUAGES_LABEL = joinNames\(/);
   });
 
   it('pins headings, intro and AI stack line', () => {

@@ -115,7 +115,7 @@ export const AIStrategyRoadmapPage = () => (
         <div className="pillar-two-col">
           <article className="pillar-card">
             <h3>Signals</h3>
-            <ul className="pillar-list">
+            <ul role="list" className="pillar-list">
               {stage.signals.map((signal) => (
                 <li key={signal}>{signal}</li>
               ))}
@@ -124,7 +124,7 @@ export const AIStrategyRoadmapPage = () => (
           <article className="pillar-card">
             <h3>How King David Consulting LLC helps</h3>
             <p>{stage.howWeHelp}</p>
-            <ul className="roadmap-link-list">
+            <ul role="list" className="roadmap-link-list">
               {stage.relatedServicePaths.map((path) => (
                 <li key={path}>
                   <Link to={path}>{routeTitles.get(path) ?? path}</Link>
@@ -147,7 +147,7 @@ export const AIStrategyRoadmapPage = () => (
             <span className="pillar-index">0{index + 1}</span>
             <h3>{driver.name}</h3>
             <p>{driver.summary}</p>
-            <ul className="roadmap-link-list">
+            <ul role="list" className="roadmap-link-list">
               {driver.relatedServicePaths.map((path) => (
                 <li key={path}>
                   <Link to={path}>{routeTitles.get(path) ?? path}</Link>

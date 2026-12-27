@@ -89,7 +89,7 @@ async function loadSite() {
 }
 
 async function main() {
-  const { siteRoutes, CONTACT_STATUS_ROUTES, ADMIN_ROUTE, absoluteUrl, SITE_ORIGIN, pageTitle } = await loadSite();
+  const { siteRoutes, CONTACT_STATUS_ROUTES, ADMIN_ROUTE, absoluteUrl, SITE_NAME, SITE_ORIGIN, pageTitle } = await loadSite();
   check(siteRoutes.length > 0, 'siteRoutes is empty');
 
   // Route HTML
@@ -202,10 +202,9 @@ async function main() {
     check(llms.includes(`${SITE_ORIGIN}${route.markdownPath}`), `dist/llms.txt: missing ${SITE_ORIGIN}${route.markdownPath}`);
   }
 
-  // Generated header and PWA manifest copy must not regress to banned phrases or the old tagline
-  const fullHead = full.split(/\r?\n/).slice(0, 5).join('\n');
-  const bannedInHead = findBanned(fullHead);
-  check(!bannedInHead, `dist/llms-full.txt: header contains banned phrase "${bannedInHead}"`);
+  // Generated full text and PWA manifest copy must not regress to banned phrases or the old tagline
+  const bannedInFull = findBanned(full);
+  check(!bannedInFull, `dist/llms-full.txt: contains banned phrase "${bannedInFull}"`);
   let manifest;
   try {
     manifest = JSON.parse(await read('manifest.webmanifest'));
@@ -213,6 +212,8 @@ async function main() {
     if (error?.isVerifyFailure) throw error;
     fail('dist/manifest.webmanifest: invalid JSON');
   }
+  check(manifest.name === SITE_NAME, `dist/manifest.webmanifest: name "${manifest.name}" != "${SITE_NAME}"`);
+  check(manifest.short_name === 'KDCLLC', `dist/manifest.webmanifest: short_name "${manifest.short_name}" != "KDCLLC"`);
   const bannedInManifest = findBanned(String(manifest.description ?? ''));
   check(!bannedInManifest, `dist/manifest.webmanifest: description contains banned phrase "${bannedInManifest}"`);
 

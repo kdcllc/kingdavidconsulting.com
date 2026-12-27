@@ -10,11 +10,9 @@ const TOPIC: TopicId = 'cost-optimization';
 const CONTACT_HREF = `/contact?topic=${TOPIC}`;
 
 const handover = [
-  'A spend analysis by subscription, resource group and workload, so you can see where the money goes',
+  'Spend analysis by subscription, resource group and workload, so you can see where the money goes',
   'Waste findings ranked by savings: idle non-production resources, oversized compute and storage, forgotten test assets',
-  'A cost-control plan with reservation and commitment options, scheduling and cleanup, each with an owner',
-  'Tagging and ownership standards, Azure Policy and budget alerts, ready to apply in your tenant',
-  'A review cadence your finance and engineering leads can run themselves, written down in your wiki',
+  'A cost-control plan with reservation and commitment options, cleanup, tagging and budget alerts, each with an owner',
 ];
 
 const steps = [
@@ -76,9 +74,9 @@ export const AzureCostOptimizationPage = () => (
     <PageSection
       kicker="Deliverables"
       title="What we build and hand over"
-      description="The review produces documents and configuration you own, not a dashboard you rent."
+      description="The review produces documents you own, not a dashboard you rent."
     >
-      <ul className="pillar-list">
+      <ul role="list" className="pillar-list">
         {handover.map((item) => (
           <li key={item}>{item}</li>
         ))}

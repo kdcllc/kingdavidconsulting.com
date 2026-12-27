@@ -11,12 +11,14 @@ const ADMIN = Buffer.from(JSON.stringify({ identityProvider: 'aad', userDetails:
 
 let registrations: Map<string, Registration>;
 let tablesCreated: string[];
+let batchError: Error | undefined;
 let log: ReturnType<typeof vi.fn>;
 
 async function load(): Promise<void> {
   vi.resetModules();
   registrations = new Map();
   tablesCreated = [];
+  batchError = undefined;
   const rows = new Map<string, Record<string, unknown>>();
   vi.doMock('@azure/functions', () => ({
     app: { http: (name: string, opts: Registration) => void registrations.set(name, opts) },
@@ -25,21 +27,36 @@ async function load(): Promise<void> {
   vi.doMock('@azure/data-tables', () => ({
     TableClient: {
       fromConnectionString: (_cs: string, table: string) => ({
-        async createTable() {
+        createTable() {
           tablesCreated.push(table);
+          return Promise.resolve();
         },
-        async getEntity(pk: string, rk: string) {
+        getEntity(pk: string, rk: string) {
           const e = rows.get(`${table}|${pk}|${rk}`);
-          if (!e) throw Object.assign(new Error('nf'), { statusCode: 404 });
-          return { ...e };
+          if (!e) return Promise.reject(Object.assign(new Error('nf'), { statusCode: 404 }));
+          return Promise.resolve({ ...e });
         },
-        async upsertEntity(e: Record<string, unknown>) {
+        upsertEntity(e: Record<string, unknown> & { partitionKey: string; rowKey: string }) {
           rows.set(`${table}|${e.partitionKey}|${e.rowKey}`, { ...e });
+          return Promise.resolve();
         },
-        async deleteEntity(pk: string, rk: string) {
+        deleteEntity(pk: string, rk: string) {
           rows.delete(`${table}|${pk}|${rk}`);
+          return Promise.resolve();
+        },
+        submitTransaction(actions: [string, Record<string, unknown>][]) {
+          if (batchError) return Promise.reject(batchError);
+          if (actions.length === 0 || actions.length > 100) return Promise.reject(new Error('invalid batch size'));
+          if (new Set(actions.map(([, e]) => e.partitionKey)).size !== 1) return Promise.reject(new Error('mixed partitions'));
+          for (const [kind, e] of actions) {
+            const key = `${table}|${String(e.partitionKey)}|${String(e.rowKey)}`;
+            if (kind === 'delete') rows.delete(key);
+            else rows.set(key, { ...e });
+          }
+          return Promise.resolve();
         },
         async *listEntities({ queryOptions: { filter } }: { queryOptions: { filter: string } }) {
+          await Promise.resolve();
           const pk = /PartitionKey eq '([^']*)'/.exec(filter)![1];
           for (const [k, e] of rows) if (k.startsWith(`${table}|${pk}|`)) yield { ...e };
         },
@@ -56,7 +73,7 @@ const request = (method: string, opts: { body?: unknown; params?: Record<string,
     'content-type': 'application/json',
     ...(opts.principal === '' ? {} : { 'x-ms-client-principal': opts.principal ?? ADMIN }),
   }),
-  text: async () => (opts.body === undefined ? '' : JSON.stringify(opts.body)),
+  text: () => Promise.resolve(opts.body === undefined ? '' : JSON.stringify(opts.body)),
 });
 
 const call = (name: string, req: unknown) => registrations.get(name)!.handler(req, { log });
@@ -87,6 +104,13 @@ afterEach(() => {
 });
 
 describe('outreach function wiring', () => {
+  it('imports nothing and returns 500 when the lead batch fails', async () => {
+    batchError = Object.assign(new Error('boom'), { statusCode: 503 });
+    const res = await call('outreach-import', request('POST', { body: { leads: [{ organization: 'Acme' }] } }));
+    expect(res).toMatchObject({ status: 500, headers: { 'Cache-Control': 'no-store' }, jsonBody: { error: 'Storage error' } });
+    expect(await call('outreach-leads', request('GET'))).toMatchObject({ status: 200, jsonBody: { leads: [] } });
+  });
+
   it('registers one anonymous function per contract route with its methods; contact and challenge are unchanged', () => {
     expect([...registrations.keys()]).toEqual([
       'contact',
@@ -200,7 +224,7 @@ describe('proposal email wiring', () => {
       method,
       query: new URLSearchParams({ t }),
       headers: new Headers(),
-      text: async () => '',
+      text: () => Promise.resolve(''),
     });
     const off = await call('unsubscribe', page('GET', 'x'));
     expect(off.status).toBe(503);
@@ -222,7 +246,7 @@ describe('proposal email wiring', () => {
       params: {},
       query: new URLSearchParams(),
       headers: new Headers(principal ? { 'x-ms-client-principal': principal } : {}),
-      text: async () => '',
+      text: () => Promise.resolve(''),
     });
     const off = await call('oauth-authorize', authorize(ADMIN));
     expect(off.status).toBe(503);

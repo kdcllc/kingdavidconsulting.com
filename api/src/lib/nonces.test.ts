@@ -9,17 +9,20 @@ function fakeTable() {
   const calls = { create: 0, list: 0, delete: 0 };
   const filters: string[] = [];
   const table: NonceTableLike = {
-    async createEntity(e) {
+    createEntity(e) {
       calls.create += 1;
-      const k = e.rowKey as string;
-      if (rows.has(k)) throw Object.assign(new Error('exists'), { statusCode: 409 });
+      const k = e.rowKey;
+      if (rows.has(k)) return Promise.reject(Object.assign(new Error('exists'), { statusCode: 409 }));
       rows.set(k, e);
+      return Promise.resolve();
     },
-    async deleteEntity(_pk, rk) {
+    deleteEntity(_pk, rk) {
       calls.delete += 1;
       rows.delete(rk);
+      return Promise.resolve();
     },
     async *listEntities(options) {
+      await Promise.resolve();
       calls.list += 1;
       filters.push(options.queryOptions.filter);
       for (const r of [...rows.values()]) yield r;
@@ -58,8 +61,8 @@ describe('nonce store', () => {
 
   it('treats a 409 as reused', async () => {
     const table = {
-      createEntity: async () => {
-        throw Object.assign(new Error('conflict'), { statusCode: 409 });
+      createEntity: () => {
+        return Promise.reject(Object.assign(new Error('conflict'), { statusCode: 409 }));
       },
     } as unknown as NonceTableLike;
     expect(await createNonceStore({ table, now: () => 1 }).consume(N1, 5)).toBe('reused');
@@ -68,13 +71,40 @@ describe('nonce store', () => {
   it('returns error on other failures and logs without the nonce', async () => {
     const log = vi.fn();
     const table = {
-      createEntity: async () => {
-        throw Object.assign(new Error(`secret ${N1}`), { statusCode: 503 });
+      createEntity: () => {
+        return Promise.reject(Object.assign(new Error(`secret ${N1}`), { statusCode: 503 }));
       },
     } as unknown as NonceTableLike;
     expect(await createNonceStore({ table, now: () => 1, log }).consume(N1, 5)).toBe('error');
     expect(log).toHaveBeenCalledWith('nonce table error', 503);
     expect(JSON.stringify(log.mock.calls)).not.toContain(N1);
+  });
+
+  it.each([
+    ['code', { name: undefined, code: 'ECONNRESET' }, 'ECONNRESET'],
+    ['name', { name: 'RestError' }, 'RestError'],
+  ])('logs the %s of an error that has nothing else', async (_field, failure, logged) => {
+    const log = vi.fn();
+    const table = {
+      createEntity: () => {
+        return Promise.reject(Object.assign(new Error('x'), failure));
+      },
+    } as unknown as NonceTableLike;
+    expect(await createNonceStore({ table, now: () => 1, log }).consume(N1, 5)).toBe('error');
+    expect(log).toHaveBeenCalledWith('nonce table error', logged);
+  });
+
+  it('cleanup unwraps and deletes an expired { value } row', async () => {
+    const { table, rows } = fakeTable();
+    rows.set('old-obj-aaaaaaaaaa', { partitionKey: 'n', rowKey: 'old-obj-aaaaaaaaaa', expiresAt: { value: 500 } });
+    expect(await createNonceStore({ table, now: () => 1000 }).consume(N1, 5000)).toBe('fresh');
+    expect(rows.has('old-obj-aaaaaaaaaa')).toBe(false);
+  });
+
+  it('cleanup floors a fractional now before building the filter', async () => {
+    const { table, filters } = fakeTable();
+    expect(await createNonceStore({ table, now: () => 1000.75 }).consume(N1, 5000)).toBe('fresh');
+    expect(filters).toEqual(["PartitionKey eq 'n' and expiresAt lt 1000.0"]);
   });
 
   it('cleanup deletes only expired rows', async () => {

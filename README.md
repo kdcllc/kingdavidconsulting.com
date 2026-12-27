@@ -18,7 +18,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 
 ## 📁 Project Structure
 
-```
+```text
 kingdavidconsulting.com/
 ├── app/                        # React frontend
 │   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs
@@ -37,7 +37,7 @@ kingdavidconsulting.com/
 │   │   │   ├── ContactForm.tsx
 │   │   │   ├── WaitlistForm.tsx
 │   │   │   └── Footer.tsx
-│   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, AgentKitPage, PrivacyPage, service pages)
+│   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, ContactStatusPage, AIStrategyRoadmapPage, AgentKitPage, PrivacyPage, service pages); PageComponents.tsx is shared
 │   │   ├── content/           # offers.ts (prices, terms), proof.ts, faqs.ts, roadmap.ts, agentKit.ts, privacy.ts, company.ts
 │   │   ├── admin/             # Private outreach admin at /admin (see docs/outreach-admin.md)
 │   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
@@ -66,7 +66,9 @@ kingdavidconsulting.com/
 │   ├── deployment.md
 │   ├── development.md
 │   ├── contact-setup.md
-│   └── waitlist.md
+│   ├── waitlist.md
+│   ├── outreach-admin.md
+│   └── image-prompts.md
 ├── .github/
 │   ├── CODEOWNERS
 │   ├── dependabot.yml
@@ -79,6 +81,8 @@ kingdavidconsulting.com/
 ├── SECURITY.md
 ├── .gitleaks.toml
 ├── .nvmrc                      # Node version for CI
+├── knip.json                   # Dead-code config (workspaces ., app, api)
+├── package.json                # Root, `deadcode` script only
 ├── .prettierrc.json, .prettierignore   # Prettier config (app/ and api/)
 ├── .git-blame-ignore-revs      # Prettier reformat commit, skipped by git blame
 ├── azure.yaml                  # Azure Developer CLI config
@@ -115,7 +119,7 @@ Contributions go through a branch and a pull request to `master`. The site deplo
 
 ### Prerequisites
 
-- Node.js 22.13+, 24.x or 26+ (22.13 or newer on the 22 line; odd 25.x is excluded by Vitest) and npm (the intersection of the engines of Vite 8, Vitest 5, ESLint 10, jsdom 29 and jest-dom 8; `app/package.json` has no `engines` field, and CI reads the Node version from `.nvmrc`, currently 22)
+- Node.js `^22.22.2 || ^24.15.0 || >=26` (the `engines.node` field in `app/package.json`) and npm. CI reads the Node version from `.nvmrc` (currently 22) and takes the newest matching release (`check-latest`)
 - Azure CLI
 - Azure Developer CLI (`azd`)
 
@@ -126,7 +130,7 @@ npm --prefix app install   # or: cd app && npm install
 npm --prefix api install   # or: cd api && npm install (contact API)
 ```
 
-**Note:** There is no root `package.json` — `app/` and `api/` each have their own `package.json`.
+**Note:** `app/` and `api/` each have their own `package.json` and are installed separately. The root `package.json` only holds a `deadcode` script.
 
 ### 2. Start Development Server
 
@@ -152,7 +156,7 @@ cd app && npm run serve:dist
 cd app && npm run verify:dist
 ```
 
-`npm run preview` (`vite preview`) does not serve the per-route prerendered HTML (it falls back to the home page), so use `npm run serve:dist` to preview the built site. `serve:dist` serves folder indexes, answers a trailing slash with a 301, and returns `404.html` with status 404; it does not apply the routes and redirects from `staticwebapp.config.json`.
+`npm run preview` (`vite preview`) does not serve the per-route prerendered HTML (it falls back to the home page), so use `npm run serve:dist` to preview the built site. `serve:dist` serves folder indexes, answers a trailing slash with a 301, and returns `404.html` with status 404 (`/api` and `/api/*` get a plain-text 404 instead); it does not apply the routes and redirects from `staticwebapp.config.json`.
 
 In Chrome DevTools → Application → Service Workers:
 
@@ -178,24 +182,28 @@ cd app && npm run build
 ### Validation
 
 1. **Run linting and type checks** to catch issues early
+
    ```bash
    cd app && npm run lint
    cd app && npm run format:check  # Prettier
    cd app && npm run arch          # dependency-cruiser rules
-   cd app && npm run deadcode      # knip
+   cd app && npm run deadcode      # knip, app workspace (config in root knip.json)
    cd app && npm run build  # TypeScript via tsc -b
    ```
 
 2. **Run the tests**
+
    ```bash
    cd app && npm test              # vitest, watch mode
    cd app && npm test -- --run     # single run
    cd app && npm run test:coverage # with coverage
    npm --prefix app run e2e        # Playwright, local only; builds the site first
    ```
-   `api/` has the same `format:check`, `arch` and `deadcode` scripts. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
+
+   `api/` has the same `format:check`, `arch` and `deadcode` scripts; its `deadcode` checks both `app/` and `api/`, and the root `npm run deadcode` runs it. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
 
 3. **Start the dev server** and verify locally
+
    ```bash
    cd app && npm run dev
    ```
@@ -300,7 +308,7 @@ azd deploy
 
 ### Method 2: GitHub Actions (Automatic)
 
-Merging a pull request to `master` (a push to `master` or `main`, or a manual `workflow_dispatch` run) triggers automatic deployment. Make the change on a branch and open a PR:
+Merging a pull request to `master` (a push to `master` or `main`) triggers automatic deployment; the `Deploy` workflow can also be run manually (`workflow_dispatch`). Make the change on a branch and open a PR:
 
 ```bash
 git switch -c update-website
@@ -314,7 +322,7 @@ gh pr create --base master --fill
 
 `/contact` renders a form with name, email, company (optional), topic, message, a "Quick check" numeric field (a small arithmetic question), and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 9 topics; CTAs across the site link to it. With JavaScript, the form fetches the quick-check question from `GET /api/challenge` after it mounts (submit stays disabled until it loads, with a "Try again" button if it fails), then posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state ("Your message was not sent. Please try again in a few minutes."; there is no email fallback). JavaScript is required to send: the prerendered submit button is disabled without it (with a `<noscript>` notice), and a form-encoded POST without a challenge token is answered with a 303 to `/contact/error` (`/contact/thank-you` only for the silent fake success on honeypot or spam hits). Both pages are prerendered, noindex, and excluded from the sitemap and `llms.txt`.
 
-The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions: `contact` and `challenge` for the public contact form, plus the private outreach admin functions under `/api/outreach/*` and the public `/api/unsubscribe` page for proposal emails (described in [docs/outreach-admin.md](docs/outreach-admin.md)). The public `waitlist` function (`POST /api/waitlist`) stores Agent Kit sign-ups in the Table Storage table `waitlist` (see [docs/waitlist.md](docs/waitlist.md)). `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Contact messages are not stored and logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply.
+The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions: `contact` and `challenge` for the public contact form, plus the private outreach admin functions under `/api/outreach/*` and the public `/api/unsubscribe` page for proposal emails (described in [docs/outreach-admin.md](docs/outreach-admin.md)). The public `waitlist` function (`POST /api/waitlist`) stores Agent Kit sign-ups in the Table Storage table `waitlist` (see [docs/waitlist.md](docs/waitlist.md)). `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply. After a successful send, the inquiry is also recorded in the outreach admin (see [docs/outreach-admin.md](docs/outreach-admin.md)): a note activity "Contact form (<topic>): <message>" (at most 2000 characters) is added to the lead with the sender's email, or to a new lead with source `contact form` and status `new`. Messages with the privacy topic are not recorded. Recording waits at most 2000 ms, and a failure is only logged and never changes the response.
 
 ### Static Web App app settings
 
@@ -478,4 +486,3 @@ Tips:
 - Use full destination URL (https) and include trailing slash when applicable.
 - Add one object per legacy path you want to redirect.
 - Check the 301 on the deployed site: neither the Vite dev server nor `npm run serve:dist` applies the Static Web Apps routes and redirects.
-

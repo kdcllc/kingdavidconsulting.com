@@ -30,8 +30,8 @@ const steps = [
     text: 'We review your Microsoft setup, check the basics of access and backups, and rank what to fix first.',
   },
   {
-    title: 'Fix the first thing',
-    text: 'We repair or build the highest-value workflow in your own tenant and repos, with your team watching.',
+    title: 'Scope the first fix',
+    text: 'We scope and price the highest-value fix in your own tenant and repos, so your team knows the next step.',
   },
   { title: 'Hand it over', text: 'You receive runbooks, architecture decision records and a handover session, and you own the result.' },
 ];

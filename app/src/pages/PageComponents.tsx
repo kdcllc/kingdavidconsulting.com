@@ -61,7 +61,7 @@ export const TwoColumnList = ({ leftTitle, rightTitle, leftItems, rightItems }: 
   <div className="pillar-two-col">
     <article className="pillar-card">
       <h3>{leftTitle}</h3>
-      <ul className="pillar-list">
+      <ul role="list" className="pillar-list">
         {leftItems.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -69,7 +69,7 @@ export const TwoColumnList = ({ leftTitle, rightTitle, leftItems, rightItems }: 
     </article>
     <article className="pillar-card">
       <h3>{rightTitle}</h3>
-      <ul className="pillar-list">
+      <ul role="list" className="pillar-list">
         {rightItems.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -94,7 +94,7 @@ export const RoadmapFit = ({ path }: RoadmapFitProps) => {
         <div className="roadmap-fit-card">
           <div className="roadmap-fit-group">
             <span className="roadmap-fit-label">Readiness stages</span>
-            <ul className="roadmap-tag-list">
+            <ul role="list" className="roadmap-tag-list">
               {stages.map((stage) => (
                 <li key={stage.id} className="roadmap-tag">
                   {stage.name}
@@ -104,7 +104,7 @@ export const RoadmapFit = ({ path }: RoadmapFitProps) => {
           </div>
           <div className="roadmap-fit-group">
             <span className="roadmap-fit-label">Value drivers</span>
-            <ul className="roadmap-tag-list">
+            <ul role="list" className="roadmap-tag-list">
               {drivers.map((driver) => (
                 <li key={driver.id} className="roadmap-tag roadmap-tag--driver">
                   {driver.name}
@@ -130,7 +130,7 @@ export const FitList = ({ forYou, notForYou }: FitListProps) => (
   <div className="pillar-two-col">
     <article className="pillar-card">
       <h3>This is a fit if</h3>
-      <ul className="pillar-list">
+      <ul role="list" className="pillar-list">
         {forYou.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -138,7 +138,7 @@ export const FitList = ({ forYou, notForYou }: FitListProps) => (
     </article>
     <article className="pillar-card">
       <h3>Probably not a fit if</h3>
-      <ul className="pillar-list">
+      <ul role="list" className="pillar-list">
         {notForYou.map((item) => (
           <li key={item}>{item}</li>
         ))}

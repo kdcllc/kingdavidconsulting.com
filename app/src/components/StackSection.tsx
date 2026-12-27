@@ -17,7 +17,7 @@ const StackSection = ({ headingLevel = 2 }: StackSectionProps) => {
           <Heading className="section-title">{STACK_HEADING}</Heading>
           <p className="section-description">{STACK_INTRO}</p>
         </div>
-        <ul className="stack-grid">
+        <ul role="list" className="stack-grid">
           {languages.map((language) => (
             <li key={language.name} className="stack-card">
               <ItemHeading className="stack-card-title">{language.name}</ItemHeading>

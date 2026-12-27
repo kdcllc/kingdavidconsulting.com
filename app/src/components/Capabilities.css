@@ -72,5 +72,12 @@
 }
 
 .capability-link {
+  color: var(--secondary-color);
   font-weight: 600;
+  text-decoration: underline;
+}
+
+.capability-link:hover,
+.capability-link:focus-visible {
+  color: var(--primary-color);
 }

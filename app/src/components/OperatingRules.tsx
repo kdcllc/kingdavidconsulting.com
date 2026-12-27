@@ -8,7 +8,7 @@ const OperatingRules = () => {
         <div className="section-header section-header--center">
           <h2 className="section-title">{OPERATING_RULES_HEADING}</h2>
         </div>
-        <ul className="operating-rules-list">
+        <ul role="list" className="operating-rules-list">
           {operatingRules.map((rule) => (
             <li key={rule.title} className="operating-rule">
               <h3>{rule.title}</h3>

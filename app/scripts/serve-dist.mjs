@@ -61,6 +61,14 @@ createServer(async (req, res) => {
     } catch {
       pathname = '/__bad__';
     }
+    // There is no API here, so pages that call it on load (/api/challenge from the contact and
+    // waitlist forms) get a 404 that the browser reports in its console. That is expected; answer
+    // it briefly, without the 404 page and without a server log line.
+    if (pathname === '/api' || pathname.startsWith('/api/')) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('No API on the static server');
+      return;
+    }
     if (pathname.length > 1 && pathname.endsWith('/')) {
       res.writeHead(301, { Location: pathname.replace(/\/+$/, '') + url.search });
       res.end();

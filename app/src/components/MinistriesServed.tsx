@@ -27,7 +27,7 @@ const MinistriesServed = ({ variant = 'full', headingLevel = 2 }: MinistriesServ
     return (
       <div className="ministries-served ministries-served--compact">
         <Heading className="ministries-served-title">{MINISTRIES_HEADING}</Heading>
-        <ul className="ministries-served-list">
+        <ul role="list" className="ministries-served-list">
           {ministries.map((m) => (
             <li key={m.id}>
               <MinistryLink ministry={m} /> — {m.scope}
@@ -46,7 +46,7 @@ const MinistriesServed = ({ variant = 'full', headingLevel = 2 }: MinistriesServ
           {MINISTRIES_HEADING}
         </Heading>
         <p className="ministries-served-intro">{MINISTRIES_INTRO}</p>
-        <ul className="ministries-served-list">
+        <ul role="list" className="ministries-served-list">
           {ministries.map((m) => (
             <li key={m.id} className="ministries-served-item">
               <MinistryLink ministry={m} />

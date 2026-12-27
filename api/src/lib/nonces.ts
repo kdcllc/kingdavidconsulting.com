@@ -1,4 +1,4 @@
-// Single-use challenge nonce store. SDK-free: `table` is a TableClient subset.
+// Single-use challenge nonce store. Type-only SDK import: `table` is a TableClient subset.
 
 import type { TableClient } from '@azure/data-tables';
 
@@ -10,14 +10,15 @@ const NONCE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 type NumLike = number | { value: number } | undefined;
 
+// Parameter types follow TableClient. The listed row is declared here: the SDK's generic entity result does not know `expiresAt`.
+type TableKeys = Parameters<TableClient['createEntity']>[0];
+
 export interface NonceTableLike {
-  createEntity(entity: Record<string, unknown>): Promise<unknown>;
+  createEntity(entity: TableKeys & Record<string, unknown>): Promise<unknown>;
   deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>;
-  listEntities(options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0]): AsyncIterable<{
-    partitionKey?: string;
-    rowKey?: string;
-    expiresAt?: NumLike;
-  }>;
+  listEntities(
+    options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0],
+  ): AsyncIterable<Partial<TableKeys> & { expiresAt?: NumLike }>;
 }
 
 export type ConsumeResult = 'fresh' | 'reused' | 'error';
@@ -57,7 +58,7 @@ export function createNonceStore(opts: { table: NonceTableLike; now: () => numbe
           return 'error';
         }
         try {
-          await cleanup(table, Number(now()), NONCE_CLEAN_MAX);
+          await cleanup(table, Math.floor(Number(now())), NONCE_CLEAN_MAX);
         } catch {
           // best effort
         }

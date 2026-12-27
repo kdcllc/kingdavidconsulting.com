@@ -9,6 +9,7 @@ const WORK_DESCRIPTION =
   'Inspect our work: what our embedded engineers deliver, open-source projects on GitHub, ministries we have served, and past client logos.';
 const WORK_FAQ_ANSWER =
   'We do not publish case studies or results that we cannot verify, so this page shows only what teams can inspect today: what our embedded engineers deliver, our open-source projects on GitHub, the ministries we have served, and logos from previous client engagements and related delivery experience. Teams who want to see how we work can start with the Diagnostic Sprint.';
+// Split so a repo-wide search for the retired sentence does not match this guard itself.
 const OLD_PHRASE = ['organizations', 'we have', 'delivered for'].join(' ');
 
 const publicFile = (name: string) => readFileSync(resolve(__dirname, '../../public', name), 'utf8');

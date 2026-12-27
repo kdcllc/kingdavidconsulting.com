@@ -66,6 +66,7 @@ async function mockAdmin(page: Page, leadsStatus: 200 | 401): Promise<Calls> {
 test('an admin deletes a waitlist entry after confirming', async ({ page }) => {
   const calls = await mockAdmin(page, 200);
   await page.goto('/admin');
+  await expect(page.getByText('Signed in as admin@example.com')).toBeVisible();
   await page.getByRole('tab', { name: 'Waitlist' }).click();
 
   const table = page.getByRole('table', { name: 'Waitlist entries' });
@@ -93,6 +94,7 @@ test('a session the API keeps rejecting shows a message instead of looping throu
     '/.auth/login/aad?post_login_redirect_uri=/admin',
   );
   await expect(page).toHaveURL('/admin');
+  await expect(page.getByText(/Signed in as/)).toHaveCount(0);
   expect(calls.leads).toBe(2);
   expect(calls.logins).toBe(1);
 });

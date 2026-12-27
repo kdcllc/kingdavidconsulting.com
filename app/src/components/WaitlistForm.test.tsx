@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -82,6 +83,7 @@ afterEach(() => {
 describe('WaitlistForm', () => {
   it('renders on the server without fetching', () => {
     const html = renderToString(tree);
+    expect(html).toContain('Quick check (loading…)');
     expect(html).toContain('Join the waitlist');
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -146,6 +148,55 @@ describe('WaitlistForm', () => {
     fill();
     submit();
     expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+  });
+
+  it('does not let the answers change while the time-trap wait runs', async () => {
+    const user = userEvent.setup();
+    await setup();
+    fill();
+    // 1 s of the minimum age is left, so the edits below happen during the wait.
+    clock += CHALLENGE_LIMITS.minAgeMs + 250 - 1000;
+    fireEvent.click(screen.getByRole('button', { name: 'Join the waitlist' }));
+
+    for (const label of ['Name', 'Work email', WAITLIST_QUESTIONS.goal, /^Quick check/]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('readonly');
+      await user.type(screen.getByLabelText(label), '9');
+    }
+    for (const control of [...screen.getAllByRole('radio'), ...screen.getAllByRole('checkbox')]) {
+      expect(control).toBeDisabled();
+    }
+    await user.click(screen.getByLabelText('Cursor'));
+    await user.click(consentBox());
+    expect(screen.getByLabelText('Cursor')).toBeChecked();
+    expect(consentBox()).toBeChecked();
+    expect(screen.getByLabelText('Name')).toHaveValue('Ada Lovelace');
+    expect(screen.getByLabelText(WAITLIST_QUESTIONS.goal)).toHaveValue('Ship faster.');
+    expect(postMock).not.toHaveBeenCalled();
+    await screen.findByRole('status', undefined, { timeout: 3000 });
+    expect(postMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('focuses a radio question when the server rejects it', async () => {
+    postMock.mockResolvedValue(reply(400, { ok: false, error: 'invalid', fields: { orgType: 'invalid' } }));
+    await setup();
+    fill();
+    submit();
+    await waitFor(() => expect(screen.getAllByRole('radio')[0]).toHaveFocus());
+  });
+
+  it('announces the goal counter only when a threshold is crossed', async () => {
+    const { container } = await setup();
+    const region = defined(container.querySelector('p.visually-hidden[aria-live="polite"]'));
+    const at = (length: number) => {
+      type(WAITLIST_QUESTIONS.goal, 'a'.repeat(length));
+      expect(screen.getByText(`${length}/300`)).not.toHaveAttribute('aria-live');
+      return region.textContent;
+    };
+    expect(at(239)).toBe('');
+    expect(at(240)).toBe('80% of the character limit used.');
+    expect(at(284)).toBe('80% of the character limit used.');
+    expect(at(285)).toBe('95% of the character limit used.');
+    expect(at(300)).toBe('Character limit reached.');
   });
 
   it('renders a 400 field error from the server', async () => {
@@ -217,6 +268,11 @@ describe('WaitlistForm', () => {
     expect(await screen.findByText(/We could not load the quick check/)).toBeInTheDocument();
     expect(screen.queryByText('Please answer the new question.')).not.toBeInTheDocument();
     expect(screen.queryByText('Please check the highlighted fields.')).not.toBeInTheDocument();
+    // Only the load error is left (no rate-limit or error notice), and it has focus.
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('We could not load the quick check.');
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(screen.getByLabelText('Quick check')).toHaveAttribute('readonly');
     expect(screen.getByLabelText(/^Quick check/)).not.toHaveAttribute('aria-invalid');
     expect(screen.getByLabelText(/^Quick check/)).not.toHaveAttribute('aria-describedby');
   });

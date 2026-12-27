@@ -29,7 +29,7 @@ npm run format:check
 # Architecture rules (dependency-cruiser)
 npm run arch
 
-# Unused files, exports and dependencies (knip)
+# Unused files, exports and dependencies (knip, app workspace; config in the root knip.json)
 npm run deadcode
 
 # Tests (vitest, watch mode)
@@ -45,20 +45,20 @@ npm run test:coverage
 npm run e2e
 ```
 
-CI runs the shared composite action `.github/actions/verify/action.yml` (the `build` job in `.github/workflows/ci.yml`, and again in `deploy.yml`). It sets up Node from `.nvmrc` (22), then for `app/` runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`, and for `api/` the same plus `typecheck`, then builds `api/` (checking that `dist/mcp/main.js` exists), builds the app and runs `verify:dist`. Pull requests also run a `dependency-review` job (fails on high severity) and a gitleaks secret scan.
+CI runs the shared composite action `.github/actions/verify/action.yml` (the `build` job in `.github/workflows/ci.yml`, and again in `deploy.yml`). It sets up Node from `.nvmrc` (22) with `check-latest: true`, so it takes the newest 22 release (`app/package.json` `engines.node` is `^22.22.2 || ^24.15.0 || >=26`), then for `app/` runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`, and for `api/` the same plus `typecheck`, then builds `api/` (checking that `dist/mcp/main.js` exists), builds the app and runs `verify:dist`. Pull requests also run a `dependency-review` job (fails on high severity) and a gitleaks secret scan.
 
 ## Code quality
 
 - **Formatting:** Prettier, configured once in the root `.prettierrc.json` (semicolons, single quotes, print width 140, trailing commas) and skipping the paths in the root `.prettierignore`. The `format` and `format:check` scripts in `app/` and `api/` pass `--ignore-path ../.prettierignore`. The one-time reformat commit is listed in `.git-blame-ignore-revs`; to hide it in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - **TypeScript:** `api/tsconfig.json` enables `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`; `app/tsconfig.app.json` and `app/tsconfig.node.json` also enable `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
 - **API lint:** `api/eslint.config.js` uses the type-checked `recommendedTypeChecked` rules (`projectService`), with `no-floating-promises` and `no-misused-promises` as errors. `Date.now()` and `new Date()` are banned outside `src/index.ts`, `src/mcp/main.ts` and tests.
-- **Architecture:** `app/.dependency-cruiser.cjs` enforces `no-circular` and `app-to-api-shared-only`; `api/.dependency-cruiser.cjs` enforces `no-circular`, `shared-not-to-lib`, `lib-sdk-types-only` and `not-to-unresolvable`. Dead code is checked with knip (`app/knip.json`, `api/knip.json`).
-- **Tests:** `app/vite.config.ts` defines two Vitest projects: `dom` (jsdom; `*.test.tsx` plus `src/site/generators.test.ts` and `src/site/site.test.ts`) and `node` (the other `*.test.ts`); both load `src/test/setup.ts`. `test:coverage` enforces thresholds (statements/branches/functions/lines): 94/84/95/95 in `app/`, 92/84/93/94 in `api/` (`api/vitest.config.ts`).
+- **Architecture:** `app/.dependency-cruiser.cjs` enforces `no-circular` and `app-to-api-shared-only`; `api/.dependency-cruiser.cjs` enforces `no-circular`, `shared-not-to-lib`, `lib-sdk-types-only` and `not-to-unresolvable`. Dead code is checked with knip, configured in one root `knip.json` (workspaces `.`, `app` and `api`): `npm run deadcode` checks the app workspace from `app/`, and app and api from `api/`; the script-only root `package.json` runs the `api/` one.
+- **Tests:** `app/vite.config.ts` defines two Vitest projects: `dom` (jsdom; `*.test.tsx` plus `src/site/generators.test.ts` and `src/site/site.test.ts`), which loads `src/test/setup.ts`, and `node` (the other `*.test.ts`), which sets `restoreMocks` and `unstubGlobals` instead. `test:coverage` enforces thresholds (statements/branches/functions/lines): 94/84/95/95 in `app/`, 92/84/93/94 in `api/` (`api/vitest.config.ts`).
 - **End-to-end:** `app/playwright.config.ts` runs the specs in `app/e2e/` (declared as a test location in `design/layout.txt`) against the built site, on desktop and Pixel 7. The run builds the site itself before serving it and never reuses a running server. `admin-waitlist.spec.ts` covers, with the API mocked, deleting a waitlist entry and the admin sign-in loop guard. CI does not run them.
 
 `npm run build` generates `sw.js`, the manifest, static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`) and `llms-full.txt`.
 
-`npm run serve:dist` serves folder indexes, 301-redirects a trailing slash and returns `404.html` with status 404. It does not apply the routes/redirects in `staticwebapp.config.json`.
+`npm run serve:dist` serves folder indexes, 301-redirects a trailing slash and returns `404.html` with status 404. There is no API behind it: `/api` and `/api/*` get a plain-text 404 instead of the 404 page. It does not apply the routes/redirects in `staticwebapp.config.json`.
 
 `npm run preview` (`vite preview`) does not serve the per-route prerendered HTML (it falls back to the home page), so use `npm run serve:dist` to check the built site.
 
@@ -97,12 +97,13 @@ CI runs the shared composite action `.github/actions/verify/action.yml` (the `bu
 
 ## Clients Logos
 
-To display client logos consistently, the site includes a `Clients` section (`app/src/components/Clients.tsx`) that loads logos from `app/public/images/clients-logos` (via `logos.json`, fetched at runtime). It renders only on the `/work` page (`WorkPage`), under the heading "Previous client engagements".
+To display client logos consistently, the site includes a `Clients` section (`app/src/components/Clients.tsx`) that shows the static list in `app/src/content/clientLogos.ts` (rendered at build time, not fetched at runtime), with image files in `app/public/images/clients-logos`. It renders only on the `/work` page (`WorkPage`), under the heading "Previous client engagements".
 
 ### Add or Update Logos
 
 1. Add logo files (webp format recommended) to `app/public/images/clients-logos`
-2. Update `app/public/images/clients-logos/logos.json` with the new logo metadata:
+2. Add an entry to `app/src/content/clientLogos.ts` (`name`, `alt`, `src`, `width`, `height`)
+3. Add the same entry, in the same order, to `app/public/images/clients-logos/logos.json` (`app/src/content/clientLogos.test.ts` fails if the two differ):
 
 ```json
 {
@@ -116,6 +117,6 @@ To display client logos consistently, the site includes a `Clients` section (`ap
 ```
 
 Notes:
-- Logos are rendered in a consistent rail height (60px). On screens 768px and wider they are grayscale and turn to color on hover (on devices that support hover); on narrower screens they show in color.
+- On devices that support hover and have screens 768px and wider, logos are grayscale and turn to color on hover; otherwise they show in color.
 - Use transparent backgrounds for best results.
 - Recommended dimensions: 200x60px (or maintain 3.33 aspect ratio).

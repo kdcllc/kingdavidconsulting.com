@@ -16,9 +16,10 @@ const ENV = {
 const base = { name: 'Ada Lovelace', email: 'Ada@Example.com', topic: 'copilot', message: 'Hello, I would like to talk.' };
 let valid: typeof base & { challengeToken: string; challengeAnswer: string };
 
-const getReq = () => ({ method: 'GET', headers: new Headers({ accept: 'application/json' }), text: async () => '' });
+const getReq = () => ({ method: 'GET', headers: new Headers({ accept: 'application/json' }), text: () => Promise.resolve('') });
 const solveQ = (q: string): string => {
-  const m = /What is (\d+) (plus|minus) (\d+)\?/.exec(q)!;
+  const m = /What is (\d+) (plus|minus) (\d+)\?/.exec(q);
+  if (!m) throw new Error('question wording changed: update the pattern in solveQ');
   return String(m[2] === 'plus' ? Number(m[1]) + Number(m[3]) : Number(m[1]) - Number(m[3]));
 };
 /** Fetch a challenge through the real entry point, solve it, then wait out the time-trap. */
@@ -51,9 +52,9 @@ async function load(): Promise<void> {
   }));
   vi.doMock('@azure/communication-email', () => ({
     EmailClient: class {
-      async beginSend(message: EmailMessage) {
+      beginSend(message: EmailMessage) {
         sends.push(message);
-        return {};
+        return Promise.resolve({});
       }
     },
   }));
@@ -63,27 +64,31 @@ async function load(): Promise<void> {
         table === 'challengenonces'
           ? {
               async createTable() {},
-              async createEntity(e: { rowKey: string }) {
-                if (nonceRows.has(e.rowKey)) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+              createEntity(e: { rowKey: string }) {
+                if (nonceRows.has(e.rowKey)) return Promise.reject(Object.assign(new Error('conflict'), { statusCode: 409 }));
                 nonceRows.add(e.rowKey);
+                return Promise.resolve();
               },
-              async deleteEntity(_pk: string, rk: string) {
+              deleteEntity(_pk: string, rk: string) {
                 nonceRows.delete(rk);
+                return Promise.resolve();
               },
               async *listEntities() {},
             }
           : {
               async createTable() {},
-              async getEntity(pk: string, rk: string) {
+              getEntity(pk: string, rk: string) {
                 const e = rows.get(`${pk}|${rk}`);
-                if (!e) throw Object.assign(new Error('nf'), { statusCode: 404 });
-                return e;
+                if (!e) return Promise.reject(Object.assign(new Error('nf'), { statusCode: 404 }));
+                return Promise.resolve(e);
               },
-              async upsertEntity(e: Record<string, unknown>) {
+              upsertEntity(e: { partitionKey: string; rowKey: string }) {
                 rows.set(`${e.partitionKey}|${e.rowKey}`, e);
+                return Promise.resolve();
               },
-              async deleteEntity(pk: string, rk: string) {
+              deleteEntity(pk: string, rk: string) {
                 rows.delete(`${pk}|${rk}`);
+                return Promise.resolve();
               },
               async *listEntities() {},
             },
@@ -95,7 +100,7 @@ async function load(): Promise<void> {
 const request = (body: string, contentType: string, accept: string, ip = '203.0.113.7') => ({
   method: 'POST',
   headers: new Headers({ 'content-type': contentType, accept, 'x-azure-clientip': ip }),
-  text: async () => body,
+  text: () => Promise.resolve(body),
 });
 const asJson = (b: unknown, ip?: string) => request(JSON.stringify(b), 'application/json', 'application/json', ip);
 const call = (req: unknown) => handler(req, { log });
@@ -160,8 +165,11 @@ describe('contact function wiring', () => {
   });
 
   it('challenge endpoint answers 500 server when its handler throws', async () => {
+    log.mockClear();
     const res = await challengeHandler({ ...getReq(), headers: null }, { log });
     expect(res).toMatchObject({ status: 500, jsonBody: { ok: false, error: 'server' } });
+    // the error kind only: no message, stack or input
+    expect(log.mock.calls).toEqual([['challenge failed', 'TypeError']]);
   });
 
   it('redirects a form-urlencoded submission to the thank-you page', async () => {

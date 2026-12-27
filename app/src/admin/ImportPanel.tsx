@@ -126,7 +126,7 @@ const ImportPanel = ({ client, onImported, onError }: ImportPanelProps) => {
 
       {phase.name === 'done' ? (
         <div className="admin-import__result">
-          <ul className="admin-import__totals">
+          <ul role="list" className="admin-import__totals">
             <li>
               Created: <strong>{phase.summary.created}</strong>
             </li>

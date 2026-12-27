@@ -88,7 +88,7 @@ export const AzureMigrationModernizationPage = () => (
       title="What we build and hand over"
       description="Everything lands in your repos and your tenant, so nothing depends on us staying."
     >
-      <ul className="pillar-list">
+      <ul role="list" className="pillar-list">
         {handover.map((item) => (
           <li key={item}>{item}</li>
         ))}

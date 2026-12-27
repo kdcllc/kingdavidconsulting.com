@@ -32,24 +32,25 @@ function setup(opts: { secret?: string; store?: 'none' | 'throws' } = {}) {
     if (opts.store === 'throws') throw Object.assign(new Error('table down'), { statusCode: 503 });
   };
   const store = {
-    async getLead(id: string) {
+    getLead(id: string) {
       fail();
-      return leads.get(id) ?? null;
+      return Promise.resolve(leads.get(id) ?? null);
     },
-    async saveLead(l: Lead) {
+    saveLead(l: Lead) {
       fail();
       leads.set(l.id, { ...l });
+      return Promise.resolve();
     },
-    async addActivity(leadId: string, input: ActivityInput, now: string) {
+    addActivity(leadId: string, input: ActivityInput, now: string) {
       fail();
       const a: Activity = { ...input, id: `a${acts.length + 1}`, leadId, createdAt: now };
       acts.push(a);
-      return a;
+      return Promise.resolve(a);
     },
   } as unknown as OutreachStore;
   const deps: UnsubscribeDeps = {
     secret: 'secret' in opts ? opts.secret : SECRET,
-    getStore: async () => (opts.store === 'none' ? null : store),
+    getStore: () => Promise.resolve(opts.store === 'none' ? null : store),
     now: () => Date.parse('2026-12-15T12:00:00.000Z'),
     log: (...a: unknown[]) => void logs.push(a),
   };

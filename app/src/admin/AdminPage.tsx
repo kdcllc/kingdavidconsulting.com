@@ -169,7 +169,7 @@ const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitl
     <header className="admin-header">
       <h1 className="admin-header__title">Outreach</h1>
       <div className="admin-header__user">
-        {user ? <span>Signed in as {user.userDetails}</span> : null}
+        {user && authProblem !== 'unconfirmed' ? <span>Signed in as {user.userDetails}</span> : null}
         <a href={LOGOUT_URL}>Sign out</a>
       </div>
     </header>

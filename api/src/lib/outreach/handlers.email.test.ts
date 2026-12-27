@@ -30,38 +30,43 @@ function memoryStore() {
   const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
   const store: OutreachStore & { calls: number } = {
     calls: 0,
-    async listLeads() {
+    listLeads() {
       store.calls++;
-      return [...leads.values()];
+      return Promise.resolve([...leads.values()]);
     },
-    async getLead(leadId) {
+    getLead(leadId) {
       store.calls++;
-      return leads.get(leadId) ?? null;
+      return Promise.resolve(leads.get(leadId) ?? null);
     },
-    async createLead(input: LeadInput, now) {
+    createLead(input: LeadInput, now) {
       store.calls++;
       const lead: Lead = { ...input, id: id(), createdAt: now, updatedAt: now };
       leads.set(lead.id, lead);
-      return lead;
+      return Promise.resolve(lead);
     },
-    async saveLead(lead) {
+    async createLeads(inputs, now) {
+      return Promise.all(inputs.map((input) => store.createLead(input, now)));
+    },
+    saveLead(lead) {
       store.calls++;
       leads.set(lead.id, { ...lead });
+      return Promise.resolve();
     },
-    async deleteLead(leadId) {
+    deleteLead(leadId) {
       store.calls++;
       leads.delete(leadId);
       acts.delete(leadId);
+      return Promise.resolve();
     },
-    async listActivities(leadId) {
+    listActivities(leadId) {
       store.calls++;
-      return [...(acts.get(leadId) ?? [])];
+      return Promise.resolve([...(acts.get(leadId) ?? [])]);
     },
-    async addActivity(leadId, input: ActivityInput, now) {
+    addActivity(leadId, input: ActivityInput, now) {
       store.calls++;
       const a: Activity = { ...input, id: id(), leadId, createdAt: now };
       acts.set(leadId, [a, ...(acts.get(leadId) ?? [])]);
-      return a;
+      return Promise.resolve(a);
     },
   };
   return { store, leads, acts };
@@ -72,21 +77,24 @@ function harness(opts: { configured?: boolean; sendError?: Error } = {}) {
   const sent: EmailMessage[] = [];
   const logs: unknown[][] = [];
   const deps: OutreachDeps = {
-    getStore: async () => mem.store,
+    getStore: () => Promise.resolve(mem.store),
     now: () => Date.parse('2026-12-15T10:00:00.000Z'),
     log: (...a: unknown[]) => void logs.push(a),
-    getEmail: async () =>
-      opts.configured === false
-        ? null
-        : {
-            config: CONFIG,
-            mailer: {
-              async send(m: EmailMessage) {
-                if (opts.sendError) throw opts.sendError;
-                sent.push(m);
+    getEmail: () =>
+      Promise.resolve(
+        opts.configured === false
+          ? null
+          : {
+              config: CONFIG,
+              mailer: {
+                send(m: EmailMessage) {
+                  if (opts.sendError) return Promise.reject(opts.sendError);
+                  sent.push(m);
+                  return Promise.resolve();
+                },
               },
             },
-          },
+      ),
   };
   return { ...mem, sent, logs, deps };
 }

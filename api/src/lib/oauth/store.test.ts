@@ -9,8 +9,8 @@ async function setup(data: unknown) {
   const key = await hashToken('tok');
   const entity = { partitionKey: 'access', rowKey: key, data };
   const table: AuthTableLike = {
-    async getEntity() {
-      return { ...entity };
+    getEntity() {
+      return Promise.resolve({ ...entity });
     },
     async upsertEntity() {},
     async deleteEntity() {},

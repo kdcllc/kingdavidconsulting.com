@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "deadcode": "npm --prefix api run deadcode"
+  }
+}

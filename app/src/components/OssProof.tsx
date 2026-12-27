@@ -23,7 +23,7 @@ const OssProof = ({ headingLevel = 2 }: OssProofProps) => {
             <p className="oss-proof-install">
               Install: <code>npx skills add kdcllc/skills</code>
             </p>
-            <ul className="oss-proof-highlights">
+            <ul role="list" className="oss-proof-highlights">
               {project.highlights.map((h) => (
                 <li key={h.name}>
                   <strong>{h.name}</strong> — {h.proves}

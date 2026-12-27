@@ -167,6 +167,12 @@ const byDateDesc = (a: Activity, b: Activity): number =>
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+/** Status code, code or name of a thrown error: safe to log (no message or data). */
+const errorStatus = (err: unknown): unknown => {
+  const e = err as { statusCode?: unknown; code?: unknown; name?: unknown } | null;
+  return e?.statusCode ?? e?.code ?? e?.name ?? 'unknown';
+};
+
 async function runTool(name: string, args: Record<string, unknown>, store: OutreachStore, deps: McpDeps): Promise<ToolResult | null> {
   const nowIso = new Date(deps.now()).toISOString();
   switch (name) {
@@ -203,6 +209,7 @@ async function runTool(name: string, args: Record<string, unknown>, store: Outre
       if (!Array.isArray(rows) || rows.length === 0) return toolError('leads must be a non-empty array.');
       if (rows.length > IMPORT_MAX_ROWS) return toolError(`Send at most ${IMPORT_MAX_ROWS} leads per call.`);
       const r = await importLeadRows(store, rows, nowIso, { defaultSource: MCP_SOURCE });
+      if (r.failure !== undefined) throw r.failure;
       return ok({
         created: r.created,
         skipped: r.skipped,
@@ -233,6 +240,7 @@ async function runTool(name: string, args: Record<string, unknown>, store: Outre
 // ---------------------------------------------------------------------------
 
 type Id = string | number;
+const isId = (v: unknown): v is Id => typeof v === 'string' || typeof v === 'number';
 type RpcResponse = { jsonrpc: '2.0'; id: Id | null; result?: unknown; error?: { code: number; message: string } };
 
 const rpcError = (id: Id | null, code: number, msg: string): RpcResponse => ({ jsonrpc: '2.0', id, error: { code, message: msg } });
@@ -255,10 +263,9 @@ async function handleMessage(msg: unknown, store: () => Promise<OutreachStore>, 
   const parsed = safeParse(rpcMessageSchema, msg);
   if (!parsed.success) return rpcError(null, -32600, 'Invalid Request');
   const { output: m } = parsed;
-  const hasId = typeof m.id === 'string' || typeof m.id === 'number';
+  const id: unknown = m.id;
   // A notification, or a response to us: nothing to answer.
-  if (!hasId || typeof m.method !== 'string') return null;
-  const id = m.id as Id;
+  if (!isId(id) || typeof m.method !== 'string') return null;
   const params = isObj(m.params) ? m.params : {};
   switch (m.method) {
     case 'initialize': {
@@ -288,8 +295,7 @@ async function handleMessage(msg: unknown, store: () => Promise<OutreachStore>, 
         const result = await runTool(name, args, await store(), deps);
         return { jsonrpc: '2.0', id, result: result ?? toolError('Unknown tool.') };
       } catch (err) {
-        const e = err as { statusCode?: unknown; code?: unknown; name?: unknown } | null;
-        deps.log(`mcp: ${name} failed`, e?.statusCode ?? e?.code ?? e?.name ?? 'unknown');
+        deps.log(`mcp: ${name} failed`, errorStatus(err));
         return { jsonrpc: '2.0', id, result: toolError('The leads store could not finish this. Try again in a moment.') };
       }
     }
@@ -313,8 +319,7 @@ export async function handleMcp(req: McpReq, deps: McpDeps): Promise<McpRes> {
     const grant = await auth.get('access', bearer, deps.now());
     if (!grant || !sameResource(grant.resource, deps.resource)) return unauthorized(deps, true);
   } catch (err) {
-    const e = err as { statusCode?: unknown; code?: unknown; name?: unknown } | null;
-    deps.log('mcp: token check failed', e?.statusCode ?? e?.code ?? e?.name ?? 'unknown');
+    deps.log('mcp: token check failed', errorStatus(err));
     return { status: 500, headers: { ...JSON_HEADERS }, jsonBody: { error: 'server_error' } };
   }
 

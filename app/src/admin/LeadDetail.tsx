@@ -228,7 +228,7 @@ const LeadDetail = ({ lead, client, today, onEdit, onClose, onDeleted, onLeadUpd
       {log.state === 'error' ? <p className="admin-alert">Could not load the outreach log.</p> : null}
       {log.state === 'ready' && log.activities.length === 0 ? <p className="admin-empty">No entries yet.</p> : null}
       {log.state === 'ready' && log.activities.length > 0 ? (
-        <ol className="admin-log">
+        <ol role="list" className="admin-log">
           {log.activities.map((a) => (
             <li key={a.id} className="admin-log__item">
               <span className="admin-log__date">{a.date}</span> <span className="admin-log__kind">{KIND_LABELS[a.kind] ?? a.kind}</span>

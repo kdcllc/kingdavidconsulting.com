@@ -44,6 +44,13 @@
     }
   ],
   "approach": "Embed senior engineers with your team, ship production systems in your repos and Azure tenant, and finish every engagement with runbooks, architecture decision records and a handover session.",
+  "readiness_stages": [
+    "Exploring",
+    "Planning",
+    "Implementing",
+    "Scaling",
+    "Realizing"
+  ],
   "contact": {
     "contact_form": "https://kingdavidconsulting.com/contact",
     "cta": "Send a message to talk through your next decision."

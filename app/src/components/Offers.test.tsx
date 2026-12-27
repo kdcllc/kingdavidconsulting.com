@@ -40,7 +40,8 @@ describe('Offers', () => {
   it('summary variant shows names, prices, durations, summaries and the pricing link, without deliverables', () => {
     const { container } = setup({ variant: 'summary' });
     for (const offer of offers) {
-      expect(screen.getByRole('heading', { name: offer.name })).toBeTruthy();
+      const heading = screen.getByRole('heading', { name: offer.name });
+      expect(within(heading.closest('article')!).getByText(offer.duration)).toBeTruthy();
       expect(screen.getByText(offer.startingPrice)).toBeTruthy();
       expect(screen.getByText(offer.summary)).toBeTruthy();
       for (const item of offer.deliverables) expect(screen.queryByText(item)).toBeNull();

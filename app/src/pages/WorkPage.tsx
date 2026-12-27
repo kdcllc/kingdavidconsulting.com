@@ -16,9 +16,8 @@ export function WorkPage() {
       <PageHero
         eyebrow="Work"
         title="Work you can inspect, from open-source code to what you keep after an engagement."
-        description="What our embedded engineers deliver, open-source code you can read on GitHub, the ministries we have served, and what you keep after an engagement."
+        description="What our embedded engineers deliver, the ministries we have served, open-source code you can read on GitHub, logos from previous client engagements, and what you keep after an engagement."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
-        secondaryAction={{ label: 'View pricing', href: '/pricing', variant: 'secondary' }}
       />
       <Capabilities />
       <MinistriesServed />

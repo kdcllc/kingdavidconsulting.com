@@ -3,7 +3,7 @@
 //   outreachleads       PartitionKey 'lead',   RowKey <lead uuid>
 //   outreachactivities  PartitionKey <leadId>, RowKey <YYYY-MM-DD>_<activity uuid>
 import { randomUUID } from 'node:crypto';
-import type { TableClient } from '@azure/data-tables';
+import type { TableClient, TransactionAction } from '@azure/data-tables';
 import {
   ACTIVITY_KINDS,
   DEFAULT_LEAD_STATUS,
@@ -23,6 +23,9 @@ export const LEADS_TABLE = 'outreachleads';
 export const ACTIVITIES_TABLE = 'outreachactivities';
 export const LEAD_PK = 'lead';
 
+/** Table Storage's limit on actions in one transaction (all on one PartitionKey). */
+const MAX_BATCH_ACTIONS = 100;
+
 export type Entity = Record<string, unknown>;
 
 export interface OutreachTableLike {
@@ -30,6 +33,8 @@ export interface OutreachTableLike {
   upsertEntity(entity: Entity, mode?: Parameters<TableClient['upsertEntity']>[1]): Promise<unknown>;
   deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>;
   listEntities(options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0]): AsyncIterable<Entity>;
+  /** All-or-nothing; every action must share one PartitionKey, at most 100 actions. */
+  submitTransaction(actions: TransactionAction[]): Promise<unknown>;
 }
 
 export interface OutreachStore {
@@ -38,9 +43,11 @@ export interface OutreachStore {
   getLead(id: string): Promise<Lead | null>;
   /** Stores a new lead with a fresh uuid; createdAt = updatedAt = nowIso. */
   createLead(input: LeadInput, nowIso: string): Promise<Lead>;
+  /** Stores new leads like createLead, all in one transaction: either all are written or none. */
+  createLeads(inputs: LeadInput[], nowIso: string): Promise<Lead[]>;
   /** Replaces a lead (known fields only). */
   saveLead(lead: Lead): Promise<void>;
-  /** Deletes all of the lead's activities, then the lead. */
+  /** Deletes all of the lead's activities (in batches), then the lead. Safe to retry after a failure. */
   deleteLead(id: string): Promise<void>;
   listActivities(leadId: string): Promise<Activity[]>;
   /** Stores a new activity with a fresh uuid; createdAt = nowIso. */
@@ -166,13 +173,23 @@ export function createOutreachStore(opts: {
       return entityToLead(leadToEntity(lead));
     },
 
+    async createLeads(inputs, nowIso) {
+      if (inputs.length === 0) return [];
+      const created = inputs.map((input): Lead => ({ ...input, id: newId(), createdAt: nowIso, updatedAt: nowIso }));
+      await leads.submitTransaction(
+        created.map((lead): TransactionAction => ['create', { ...leadToEntity(lead), partitionKey: LEAD_PK, rowKey: lead.id }]),
+      );
+      return created.map((lead) => entityToLead(leadToEntity(lead)));
+    },
+
     async saveLead(lead) {
       await leads.upsertEntity(leadToEntity(lead), 'Replace');
     },
 
     async deleteLead(id) {
-      for (const e of await listActivityEntities(id)) {
-        await activities.deleteEntity(s(e.partitionKey) || id, s(e.rowKey));
+      const actions = (await listActivityEntities(id)).map((e): TransactionAction => ['delete', { partitionKey: id, rowKey: s(e.rowKey) }]);
+      for (let i = 0; i < actions.length; i += MAX_BATCH_ACTIONS) {
+        await activities.submitTransaction(actions.slice(i, i + MAX_BATCH_ACTIONS));
       }
       await leads.deleteEntity(LEAD_PK, id);
     },

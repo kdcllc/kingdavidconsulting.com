@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { ApiError, LOGIN_URL, NotAuthorizedError, SignedOutError, ValidationError, createOutreachClient, fetchCurrentUser } from './api';
+import {
+  ApiError,
+  LOGIN_URL,
+  NotAuthorizedError,
+  SignedOutError,
+  ValidationError,
+  createOutreachClient,
+  fetchCurrentUser,
+  resetSignedOutState,
+} from './api';
 import { OUTREACH_ENDPOINTS } from './outreachContract';
 import type { Lead, LeadInput } from './outreachContract';
 import { createWaitlistClient } from './waitlistApi';
@@ -39,7 +48,10 @@ const setup = (impl: (url: string, init?: RequestInit) => Promise<Response>) => 
   return { fetch, navigate, client: createOutreachClient({ fetch, navigate }) };
 };
 
-beforeEach(() => window.sessionStorage.clear());
+beforeEach(() => {
+  window.sessionStorage.clear();
+  resetSignedOutState();
+});
 
 describe('sign-in redirect guard', () => {
   const clock = () => {
@@ -53,12 +65,31 @@ describe('sign-in redirect guard', () => {
     return err as SignedOutError;
   };
 
+  const blockStorage = () => {
+    for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+      const spy = vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new DOMException('denied', 'SecurityError');
+      });
+      onTestFinished(() => spy.mockRestore());
+    }
+  };
+  /** A later signal on a page that did not leave: the recorded redirect time is kept. */
+  const later = () => resetSignedOutState({ keepRedirectTime: true });
+  const bothClients = () => {
+    const navigate = vi.fn();
+    let status = 401;
+    const fetch = async () => res(status, { leads: [], entries: [] });
+    return {
+      navigate,
+      answer: (next: number) => (status = next),
+      outreach: createOutreachClient({ fetch, navigate }),
+      waitlist: createWaitlistClient({ fetch, navigate }),
+    };
+  };
+
   it('navigates once per two minutes, shared by both admin clients', async () => {
     const now = clock();
-    const navigate = vi.fn();
-    const fetch = async () => res(401);
-    const outreach = createOutreachClient({ fetch, navigate });
-    const waitlist = createWaitlistClient({ fetch, navigate });
+    const { navigate, outreach, waitlist } = bothClients();
     expect(window.sessionStorage).toHaveLength(0);
 
     expect((await signedOutError(outreach.listLeads())).redirected).toBe(true);
@@ -66,6 +97,7 @@ describe('sign-in redirect guard', () => {
     expect(window.sessionStorage).toHaveLength(1);
 
     now.mockReturnValue(1_000_000 + 119_999);
+    later();
     expect((await signedOutError(waitlist.listEntries())).redirected).toBe(false);
     expect((await signedOutError(outreach.listLeads())).redirected).toBe(false);
     expect(navigate).toHaveBeenCalledTimes(1);
@@ -75,24 +107,126 @@ describe('sign-in redirect guard', () => {
     expect(navigate).toHaveBeenCalledTimes(2);
   });
 
+  it('reports further signals as the same redirect while the page is navigating', async () => {
+    clock();
+    const { navigate, outreach, waitlist } = bothClients();
+    const errors = await Promise.all([signedOutError(outreach.listLeads()), signedOutError(waitlist.listEntries())]);
+    expect(errors.map((e) => e.redirected)).toEqual([true, true]);
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['outreach', 'waitlist'] as const)('redirects again after a successful %s response', async (which) => {
+    clock();
+    const { navigate, answer, outreach, waitlist } = bothClients();
+    await signedOutError(outreach.listLeads());
+    later();
+    answer(200);
+    await (which === 'outreach' ? outreach.listLeads() : waitlist.listEntries());
+    expect(window.sessionStorage.getItem('kdc.admin.loginRedirectAt')).toBeNull();
+
+    answer(401);
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([403, 500])('keeps the redirect record after a %s response', async (status) => {
+    clock();
+    const { answer, outreach, waitlist } = bothClients();
+    await signedOutError(outreach.listLeads());
+    later();
+    answer(status);
+    await expect(outreach.listLeads()).rejects.toBeInstanceOf(ApiError);
+    await expect(waitlist.listEntries()).rejects.toBeInstanceOf(ApiError);
+    expect(window.sessionStorage.getItem('kdc.admin.loginRedirectAt')).toBe('1000000');
+  });
+
+  it('keeps the redirect record when a response succeeds while the page is navigating', async () => {
+    clock();
+    const { answer, outreach } = bothClients();
+    await signedOutError(outreach.listLeads());
+    answer(200);
+    await outreach.listLeads();
+    expect(window.sessionStorage.getItem('kdc.admin.loginRedirectAt')).toBe('1000000');
+  });
+
   it('applies to a network TypeError', async () => {
     clock();
     const { client, navigate } = setup(async () => {
       throw new TypeError('Failed to fetch');
     });
     expect((await signedOutError(client.listLeads())).redirected).toBe(true);
+    later();
     expect((await signedOutError(client.listLeads())).redirected).toBe(false);
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
-  it('does not navigate when the redirect cannot be recorded', async () => {
-    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError');
-    });
-    onTestFinished(() => getItem.mockRestore());
-    const { client, navigate } = setup(async () => res(401));
-    expect((await signedOutError(client.listLeads())).redirected).toBe(false);
-    expect(navigate).not.toHaveBeenCalled();
+  it('falls back to an in-memory time when sessionStorage is blocked', async () => {
+    const now = clock();
+    blockStorage();
+    const { navigate, outreach } = bothClients();
+
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + 119_999);
+    later();
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(false);
+    expect(navigate).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(1_000_000 + 120_000);
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(2);
+  });
+
+  /** Loads the page at `address` as a fresh one: memory is empty and a new client is created. */
+  const loadPage = (address: string) => {
+    const original = window.location.href;
+    onTestFinished(() => window.history.replaceState(null, '', original));
+    window.history.replaceState(null, '', address);
+    resetSignedOutState();
+    return bothClients();
+  };
+  const returnAddress = (navigate: ReturnType<typeof vi.fn>) =>
+    new URL(String(defined(navigate.mock.calls[0])[0]), window.location.origin).searchParams.get('post_login_redirect_uri');
+
+  it('carries the redirect time through sign-in when sessionStorage is blocked, so the next load does not redirect', async () => {
+    const now = clock();
+    blockStorage();
+    const first = loadPage('/admin');
+    await signedOutError(first.outreach.listLeads());
+    expect(first.navigate).toHaveBeenCalledWith('/.auth/login/aad?post_login_redirect_uri=%2Fadmin%3Fsignin%3D1000000');
+
+    now.mockReturnValue(1_000_000 + 119_999);
+    const back = loadPage(defined(returnAddress(first.navigate)));
+    expect(window.location.pathname + window.location.search).toBe('/admin');
+    expect((await signedOutError(back.outreach.listLeads())).redirected).toBe(false);
+    expect((await signedOutError(back.waitlist.listEntries())).redirected).toBe(false);
+    expect(back.navigate).not.toHaveBeenCalled();
+  });
+
+  it.each(['880000', '1000001', 'abc', '', 'Infinity'])('ignores and removes the return marker %j', async (marker) => {
+    const now = clock();
+    blockStorage();
+    const page = loadPage(`/admin?signin=${marker}&tab=1#top`);
+    now.mockReturnValue(1_000_001); // a future marker is dropped on load, not counted once the clock reaches it
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/admin?tab=1#top');
+    expect((await signedOutError(page.outreach.listLeads())).redirected).toBe(true);
+    expect(page.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the in-memory time after a success when sessionStorage is blocked', async () => {
+    clock();
+    blockStorage();
+    const { navigate, answer, outreach } = bothClients();
+    await signedOutError(outreach.listLeads());
+    later();
+    answer(200);
+    await expect(outreach.listLeads()).resolves.toEqual([]);
+
+    answer(401);
+    expect((await signedOutError(outreach.listLeads())).redirected).toBe(true);
+    expect(navigate).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -37,21 +37,24 @@ function setup() {
   const creates: string[] = [];
   const store = createWaitlistStore({
     table: {
-      async createEntity(e) {
+      createEntity(e) {
         creates.push(String(e.rowKey));
-        if (rows.has(String(e.rowKey))) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+        if (rows.has(String(e.rowKey))) return Promise.reject(Object.assign(new Error('conflict'), { statusCode: 409 }));
         rows.set(String(e.rowKey), e);
+        return Promise.resolve();
       },
-      async deleteEntity(_pk, rk) {
+      deleteEntity(_pk, rk) {
         rows.delete(String(rk));
+        return Promise.resolve();
       },
-      async getEntity(_pk, rk) {
+      getEntity(_pk, rk) {
         const e = rows.get(rk);
-        if (!e) throw Object.assign(new Error('nf'), { statusCode: 404 });
-        return e;
+        if (!e) return Promise.reject(Object.assign(new Error('nf'), { statusCode: 404 }));
+        return Promise.resolve(e);
       },
-      async upsertEntity(e) {
+      upsertEntity(e) {
         rows.set(String(e.rowKey), e);
+        return Promise.resolve();
       },
       async *listEntities() {},
     },
@@ -59,15 +62,16 @@ function setup() {
   const deps: WaitlistDeps = {
     store,
     limiter: {
-      async check(key) {
+      check(key) {
         keys.push(key);
-        return true;
+        return Promise.resolve(true);
       },
     },
-    nonces: { consume: async () => 'fresh' },
+    nonces: { consume: () => Promise.resolve('fresh') },
     mailer: {
-      async send(m) {
+      send(m) {
         sends.push(m);
+        return Promise.resolve();
       },
     },
     now: () => NOW,
@@ -142,7 +146,7 @@ describe('handleWaitlist', () => {
 
   it('answers 429 when rate limited', async () => {
     const { deps, rows } = setup();
-    deps.limiter = { check: async () => false };
+    deps.limiter = { check: () => Promise.resolve(false) };
     const res = await handleWaitlist(post(sample), deps);
     expect(res).toMatchObject({ status: 429, jsonBody: { ok: false, error: 'rate_limited' } });
     expect(rows.size).toBe(0);
@@ -167,7 +171,7 @@ describe('handleWaitlist', () => {
     ['wrong answer', { challengeAnswer: '3' }, 'fresh', 'invalid'],
   ] as const)('answers 400 for a %s', async (_label, patch, consumed, code) => {
     const { deps, rows, sends } = setup();
-    deps.nonces = { consume: async () => consumed };
+    deps.nonces = { consume: () => Promise.resolve(consumed) };
     const res = await handleWaitlist(post({ ...sample, ...patch }), deps);
     expect(res).toMatchObject({ status: 400, jsonBody: { fields: { challenge: code } } });
     expect(rows.size).toBe(0);
@@ -176,7 +180,7 @@ describe('handleWaitlist', () => {
 
   it('fails open on a nonce store error', async () => {
     const { deps, rows } = setup();
-    deps.nonces = { consume: async () => 'error' };
+    deps.nonces = { consume: () => Promise.resolve('error') };
     expect((await handleWaitlist(post(sample), deps)).status).toBe(200);
     expect(rows.size).toBe(1);
   });
@@ -185,9 +189,9 @@ describe('handleWaitlist', () => {
     const { deps, rows } = setup();
     let attempts = 0;
     deps.mailer = {
-      async send() {
+      send() {
         attempts += 1;
-        throw err;
+        return Promise.reject(err);
       },
     };
     expect((await handleWaitlist(post(sample), deps)).status).toBe(200);

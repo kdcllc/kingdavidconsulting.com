@@ -24,7 +24,12 @@ const REDIRECT_PATHS = ['/azure-consulting-north-carolina', '/case-studies', '/p
 
 const LocationProbe = () => {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname}</output>;
+  return (
+    <output data-testid="location">
+      {location.pathname}
+      {location.hash}
+    </output>
+  );
 };
 
 describe('App routes', () => {
@@ -98,6 +103,7 @@ describe('App routes', () => {
   });
 
   it.each([['/'], ['/services']])('shows visible FAQ questions at %s', (path) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]')));
     renderAt(path);
     for (const faq of defined(faqsByPath[path])) {
       expect(screen.getByText(faq.question)).toBeInTheDocument();
@@ -146,6 +152,59 @@ describe('App routes', () => {
       fireEvent.click(screen.getByText('go-services'));
       expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
       expect(document.activeElement).toBe(container.querySelector('main#main-content'));
+    });
+
+    it('focuses main before scrolling', () => {
+      const { container } = renderNav();
+      let focusedAtScroll: Element | null = null;
+      scrollTo.mockImplementation(() => {
+        focusedAtScroll = document.activeElement;
+      });
+      fireEvent.click(screen.getByText('go-services'));
+      expect(focusedAtScroll).toBe(container.querySelector('main#main-content'));
+    });
+
+    it('falls back to scrollTo(0, 0) when the options form throws', () => {
+      const { container } = renderNav();
+      scrollTo.mockImplementationOnce(() => {
+        throw new TypeError("The provided value 'instant' is not a valid enum value");
+      });
+      fireEvent.click(screen.getByText('go-services'));
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+      expect(document.activeElement).toBe(container.querySelector('main#main-content'));
+    });
+
+    it('forces scroll-behavior to auto while scrolling and restores it afterwards', () => {
+      const root = document.documentElement;
+      root.style.scrollBehavior = 'smooth';
+      try {
+        renderNav();
+        let behaviorAtScroll = '';
+        scrollTo.mockImplementation(() => {
+          behaviorAtScroll = root.style.scrollBehavior;
+        });
+        fireEvent.click(screen.getByText('go-services'));
+        expect(behaviorAtScroll).toBe('auto');
+        expect(root.style.scrollBehavior).toBe('smooth');
+      } finally {
+        root.style.scrollBehavior = '';
+      }
+    });
+
+    it('does not scroll or move focus on a hash-only change on the same pathname', () => {
+      render(
+        <MemoryRouter initialEntries={['/services#faq']}>
+          <App />
+          <Nav />
+          <LocationProbe />
+        </MemoryRouter>,
+      );
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/services#faq$/);
+      fireEvent.click(screen.getByText('go-services'));
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/services$/);
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(document.getElementById('main-content'));
     });
 
     it('leaves URLs with a hash to the browser', () => {

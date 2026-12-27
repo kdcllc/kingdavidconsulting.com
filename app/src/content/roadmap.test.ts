@@ -5,6 +5,7 @@ import { driversForPath, readinessStages, ROADMAP_SOURCE, stagesForPath, valueDr
 import { defined } from '../test/defined';
 
 const routePaths = new Set(siteRoutes.map((route) => route.path));
+const DOLLAR_AMOUNT = /\$\d(?:[\d,]*\d)?(?:\/month)?/g;
 
 describe('roadmap content', () => {
   it('lists the five readiness stages in order', () => {
@@ -143,6 +144,26 @@ describe('FAQ copy rules', () => {
     expect(pricing).toContain(STEWARDSHIP_RATE);
   });
 
+  it('matches single-digit and grouped dollar amounts', () => {
+    expect('$5, $12,000/month and $3,500.'.match(DOLLAR_AMOUNT)).toEqual(['$5', '$12,000/month', '$3,500']);
+  });
+
+  it('words the retainer terms as one readable sentence with offer values', () => {
+    const answer = defined(faqsByPath['/pricing']).find((f) => f.question === 'How do retainers end?')?.answer;
+    const embedded = getOffer('embedded-engineer');
+    const advisory = getOffer('advisory');
+    expect(answer).toContain(
+      `The Embedded Engineer is ${embedded.startingPrice} (${embedded.duration}), and Advisory is ${advisory.startingPrice}, billed ${advisory.duration.toLowerCase()}.`,
+    );
+  });
+
+  it('promises only the contact page next steps after a reply', () => {
+    const answer = defined(faqsByPath['/contact']).find((f) => f.question === 'What happens after we reply?')?.answer;
+    expect(answer).toBe(
+      'We reply within one business day. Teams then have a short call with us to confirm fit and scope, followed by a written proposal with scope and price for the entry offer. Send us a message through the contact form to start.',
+    );
+  });
+
   it('only prints dollar amounts that exist in offers.ts', () => {
     const known = new Set(
       ['diagnostic-sprint', 'copilot-readiness', 'azure-cost-review', 'production-pilot', 'embedded-engineer', 'advisory'].map((id) =>
@@ -151,7 +172,7 @@ describe('FAQ copy rules', () => {
     );
     for (const faqs of Object.values(faqsByPath)) {
       for (const faq of faqs) {
-        for (const match of faq.answer.matchAll(/\$\d[\d,]*\d(?:\/month)?/g)) expect(known.has(match[0])).toBe(true);
+        for (const match of faq.answer.matchAll(DOLLAR_AMOUNT)) expect(known.has(match[0])).toBe(true);
       }
     }
   });

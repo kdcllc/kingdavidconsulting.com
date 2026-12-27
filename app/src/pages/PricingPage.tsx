@@ -19,14 +19,14 @@ export function PricingPage() {
     <>
       <PageHero
         eyebrow="Pricing"
-        title="Our starting prices are published, so you can plan before you call."
+        title="Our starting prices are published, so you can plan before you get in touch."
         description="Every price is a starting point. The scope, systems, data and team size involved set the final number, and we confirm it in writing before work begins."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
       />
       <PageSection
         kicker="Offers"
         title="What it costs to start"
-        description="Six ways to work with us, each with a starting price, a duration and a defined set of deliverables."
+        description="Each way to work with us has a starting price, a duration and a defined set of deliverables."
       >
         <Offers variant="full" headingLevel={3} />
       </PageSection>
@@ -40,7 +40,12 @@ export function PricingPage() {
           <ActionLink label="See how we serve ministries" href="/for-ministries" variant="secondary" />
         </article>
       </PageSection>
-      <PageSection id="terms" kicker="Terms" title="Engagement terms" description="The commitments that apply to every engagement.">
+      <PageSection
+        id="terms"
+        kicker="Terms"
+        title="Engagement terms"
+        description="Our commitments on ownership, handover and independence, plus how you can end a retainer."
+      >
         <div className="pillar-grid">
           {ENGAGEMENT_TERMS.map((term) => (
             <article key={term.id} className="pillar-card">
@@ -53,7 +58,7 @@ export function PricingPage() {
       <PageSection
         kicker="Price"
         title="What changes the price"
-        description="Starting prices move with four things, and we tell you which apply before you commit."
+        description="Starting prices move with the factors below, and we tell you which apply before you commit."
       >
         <div className="pillar-grid">
           {PRICE_FACTORS.map((factor) => (

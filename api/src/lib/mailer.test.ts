@@ -46,10 +46,10 @@ describe('createMailer', () => {
   it('aborts the poll after the initial POST is accepted and swallows the abort error', async () => {
     let signal: AbortSignal | undefined;
     const client = {
-      beginSend: vi.fn(async (_m: unknown, o: SendOptions) => {
+      beginSend: vi.fn((_m: unknown, o: SendOptions) => {
         signal = o.abortSignal;
         o.onResponse({ status: 202, request: { method: 'POST' } });
-        throw new Error('aborted');
+        return Promise.reject(new Error('aborted'));
       }),
     };
     await expect(createMailer({ client }).send(msg)).resolves.toBeUndefined();
@@ -57,9 +57,9 @@ describe('createMailer', () => {
   });
   it('does not treat a GET response as accepted', async () => {
     const client = {
-      beginSend: async (_m: unknown, o: SendOptions) => {
+      beginSend: (_m: unknown, o: SendOptions) => {
         o.onResponse({ status: 200, request: { method: 'GET' } });
-        throw new Error('boom');
+        return Promise.reject(new Error('boom'));
       },
     };
     await expect(createMailer({ client }).send(msg)).rejects.toThrow('boom');
@@ -68,8 +68,8 @@ describe('createMailer', () => {
     const log = vi.fn();
     for (const e of [{ statusCode: 429 }, { code: 'TooManyRequests' }, { code: 'Throttled' }]) {
       const client = {
-        beginSend: async () => {
-          throw Object.assign(new Error('x'), e);
+        beginSend: () => {
+          return Promise.reject(Object.assign(new Error('x'), e));
         },
       };
       await expect(createMailer({ client, log }).send(msg)).rejects.toBeInstanceOf(MailThrottledError);
@@ -78,8 +78,8 @@ describe('createMailer', () => {
   });
   it('rethrows other errors', async () => {
     const client = {
-      beginSend: async () => {
-        throw Object.assign(new Error('x'), { statusCode: 500 });
+      beginSend: () => {
+        return Promise.reject(Object.assign(new Error('x'), { statusCode: 500 }));
       },
     };
     await expect(createMailer({ client }).send(msg)).rejects.toMatchObject({ statusCode: 500 });

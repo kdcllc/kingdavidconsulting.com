@@ -24,7 +24,7 @@ export const AgentKitPage = () => (
       </section>
 
       <section className="agent-kit__proof" aria-label="Proof">
-        <ul>
+        <ul role="list">
           {AGENT_KIT_PROOF.map((item) => (
             <li key={item}>{item}</li>
           ))}

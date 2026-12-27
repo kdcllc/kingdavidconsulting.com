@@ -25,6 +25,19 @@ describe('MinistriesBand', () => {
     expect(screen.getByRole('heading', { level: 2, name: /stewardship/i })).toBeInTheDocument();
   });
 
+  it('links the grants sentence to Microsoft for Nonprofits in a new tab', () => {
+    render(
+      <MemoryRouter>
+        <MinistriesBand />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: /Microsoft for Nonprofits\s*\(opens in a new tab\)/ });
+    expect(link).toHaveAttribute('href', 'https://www.microsoft.com/en-us/nonprofits');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link.querySelector('.visually-hidden')).toHaveTextContent('(opens in a new tab)');
+  });
+
   it('shows the three ministry links and their scopes', () => {
     const { container } = render(
       <MemoryRouter>

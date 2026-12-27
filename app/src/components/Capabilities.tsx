@@ -45,7 +45,7 @@ const Capabilities = () => (
             {area.repos.length > 0 ? (
               <>
                 <p className="capability-repos-label">{CAPABILITIES_REPOS_LABEL}</p>
-                <ul className="capability-repos">
+                <ul role="list" className="capability-repos">
                   {area.repos.map((r) => (
                     <li key={r.name}>
                       <ExternalLink href={r.url}>{r.name}</ExternalLink> — {r.summary}

@@ -85,7 +85,7 @@ Atmospheric haze, warm dusk light, cinematic, understated.
 - **File:** `app/public/images/og-default.png` (update `OG_IMAGE`, width and height in
   `app/src/site/head.ts` and the matching assertions in `app/src/site/site.test.ts`)
 - **Size:** 1200×630. Generate the background, then place the crown logo and
-  "Agentic AI & Azure Modernization" in a design tool, left-aligned.
+  company name in a design tool, left-aligned.
 
 ```
 Minimal premium background for a consulting brand social card. Warm parchment

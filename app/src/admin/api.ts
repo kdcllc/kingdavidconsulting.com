@@ -31,6 +31,8 @@ export const AUTH_ME_URL = '/.auth/me';
 const LOGIN_REDIRECT_KEY = 'kdc.admin.loginRedirectAt';
 /** At most one automatic sign-in redirect per this window, so the page cannot loop with sign-in. */
 const LOGIN_REDIRECT_WINDOW_MS = 2 * 60 * 1000;
+/** Query parameter on the sign-in return address that carries the redirect time when sessionStorage is blocked. */
+const LOGIN_REDIRECT_PARAM = 'signin';
 
 /** A non-2xx response from the outreach API. */
 export class ApiError extends Error {
@@ -86,7 +88,7 @@ export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 export interface OutreachClientOptions {
   /** Defaults to the global fetch, looked up on each call. */
   fetch?: FetchLike;
-  /** Called with LOGIN_URL when the session has ended. Defaults to window.location.assign. */
+  /** Called with the sign-in URL when the session has ended. Defaults to window.location.assign. */
   navigate?: (url: string) => void;
 }
 
@@ -120,30 +122,77 @@ const defaultNavigate = (url: string): void => {
   window.location.assign(url);
 };
 
-/** Records a sign-in redirect and returns true, unless one was made within the window or it cannot be recorded. */
-const claimLoginRedirect = (): boolean => {
+/** True once this page has started moving to sign-in; only a new page load clears it. */
+let navigating = false;
+/** Stands in for the sessionStorage value when storage is blocked; refilled after sign-in from the return address. */
+let memoryRedirectAt: number | null = null;
+
+const isWithinWindow = (last: number, now: number): boolean => now - last >= 0 && now - last < LOGIN_REDIRECT_WINDOW_MS;
+
+/** Takes the redirect time left in the address by a blocked-storage sign-in, and removes it from the address. */
+const readReturnMarker = (): void => {
+  if (typeof window === 'undefined') return; // clients can be created outside a browser
+  const url = new URL(window.location.href);
+  const value = url.searchParams.get(LOGIN_REDIRECT_PARAM);
+  if (value === null) return;
+  const at = Number(value);
+  if (Number.isFinite(at) && isWithinWindow(at, Date.now())) memoryRedirectAt = at;
+  url.searchParams.delete(LOGIN_REDIRECT_PARAM);
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+};
+
+/** Records a sign-in redirect and returns the URL to go to, or null when one was made within the window. */
+const claimLoginRedirect = (): string | null => {
+  const now = Date.now();
   try {
-    const now = Date.now();
     const last = window.sessionStorage.getItem(LOGIN_REDIRECT_KEY);
-    if (last !== null) {
-      const age = now - Number(last);
-      if (age >= 0 && age < LOGIN_REDIRECT_WINDOW_MS) return false;
-    }
+    if (last !== null && isWithinWindow(Number(last), now)) return null;
     window.sessionStorage.setItem(LOGIN_REDIRECT_KEY, String(now));
-    return true;
   } catch {
-    return false;
+    if (memoryRedirectAt !== null && isWithinWindow(memoryRedirectAt, now)) return null;
+    memoryRedirectAt = now;
+    // Memory is lost when the page leaves, so the time also travels through sign-in and back.
+    const [path, returnTo = ''] = LOGIN_URL.split('=');
+    return `${path}=${encodeURIComponent(`${returnTo}?${LOGIN_REDIRECT_PARAM}=${now}`)}`;
+  }
+  return LOGIN_URL;
+};
+
+/**
+ * Forgets the last sign-in redirect after a successful admin API response, so a later expiry redirects again.
+ * Kept while the page is already moving to sign-in, so a late response cannot disarm the loop guard.
+ */
+export const recordSignedIn = (): void => {
+  if (navigating) return;
+  memoryRedirectAt = null;
+  try {
+    window.sessionStorage.removeItem(LOGIN_REDIRECT_KEY);
+  } catch {
+    // Storage is blocked: the in-memory time cleared above is the only record.
   }
 };
 
+/** For tests: forgets that the page is navigating. `keepRedirectTime` acts like a repeat signal later on the same page. */
+export const resetSignedOutState = ({ keepRedirectTime = false }: { keepRedirectTime?: boolean } = {}): void => {
+  navigating = false;
+  if (!keepRedirectTime) memoryRedirectAt = null;
+};
+
 /** The signed-out handling shared by the admin API clients. Always throws SignedOutError. */
-export const createSignedOutHandler =
-  (navigate: (url: string) => void = defaultNavigate) =>
-  (): never => {
-    const redirected = claimLoginRedirect();
-    if (redirected) navigate(LOGIN_URL);
-    throw new SignedOutError(redirected);
+export const createSignedOutHandler = (navigate: (url: string) => void = defaultNavigate) => {
+  // Clients are created as the page loads, before their first request.
+  readReturnMarker();
+  return (): never => {
+    // Further signals while the page is leaving count as the same redirect.
+    if (navigating) throw new SignedOutError();
+    const url = claimLoginRedirect();
+    if (url !== null) {
+      navigating = true;
+      navigate(url);
+    }
+    throw new SignedOutError(url !== null);
   };
+};
 
 export function createOutreachClient(options: OutreachClientOptions = {}): OutreachClient {
   const doFetch: FetchLike = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
@@ -181,6 +230,7 @@ export function createOutreachClient(options: OutreachClientOptions = {}): Outre
       }
       throw new ApiError(res.status, isRecord(data) && typeof data.error === 'string' ? data.error : undefined);
     }
+    recordSignedIn();
     return res;
   }
 

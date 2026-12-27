@@ -2,7 +2,7 @@
 
 **Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.**
 
-Forward-deployed engineering (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
+Forward-deployed engineering (FDE) for businesses and ministries. We work inside your repos, standups and Azure tenant, then hand everything over: you own all code, IP and documentation.
 
 ## Who We Serve
 

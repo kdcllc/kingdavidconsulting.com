@@ -189,8 +189,10 @@ function formBody(req: OAuthReq): Record<string, string> {
 // POST /api/oauth/register
 // ---------------------------------------------------------------------------
 
-export function handleRegister(req: OAuthReq): Promise<OAuthRes> {
-  return Promise.resolve(registerClient(req));
+// async so a synchronous throw becomes a rejected promise; there is nothing to await.
+// eslint-disable-next-line @typescript-eslint/require-await
+export async function handleRegister(req: OAuthReq): Promise<OAuthRes> {
+  return registerClient(req);
 }
 
 function registerClient(req: OAuthReq): OAuthRes {

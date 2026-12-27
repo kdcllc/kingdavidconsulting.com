@@ -20,7 +20,7 @@ const Dashboard = ({ leads, today }: DashboardProps) => {
       <h2 id="admin-dashboard-title" className="admin-sr-only">
         Overview
       </h2>
-      <ul className="admin-stats">
+      <ul role="list" className="admin-stats">
         <li className={`admin-stat admin-stat--due${due > 0 ? ' admin-stat--alert' : ''}`} data-stat="due">
           <span className="admin-stat__value">{due}</span>
           <span className="admin-stat__label">Follow-ups due</span>

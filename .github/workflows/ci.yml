@@ -27,8 +27,11 @@ jobs:
           persist-credentials: false
 
       - name: Reject tracked PDFs outside app/public
+        shell: bash
         run: |
-          if git ls-files -z | tr '\0' '\n' | grep -iE '\.pdf$' | grep -v '^app/public/'; then
+          # Listed outside the `if`, so a failing `git ls-files` (pipefail) fails the step.
+          files=$(git ls-files -z | tr '\0' '\n')
+          if grep -iE '\.pdf$' <<< "$files" | grep -v '^app/public/'; then
             echo '::error::tracked PDF outside app/public'
             exit 1
           fi

@@ -1,0 +1,15 @@
+{
+  "workspaces": {
+    ".": { "project": [] },
+    "app": {
+      "entry": ["src/main.tsx", "src/entry-server.tsx", "scripts/*.mjs"],
+      "project": ["src/**/*.{ts,tsx}", "scripts/*.mjs", "e2e/**/*.ts", "*.ts", "*.js"]
+    },
+    "api": {
+      "entry": ["src/mcp/main.ts"],
+      "project": ["src/**/*.ts", "*.ts", "*.js"],
+      "ignoreBinaries": ["func"]
+    }
+  },
+  "ignoreExportsUsedInFile": true
+}

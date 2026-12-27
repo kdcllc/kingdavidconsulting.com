@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import {
   CHALLENGE_ANSWER_FIELD,
   CHALLENGE_ENDPOINT,
@@ -17,6 +18,7 @@ import {
   validateContact,
 } from '../site/contactContract';
 import type { ApiResponse, ContactErrors, FieldError, TopicId } from '../site/contactContract';
+import { LimitAnnouncer } from './LimitAnnouncer';
 
 type FieldName = 'name' | 'email' | 'company' | 'topic' | 'message' | 'challenge';
 type ChallengeState = { state: 'loading' } | { state: 'ready'; question: string; token: string } | { state: 'unavailable' };
@@ -62,11 +64,13 @@ const ContactForm = () => {
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState<Status>('idle');
-  // Prerendered HTML omits noValidate so no-JS visitors keep native required/email checks;
-  // once hydrated, the custom validation takes over.
+  // Without JS the prerendered submit stays disabled (there is no quick check to answer), so nothing can be sent.
+  // noValidate is added after hydration, when the custom validation takes over.
   const [hydrated, setHydrated] = useState(false);
   const [challenge, setChallenge] = useState<ChallengeState>({ state: 'loading' });
   const [answer, setAnswer] = useState('');
+  // True once a reply has asked for a new quick-check question.
+  const [newQuestion, setNewQuestion] = useState(false);
   const answerRef = useRef<HTMLInputElement>(null);
   const challengeSeq = useRef(0);
   const arrivedAt = useRef(0);
@@ -94,11 +98,17 @@ const ContactForm = () => {
   }, []);
 
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  const loadErrorRef = useRef<HTMLParagraphElement>(null);
 
   // Move focus to the rate-limit/error notice when it appears so keyboard and screen-reader users land on it.
   useEffect(() => {
     if (status === 'rate_limited' || status === 'error') noticeRef.current?.focus();
   }, [status]);
+
+  // A failed reload after a reply replaces the other notices, so focus moves to the load error.
+  useEffect(() => {
+    if (newQuestion && challenge.state === 'unavailable') loadErrorRef.current?.focus();
+  }, [newQuestion, challenge]);
 
   // Apply ?topic= and noValidate only after mount so the first render matches the prerendered HTML.
   useEffect(() => {
@@ -146,6 +156,7 @@ const ContactForm = () => {
     const result = validateContact(values);
     const found: ContactErrors = result.ok ? {} : { ...result.errors };
     if (parseChallengeAnswer(answer) === null) found.challenge = 'required';
+    setNewQuestion(false);
     if (Object.keys(found).length > 0) {
       setErrors(found);
       setStatus('invalid');
@@ -186,20 +197,29 @@ const ContactForm = () => {
       if (data?.ok === true) {
         setStatus('sent');
       } else if (data && data.ok === false && data.error === 'invalid' && hasKnownField(data.fields)) {
-        setErrors(data.fields);
-        setStatus('invalid');
-        if (data.fields.challenge) resetChallenge(true);
-        else focusFirstInvalid(data.fields);
+        const { fields } = data;
+        // Flush so disabled controls are enabled again before one of them is focused.
+        flushSync(() => {
+          setErrors(fields);
+          setStatus('invalid');
+        });
+        if (fields.challenge) {
+          setNewQuestion(true);
+          resetChallenge(true);
+        } else focusFirstInvalid(fields);
       } else if (data && data.ok === false && data.error === 'rate_limited') {
         setStatus('rate_limited');
+        setNewQuestion(true);
         resetChallenge();
       } else {
         setStatus('error');
+        setNewQuestion(true);
         resetChallenge();
       }
     } catch {
       if (unmounted.current) return;
       setStatus('error');
+      setNewQuestion(true);
       resetChallenge();
     }
   };
@@ -215,6 +235,9 @@ const ContactForm = () => {
 
   const sending = status === 'sending';
   const ready = challenge.state === 'ready';
+  // The "new question" messages are wrong when that question failed to load: only the load error shows then.
+  const questionMissing = newQuestion && challenge.state === 'unavailable';
+  const challengeError = questionMissing ? undefined : errors.challenge;
   const fieldProps = (field: FieldName) => ({
     id: fid(field),
     name: field,
@@ -243,6 +266,7 @@ const ContactForm = () => {
           maxLength={LIMITS.nameMax}
           value={values.name}
           onChange={setField('name')}
+          readOnly={sending}
         />
         {fieldError('name')}
       </div>
@@ -257,6 +281,7 @@ const ContactForm = () => {
           maxLength={LIMITS.emailMax}
           value={values.email}
           onChange={setField('email')}
+          readOnly={sending}
         />
         {fieldError('email')}
       </div>
@@ -270,13 +295,14 @@ const ContactForm = () => {
           maxLength={LIMITS.companyMax}
           value={values.company}
           onChange={setField('company')}
+          readOnly={sending}
         />
         {fieldError('company')}
       </div>
 
       <div className="contact-form__field">
         <label htmlFor={fid('topic')}>Topic</label>
-        <select {...fieldProps('topic')} value={values.topic} onChange={setField('topic')}>
+        <select {...fieldProps('topic')} value={values.topic} onChange={setField('topic')} disabled={sending}>
           {TOPICS.map((topic) => (
             <option key={topic.id} value={topic.id}>
               {topic.label}
@@ -297,24 +323,32 @@ const ContactForm = () => {
           maxLength={LIMITS.messageMax}
           value={values.message}
           onChange={setField('message')}
+          readOnly={sending}
         />
         <p className="contact-form__hint" id={messageHintId}>
           At least {LIMITS.messageMin} characters.
         </p>
         {showCounter && (
-          <p className="contact-form__counter" aria-live="polite">
+          <p className="contact-form__counter">
             {values.message.length}/{LIMITS.messageMax}
           </p>
         )}
+        <LimitAnnouncer length={values.message.length} max={LIMITS.messageMax} />
         {fieldError('message')}
       </div>
 
       <div className="contact-form__field">
         <label htmlFor={fid('challenge')}>
-          {challenge.state === 'ready' ? `Quick check: ${challenge.question}` : 'Quick check (loading…)'}
+          {challenge.state === 'ready'
+            ? `Quick check: ${challenge.question}`
+            : challenge.state === 'loading'
+              ? 'Quick check (loading…)'
+              : 'Quick check'}
         </label>
         <input
           {...fieldProps('challenge')}
+          aria-invalid={challengeError ? true : undefined}
+          aria-describedby={challengeError ? `${fid('challenge')}-error` : undefined}
           ref={answerRef}
           name={CHALLENGE_ANSWER_FIELD}
           type="text"
@@ -322,12 +356,12 @@ const ContactForm = () => {
           pattern="[0-9]*"
           autoComplete="off"
           required
-          readOnly={!ready}
+          readOnly={!ready || sending}
           maxLength={CHALLENGE_LIMITS.answerMaxLength}
           value={answer}
           onChange={(event) => setAnswer(event.target.value)}
         />
-        {fieldError('challenge')}
+        {challengeError && fieldError('challenge')}
       </div>
 
       <div className="contact-form__trap" aria-hidden="true">
@@ -345,19 +379,19 @@ const ContactForm = () => {
       </div>
 
       {challenge.state === 'unavailable' && (
-        <p className="contact-form__notice" role="alert">
+        <p className="contact-form__notice" role="alert" tabIndex={-1} ref={loadErrorRef}>
           We could not load the quick check.{' '}
           <button type="button" onClick={() => void loadChallenge(true)}>
             Try again
           </button>
         </p>
       )}
-      {status === 'rate_limited' && (
+      {status === 'rate_limited' && !questionMissing && (
         <p className="contact-form__notice" role="alert" tabIndex={-1} ref={noticeRef}>
           We received too many messages from your connection. Please try again later.
         </p>
       )}
-      {status === 'error' && (
+      {status === 'error' && !questionMissing && (
         <p className="contact-form__notice" role="alert" tabIndex={-1} ref={noticeRef}>
           Your message was not sent. Please try again in a few minutes.
         </p>

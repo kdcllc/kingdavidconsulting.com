@@ -1,8 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ProofStrip from './ProofStrip';
+import { ossProjects } from '../content/proof';
 
 describe('ProofStrip', () => {
+  it('omits the open-source item when there is no project', () => {
+    const removed = ossProjects.splice(0);
+    try {
+      render(
+        <MemoryRouter>
+          <ProofStrip />
+        </MemoryRouter>,
+      );
+      expect(screen.queryByText('Open-source agent skills')).toBeNull();
+      expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    } finally {
+      ossProjects.push(...removed);
+    }
+  });
+
   it('has exactly the four proof links', () => {
     render(
       <MemoryRouter>

@@ -1,7 +1,0 @@
-{
-  "entry": ["src/mcp/main.ts"],
-  "project": ["src/**/*.ts", "*.ts", "*.js"],
-  "ignoreExportsUsedInFile": true,
-  "ignoreBinaries": ["func"],
-  "ignoreIssues": { "src/shared/**": ["types"] }
-}

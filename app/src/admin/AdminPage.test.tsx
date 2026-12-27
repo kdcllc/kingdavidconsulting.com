@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import AdminPage from './AdminPage';
-import { createOutreachClient } from './api';
+import { createOutreachClient, resetSignedOutState } from './api';
 import type { WaitlistClient } from './waitlistApi';
 import type { WaitlistEntry } from './waitlistContract';
 import { OUTREACH_ENDPOINTS } from './outreachContract';
@@ -85,6 +85,7 @@ beforeEach(() => {
   api = defaultApi;
   fetchMock.mockClear();
   window.sessionStorage.clear();
+  resetSignedOutState();
   vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -199,7 +200,9 @@ describe('AdminPage', () => {
     const client = createOutreachClient({ navigate });
     const first = render(<AdminPage today={TODAY} client={client} />);
     expect(await screen.findByText(/Your session has ended/)).toBeInTheDocument();
+    expect(await screen.findByText('Signed in as owner@example.com')).toBeInTheDocument();
     first.unmount();
+    resetSignedOutState(); // the return from sign-in is a new page load
 
     render(<AdminPage today={TODAY} client={client} />);
     expect(await screen.findByText(/Your session could not be confirmed/)).toHaveTextContent(
@@ -207,6 +210,10 @@ describe('AdminPage', () => {
     );
     expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/.auth/login/aad?post_login_redirect_uri=/admin');
     expect(navigate).toHaveBeenCalledTimes(1);
+    // Let /.auth/me resolve, so a missing name is not just a pending request.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.getByRole('link', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.queryByText(/Signed in as/)).toBeNull();
   });
 
   const waitlistStub = (): WaitlistClient => ({

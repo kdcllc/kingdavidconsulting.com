@@ -42,7 +42,7 @@ path `_memory/research/<topic>.md`; add the new id to the brief's `memory:` list
 ## Phase 3 — High-level plan
 
 Collaborative planning with the user (use Plan Mode if available): approach options with
-tradeoffs, chosen direction, affected layers (Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration.).
+tradeoffs, chosen direction, affected layers (Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage and Azure Communication Services Email integrations -> Azure Static Web App deployment configuration.).
 
 ## Phase 4 — Low-level tasks
 

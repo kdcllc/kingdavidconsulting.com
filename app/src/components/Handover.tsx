@@ -9,8 +9,8 @@ const items = [
 ];
 
 const Handover = () => (
-  <PageSection id="handover" kicker="Handover" title="What you can inspect after an engagement" className="handover">
-    <ul className="handover-list">
+  <PageSection id="handover" kicker="Handover" title="What you can inspect after an engagement">
+    <ul role="list" className="handover-list">
       {items.map((item) => (
         <li key={item}>{item}</li>
       ))}

@@ -87,6 +87,7 @@ describe('DeliveryProcess', () => {
   it('shows 4 steps, all 4 engagement terms and no stage wording', () => {
     const { container } = r(<DeliveryProcess />);
     expect(screen.getByRole('heading', { level: 2, name: 'How embedded engineering works' })).toBeInTheDocument();
+    expect(container.querySelector('.section-kicker')?.textContent).toBe('Delivery process');
     const steps = Array.from(container.querySelectorAll('ol.process-grid > li'));
     expect(steps.map((s) => s.querySelector('h3')?.textContent)).toEqual([
       'Diagnose',

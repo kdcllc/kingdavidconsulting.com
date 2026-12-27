@@ -21,6 +21,7 @@ api/**/*.js
 !api/eslint.config.js
 api/**/*.js.map
 api/dist/
+api/coverage/
 
 # Environment variables
 .env

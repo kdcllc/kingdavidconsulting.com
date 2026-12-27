@@ -23,7 +23,7 @@ activities ("implement module X"). Each is verifiable by an evaluator without as
 
 ## 3. Task Decomposition
 
-- Tasks follow the project's layer order (Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration.) and declare dependencies.
+- Tasks follow the project's layer order (Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage and Azure Communication Services Email integrations -> Azure Static Web App deployment configuration.) and declare dependencies.
 - Each task is completable by a fresh-context subagent from its file alone: exhaustive
   requirements, explicit files-to-read, explicit constraints, a targeted test command.
 - A dedicated test task exists and covers every implementation task's output.
