@@ -25,14 +25,14 @@ The contact form needs an Entra app registration for GitHub OIDC (used by the In
 
 The API reads these **Static Web App application settings** at runtime (they are not build-time variables). If any is missing, `POST /api/contact` returns `500` with `server` and logs `missing app setting(s)`; the form then shows "Your message was not sent. Please try again in a few minutes." `POST /api/waitlist` also returns `500` if `STORAGE_CONNECTION_STRING`, `IP_HASH_SALT` or `CHALLENGE_SECRET` is missing (see [Waitlist](waitlist.md)); the waitlist needs no new settings. A missing `CHALLENGE_SECRET` also makes `GET /api/challenge` return `500` (a form-encoded contact post gets a `303` to `/contact/error`); the form instead shows "We could not load the quick check." with a "Try again" button and a disabled submit.
 
-| Setting | Purpose |
-| --- | --- |
-| `ACS_CONNECTION_STRING` | Communication Service connection string used to send mail |
+| Setting                     | Purpose                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `ACS_CONNECTION_STRING`     | Communication Service connection string used to send mail                                                                             |
 | `STORAGE_CONNECTION_STRING` | Storage connection string for the `ratelimits` and `challengenonces` tables, and the `waitlist` table (created by the API at runtime) |
-| `MAIL_FROM` | Sender address (`DoNotReply@kingdavidconsulting.com`) |
-| `CONTACT_TO` | Inbox that receives contact messages (`info@kingdavidconsulting.com`); the visitor's address is set as Reply-To |
-| `IP_HASH_SALT` | Salt for hashing visitor IPs before they are stored |
-| `CHALLENGE_SECRET` | Secret that signs the quick-check challenge tokens (HMAC-SHA256) |
+| `MAIL_FROM`                 | Sender address (`DoNotReply@kingdavidconsulting.com`)                                                                                 |
+| `CONTACT_TO`                | Inbox that receives contact messages (`info@kingdavidconsulting.com`); the visitor's address is set as Reply-To                       |
+| `IP_HASH_SALT`              | Salt for hashing visitor IPs before they are stored                                                                                   |
+| `CHALLENGE_SECRET`          | Secret that signs the quick-check challenge tokens (HMAC-SHA256)                                                                      |
 
 The [Infrastructure workflow](#infrastructure-workflow) sets all six. For local development, see `api/local.settings.example.json`.
 
@@ -57,6 +57,7 @@ The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.c
 - `301` redirects from `/waitlist` to `/agent-kit` and from `/waitlist.md` to `/agent-kit.md`
 - 27 `301` redirects from old `/blog/<slug>` posts to `https://moedim.dev/posts/<slug>/`
 - Rewrites: `/sitemap` serves `/sitemap.json` and `/info` serves `/info.json`
+- Each page's markdown mirror (`/<path>.md`, home `/index.md`) sends a `Link: <page URL>; rel="canonical"` header pointing at its HTML page; `/llms-full.txt`, `/info.md`, `/info.txt`, `/info.json`, `/site.json` and `/sitemap.json` send `X-Robots-Tag: noindex`
 - `/api/*` responses carry `Cache-Control: no-store`
 - `platform.apiRuntime` is `node:22` for the managed Functions API
 - `responseOverrides` maps `404` to `/404.html` with status 404
@@ -68,7 +69,7 @@ The root `staticwebapp.config.json` is the only config file (`app/staticwebapp.c
 
 The build is `tsc -b && vite build && node scripts/prerender.mjs`. It produces static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the contact status pages `/contact/thank-you` and `/contact/error`, the noindex admin shell `/admin`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
 
-To check a build locally, run these in `app/`: `npm run serve:dist` (serves `app/dist` on port 4173) and `npm run verify:dist` (built-site checks). `serve:dist` does not apply the `staticwebapp.config.json` routes or redirects, and `vite preview` does not serve per-route prerendered HTML, so use `serve:dist`.
+To check a build locally, run these in `app/`: `npm run serve:dist` (serves `app/dist` on port 4173) and `npm run verify:dist` (built-site checks, which include these SEO signals: `Organization` JSON-LD `@id` and `sameAs`, `WebPage` `dateModified`, social image alt text, the robots meta tag, the `/pricing` `OfferCatalog`, the home hero image preload, sitemap `<lastmod>` per route, the `robots.txt` `Disallow` and `Content-Signal` lines, the IndexNow key file and the markdown canonical `Link` headers). `serve:dist` does not apply the `staticwebapp.config.json` routes or redirects, and `vite preview` does not serve per-route prerendered HTML, so use `serve:dist`.
 
 ## Deployment Steps
 
@@ -164,6 +165,7 @@ Three workflows live in `.github/workflows/`:
   - It runs the same `Verify` composite action as CI (lint, format, architecture, dead-code, coverage-enforced tests, typecheck and builds for `app/` and `api/`, plus `verify:dist`), prunes API dev dependencies (`npm prune --omit=dev`), packages the connector (below), and checks that `app/dist/staticwebapp.config.json` exists.
   - It packages the Claude lead connector (the built `api/dist` and production `node_modules`, plus `connector/host.json` and `connector/package.json`) into a zip outside `api/`.
   - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy` (pinned to the v1 commit SHA; action `upload`, `app_location: app/dist`, `api_location: api`, `skip_app_build`, `skip_api_build`).
+  - Right after the site upload, the `Notify IndexNow` step runs `node app/scripts/indexnow.mjs`, which submits the URLs in `app/dist/sitemap.xml` to IndexNow using the public key in `app/public/indexnow-key.txt` (served at `/indexnow-key.txt`), after waiting for that key to be live. It uses no secrets, continues on error and has a 5-minute timeout, and the script exits 0 with a `::warning::` on any failure, so it never fails the deploy.
   - Before the site upload, it signs in to Azure by OIDC (`id-token: write`, production secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`), deploys `infra/mcp-connector.bicep` to the Static Web App's resource group (repository variable `AZURE_RESOURCE_GROUP` overrides the lookup; `MCP_LOCATION` overrides the region, which defaults to the storage account's), and sets the site setting `MCP_RESOURCE_URL`, so the site's API starts with it (Static Web Apps managed functions pick up settings when the site is deployed). After the upload it zip-deploys the connector and checks that `/api/oauth/authorize` no longer answers 503. These connector steps continue on error so the site always ships, and a final step marks the run failed if they did. This creates the connector's Function App on the first run. See [Claude connector](outreach-admin.md#claude-connector-add-leads-from-claude).
 - Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. There is no fallback to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
 - `Infrastructure` (`infra.yml`) is described in [Infrastructure workflow](#infrastructure-workflow).
