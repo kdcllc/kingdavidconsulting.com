@@ -106,7 +106,7 @@ describe('createLeads', () => {
     const submit = vi.spyOn(leads.table, 'submitTransaction');
     const rejection = store.createLeads(tooMany, NOW);
     await expect(rejection).rejects.toThrow(RangeError);
-    await expect(rejection).rejects.toThrow('100');
+    await expect(rejection).rejects.toThrow('createLeads accepts at most 100 leads per batch');
     expect(submit).not.toHaveBeenCalled();
     expect(ops).toEqual([]);
   });
