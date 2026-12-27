@@ -76,7 +76,7 @@ Decision gate: multiple approaches → present tradeoffs and **wait**.
 | Web UI | `.claude/skills/web-design-guidelines/SKILL.md`, `.claude/skills/vercel-react-best-practices/SKILL.md`, `.claude/skills/typescript-advanced-types/SKILL.md`, `.claude/skills/vercel-react-view-transitions/SKILL.md` |
 | Web UI tests | `.claude/skills/vitest/SKILL.md`, `.claude/skills/webapp-testing/SKILL.md` |
 | Azure Functions API | `.claude/skills/typescript-advanced-types/SKILL.md` |
-| Storage/Graph/notification integrations | `.claude/skills/azure-storage/SKILL.md` |
+| Storage and email integrations | `.claude/skills/azure-storage/SKILL.md` |
 | Static Web App deployment | `.claude/skills/azure-deploy/SKILL.md`, `.claude/skills/azure-diagnostics/SKILL.md`, `.claude/skills/azure-static-web-apps/SKILL.md`, `.claude/skills/update-avm-modules-in-bicep/SKILL.md`, `.claude/skills/github-actions-hardening/SKILL.md` |
 
 ## Phase 3 — Goal evaluation (loop until PASS)

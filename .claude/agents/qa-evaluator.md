@@ -34,7 +34,7 @@ re-run.
 
 Apply the criteria in `.claude/skills/qa-criteria/SKILL.md`.
 
-Web UI: capture responsive screenshots, verify navigation and contact conversion flows, inspect console errors, and record network outcomes. Contact API: exercise valid, invalid, spam, rate-limited, persistence-failure, and notification-failure cases with service mocks and response evidence. Health API: record the status response and failure behavior.
+Web UI: capture responsive screenshots, verify navigation and contact conversion flows, inspect console errors, and record network outcomes. Contact API: exercise valid, invalid, spam, rate-limited, persistence-failure, and notification-failure cases with service mocks and response evidence. Waitlist and outreach admin APIs: exercise accepted and rejected requests with service mocks and response evidence.
 
 ## Auto-fail triggers
 

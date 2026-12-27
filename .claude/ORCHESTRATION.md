@@ -579,7 +579,7 @@ browser tool exists, the collector records `visual QA not run (no browser tool)`
 `qa-evaluator` accepts or flags that line with a stated reason — never a silent pass. It covers
 **all user-facing surfaces**:
 
-Web UI produces screenshots plus console and network evidence. Contact API produces request/response evidence across success and rejection cases with Azure dependencies mocked. Health API produces status-response evidence.
+Web UI produces screenshots plus console and network evidence. Contact API produces request/response evidence across success and rejection cases with Azure dependencies mocked. Waitlist and outreach admin APIs produce request/response evidence with Azure dependencies mocked.
 
 ```mermaid
 flowchart TD
@@ -1081,13 +1081,13 @@ evaluator subagents — they are not invoked directly.
 
 | Subagent | Default Stance | Key Behavior | Auto-Fail Triggers |
 |----------|----------------|--------------|-------------------|
-| `evaluator` | Score starts at 2/5 | Actively looks for code problems | Unverified Azure integrations; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test evidence. |
+| `evaluator` | Score starts at 2/5 | Actively looks for code problems | Unverified Azure integrations; exposed credentials; broken contact, waitlist or outreach admin endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test evidence. |
 | `qa-evaluator` | Score starts at 2/5 | User-perspective behavioral QA | Unusable navigation; inaccessible or nonresponsive contact flows; visible runtime errors; broken API responses; and missing browser or endpoint evidence. |
 | `evidence-collector` | Evidence only | Runs surfaces, writes index under goal qa/ | n/a |
 | `implementer` | Must complete ALL | Checklist-driven execution | Skipping requirements, guarding tests without a regression proof |
 | `test-writer` | 100% coverage required | Outcome-verifying tests | Functions without tests, live external-service calls, guarding tests without a regression proof |
 
-Unverified external-service behavior; exposed credentials; broken contact or health endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test or QA evidence.
+Unverified external-service behavior; exposed credentials; broken contact, waitlist or outreach admin endpoints; failed production build; inaccessible primary navigation or inquiry flow; and missing required test or QA evidence.
 
 ### Workflow State Tracking
 
