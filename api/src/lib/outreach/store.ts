@@ -175,6 +175,9 @@ export function createOutreachStore(opts: {
 
     async createLeads(inputs, nowIso) {
       if (inputs.length === 0) return [];
+      if (inputs.length > MAX_BATCH_ACTIONS) {
+        throw new RangeError(`createLeads accepts at most ${MAX_BATCH_ACTIONS} leads per batch`);
+      }
       const created = inputs.map((input): Lead => ({ ...input, id: newId(), createdAt: nowIso, updatedAt: nowIso }));
       await leads.submitTransaction(
         created.map((lead): TransactionAction => ['create', { ...leadToEntity(lead), partitionKey: LEAD_PK, rowKey: lead.id }]),

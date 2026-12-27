@@ -77,6 +77,32 @@ describe('recordInquiry', () => {
     expect(summary.startsWith('Contact form (copilot): x')).toBe(true);
   });
 
+  const PREFIX = 'Contact form (copilot): ';
+  const summaryOf = async (message: string): Promise<string> => {
+    const s = fakeStore();
+    await recordInquiry(s.store, { ...input, message }, NOW);
+    return s.addActivity.mock.calls[0]![1].summary;
+  };
+
+  it('drops an emoji that straddles the summary limit whole', async () => {
+    const head = 'x'.repeat(2000 - PREFIX.length - 1);
+    const summary = await summaryOf(`${head}\u{1F600}tail`);
+    expect(summary).toHaveLength(1999);
+    expect(summary).toBe(PREFIX + head);
+  });
+
+  it('keeps an emoji that ends exactly at the summary limit', async () => {
+    const head = 'x'.repeat(2000 - PREFIX.length - 2);
+    const summary = await summaryOf(`${head}\u{1F600}tail`);
+    expect(summary).toHaveLength(2000);
+    expect(summary).toBe(`${PREFIX}${head}\u{1F600}`);
+  });
+
+  it('cuts plain text over the limit to exactly the limit', async () => {
+    const summary = await summaryOf('x'.repeat(2001));
+    expect(summary).toBe(PREFIX + 'x'.repeat(2000 - PREFIX.length));
+  });
+
   it('writes nothing when the lead fails validation', async () => {
     const s = fakeStore();
     await expect(recordInquiry(s.store, { ...input, email: 'not-an-email' }, NOW)).rejects.toThrow('invalid lead');

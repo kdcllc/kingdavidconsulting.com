@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   ACTIVITY_KINDS,
   ACTIVITY_LIMITS,
@@ -23,6 +23,7 @@ import {
   validateLead,
   type LeadInput,
   type OutreachFieldError,
+  type OutreachFieldErrors,
 } from './outreach.js';
 
 const LEAD_KEYS: (keyof LeadInput)[] = [
@@ -380,6 +381,12 @@ describe('HTTP contract', () => {
 });
 
 describe('field error codes', () => {
+  it('types the errors of a failed result as OutreachFieldErrors', () => {
+    const r = validateLead(null);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expectTypeOf(r.errors).toEqualTypeOf<OutreachFieldErrors>();
+  });
+
   it('uses only the codes named by OutreachFieldError', () => {
     const codes: readonly string[] = ['required', 'too_long', 'invalid'] satisfies OutreachFieldError[];
     const results = [

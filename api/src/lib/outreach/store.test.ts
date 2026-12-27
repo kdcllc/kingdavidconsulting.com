@@ -1,6 +1,6 @@
 // Batch behavior of the outreach store over a recording fake table (no Azure SDK, no network).
 import type { TransactionAction } from '@azure/data-tables';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LeadInput } from '../../shared/outreach.js';
 import { createOutreachStore, LEAD_PK, type Entity, type OutreachTableLike } from './store.js';
 
@@ -91,6 +91,24 @@ describe('createLeads', () => {
     leads.state.failOnBatch = 1;
     await expect(store.createLeads(fifty, NOW)).rejects.toThrow('boom');
     expect(leads.rows.size).toBe(0);
+  });
+
+  it('writes exactly 100 leads in one batch', async () => {
+    const { ops, store } = setup();
+    const hundred = Array.from({ length: 100 }, (_, i) => input(i));
+    expect(await store.createLeads(hundred, NOW)).toHaveLength(100);
+    expect(ops).toEqual(['leads:batch:100']);
+  });
+
+  it('rejects 101 leads with a RangeError before any table call', async () => {
+    const { ops, leads, store } = setup();
+    const tooMany = Array.from({ length: 101 }, (_, i) => input(i));
+    const submit = vi.spyOn(leads.table, 'submitTransaction');
+    const rejection = store.createLeads(tooMany, NOW);
+    await expect(rejection).rejects.toThrow(RangeError);
+    await expect(rejection).rejects.toThrow('100');
+    expect(submit).not.toHaveBeenCalled();
+    expect(ops).toEqual([]);
   });
 
   it('makes no table call for no inputs', async () => {

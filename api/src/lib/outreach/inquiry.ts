@@ -7,6 +7,12 @@ export type InquiryOutcome = 'created' | 'matched' | 'skipped';
 
 const SOURCE = 'contact form';
 
+/** Cuts to at most `max` UTF-16 code units, never leaving half of a surrogate pair at the end. */
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+}
+
 /** A new lead for an unknown sender, checked by the same validation as the admin's own leads. */
 async function createInquiryLead(store: OutreachStore, input: ContactInput, email: string, nowIso: string): Promise<Lead> {
   const v = validateLead({
@@ -27,7 +33,7 @@ export async function recordInquiry(store: OutreachStore, input: ContactInput, n
   const email = normalizeEmail(input.email);
   const match = (await store.listLeads()).find((l) => normalizeEmail(l.email) === email);
   const lead = match ?? (await createInquiryLead(store, input, email, nowIso));
-  const summary = `Contact form (${input.topic}): ${input.message}`.slice(0, ACTIVITY_LIMITS.summary);
+  const summary = truncate(`Contact form (${input.topic}): ${input.message}`, ACTIVITY_LIMITS.summary);
   await store.addActivity(lead.id, { kind: 'note', date: nowIso.slice(0, 10), summary }, nowIso);
   return match ? 'matched' : 'created';
 }
