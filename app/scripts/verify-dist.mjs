@@ -138,7 +138,10 @@ async function main() {
     const orgId = `${SITE_ORIGIN}/#organization`;
     const org = nodes.find((n) => n?.['@id'] === orgId && typesOf(n).includes('Organization'));
     check(org, `dist/${rel}: no Organization JSON-LD with @id ${orgId}`);
-    check([org.sameAs].flat().includes(GITHUB_URL), `dist/${rel}: Organization JSON-LD sameAs lacks ${GITHUB_URL}`);
+    check(
+      [org.sameAs].flat().some((url) => url === GITHUB_URL),
+      `dist/${rel}: Organization JSON-LD sameAs lacks ${GITHUB_URL}`,
+    );
     const page = nodes.find((n) => typesOf(n).some((t) => WEBPAGE_TYPES.includes(t)));
     check(page, `dist/${rel}: no WebPage JSON-LD`);
     check(page.dateModified === route.updated, `dist/${rel}: JSON-LD dateModified "${page.dateModified}" != "${route.updated}"`);
