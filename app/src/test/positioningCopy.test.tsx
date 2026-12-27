@@ -125,8 +125,9 @@ describe('positioning copy: site tagline on disk', () => {
     expect(noscript.replace(/\s+/g, ' ')).toContain(POSITIONING_LINE);
   });
 
-  it('vite.config.ts manifest description contains POSITIONING_LINE', () => {
-    expect(read('vite.config.ts')).toContain(POSITIONING_LINE);
+  it('vite.config.ts manifest description is POSITIONING_LINE', () => {
+    const description = /manifest:\s*\{[\s\S]*?\bdescription:\s*'([^']*)'/.exec(read('vite.config.ts'))?.[1];
+    expect(description).toBe(POSITIONING_LINE);
   });
 
   it('prerender.mjs llms-full header contains POSITIONING_LINE', () => {

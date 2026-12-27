@@ -50,7 +50,7 @@ describe('Footer', () => {
   it('states the embedded-engineering positioning with no readiness-stage wording', () => {
     const { container } = renderFooter();
     const tagline = container.querySelector('.footer-brand p') as HTMLElement;
-    expect(tagline).toHaveTextContent(POSITIONING_LINE);
+    expect(tagline.textContent).toBe(POSITIONING_LINE);
     expect(tagline.textContent).not.toMatch(/readiness|value driver/i);
   });
 

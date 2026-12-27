@@ -161,7 +161,8 @@ export default defineConfig(({ isSsrBuild }) => ({
         test: {
           name: 'node',
           environment: 'node',
-          setupFiles: './src/test/setup.ts',
+          restoreMocks: true,
+          unstubGlobals: true,
           include: ['src/**/*.test.ts'],
           exclude: [...configDefaults.exclude, ...DOM_TEST_TS],
         },

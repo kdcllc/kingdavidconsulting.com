@@ -8,7 +8,7 @@ and scratch samples outside the repo; other changes stay in goal/task
 files only. Material amendments re-run pre-flight and the full Phase 3 evaluation with a fresh evaluator and reset the cycle count; additive amendments and criterion corrections run pre-flight checks 1, 2 and 5 on the changed tasks, then a targeted evaluation.
 It produces **no score or verdict** and **never replaces** the evaluator.
 
-- A task that changes `api/contact/contract.ts` also lists the frontend contact form code and its tests in `writes`, so request/response shapes stay in sync.
+- A task that changes `api/src/shared/contract.ts` also lists the frontend contact form code and its tests in `writes`, so request/response shapes stay in sync.
 
 ## Checks (stack-agnostic)
 

@@ -27,13 +27,13 @@ const MAX_AGE = 2 * 60 * 60 * SECOND;
 let sends: EmailMessage[];
 let contactHandler: Handler;
 let challengeHandler: Handler;
-let log: ReturnType<typeof vi.fn>;
+let log: ReturnType<typeof vi.fn<(...a: unknown[]) => void>>;
 
-const getReq = () => ({ method: 'GET', headers: new Headers({ accept: 'application/json' }), text: async () => '' });
+const getReq = () => ({ method: 'GET', headers: new Headers({ accept: 'application/json' }), text: () => Promise.resolve('') });
 const post = (body: string, contentType: string, accept: string, ip: string) => ({
   method: 'POST',
   headers: new Headers({ 'content-type': contentType, accept, 'x-azure-clientip': ip }),
-  text: async () => body,
+  text: () => Promise.resolve(body),
 });
 let ipCounter = 0;
 const nextIp = () => `203.0.113.${(ipCounter += 1)}`;
@@ -41,7 +41,8 @@ const postJson = (b: unknown) => post(JSON.stringify(b), 'application/json', 'ap
 const send = (b: unknown) => contactHandler(postJson(b), { log });
 
 const solve = (q: string): string => {
-  const m = /What is (\d+) (plus|minus) (\d+)\?/.exec(q)!;
+  const m = /What is (\d+) (plus|minus) (\d+)\?/.exec(q);
+  if (!m) throw new Error(`question wording changed: ${q}`);
   return String(m[2] === 'plus' ? Number(m[1]) + Number(m[3]) : Number(m[1]) - Number(m[3]));
 };
 
@@ -64,21 +65,24 @@ async function load(): Promise<void> {
     const key = (pk: string, rk: string) => `${pk}|${rk}`;
     return {
       async createTable() {},
-      async createEntity(e: { partitionKey: string; rowKey: string }) {
+      createEntity(e: { partitionKey: string; rowKey: string }) {
         const k = key(e.partitionKey, e.rowKey);
-        if (rows.has(k)) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+        if (rows.has(k)) return Promise.reject(Object.assign(new Error('conflict'), { statusCode: 409 }));
         rows.set(k, e);
+        return Promise.resolve();
       },
-      async getEntity(pk: string, rk: string) {
+      getEntity(pk: string, rk: string) {
         const e = rows.get(key(pk, rk));
-        if (!e) throw Object.assign(new Error('not found'), { statusCode: 404 });
-        return e;
+        if (!e) return Promise.reject(Object.assign(new Error('not found'), { statusCode: 404 }));
+        return Promise.resolve(e);
       },
-      async upsertEntity(e: { partitionKey: string; rowKey: string }) {
+      upsertEntity(e: { partitionKey: string; rowKey: string }) {
         rows.set(key(e.partitionKey, e.rowKey), e);
+        return Promise.resolve();
       },
-      async deleteEntity(pk: string, rk: string) {
+      deleteEntity(pk: string, rk: string) {
         rows.delete(key(pk, rk));
+        return Promise.resolve();
       },
       async *listEntities() {},
     };
@@ -93,9 +97,9 @@ async function load(): Promise<void> {
   }));
   vi.doMock('@azure/communication-email', () => ({
     EmailClient: class {
-      async beginSend(message: EmailMessage) {
+      beginSend(message: EmailMessage) {
         sends.push(message);
-        return {};
+        return Promise.resolve({});
       }
     },
   }));
@@ -109,7 +113,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-01-01T00:10:00Z'));
   Object.assign(process.env, ENV);
-  log = vi.fn();
+  log = vi.fn<(...a: unknown[]) => void>();
   await load();
 });
 

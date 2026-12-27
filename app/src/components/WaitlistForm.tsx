@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { AGENT_KIT_FORM_INTRO, AGENT_KIT_THANK_YOU } from '../content/agentKit';
 import { CHALLENGE_ENDPOINT, CHALLENGE_LIMITS, isChallengeResponse, parseChallengeAnswer } from '../site/contactContract';
@@ -20,6 +21,7 @@ import {
   validateWaitlist,
 } from '../site/waitlistContract';
 import type { FieldError, ToolId, WaitlistApiResponse, WaitlistErrors } from '../site/waitlistContract';
+import { LimitAnnouncer } from './LimitAnnouncer';
 import './WaitlistForm.css';
 
 type FieldName = Exclude<keyof WaitlistErrors, 'form'>;
@@ -91,6 +93,7 @@ const WaitlistForm = () => {
   const answerRef = useRef<HTMLInputElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const sentRef = useRef<HTMLDivElement>(null);
+  const loadErrorRef = useRef<HTMLParagraphElement>(null);
   const source = useRef({ ref: '', utmSource: '', utmCampaign: '' });
   const challengeSeq = useRef(0);
   const arrivedAt = useRef(0);
@@ -147,6 +150,11 @@ const WaitlistForm = () => {
     if (status === 'sent') sentRef.current?.focus();
     if (status === 'rate_limited' || status === 'error') noticeRef.current?.focus();
   }, [status]);
+
+  // A failed reload after a reply replaces the other notices, so focus moves to the load error.
+  useEffect(() => {
+    if (newQuestion && challenge.state === 'unavailable') loadErrorRef.current?.focus();
+  }, [newQuestion, challenge]);
 
   // The token may have been consumed: drop the answer and fetch a fresh challenge.
   const resetChallenge = (focusAnswer = false) => {
@@ -219,12 +227,16 @@ const WaitlistForm = () => {
       if (response.ok && data?.ok === true) {
         setStatus('sent');
       } else if (data && data.ok === false && data.error === 'invalid' && hasKnownField(data.fields)) {
-        setErrors(data.fields);
-        setStatus('invalid');
-        if (data.fields.challenge) {
+        const { fields } = data;
+        // Flush so disabled controls are enabled again before one of them is focused.
+        flushSync(() => {
+          setErrors(fields);
+          setStatus('invalid');
+        });
+        if (fields.challenge) {
           setNewQuestion(true);
           resetChallenge(true);
-        } else focusFirstInvalid(data.fields);
+        } else focusFirstInvalid(fields);
       } else if (response.status === 429 || (data?.ok === false && data.error === 'rate_limited')) {
         setStatus('rate_limited');
         setNewQuestion(true);
@@ -298,6 +310,7 @@ const WaitlistForm = () => {
             id={index === 0 ? fid(field) : `${fid(field)}-${option.id}`}
             value={option.id}
             required={!optional}
+            disabled={sending}
             checked={values[field] === option.id}
             onChange={setText(field)}
           />
@@ -332,6 +345,7 @@ const WaitlistForm = () => {
           maxLength={WAITLIST_LIMITS.nameMax}
           value={values.name}
           onChange={setText('name')}
+          readOnly={sending}
         />
         {fieldError('name')}
       </div>
@@ -346,6 +360,7 @@ const WaitlistForm = () => {
           maxLength={WAITLIST_LIMITS.emailMax}
           value={values.email}
           onChange={setText('email')}
+          readOnly={sending}
         />
         {fieldError('email')}
       </div>
@@ -364,6 +379,7 @@ const WaitlistForm = () => {
               value={tool.id}
               checked={values.tools.includes(tool.id)}
               onChange={toggleTool(tool.id)}
+              disabled={sending}
             />
             {tool.label}
           </label>
@@ -383,10 +399,12 @@ const WaitlistForm = () => {
           maxLength={WAITLIST_LIMITS.goalMax}
           value={values.goal}
           onChange={setText('goal')}
+          readOnly={sending}
         />
-        <p className="contact-form__counter" id={goalCounterId} aria-live="polite">
+        <p className="contact-form__counter" id={goalCounterId}>
           {values.goal.length}/{WAITLIST_LIMITS.goalMax}
         </p>
+        <LimitAnnouncer length={values.goal.length} max={WAITLIST_LIMITS.goalMax} />
         {fieldError('goal')}
       </div>
 
@@ -399,6 +417,7 @@ const WaitlistForm = () => {
             type="checkbox"
             {...fieldProps('consent')}
             required
+            disabled={sending}
             checked={values.consent}
             onChange={(event) => {
               const consent = event.target.checked;
@@ -414,7 +433,11 @@ const WaitlistForm = () => {
 
       <div className="contact-form__field">
         <label htmlFor={fid('challenge')}>
-          {challenge.state === 'ready' ? `Quick check: ${challenge.question}` : 'Quick check (loading…)'}
+          {challenge.state === 'ready'
+            ? `Quick check: ${challenge.question}`
+            : challenge.state === 'loading'
+              ? 'Quick check (loading…)'
+              : 'Quick check'}
         </label>
         <input
           {...fieldProps('challenge')}
@@ -427,7 +450,7 @@ const WaitlistForm = () => {
           pattern="[0-9]*"
           autoComplete="off"
           required
-          readOnly={!ready}
+          readOnly={!ready || sending}
           maxLength={CHALLENGE_LIMITS.answerMaxLength}
           value={answer}
           onChange={(event) => setAnswer(event.target.value)}
@@ -456,19 +479,19 @@ const WaitlistForm = () => {
 
       <div aria-live="polite">{showInvalidNotice && <p className="contact-form__notice">Please check the highlighted fields.</p>}</div>
       {challenge.state === 'unavailable' && (
-        <p className="contact-form__notice" role="alert">
+        <p className="contact-form__notice" role="alert" tabIndex={-1} ref={loadErrorRef}>
           We could not load the quick check.{' '}
           <button type="button" onClick={() => void loadChallenge(true)}>
             Try again
           </button>
         </p>
       )}
-      {status === 'rate_limited' && (
+      {status === 'rate_limited' && !questionMissing && (
         <p className="contact-form__notice" role="alert" tabIndex={-1} ref={noticeRef}>
           Too many attempts. Please try again in an hour.
         </p>
       )}
-      {status === 'error' && (
+      {status === 'error' && !questionMissing && (
         <p className="contact-form__notice" role="alert" tabIndex={-1} ref={noticeRef}>
           Something went wrong. Please try again, or use the <Link to="/contact">contact form</Link>.
         </p>

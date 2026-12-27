@@ -40,7 +40,7 @@ Rewrite `_memory/work/goals/[goal]/progress.md` from `templates/progress.md` per
 
 ## Phase 1 — Alignment (no files)
 
-Ask 5–20 MCQs: problem, layer (Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration.), surfaces, auth, errors, interface,
+Ask 5–20 MCQs: problem, layer (Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage and Azure Communication Services Email integrations -> Azure Static Web App deployment configuration.), surfaces, auth, errors, interface,
 patterns, priority; Phase 6 default **no** (yes when user-facing docs change), Phase 7 default yes. "My
 Understanding" + **wait for explicit confirmation** before Phase 2. Record Phase 6/7, `ladder:` (default `escalate`), `qa:` in
 `goal.md` `phases:`.
@@ -59,7 +59,7 @@ once `_memory/work/goals/<goal>/` exists.
 Create `_memory/work/goals/[goal-name]/` containing:
 - `goal.md` from `templates/goal.md` (Phase 1 Q&A + `phases:` block)
 - One `NN-task-name.md` per task from `templates/task.md`, in dependency order along
-  Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration., then a final test task.
+  Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage and Azure Communication Services Email integrations -> Azure Static Web App deployment configuration., then a final test task.
 
 Every task file carries the ownership contract (see
 `templates/task.md`), `## Acceptance Criteria` (criterion +

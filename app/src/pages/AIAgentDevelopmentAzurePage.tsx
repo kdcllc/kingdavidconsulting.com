@@ -109,13 +109,7 @@ export const AIAgentDevelopmentAzurePage = () => (
         decide whether the pilot can be trusted.
       </p>
     </PageSection>
-    <PageSection
-      kicker="Our own tooling"
-      title="Our own agent tooling"
-      description="We build agent systems for our own work too, and you can inspect the result."
-    >
-      <OssProof headingLevel={2} />
-    </PageSection>
+    <OssProof />
     <PageSection kicker="Process" title="How the engagement runs">
       <div className="pillar-grid">
         {steps.map((item, index) => (

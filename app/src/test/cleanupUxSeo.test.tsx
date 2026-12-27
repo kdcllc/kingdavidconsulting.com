@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 import App from '../App';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,13 +20,15 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]')));
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe('cleanup-ux-seo: App.css contract', () => {
   it.each(['--focus-ring', '.visually-hidden', '.contact-form__hint', '.contact-form__counter', 'main:focus'])('defines %s', (token) => {
     expect(appCss).toContain(token);
+  });
+
+  it('uses light text on a light tint for kickers on dark backgrounds', () => {
+    const rule = appCss.match(/\.hero \.hero-eyebrow,\s*\.pillar-cta-card \.section-kicker \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/(?<![-\w])color:\s*var\(--text-light\);/);
+    expect(rule).toMatch(/background:\s*rgba\(255, 255, 255, 0\.08\);/);
   });
 
   it('no longer contains .contact-direct-link', () => {

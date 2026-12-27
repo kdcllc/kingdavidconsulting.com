@@ -123,10 +123,18 @@ section {
   border-radius: 999px;
   background: rgba(199, 166, 106, 0.16);
   color: var(--primary-color);
+  width: fit-content;
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Kickers on dark backgrounds need light text for contrast. */
+.hero .hero-eyebrow,
+.pillar-cta-card .section-kicker {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-light);
 }
 
 .section-title,
@@ -167,6 +175,11 @@ section {
   border: 1px solid transparent;
 }
 
+.cta-button {
+  font-family: inherit;
+  font-size: 1rem;
+}
+
 .cta-button,
 .nav-cta {
   background: var(--primary-color);
@@ -191,8 +204,7 @@ section {
 
 .cta-button:hover,
 .secondary-button:hover,
-.nav-cta:hover,
-.case-study-cta-button:hover {
+.nav-cta:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-lg);
 }
@@ -287,7 +299,7 @@ section {
 
 .nav-menu a:hover,
 .nav-menu a.current,
-.nav-menu-dropdown-trigger[aria-current='page'] {
+.nav-menu-dropdown-trigger[aria-current='true'] {
   color: var(--secondary-color);
 }
 
@@ -314,6 +326,10 @@ section {
   font-weight: 600;
   cursor: pointer;
   padding-block: 0.45rem;
+}
+
+.nav-menu-dropdown-trigger {
+  min-height: 44px;
 }
 
 .nav-menu-dropdown-trigger::after,
@@ -485,15 +501,6 @@ section {
   gap: 0.9rem;
 }
 
-.hero-chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
 .hero-chip {
   display: inline-flex;
   align-items: center;
@@ -525,7 +532,6 @@ section {
 .hero-proof-card-step,
 .service-stage,
 .project-stage-badge,
-.case-study-stage,
 .process-step-tag {
   display: inline-flex;
   align-items: center;
@@ -599,7 +605,6 @@ section {
 }
 
 .services,
-.case-studies,
 .projects,
 .about,
 .contact,
@@ -614,7 +619,6 @@ section {
   background: var(--bg-light);
 }
 
-.case-studies,
 .about {
   background: var(--bg-white);
 }
@@ -624,7 +628,6 @@ section {
 }
 
 .services-grid,
-.case-studies-grid,
 .projects-grid,
 .process-grid {
   display: grid;
@@ -701,7 +704,6 @@ section {
 }
 
 .service-card,
-.case-study-card,
 .project-card,
 .process-step,
 .about-trust-panel,
@@ -714,7 +716,6 @@ section {
 
 .service-card,
 .project-card,
-.case-study-card,
 .process-step,
 .about-trust-panel,
 .contact-panel {
@@ -734,15 +735,13 @@ section {
   gap: 1rem;
 }
 
-.project-proof-note,
-.case-study-fit {
+.project-proof-note {
   color: var(--primary-color);
   font-weight: 600;
 }
 
 .service-card h3,
 .project-header h3,
-.case-study-title,
 .process-step h3,
 .about-trust-panel h3,
 .contact-panel h3 {
@@ -750,15 +749,13 @@ section {
 }
 
 .service-card p,
-.case-study-block p,
 .project-description,
 .project-highlights li,
 .about-copy p,
 .about-points li,
 .contact-panel p,
 .contact-list li,
-.cta-band-description,
-.clients-error {
+.cta-band-description {
   color: var(--text-muted);
 }
 
@@ -788,47 +785,11 @@ section {
   font-weight: 800;
 }
 
-.case-studies-grid,
 .projects-grid,
 .process-grid {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 
-.case-study-card {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  background: linear-gradient(180deg, rgba(255, 245, 223, 0.72) 0%, rgba(255, 250, 240, 1) 100%);
-}
-
-.case-study-icon {
-  font-size: 2rem;
-}
-
-.case-study-label {
-  display: inline-block;
-  margin-bottom: 0.45rem;
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--secondary-color);
-}
-
-.case-study-proof {
-  background: rgba(199, 166, 106, 0.14);
-  border-radius: var(--radius-sm);
-  padding: 1rem;
-}
-
-.case-study-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  margin-top: auto;
-}
-
-.case-study-tags,
 .project-technologies,
 .footer-links {
   display: flex;
@@ -836,7 +797,6 @@ section {
   gap: 0.6rem;
 }
 
-.case-study-tag,
 .tech-badge {
   display: inline-flex;
   align-items: center;
@@ -845,11 +805,6 @@ section {
   background: var(--primary-color);
   color: var(--text-light);
   font-size: 0.82rem;
-}
-
-.case-study-based-on {
-  color: var(--secondary-color);
-  text-decoration: none;
 }
 
 .footer-links a,
@@ -868,26 +823,6 @@ section {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.case-study-based-on {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.9rem;
-}
-
-.case-study-cta-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  padding: 0.8rem 1.2rem;
-  border-radius: 999px;
-  background: var(--primary-color);
-  color: var(--text-light);
-  text-decoration: none;
-  font-weight: 700;
 }
 
 .project-card {
@@ -951,7 +886,7 @@ section {
     box-shadow 0.25s ease;
 }
 
-@media (min-width: 768px) {
+@media (hover: hover) and (min-width: 768px) {
   .client-logo {
     filter: grayscale(100%);
   }
@@ -963,11 +898,6 @@ section {
     box-shadow: var(--shadow-lg);
     filter: grayscale(0%);
   }
-}
-
-.clients-error {
-  text-align: center;
-  margin-bottom: 1rem;
 }
 
 .about-layout,
@@ -1067,6 +997,17 @@ a {
   color: var(--secondary-color);
 }
 
+/* In-content links. :where() keeps specificity low so container and component link rules still win. */
+:where(main a:not([class])) {
+  color: var(--secondary-color);
+  text-decoration-line: underline;
+}
+
+:where(main a:not([class])):hover,
+:where(main a:not([class])):focus-visible {
+  color: var(--primary-color);
+}
+
 .footer-links a:hover {
   color: var(--text-light);
   text-decoration: underline;
@@ -1139,6 +1080,29 @@ a {
 @media (min-width: 961px) and (max-width: 1200px) {
   .nav-brand-subtitle {
     display: none;
+  }
+
+  .nav-brand-link {
+    gap: 0.6rem;
+  }
+
+  .nav-desktop {
+    gap: 1rem;
+  }
+
+  .nav-menu {
+    gap: 0.75rem;
+  }
+
+  .nav-cta {
+    padding-inline: 1rem;
+  }
+
+  .nav-brand-title,
+  .nav-menu a,
+  .nav-menu-dropdown-trigger,
+  .nav-cta {
+    white-space: nowrap;
   }
 }
 
@@ -1324,6 +1288,10 @@ a {
   flex-shrink: 0;
   width: 64px;
   height: 64px;
+}
+
+.footer-logo {
+  flex-shrink: 0;
 }
 
 .footer-brand h2 {
@@ -1549,7 +1517,6 @@ a {
   }
 
   .services,
-  .case-studies,
   .projects,
   .about,
   .contact,
@@ -1569,7 +1536,6 @@ a {
 
   .service-card,
   .project-card,
-  .case-study-card,
   .process-step,
   .about-trust-panel,
   .contact-panel {
@@ -1615,13 +1581,10 @@ a {
 
   .cta-button,
   .secondary-button,
-  .nav-cta,
-  .case-study-cta-button {
+  .nav-cta {
     width: 100%;
   }
 
-  .hero-chip-row,
-  .case-study-tags,
   .project-technologies,
   .footer-links {
     gap: 0.5rem;
@@ -1688,6 +1651,19 @@ a {
   border-radius: var(--radius-sm);
   background: var(--bg-panel);
   border: 1px solid var(--border-soft);
+}
+
+.contact-form__notice button {
+  min-height: 44px;
+  margin-left: 0.5rem;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary-color);
+  background: var(--bg-white);
+  border: 1px solid var(--primary-color);
+  border-radius: 999px;
+  cursor: pointer;
 }
 
 .contact-form__trap {

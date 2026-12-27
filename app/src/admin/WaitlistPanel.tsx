@@ -63,6 +63,7 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onDeleted, onPromoted,
   const deleteRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   // Focus follows the confirm step: onto Cancel when it opens, back to Delete when it closes.
   useEffect(() => {
@@ -104,6 +105,8 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onDeleted, onPromoted,
       onUpdated(result.entry);
       onPromoted?.();
       setMessage(result.created ? 'Lead created' : 'Already in outreach leads');
+      // The Copy button is disabled once the entry is promoted, which would drop focus to the body.
+      statusRef.current?.focus();
     } catch (err) {
       fail(err, 'Could not copy the entry. Please try again.');
     } finally {
@@ -116,13 +119,14 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onDeleted, onPromoted,
     setBusy(true);
     try {
       await client.deleteWaitlistEntry(entry.id);
-      onDeleted(entry);
     } catch (err) {
+      setBusy(false);
       setConfirming(false);
       fail(err, 'Could not delete the entry. Please try again.');
-    } finally {
-      setBusy(false);
+      return;
     }
+    // Unmounts this detail, so no state is set after it.
+    onDeleted(entry);
   };
 
   const facts: [string, string][] = [
@@ -209,6 +213,9 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onDeleted, onPromoted,
             {entry.promotedLeadId ? 'In outreach leads' : 'Copy to outreach leads'}
           </button>
         </div>
+        <p ref={statusRef} className="admin-hint" role="status" tabIndex={-1}>
+          {message}
+        </p>
       </form>
       {confirming ? (
         <div className="admin-confirm" role="group" aria-labelledby={fid('confirm')}>
@@ -240,9 +247,6 @@ const EntryDetail = ({ entry, client, onUpdated, onClose, onDeleted, onPromoted,
           </button>
         </div>
       )}
-      <p className="admin-hint" role="status">
-        {message}
-      </p>
     </section>
   );
 };
@@ -345,7 +349,7 @@ const WaitlistPanel = ({ client, today, onAuthError, onPromoted }: WaitlistPanel
 
   return (
     <>
-      <ul className="admin-stats" aria-label="Waitlist summary">
+      <ul role="list" className="admin-stats" aria-label="Waitlist summary">
         {stats.map(([key, label, count]) => (
           <li key={key} className="admin-stat" data-stat={`waitlist-${key}`}>
             <span className="admin-stat__value">{count}</span>

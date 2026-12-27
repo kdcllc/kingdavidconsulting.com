@@ -80,14 +80,15 @@ describe('Navbar', () => {
   it('marks the Services trigger and All services as current on /services', () => {
     const { container } = renderAt('/services');
     const desktop = container.querySelector('.nav-desktop') as HTMLElement;
-    expect(container.querySelector('.nav-menu-dropdown-trigger')).toHaveAttribute('aria-current', 'page');
+    expect(container.querySelector('.nav-menu-dropdown-trigger')).toHaveAttribute('aria-current', 'true');
+    expect(container.querySelector('.mobile-menu-section-trigger')).toHaveAttribute('aria-current', 'true');
     expect(within(desktop).getByRole('link', { name: 'All services' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('marks Services as current on a solution page', () => {
     const { container } = renderAt('/dotnet-modernization');
     const trigger = container.querySelector('.nav-menu-dropdown-trigger') as HTMLElement;
-    expect(trigger).toHaveAttribute('aria-current', 'page');
+    expect(trigger).toHaveAttribute('aria-current', 'true');
     expect(container.querySelector('.nav-menu-dropdown')).toHaveClass('current');
   });
 

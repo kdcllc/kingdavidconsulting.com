@@ -87,7 +87,7 @@ export const DotnetModernizationPage = () => (
       title="What we build and hand over"
       description="All work happens in your repositories, build system and Azure tenant."
     >
-      <ul className="pillar-list">
+      <ul role="list" className="pillar-list">
         {handover.map((item) => (
           <li key={item}>{item}</li>
         ))}

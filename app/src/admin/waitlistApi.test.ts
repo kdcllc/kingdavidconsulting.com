@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, LOGIN_URL, NotAuthorizedError, SignedOutError, ValidationError } from './api';
+import { ApiError, LOGIN_URL, NotAuthorizedError, SignedOutError, ValidationError, resetSignedOutState } from './api';
 import { createWaitlistClient } from './waitlistApi';
 import { defined } from '../test/defined';
 
@@ -22,7 +22,10 @@ const request = (fetch: ReturnType<typeof setup>['fetch']) => {
   return { url, method: init?.method, body: init?.body, redirect: init?.redirect };
 };
 
-beforeEach(() => window.sessionStorage.clear());
+beforeEach(() => {
+  window.sessionStorage.clear();
+  resetSignedOutState();
+});
 
 describe('createWaitlistClient', () => {
   it('deletes with DELETE, no body and an encoded id', async () => {

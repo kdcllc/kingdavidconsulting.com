@@ -59,8 +59,14 @@ describe('spamReason ordering and defaults', () => {
     expect(spamReason({ name: 'http://x.com', message: 'http://a.com http://b.com http://c.com' })).toBe('spam_link_in_name');
   });
 
-  it('treats a missing company as empty', () => {
-    expect(spamReason({ name: 'Jane', message: 'hello' })).toBeNull();
+  it.each([
+    ['clean', { name: 'Jane', message: 'hello' }, null],
+    ['markup', { name: 'Jane', message: '<br/>' }, 'spam_markup'],
+    ['link in name', { name: 'www.x.com', message: 'hello' }, 'spam_link_in_name'],
+    ['too many links', { name: 'Jane', message: 'www.a.com www.b.com www.c.com' }, 'spam_links'],
+  ])('treats a missing company as empty (%s)', (_label, input, expected) => {
+    expect(spamReason(input)).toBe(expected);
+    expect(spamReason({ ...input, company: '' })).toBe(expected);
   });
 });
 

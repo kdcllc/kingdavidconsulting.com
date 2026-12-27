@@ -1,6 +1,6 @@
 // Typed fetch client for the waitlist admin routes, built only from the shared waitlist contract.
 // Errors and sign-in handling match the outreach client in api.ts.
-import { ApiError, NotAuthorizedError, ValidationError, createSignedOutHandler } from './api';
+import { ApiError, NotAuthorizedError, ValidationError, createSignedOutHandler, recordSignedIn } from './api';
 import type { FetchLike } from './api';
 import { WAITLIST_ADMIN_ENDPOINTS } from './waitlistContract';
 import type {
@@ -67,6 +67,7 @@ export function createWaitlistClient(options: WaitlistClientOptions = {}): Waitl
       throw new ValidationError(errors);
     }
     if (!res.ok) throw new ApiError(res.status);
+    recordSignedIn();
     if (!isRecord(data)) throw new ApiError(res.status, 'Unexpected response from the server');
     return data as T;
   }

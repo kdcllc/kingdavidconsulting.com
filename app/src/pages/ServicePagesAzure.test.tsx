@@ -40,9 +40,16 @@ describe.each(pages)('service page $path', ({ Page, offerId }) => {
     expect(callout?.textContent).toContain(offer.startingPrice);
   });
 
-  it('links to the offer on /pricing', () => {
+  it('links to the offer on /pricing from the hero', () => {
     const { container } = setup();
-    expect(container.querySelector(`a[href="/pricing#${offer.id}"]`)).not.toBeNull();
+    expect(container.querySelector(`.page-hero a[href="/pricing#${offer.id}"]`)).not.toBeNull();
+  });
+
+  it('orders the sections', () => {
+    const { container } = setup();
+    const order = ['Problems we fix', 'Fit', 'Deliverables', 'Process', 'Start here', 'Related'];
+    const kickers = [...container.querySelectorAll('.section-kicker')].map((k) => k.textContent ?? '');
+    expect(kickers.filter((k) => order.includes(k))).toEqual(order);
   });
 
   it('renders the fit list with both headings', () => {
@@ -65,5 +72,20 @@ describe.each(pages)('service page $path', ({ Page, offerId }) => {
     const body = (container.textContent ?? '').replace(faqText, '');
     expect(faqText.length).toBeGreaterThan(0);
     expect(wordCount(body)).toBeGreaterThanOrEqual(350);
+  });
+});
+
+describe('/azure-cost-optimization deliverables', () => {
+  it('lists exactly the Azure Cost Review deliverables', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <AzureCostOptimizationPage />
+      </MemoryRouter>,
+    );
+    const heading = [...container.querySelectorAll('h2')].find((h) => h.textContent === 'What we build and hand over');
+    const items = [...heading!.closest('section')!.querySelectorAll('li')].map((li) => (li.textContent ?? '').toLowerCase());
+    const { deliverables } = getOffer('azure-cost-review');
+    expect(items).toHaveLength(deliverables.length);
+    deliverables.forEach((d, i) => expect(items[i]).toContain(d.toLowerCase()));
   });
 });

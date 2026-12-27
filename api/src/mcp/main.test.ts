@@ -7,7 +7,13 @@ type Handler = (req: unknown, ctx: unknown) => Promise<Res>;
 const registered = new Map<string, { handler: Handler; methods: string[]; route: string }>();
 const createTable = vi.fn().mockResolvedValue({});
 const getEntity = vi.fn().mockRejectedValue({ statusCode: 404 });
-const fromConnectionString = vi.fn((_cs: string, _name: string) => ({ createTable, getEntity }));
+const fromConnectionString = vi.fn((_cs: string, _name: string) => ({
+  createTable,
+  getEntity,
+  async *listEntities() {
+    yield* await Promise.resolve([]);
+  },
+}));
 
 vi.mock('@azure/functions', () => ({
   app: {
@@ -110,5 +116,47 @@ describe('mcpHandler', () => {
     const res = await registered.get('mcp')!.handler(bad, ctx);
     expect(res.status).toBe(500);
     expect(res.jsonBody).toEqual({ error: 'server_error' });
+  });
+});
+
+describe('outreach store cache', () => {
+  it('builds the store once across two tool calls', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    process.env.MCP_RESOURCE_URL = 'https://mcp.example.test/mcp';
+    const grant = {
+      userId: 'u',
+      clientId: 'c',
+      redirectUri: 'https://claude.ai/cb',
+      resource: 'https://mcp.example.test/mcp',
+      scope: 'leads',
+      expiresAt: Date.now() + 60_000,
+    };
+    getEntity.mockResolvedValueOnce({ data: JSON.stringify(grant) }).mockResolvedValueOnce({ data: JSON.stringify(grant) });
+    await load();
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_leads', arguments: {} } });
+    const find = () =>
+      registered.get('mcp')!.handler({ ...request('POST', { authorization: 'Bearer abc' }), text: () => Promise.resolve(body) }, ctx);
+    for (const res of [await find(), await find()]) {
+      expect(res).toMatchObject({ status: 200, jsonBody: { result: { content: [{ type: 'text' }] } } });
+      expect(JSON.stringify(res.jsonBody)).not.toContain('isError');
+    }
+    expect(fromConnectionString.mock.calls.map((c) => c[1])).toEqual([AUTH_TABLE, 'outreachleads', 'outreachactivities']);
+  });
+});
+
+describe('protectedResourceHandler failure', () => {
+  afterEach(() => {
+    vi.doUnmock('./server.js');
+  });
+
+  it('rejects, rather than throwing synchronously, when building the metadata throws', async () => {
+    vi.doMock('./server.js', () => ({
+      handleMcp: vi.fn(),
+      protectedResourceMetadata: () => {
+        throw new Error('boom');
+      },
+    }));
+    await load();
+    await expect(registered.get('oauth-protected-resource')!.handler(request('GET'), ctx)).rejects.toThrow('boom');
   });
 });

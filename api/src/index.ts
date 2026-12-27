@@ -1,24 +1,11 @@
 // Azure Functions v4 entry: wires real clients to the SDK-free handlers.
-import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { EmailClient } from '@azure/communication-email';
 import { TableClient } from '@azure/data-tables';
-import { STATUS } from './shared/contract.js';
+import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { fail, handleChallenge, handleContact, type ContactDeps } from './lib/handlers.js';
 import { json, parseBody, redirect, toReq, toResponse, wantsJson } from './lib/http.js';
-import { createNonceStore, NONCE_TABLE, type NonceTableLike } from './lib/nonces.js';
-import { ensureTable } from './lib/tables.js';
 import { createMailer, type EmailClientLike } from './lib/mailer.js';
-import { createRateLimiter, type TableLike } from './lib/ratelimit.js';
-import { handleWaitlist, type WaitlistDeps } from './lib/waitlist/signup.js';
-import { handleWaitlistEntry, handleWaitlistList, handleWaitlistPromote, type WaitlistAdminHandler } from './lib/waitlist/admin.js';
-import { createWaitlistStore, WAITLIST_TABLE, type WaitlistStore } from './lib/waitlist/store.js';
-import { WAITLIST_ENTRY_METHODS, WAITLIST_FUNCTION_ROUTES } from './shared/waitlist.js';
-import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js';
-import { OUTREACH_HANDLERS, type EmailSender, type OutreachHandler } from './lib/outreach/handlers.js';
-import { readEmailConfig } from './lib/outreach/email.js';
-import { handleUnsubscribe } from './lib/outreach/unsubscribe.js';
-import { error as outreachError } from './lib/outreach/respond.js';
-import { AUTH_TABLE, createAuthStore, type AuthStore } from './lib/oauth/store.js';
+import { createNonceStore, NONCE_TABLE, type NonceTableLike } from './lib/nonces.js';
 import {
   handleAuthorize,
   handleRegister,
@@ -28,7 +15,21 @@ import {
   type OAuthReq,
   type OAuthRes,
 } from './lib/oauth/server.js';
-import { ACTIVITIES_TABLE, createOutreachStore, LEADS_TABLE, type OutreachStore, type OutreachTableLike } from './lib/outreach/store.js';
+import { AUTH_TABLE, createAuthStore, type AuthStore } from './lib/oauth/store.js';
+import { readEmailConfig } from './lib/outreach/email.js';
+import { OUTREACH_HANDLERS, type EmailSender, type OutreachHandler } from './lib/outreach/handlers.js';
+import { recordInquiry } from './lib/outreach/inquiry.js';
+import { error as outreachError } from './lib/outreach/respond.js';
+import { ACTIVITIES_TABLE, createOutreachStore, LEADS_TABLE, type OutreachStore } from './lib/outreach/store.js';
+import { handleUnsubscribe } from './lib/outreach/unsubscribe.js';
+import { createRateLimiter, type TableLike } from './lib/ratelimit.js';
+import { ensureTable } from './lib/tables.js';
+import { handleWaitlistEntry, handleWaitlistList, handleWaitlistPromote, type WaitlistAdminHandler } from './lib/waitlist/admin.js';
+import { handleWaitlist, type WaitlistDeps } from './lib/waitlist/signup.js';
+import { createWaitlistStore, WAITLIST_TABLE, type WaitlistStore } from './lib/waitlist/store.js';
+import { STATUS } from './shared/contract.js';
+import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js';
+import { WAITLIST_ENTRY_METHODS, WAITLIST_FUNCTION_ROUTES } from './shared/waitlist.js';
 
 const REQUIRED = [
   'ACS_CONNECTION_STRING',
@@ -84,6 +85,10 @@ async function contactHandler(request: HttpRequest, context: InvocationContext):
       now: () => Date.now(),
       config: base.config,
       log,
+      recordInquiry: async (input, nowIso) => {
+        const store = await getOutreachStore(log); // logs the missing setting itself
+        if (store) await recordInquiry(store, input, nowIso);
+      },
     };
     return toResponse(await handleContact(req, deps));
   } catch (err) {
@@ -127,14 +132,21 @@ async function openTable(connectionString: string, name: string, log: Log): Prom
 }
 
 // The admin handlers use this alone: they need storage, not the anti-spam secrets.
-let waitlistStore: WaitlistStore | undefined;
+// The promise is cached, so concurrent cold calls share one client; a failure is retried by the next call.
+let waitlistStore: Promise<WaitlistStore> | undefined;
 async function getWaitlistStore(log: Log): Promise<WaitlistStore | null> {
   const cs = process.env.STORAGE_CONNECTION_STRING;
   if (!cs) {
     log('missing app setting(s): STORAGE_CONNECTION_STRING');
     return null;
   }
-  waitlistStore ??= createWaitlistStore({ table: await openTable(cs, WAITLIST_TABLE, log) });
+  waitlistStore ??= openTable(cs, WAITLIST_TABLE, log).then(
+    (table) => createWaitlistStore({ table }),
+    (err: unknown) => {
+      waitlistStore = undefined;
+      throw err;
+    },
+  );
   return waitlistStore;
 }
 
@@ -210,30 +222,32 @@ app.http('waitlist', { methods: ['POST'], authLevel: 'anonymous', route: WAITLIS
 // Uses STORAGE_CONNECTION_STRING only (never getBase), so missing mail/ACS settings never break the admin.
 // Auth: SWA routes require the `admin` role and every handler re-checks x-ms-client-principal.
 
-let outreachStore: OutreachStore | undefined;
+// The promise is cached, as for the waitlist store above.
+let outreachStore: Promise<OutreachStore> | undefined;
 async function getOutreachStore(log: Log): Promise<OutreachStore | null> {
   const cs = process.env.STORAGE_CONNECTION_STRING;
   if (!cs) {
     log('missing app setting(s): STORAGE_CONNECTION_STRING');
     return null;
   }
-  if (!outreachStore) {
-    const open = async (name: string): Promise<OutreachTableLike> => {
-      const t = TableClient.fromConnectionString(cs, name);
-      await ensureTable(t, name, log);
-      return t;
-    };
-    const leads = await open(LEADS_TABLE);
-    const activities = await open(ACTIVITIES_TABLE);
-    outreachStore = createOutreachStore({ leads, activities });
-  }
+  const open = async (): Promise<OutreachStore> => {
+    const leads = await openTable(cs, LEADS_TABLE, log);
+    const activities = await openTable(cs, ACTIVITIES_TABLE, log);
+    return createOutreachStore({ leads, activities });
+  };
+  outreachStore ??= open().catch((err: unknown) => {
+    outreachStore = undefined;
+    throw err;
+  });
   return outreachStore;
 }
 
 // Proposal email: OUTREACH_* settings + UNSUBSCRIBE_SECRET + ACS_CONNECTION_STRING. Missing → null (503).
 let outreachEmailClient: EmailClientLike | undefined;
-function getOutreachEmail(log: Log): Promise<EmailSender | null> {
-  return Promise.resolve(buildOutreachEmail(log));
+// async so a synchronous throw becomes a rejected promise; there is nothing to await.
+// eslint-disable-next-line @typescript-eslint/require-await
+async function getOutreachEmail(log: Log): Promise<EmailSender | null> {
+  return buildOutreachEmail(log);
 }
 
 function buildOutreachEmail(log: Log): EmailSender | null {

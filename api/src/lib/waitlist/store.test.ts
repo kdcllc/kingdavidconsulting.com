@@ -6,22 +6,26 @@ import { createWaitlistStore, WAITLIST_PK, WAITLIST_TABLE, type Entity, type Wai
 function fakeTable() {
   const rows = new Map<string, Entity>();
   const table: WaitlistTableLike = {
-    async getEntity(_pk, rk) {
+    getEntity(_pk, rk) {
       const e = rows.get(rk);
-      if (!e) throw Object.assign(new Error('nf'), { statusCode: 404 });
-      return { ...e };
+      if (!e) return Promise.reject(Object.assign(new Error('nf'), { statusCode: 404 }));
+      return Promise.resolve({ ...e });
     },
-    async upsertEntity(e) {
+    upsertEntity(e) {
       rows.set(String(e.rowKey), { ...e });
+      return Promise.resolve();
     },
-    async createEntity(e) {
-      if (rows.has(String(e.rowKey))) throw Object.assign(new Error('conflict'), { statusCode: 409 });
+    createEntity(e) {
+      if (rows.has(String(e.rowKey))) return Promise.reject(Object.assign(new Error('conflict'), { statusCode: 409 }));
       rows.set(String(e.rowKey), { ...e });
+      return Promise.resolve();
     },
-    async deleteEntity(_pk, rk) {
-      if (!rows.delete(String(rk))) throw Object.assign(new Error('nf'), { statusCode: 404 });
+    deleteEntity(_pk, rk) {
+      if (!rows.delete(String(rk))) return Promise.reject(Object.assign(new Error('nf'), { statusCode: 404 }));
+      return Promise.resolve();
     },
     async *listEntities() {
+      await Promise.resolve();
       yield* rows.values();
     },
   };

@@ -30,7 +30,10 @@ const FRAMEWORK_RE = /readiness stage|value driver|\bExploring\b|\bRealizing\b/i
 const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.]+/;
 const FROM_PRICE_RE = /from \$\d{1,3}(?:,\d{3})*(?!,?\d)(\/month)?/g; // spec regex, tightened so a trailing comma in prose is not captured
 const ALLOWED_PRICES = new Set(offers.map((o) => o.startingPrice));
-/** Only the kdcllc org root, kdcllc/skills and the repos cited in capabilities.ts (or sub-paths of them) may be linked on GitHub. */
+/**
+ * Only the kdcllc org root, kdcllc/skills and the repos cited in capabilities.ts (or sub-paths of them) may be linked on GitHub.
+ * Matching is case-sensitive: capabilities.test.ts pins every repo url to https://github.com/kdcllc/<name>.
+ */
 const OSS_REPO_PATH_RE = /^\/kdcllc\/skills(?:\/|$)/;
 const CITED_REPO_NAMES = new Set(capabilities.flatMap((c) => c.repos.map((r) => r.name)));
 const isAllowedGithubPath = (pathname: string): boolean => {
@@ -114,12 +117,12 @@ const mainText = (container: HTMLElement) => container.querySelector('main')?.te
 // Waitlist answer labels from the frozen contract ("Under $2.5k") are a visitor's choices,
 // not our prices. Only those exact labels inside the waitlist form are set aside.
 const FORM_ANSWER_LABELS = new Set<string>([...BUDGET_OPTIONS].map((o) => o.label));
-const textWithoutFormAnswers = (container: HTMLElement) => {
-  const main = container.querySelector('main')?.cloneNode(true) as HTMLElement | undefined;
-  for (const label of main?.querySelectorAll('.waitlist-form label') ?? []) {
+const textWithoutFormAnswers = (root: HTMLElement) => {
+  const copy = root.cloneNode(true) as HTMLElement;
+  for (const label of copy.querySelectorAll('.waitlist-form label')) {
     if (FORM_ANSWER_LABELS.has(label.textContent ?? '')) label.remove();
   }
-  return main?.textContent ?? '';
+  return copy.textContent ?? '';
 };
 
 const paths = siteRoutes.map((r) => r.path);
@@ -136,11 +139,10 @@ describe.each(paths)('content quality guards at %s', (path) => {
     expect(container.querySelectorAll('h1'), `route ${path}`).toHaveLength(1);
   });
 
-  it(`[${path}] has main content free of banned phrases`, () => {
+  it(`[${path}] has page content free of banned phrases`, () => {
     const { container } = renderAt(path);
-    const text = mainText(container);
-    expect(text.length, `route ${path}: main is empty`).toBeGreaterThan(0);
-    expect(findBannedPhrases(text), `route ${path}`).toEqual([]);
+    expect(mainText(container).length, `route ${path}: main is empty`).toBeGreaterThan(0);
+    expect(findBannedPhrases(document.body.textContent ?? ''), `route ${path}`).toEqual([]);
   });
 
   it(`[${path}] keeps the readiness framework off pages other than the roadmap`, () => {
@@ -161,8 +163,8 @@ describe.each(paths)('content quality guards at %s', (path) => {
   });
 
   it(`[${path}] shows only offers.ts starting prices`, () => {
-    const { container } = renderAt(path);
-    expect(findUnknownPrices(textWithoutFormAnswers(container)), `route ${path}`).toEqual([]);
+    renderAt(path);
+    expect(findUnknownPrices(textWithoutFormAnswers(document.body)), `route ${path}`).toEqual([]);
   });
 
   it(`[${path}] links only to kdcllc org repos we cite on GitHub`, () => {
@@ -278,6 +280,7 @@ describe('content quality: matchers fire on bad fixtures (true positives)', () =
         'https://gist.github.com/kdcllc',
         'https://github.com/kdcllc/Moedim.Edgar',
         'https://github.com/kdcllc/Bet.AspNetCorex',
+        'https://github.com/KDCLLC/Bet.AspNetCore',
       ]),
     ).toEqual([
       'https://github.com/kdcllc/CronScheduler.AspNetCore-evil',
@@ -285,6 +288,7 @@ describe('content quality: matchers fire on bad fixtures (true positives)', () =
       'https://gist.github.com/kdcllc',
       'https://github.com/kdcllc/Moedim.Edgar',
       'https://github.com/kdcllc/Bet.AspNetCorex',
+      'https://github.com/KDCLLC/Bet.AspNetCore',
     ]);
   });
 

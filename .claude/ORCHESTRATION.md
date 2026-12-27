@@ -3,7 +3,7 @@
 A guide to how the feature and research orchestration system works for **King David Consulting**,
 including subagent delegation, evaluation cycles, and retry mechanisms.
 
-> **Stack note:** A Vite 7 React 19 TypeScript web application lives in app/ and is served as an Azure Static Web App. A separate TypeScript Azure Functions v4 API lives in api/ with contact and health endpoints. The frontend uses Vitest, Testing Library, and ESLint; the API uses TypeScript and Azure SDKs. Domain and content decisions are grounded in README.md and the research material under _memory/work/research/.
+> **Stack note:** A Vite 8 React 19 TypeScript web application lives in app/ and is served as an Azure Static Web App. A separate TypeScript Azure Functions v4 API lives in api/ with contact, challenge, waitlist, outreach admin, unsubscribe and OAuth endpoints (entry point api/src/index.ts, shared contracts in api/src/shared/). The frontend uses Vitest, Testing Library, and ESLint; the API uses TypeScript, Vitest, ESLint and Azure SDKs. Domain and content decisions are grounded in README.md and the research material under _memory/work/research/.
 The frontend is a React/Vite TypeScript site in app/ and the backend is a TypeScript Azure Functions API in api/. Azure Static Web Apps configuration and Bicep infrastructure live at the repository root and under infra/.
 
 
@@ -493,7 +493,7 @@ The human-approval invariant (draft → user approves → create/hand over) hold
 ### Execution Order for King David Consulting
 
 ```
-SEQUENTIAL: Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration.
+SEQUENTIAL: Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage and Azure Communication Services Email integrations -> Azure Static Web App deployment configuration.
                 │
                 ▼ (implementation complete)
                 │
@@ -995,7 +995,7 @@ Scoped-rule delivery to subagents varies by harness; in a Claude Code field obse
 | README.md | Project purpose, domain language, and canonical site decisions |
 | _memory/work/research/consulting-website-content-seo/report.md | Research-backed content and SEO decisions |
 | staticwebapp.config.json | Frontend routing and deployment behavior |
-| api/contact/contract.ts | Contact API request and response contract |
+| api/src/shared/contract.ts | Contact API request and response contract |
 
 ### Quality Checks
 

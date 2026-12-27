@@ -1,0 +1,86 @@
+import { describe, expect, it, vi } from 'vitest';
+import { LIMITS, type ContactInput } from '../../shared/contract.js';
+import type { Activity, ActivityInput, Lead, LeadInput } from '../../shared/outreach.js';
+import { recordInquiry } from './inquiry.js';
+import type { OutreachStore } from './store.js';
+
+const NOW = '2026-03-04T05:06:07.000Z';
+const input: ContactInput = { name: 'Ada', email: 'ada@example.com', topic: 'copilot', message: 'Hello, I would like to talk.' };
+
+const existing = { id: 'lead-1', email: 'Ada@Example.com', status: 'meeting' } as Lead;
+
+function fakeStore(leads: Lead[] = []) {
+  const listLeads = vi.fn(() => Promise.resolve(leads));
+  const createLead = vi.fn((l: LeadInput, now: string): Promise<Lead> =>
+    Promise.resolve({ ...l, id: 'new-id', createdAt: now, updatedAt: now }),
+  );
+  const saveLead = vi.fn(async () => {});
+  const addActivity = vi.fn((leadId: string, a: ActivityInput, now: string): Promise<Activity> =>
+    Promise.resolve({
+      ...a,
+      id: 'a1',
+      leadId,
+      createdAt: now,
+    }),
+  );
+  const store = { listLeads, createLead, saveLead, addActivity } as unknown as OutreachStore;
+  return { store, listLeads, createLead, saveLead, addActivity };
+}
+
+describe('recordInquiry', () => {
+  it('creates a lead and its note for an unknown email', async () => {
+    const s = fakeStore([{ ...existing, email: 'other@example.com' }]);
+    expect(await recordInquiry(s.store, { ...input, company: 'Analytical Engines' }, NOW)).toBe('created');
+    expect(s.createLead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organization: 'Analytical Engines',
+        contactName: 'Ada',
+        email: 'ada@example.com',
+        source: 'contact form',
+        status: 'new',
+      }),
+      NOW,
+    );
+    expect(s.addActivity).toHaveBeenCalledWith(
+      'new-id',
+      { kind: 'note', date: '2026-03-04', summary: 'Contact form (copilot): Hello, I would like to talk.' },
+      NOW,
+    );
+  });
+
+  it('uses the email domain as the organization when there is no company', async () => {
+    const s = fakeStore();
+    await recordInquiry(s.store, input, NOW);
+    expect(s.createLead.mock.calls[0]![0].organization).toBe('example.com');
+  });
+
+  it('adds only a note to the lead matching the email in any case, leaving its status', async () => {
+    const s = fakeStore([existing]);
+    expect(await recordInquiry(s.store, { ...input, email: '  ADA@example.COM ' }, NOW)).toBe('matched');
+    expect(s.createLead).not.toHaveBeenCalled();
+    expect(s.saveLead).not.toHaveBeenCalled();
+    expect(s.addActivity).toHaveBeenCalledTimes(1);
+    expect(s.addActivity.mock.calls[0]![0]).toBe('lead-1');
+  });
+
+  it('skips a privacy request without touching the store', async () => {
+    const s = fakeStore([existing]);
+    expect(await recordInquiry(s.store, { ...input, topic: 'privacy' }, NOW)).toBe('skipped');
+    for (const f of [s.listLeads, s.createLead, s.saveLead, s.addActivity]) expect(f).not.toHaveBeenCalled();
+  });
+
+  it('cuts the whole summary of the longest message to 2000 characters', async () => {
+    const s = fakeStore();
+    await recordInquiry(s.store, { ...input, message: 'x'.repeat(LIMITS.messageMax) }, NOW);
+    const { summary } = s.addActivity.mock.calls[0]![1];
+    expect(summary).toHaveLength(2000);
+    expect(summary.startsWith('Contact form (copilot): x')).toBe(true);
+  });
+
+  it('writes nothing when the lead fails validation', async () => {
+    const s = fakeStore();
+    await expect(recordInquiry(s.store, { ...input, email: 'not-an-email' }, NOW)).rejects.toThrow('invalid lead');
+    expect(s.createLead).not.toHaveBeenCalled();
+    expect(s.addActivity).not.toHaveBeenCalled();
+  });
+});

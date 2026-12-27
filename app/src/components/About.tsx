@@ -36,7 +36,7 @@ const About = ({ linkToAbout = false }: AboutProps) => {
 
           <div className="about-trust-panel">
             <h3>What to expect</h3>
-            <ul className="about-points">
+            <ul role="list" className="about-points">
               {points.map((point) => (
                 <li key={point}>{point}</li>
               ))}

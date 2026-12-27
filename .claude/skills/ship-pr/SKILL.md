@@ -126,7 +126,7 @@ git diff "$PR_TARGET_REMOTE/$BASE"...HEAD --stat
 
 Inspect the actual changes in the most-changed files. Group changes by area so the
 technical breakdown reflects real structure — use the project's layers:
-Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage, Microsoft Graph, and notification fallback integrations -> Azure Static Web App deployment configuration..
+Content and domain decisions -> React/Vite web UI -> Azure Functions API -> Azure Table Storage and Azure Communication Services Email integrations -> Azure Static Web App deployment configuration..
 
 ### Step 5: Draft the PR title + body
 

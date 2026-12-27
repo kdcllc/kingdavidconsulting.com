@@ -1,4 +1,4 @@
-// Table-backed fixed-window rate limiter. SDK-free: `table` is a TableClient subset.
+// Table-backed fixed-window rate limiter. Type-only SDK import: `table` is a TableClient subset.
 
 import type { TableClient } from '@azure/data-tables';
 
@@ -9,15 +9,16 @@ const CLEAN_MAX = 25;
 
 type NumLike = number | { value: number } | undefined;
 
+// Parameter types follow TableClient. Returned rows are declared here: the SDK's generic entity result does not know `count` or `windowStart`.
+type TableKeys = Parameters<TableClient['upsertEntity']>[0];
+
 export interface TableLike {
   getEntity(...a: Parameters<TableClient['getEntity']>): Promise<{ count?: NumLike }>;
-  upsertEntity(entity: Record<string, unknown>, mode?: Parameters<TableClient['upsertEntity']>[1]): Promise<unknown>;
+  upsertEntity(entity: TableKeys & Record<string, unknown>, mode?: Parameters<TableClient['upsertEntity']>[1]): Promise<unknown>;
   deleteEntity(...a: Parameters<TableClient['deleteEntity']>): Promise<unknown>;
-  listEntities(options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0]): AsyncIterable<{
-    partitionKey?: string;
-    rowKey?: string;
-    windowStart?: NumLike;
-  }>;
+  listEntities(
+    options: { queryOptions: { filter: string } } & Parameters<TableClient['listEntities']>[0],
+  ): AsyncIterable<Partial<TableKeys> & { windowStart?: NumLike }>;
 }
 
 export interface Limiter {
@@ -53,7 +54,7 @@ export function createRateLimiter(opts: {
   return {
     async check(key) {
       try {
-        const t = Number(now());
+        const t = Math.floor(Number(now()));
         const windowStart = t - (t % windowMs);
         const rowKey = `${key}-${windowStart}`;
         let count = 0;

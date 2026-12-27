@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STATUS } from '../shared/contract.js';
 import { createChallenge } from './challenge.js';
 import { handleChallenge, handleContact, type ContactDeps } from './handlers.js';
@@ -31,9 +31,9 @@ const valid = { name: NAME, email: EMAIL, company: COMPANY, topic: 'copilot', me
 
 function setup(over: Partial<{ allow: boolean; send: () => Promise<void>; consume: ConsumeResult }> = {}) {
   const log = vi.fn();
-  const limiter = { check: vi.fn(async () => over.allow ?? true) };
-  const mailer = { send: vi.fn(over.send ?? (async () => undefined)) };
-  const nonces = { consume: vi.fn(async (): Promise<ConsumeResult> => over.consume ?? 'fresh') };
+  const limiter = { check: vi.fn(() => Promise.resolve(over.allow ?? true)) };
+  const mailer = { send: vi.fn(over.send ?? (() => Promise.resolve(undefined))) };
+  const nonces = { consume: vi.fn((): Promise<ConsumeResult> => Promise.resolve(over.consume ?? 'fresh')) };
   const deps: ContactDeps = {
     mailer,
     limiter,
@@ -105,8 +105,8 @@ describe('handleContact', () => {
   });
   it('throttled send -> 429', async () => {
     const s = setup({
-      send: async () => {
-        throw new MailThrottledError();
+      send: () => {
+        return Promise.reject(new MailThrottledError());
       },
     });
     expect(await handleContact(jsonReq(valid), s.deps)).toMatchObject({ status: 429, jsonBody: { error: 'rate_limited' } });
@@ -114,8 +114,8 @@ describe('handleContact', () => {
   });
   it('failed send -> 500 and logs only the code', async () => {
     const s = setup({
-      send: async () => {
-        throw Object.assign(new Error(`${EMAIL} ${MESSAGE}`), { statusCode: 503 });
+      send: () => {
+        return Promise.reject(Object.assign(new Error(`${EMAIL} ${MESSAGE}`), { statusCode: 503 }));
       },
     });
     expect(await handleContact(jsonReq(valid), s.deps)).toMatchObject({ status: 500, jsonBody: { ok: false, error: 'server' } });
@@ -138,8 +138,8 @@ describe('handleContact', () => {
   });
   it('never logs name, email, message, company or ip', async () => {
     const s = setup({
-      send: async () => {
-        throw Object.assign(new Error(`${NAME} ${EMAIL}`), { code: 'Boom' });
+      send: () => {
+        return Promise.reject(Object.assign(new Error(`${NAME} ${EMAIL}`), { code: 'Boom' }));
       },
     });
     await handleContact(jsonReq(valid), s.deps);
@@ -302,8 +302,94 @@ describe('handleContact', () => {
       await handleContact(jsonReq({ ...valid, challengeToken: 'junk' }), s.deps);
       await handleContact(jsonReq({ ...valid, message: 'http://a.example http://b.example http://c.example' }), s.deps);
       const logged = JSON.stringify(s.log.mock.calls);
-      for (const secret of [NAME, EMAIL, MESSAGE, COMPANY, IP, ch.token, NONCE, 'junk']) expect(logged).not.toContain(secret);
+      // '999' is the answer submitted above.
+      for (const secret of [NAME, EMAIL, MESSAGE, COMPANY, IP, ch.token, NONCE, 'junk', '999']) expect(logged).not.toContain(secret);
     });
+  });
+});
+
+describe('handleContact inquiry recording', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function recording(impl: () => Promise<unknown> = () => Promise.resolve('created'), over: Parameters<typeof setup>[0] = {}) {
+    const s = setup(over);
+    const record = vi.fn(impl);
+    s.deps.recordInquiry = record;
+    return { ...s, record };
+  }
+
+  it('records the validated inquiry once, after the send', async () => {
+    const s = recording();
+    await handleContact(jsonReq(valid), s.deps);
+    expect(s.record.mock.calls).toEqual([
+      [{ name: NAME, email: EMAIL, company: COMPANY, topic: 'copilot', message: MESSAGE }, new Date(NOW).toISOString()],
+    ]);
+    expect(s.record.mock.invocationCallOrder[0]!).toBeGreaterThan(s.mailer.send.mock.invocationCallOrder[0]!);
+  });
+
+  it.each([
+    ['honeypot', { kdc_hp: 'bot' }, {}],
+    ['spam', { message: 'http://a.example http://b.example http://c.example please' }, {}],
+    ['invalid', { email: 'nope' }, {}],
+    ['wrong answer', { challengeAnswer: '999' }, {}],
+    ['reused challenge', {}, { consume: 'reused' as const }],
+    ['rate limited', {}, { allow: false }],
+    [
+      'send failure',
+      {},
+      {
+        send: () => {
+          return Promise.reject(new Error('down'));
+        },
+      },
+    ],
+    [
+      'throttled send',
+      {},
+      {
+        send: () => {
+          return Promise.reject(new MailThrottledError());
+        },
+      },
+    ],
+  ])('does not record on %s', async (_n, body, over) => {
+    const s = recording(undefined, over);
+    await handleContact(jsonReq({ ...valid, ...body }), s.deps);
+    expect(s.record).not.toHaveBeenCalled();
+  });
+
+  it('a rejected recording logs only the error kind and answers like a success', async () => {
+    const s = recording(() => {
+      return Promise.reject(Object.assign(new Error(`${NAME} ${EMAIL} ${MESSAGE}`), { statusCode: 503 }));
+    });
+    for (const req of [jsonReq(valid), formReq(valid)]) {
+      expect(await handleContact(req, s.deps)).toStrictEqual(await handleContact(req, setup().deps));
+    }
+    expect(s.log.mock.calls).toEqual([['inquiry failed: 503'], ['inquiry failed: 503']]);
+  });
+
+  it('stops waiting after 2000 ms, logs the timeout and answers like a success', async () => {
+    const expected = await handleContact(jsonReq(valid), setup().deps);
+    vi.useFakeTimers();
+    const s = recording(() => new Promise(() => {}));
+    let res: unknown;
+    void handleContact(jsonReq(valid), s.deps).then((r) => (res = r));
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(s.record).toHaveBeenCalledTimes(1);
+    expect(res).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(res).toStrictEqual(expected);
+    expect(s.log.mock.calls).toEqual([['inquiry timeout']]);
+  });
+
+  it('clears the timer when recording finishes in time', async () => {
+    vi.useFakeTimers();
+    const s = recording();
+    await handleContact(jsonReq(valid), s.deps);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(s.log).not.toHaveBeenCalled();
   });
 });
 

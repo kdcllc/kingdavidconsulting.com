@@ -44,10 +44,11 @@ describe('AIStrategyRoadmapPage', () => {
   });
 
   it('frames the page as a free self-assessment and leads to the Diagnostic Sprint and pricing', () => {
-    renderPage();
+    const { container } = renderPage();
     const sprint = getOffer('diagnostic-sprint');
 
-    expect(screen.getAllByText(/free self-assessment framework/i).length).toBeGreaterThan(0);
+    const hero = container.querySelector<HTMLElement>('.page-hero')!;
+    expect(within(hero).getByText(/free self-assessment framework/i)).toBeInTheDocument();
     const plan = screen.getByRole('heading', { level: 2, name: 'Turn your stage into a plan' }).closest('section') as HTMLElement;
     const callout = within(plan).getByRole('complementary', { name: `Starting offer: ${sprint.name}` });
     expect(within(callout).getByText(sprint.startingPrice)).toBeInTheDocument();

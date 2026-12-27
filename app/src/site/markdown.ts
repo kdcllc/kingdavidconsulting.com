@@ -68,6 +68,8 @@ const inline = (node: Node): string => {
       return inner.trim() ? `*${inner.trim()}*` : '';
     case 'CODE':
       return inner.trim() ? `\`${inner.trim()}\`` : '';
+    case 'IMG':
+      return collapse(node.getAttribute('alt') ?? '').trim();
     case 'BR':
       return '\n';
     default:

@@ -8,7 +8,7 @@ export type OperatingRule = {
   detail: string;
 };
 
-/** Joins names as `A, B, C and D`; two names as `A and B`; one name as `A`. */
+/** Joins names as `A, B, C and D`; two names as `A and B`; one name as `A`; no names as `''`. */
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;

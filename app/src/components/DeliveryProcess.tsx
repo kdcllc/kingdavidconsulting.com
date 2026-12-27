@@ -29,7 +29,7 @@ const DeliveryProcess = () => {
     <section id="approach" className="process">
       <div className="container">
         <div className="section-header section-header--center">
-          <span className="section-kicker">How we work</span>
+          <span className="section-kicker">Delivery process</span>
           <h2 className="section-title">How embedded engineering works</h2>
           <p className="section-description">
             Forward-deployed means we work inside your team, not beside it. Four steps, and you keep everything at the end.
@@ -47,7 +47,7 @@ const DeliveryProcess = () => {
             </li>
           ))}
         </ol>
-        <ul className="process-terms" aria-label="Engagement terms">
+        <ul role="list" className="process-terms" aria-label="Engagement terms">
           {ENGAGEMENT_TERMS.map((term) => (
             <li key={term.id}>
               <h3>{term.title}</h3>

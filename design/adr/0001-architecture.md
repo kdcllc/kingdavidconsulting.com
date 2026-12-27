@@ -43,7 +43,7 @@ Everything not listed is forbidden.
 | No cycles; shared imports no lib/mcp/entry point; lib uses SDK types only; imports resolve | dependency-cruiser (`npm run arch`) | `api/.dependency-cruiser.cjs` |
 | App imports only the api shared contract; no cycles | dependency-cruiser (`npm run arch`) | `app/.dependency-cruiser.cjs` |
 | Lint, format, types | ESLint, Prettier, `tsc` | `api/eslint.config.js`, `app/eslint.config.js`, `.prettierrc.json` |
-| Dead code | knip (`npm run deadcode`) | `api/knip.json`, `app/knip.json` |
+| Dead code | knip (`npm run deadcode`) | `knip.json` (root; workspaces `.`, `app`, `api`) |
 | Layer placement, directory naming, test location | software-design layout unit | `design/layout.txt` |
 
 All per-package checks run in CI (`.github/workflows/ci.yml`).
@@ -51,5 +51,5 @@ All per-package checks run in CI (`.github/workflows/ci.yml`).
 ## Consequences
 
 - The shared contract is the only coupling between `app` and `api`; changing it is a deliberate, cross-package change.
-- The software-design TypeScript adapter runs from the repository root, which has no `package.json`, so its lint/type/dependency checks do not run here; the per-package scripts and CI above are the enforcement. Only the layout unit uses `design/layout.txt`.
+- The software-design TypeScript adapter runs from the repository root, whose `package.json` only has a `deadcode` script, so its lint/type/dependency checks do not run here; the per-package scripts and CI above are the enforcement. Only the layout unit uses `design/layout.txt`.
 - Follow-up: decide whether a root workspace `package.json` is worth adding so the gate can run the per-package tools.

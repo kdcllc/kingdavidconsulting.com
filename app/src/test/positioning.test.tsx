@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { AI_STACK_LINE, OPERATING_RULES_HEADING, POSITIONING_LINE, languages, operatingRules } from '../content/stack';
 import { CHALLENGE_ENDPOINT } from '../site/contactContract';
+import { jsonLdForRoute } from '../site/jsonLd';
 import { siteRoutes } from '../site/routes';
 
 // Site-wide guards for the polyglot-positioning goal: retired .NET-only phrases stay out,
@@ -20,9 +21,9 @@ const RETIRED_PHRASES = [
   'Microsoft/Azure/.NET',
 ];
 
-/** Returns every retired positioning phrase found in the text (case-insensitive, `&amp;` included). */
+/** Returns every retired positioning phrase found in the text (case-insensitive, `&amp;` included, any whitespace run as one space). */
 export const findRetiredPositioning = (text: string): string[] => {
-  const lower = text.toLowerCase();
+  const lower = text.replace(/\s+/g, ' ').toLowerCase();
   return RETIRED_PHRASES.filter((p) => lower.includes(p.toLowerCase()));
 };
 
@@ -63,6 +64,10 @@ describe('positioning guards: retired-phrase matcher', () => {
     expect(findRetiredPositioning('Senior Azure, .NET &amp; AI engineers')).toEqual(['Azure, .NET &amp; AI']);
   });
 
+  it('flags a phrase split across a line break', () => {
+    expect(findRetiredPositioning('Senior Azure,\n      .NET and AI engineers')).toEqual(['Azure, .NET and AI']);
+  });
+
   it('does not flag legitimate .NET wording or the constant name', () => {
     expect(findRetiredPositioning('.NET Modernization Services')).toEqual([]);
     expect(findRetiredPositioning('POSITIONING_LINE')).toEqual([]);
@@ -81,6 +86,12 @@ describe('positioning guards: rendered routes and metadata (R2)', () => {
       const text = document.body.textContent ?? '';
       expect(text.length, `route ${path}: body is empty`).toBeGreaterThan(0);
       expect(findRetiredPositioning(text), `route ${path}`).toEqual([]);
+    });
+
+    it('has JSON-LD free of retired phrases', () => {
+      const jsonLd = jsonLdForRoute(r);
+      expect(jsonLd.length, `route ${path}: no JSON-LD`).toBeGreaterThan(0);
+      expect(findRetiredPositioning(JSON.stringify(jsonLd)), `route ${path}`).toEqual([]);
     });
 
     it('has route title, description and ogDescription free of retired phrases', () => {

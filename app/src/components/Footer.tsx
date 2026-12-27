@@ -16,7 +16,7 @@ const Footer = () => {
           </div>
         </div>
         <nav className="footer-links" aria-label="Footer">
-          <ul>
+          <ul role="list">
             <li>
               <Link to="/services">Services</Link>
             </li>

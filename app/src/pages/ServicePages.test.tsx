@@ -39,7 +39,15 @@ const pages = [
     topic: 'dotnet-modernization',
     related: [['Azure migration and modernization', '/azure-migration-modernization']],
   },
-  { path: '/for-ministries', Page: ForMinistriesPage, topic: 'ministries', related: [] as string[][] },
+  {
+    path: '/for-ministries',
+    Page: ForMinistriesPage,
+    topic: 'ministries',
+    related: [
+      ['Microsoft Copilot consulting', '/microsoft-copilot-consulting'],
+      ['Azure cost optimization', '/azure-cost-optimization'],
+    ],
+  },
   {
     path: '/azure-cost-optimization',
     Page: AzureCostOptimizationPage,
@@ -91,6 +99,9 @@ describe('ContactPage', () => {
       </MemoryRouter>,
     );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).not.toBe(
+      screen.getByRole('heading', { level: 2, name: 'Tell us about your project.' }).textContent,
+    );
     expect(container.querySelector('form[action="/api/contact"]')).not.toBeNull();
     expect(container.querySelector('iframe')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open booking page' })).toBeNull();

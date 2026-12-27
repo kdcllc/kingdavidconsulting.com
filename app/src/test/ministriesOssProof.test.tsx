@@ -164,7 +164,7 @@ describe.each(['/', '/about'])('%s ministries band', (path) => {
 describe('/about', () => {
   it('shows the experience line byte-exact', () => {
     const { container } = renderAt('/about');
-    const items = [...container.querySelectorAll('li')].filter((li) => li.textContent === EXPERIENCE_LINE);
+    const items = [...byId(container, 'about').querySelectorAll('li')].filter((li) => li.textContent === EXPERIENCE_LINE);
     expect(items).toHaveLength(1);
   });
 
@@ -184,7 +184,8 @@ describe('/about', () => {
 describe('/', () => {
   it('shows the experience line in the About section', () => {
     const { container } = renderAt('/');
-    expect(byId(container, 'about').textContent).toContain(EXPERIENCE_LINE);
+    const items = [...byId(container, 'about').querySelectorAll('li')].filter((li) => li.textContent === EXPERIENCE_LINE);
+    expect(items).toHaveLength(1);
   });
 });
 
@@ -245,6 +246,7 @@ describe('/work', () => {
     const { container } = renderAt('/work');
     const hrefs = [...container.querySelectorAll('a')].filter((a) => a.getAttribute('href') === 'https://github.com/kdcllc/skills');
     expect(hrefs).toHaveLength(1);
+    expect(byId(container, 'open-source').querySelector('a[href="https://github.com/kdcllc/skills"]')).not.toBeNull();
     expect(byId(container, 'capabilities').querySelector('a[href="https://github.com/kdcllc/skills"]')).toBeNull();
   });
 

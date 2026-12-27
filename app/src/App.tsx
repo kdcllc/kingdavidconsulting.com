@@ -42,8 +42,19 @@ function App() {
     }
     // Leave back/forward navigations to the browser (scroll restoration).
     if (navigationType === 'POP') return;
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     mainRef.current?.focus({ preventScroll: true });
+    // Chromium can still apply the CSS smooth scrolling and stop short of the top, so force `auto` for this scroll.
+    const root = document.documentElement;
+    const scrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    } catch {
+      // Older Safari rejects the 'instant' behavior value.
+      window.scrollTo(0, 0);
+    } finally {
+      root.style.scrollBehavior = scrollBehavior;
+    }
   }, [pathname, hash, navigationType]);
 
   useEffect(() => {

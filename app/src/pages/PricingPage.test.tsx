@@ -40,8 +40,14 @@ describe('PricingPage', () => {
     const { container } = setup();
     for (const offer of offers) {
       const article = container.querySelector<HTMLElement>(`article#${offer.id}`)!;
+      expect(within(article).getByRole('heading', { name: offer.name })).toBeTruthy();
       expect(within(article).getByText(offer.startingPrice)).toBeTruthy();
     }
+  });
+
+  it('does not claim every term applies to every engagement or imply a phone line', () => {
+    const { container } = setup();
+    expect(container.textContent).not.toMatch(/apply to every engagement|before you call|six ways|four things/i);
   });
 
   it('shows the stewardship rate with a link to /for-ministries', () => {

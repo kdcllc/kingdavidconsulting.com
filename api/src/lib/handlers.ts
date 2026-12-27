@@ -7,6 +7,7 @@ import {
   parseChallengeAnswer,
   validateContact,
   type ContactErrors,
+  type ContactInput,
 } from '../shared/contract.js';
 import { answerMatches, createChallenge, readToken, type TokenFailure } from './challenge.js';
 import { clientIp, json, parseBody, redirect, wantsJson, type Req, type Res } from './http.js';
@@ -23,7 +24,12 @@ export interface ContactDeps {
   now: () => number;
   config: { mailFrom: string; contactTo: string; ipSalt: string; challengeSecret: string };
   log?: (...a: unknown[]) => void;
+  /** Records a sent inquiry; absent = no recording. */
+  recordInquiry?: (input: ContactInput, nowIso: string) => Promise<unknown>;
 }
+
+/** The longest the visitor waits for the inquiry to be recorded. */
+const RECORD_TIMEOUT_MS = 2000;
 
 export type RejectReason =
   | 'honeypot'
@@ -52,6 +58,25 @@ export function handleChallenge(req: Req, deps: { secret: string; now: () => num
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     jsonBody: createChallenge({ secret: deps.secret, now: deps.now() }),
   };
+}
+
+/** Best effort: a slow or failing store is logged by kind only and never changes the response. */
+async function recordSent(input: ContactInput, deps: ContactDeps): Promise<void> {
+  if (!deps.recordInquiry) return;
+  const timedOut = Symbol('timeout');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<typeof timedOut>((resolve) => {
+    timer = setTimeout(() => resolve(timedOut), RECORD_TIMEOUT_MS);
+  });
+  try {
+    const work = deps.recordInquiry(input, new Date(deps.now()).toISOString());
+    if ((await Promise.race([work, timeout])) === timedOut) deps.log?.('inquiry timeout');
+  } catch (err) {
+    const e = err as { statusCode?: number; code?: string; name?: string } | null | undefined;
+    deps.log?.(`inquiry failed: ${e?.statusCode ?? e?.code ?? e?.name ?? 'unknown'}`);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function handleContact(req: Req, deps: ContactDeps): Promise<Res> {
@@ -109,5 +134,6 @@ export async function handleContact(req: Req, deps: ContactDeps): Promise<Res> {
     deps.log?.('contact: send failed', e?.statusCode ?? e?.code ?? e?.name);
     return fail(req, 500, 'server');
   }
+  await recordSent(v.value, deps);
   return ok(req);
 }

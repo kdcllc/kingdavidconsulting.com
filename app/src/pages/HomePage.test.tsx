@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { HomePage } from './HomePage';
@@ -62,7 +62,8 @@ describe('HomePage', () => {
   it('has exactly one CTA band, a pricing link and the response promise', () => {
     const { container } = setup();
     expect(container.querySelectorAll('section.cta-band')).toHaveLength(1);
-    expect(container.querySelector('a[href="/pricing"]')).not.toBeNull();
-    expect(screen.getAllByText(new RegExp(RESPONSE_PROMISE)).length).toBeGreaterThan(0);
+    const band = container.querySelector<HTMLElement>('section.cta-band')!;
+    expect(band.querySelector('a[href="/pricing"]')).not.toBeNull();
+    expect(within(band).getByText(new RegExp(RESPONSE_PROMISE))).toBeTruthy();
   });
 });

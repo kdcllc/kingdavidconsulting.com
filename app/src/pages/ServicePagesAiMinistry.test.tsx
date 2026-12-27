@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { STEWARDSHIP_RATE, getOffer, offers, type OfferId } from '../content/offers';
 import { AIAgentDevelopmentAzurePage } from './AIAgentDevelopmentAzurePage';
 import { ForMinistriesPage } from './ForMinistriesPage';
-import { AI_STACK_LINE, aiFrameworks } from '../content/stack';
+import { AI_STACK_LINE } from '../content/stack';
 import { MicrosoftCopilotConsultingPage } from './MicrosoftCopilotConsultingPage';
 
 const BANNED = [
@@ -69,6 +69,7 @@ describe.each(pages)('AI and ministry service page $path', ({ Page, offerId }) =
   it('has at least 350 words of body copy outside the FAQ', () => {
     const { container } = setup(Page);
     const faqText = container.querySelector('.pillar-faq-grid')?.closest('section')?.textContent ?? '';
+    expect(faqText.length).toBeGreaterThan(0);
     const body = (container.textContent ?? '').replace(faqText, '');
     const words = body.split(/\s+/).filter(Boolean);
     expect(words.length).toBeGreaterThanOrEqual(350);
@@ -91,6 +92,12 @@ describe('/for-ministries specifics', () => {
     expect(served.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('keeps the third process step within the Diagnostic Sprint scope', () => {
+    setup(ForMinistriesPage);
+    expect(screen.getByRole('heading', { level: 3, name: 'Scope the first fix' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Fix the first thing' })).toBeNull();
+  });
+
   it('hero no longer names .NET', () => {
     setup(ForMinistriesPage);
     expect(screen.getByRole('heading', { level: 1 }).closest('section')).not.toHaveTextContent('.NET');
@@ -111,10 +118,16 @@ describe('/for-ministries specifics', () => {
 });
 
 describe('/ai-agent-development-azure specifics', () => {
-  it('renders AI_STACK_LINE and every framework name', () => {
+  it('renders AI_STACK_LINE', () => {
     const { container } = setup(AIAgentDevelopmentAzurePage);
     expect(container.textContent).toContain(AI_STACK_LINE);
-    for (const name of aiFrameworks) expect(container.textContent).toContain(name);
+  });
+
+  it('renders OssProof as its own section, not nested in a pillar section', () => {
+    const { container } = setup(AIAgentDevelopmentAzurePage);
+    const oss = container.querySelector('#open-source');
+    expect(oss).not.toBeNull();
+    expect(oss!.closest('.pillar-section')).toBeNull();
   });
 
   it('renders the kdcllc/skills repo link', () => {

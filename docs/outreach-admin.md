@@ -33,9 +33,17 @@ below describes the Outreach leads tab.
   summary. Adding an email, call or meeting entry sets the lead's last contacted date (to the later of the
   existing date and the entry's date) and moves a `new` lead to `contacted`. A note changes neither.
   Deleting a lead deletes its log.
+- **Contact form inquiries**: after the contact form's email is sent, the inquiry is also recorded here. If a
+  lead already has the sender's email, the inquiry is added to its log as a note "Contact form (<topic>):
+  <message>" (cut to 2000 characters). Otherwise a lead is created first, with source `contact form` and
+  status `new`, and gets the same note. Its organization is the company given, or else the email domain.
+  Inquiries with the privacy topic are not recorded. The form waits at most 2 seconds for this, and a
+  failure is only logged: it never changes what the visitor sees.
 - **CSV import**: upload a `.csv` file and pick a default type for rows without one. Rows are validated,
   sent to the API in batches one after another, and the page shows how many were created, skipped as
-  duplicates, and rejected (with the CSV line number and the field errors).
+  duplicates, and rejected (with the CSV line number and the field errors). Each batch is saved all or
+  nothing. If a batch fails, none of its rows are saved, the import stops there (earlier batches stay saved),
+  and the page says how many rows may not have been saved.
 - **CSV export**: downloads `outreach-leads-YYYY-MM-DD.csv` of the currently filtered list. Cells that start
   with `=`, `+`, `-`, `@`, a tab or a carriage return are prefixed with `'` so spreadsheet apps do not run
   them as formulas. Importing an exported file keeps that `'` in the stored value.
@@ -78,7 +86,8 @@ checked for a `leads` array); the field rules stay in `outreach.ts`.
 
 API status codes: `200` list/update/import, `201` create, `204` delete, `400` validation errors or malformed
 JSON, `401` signed out, `403` signed in without the `admin` role, `404` lead not found, `405` method not allowed, `413` body over 32 KiB, `415` body not
-`application/json` (this blocks cross-site form posts), `500` storage error. The email routes add `409`
+`application/json` (this blocks cross-site form posts), `500` storage error (including an import batch that
+could not be saved, which stores none of its rows). The email routes add `409`
 `recently_emailed` (the lead was emailed in the last 14 days and the send was not confirmed), `422`
 `do_not_contact` or `no_email`, `429` `busy` (Azure throttled the send), `502` `send_failed` (Azure did not
 accept it; nothing is logged) and `503` `email_not_configured` (an outreach email setting is missing). Every outreach response carries
@@ -99,6 +108,11 @@ creates them on first use. Proposal emails add one Azure resource and some app s
 |-------|--------------|--------|-------|
 | `outreachleads` | `lead` | lead id (UUID) | One entity per lead. |
 | `outreachactivities` | lead id | `<YYYY-MM-DD>_<UUID>` | One entity per outreach log entry. |
+
+An import batch (up to 50 leads) is one Table Storage transaction. Deleting a lead removes its log entries in
+transactions of up to 100 and the lead row last, so a delete that fails partway can be run again. Writes that
+span both tables, or an outreach table and the waitlist, are not atomic: adding or sending an outreach entry
+and then updating the lead, unsubscribing (lead status, then note), and copying a waitlist entry to the leads.
 
 ## CSV columns
 
@@ -187,7 +201,8 @@ connector is an MCP server that runs on its own small Function App; Claude signs
   with an optional status), `get_lead` (one lead with its latest activity), `add_leads` (up to 50 per call,
   `source` defaults to `Claude`, duplicates skipped exactly as in the CSV import) and `add_note` (a note in
   the lead's activity log; it does not count as contact). **No tool sends email, edits a lead's details or
-  deletes anything.** Proposal emails are still sent only from the admin, after a preview.
+  deletes anything.** Proposal emails are still sent only from the admin, after a preview. An `add_leads`
+  batch is saved all or nothing; if it cannot be saved, the tool returns an error and no lead is added.
 - **Where it runs:** the Function App `func-mcp-<suffix>` (Flex Consumption, Linux, Node 22) from
   [`infra/mcp-connector.bicep`](../infra/mcp-connector.bicep). The Deploy workflow creates it on the first
   deploy after this change and updates it on every deploy after that (see `deploy.yml`). Its URL, ending in
@@ -241,7 +256,10 @@ requests with `redirect: 'manual'`, so it sees an `opaqueredirect` response (or 
 plain `401` from the API itself) and treats all three as "signed out": it moves the whole page to
 `/.auth/login/aad?post_login_redirect_uri=/admin` instead of showing an error. To avoid a sign-in loop, it
 redirects at most once per 2 minutes (recorded in `sessionStorage` under `kdc.admin.loginRedirectAt`);
-otherwise the page shows "Your session could not be confirmed. Sign in again." with a link. Today only the
+otherwise the page shows "Your session could not be confirmed. Sign in again." with a link, and hides
+"Signed in as". Any successful admin API response clears the record, so a later expiry redirects again. If
+the browser blocks `sessionStorage`, the time is kept in memory and also passed through sign-in as a
+`?signin=<timestamp>` marker on the return address, which the page removes on arrival. Today only the
 admin routes require a role, so public pages never produce a `401`.
 
 ## Owner steps (one time)

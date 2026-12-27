@@ -71,9 +71,9 @@ The tab uses these routes, covered by the `/api/outreach/*` admin rule (see [out
 | Route | Purpose |
 | --- | --- |
 | `GET /api/outreach/waitlist` | List entries, newest first |
-| `PATCH /api/outreach/waitlist/{id}` | Update status, outcome or notes |
-| `POST /api/outreach/waitlist/{id}/promote` | Copy to outreach leads (`201` created, `200` existing lead) |
-| `DELETE /api/outreach/waitlist/{id}` | Delete an entry (`200` `{ ok: true }`, `404` unknown entry, `503` storage not configured, `500` storage error) |
+| `PATCH /api/outreach/waitlist/{id}` | Update status, outcome or notes (`400` invalid id) |
+| `POST /api/outreach/waitlist/{id}/promote` | Copy to outreach leads (`201` created, `200` existing lead, `400` invalid id) |
+| `DELETE /api/outreach/waitlist/{id}` | Delete an entry (`200` `{ ok: true }`, `400` invalid id, `404` unknown entry, `503` storage not configured, `500` storage error) |
 
 ## App settings
 

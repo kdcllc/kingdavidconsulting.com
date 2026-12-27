@@ -392,7 +392,8 @@ export const importLeads: OutreachHandler = async (req, _params, deps) => {
     if (rows.length > IMPORT_MAX_ROWS) return validationFailed({ leads: 'too_long' });
     const s = await store(deps);
     if (!s.ok) return s.res;
-    const { created, skipped, errors } = await importLeadRows(s.store, rows, nowIso(deps), { op });
+    const { created, skipped, errors, failure } = await importLeadRows(s.store, rows, nowIso(deps), { op });
+    if (failure !== undefined) throw failure;
     const result: ImportResponse = { created, skipped, errors };
     return reply(200, result);
   });

@@ -33,16 +33,18 @@ function memoryTable() {
   const notFound = () => Object.assign(new Error('not found'), { statusCode: 404 });
   const table: AuthTableLike & { rows: typeof rows } = {
     rows,
-    async getEntity(pk, rk) {
+    getEntity(pk, rk) {
       const e = rows.get(k(pk, rk));
-      if (!e) throw notFound();
-      return { ...e };
+      if (!e) return Promise.reject(notFound());
+      return Promise.resolve({ ...e });
     },
-    async upsertEntity(e) {
+    upsertEntity(e) {
       rows.set(k(String(e.partitionKey), String(e.rowKey)), { ...e });
+      return Promise.resolve();
     },
-    async deleteEntity(pk, rk) {
-      if (!rows.delete(k(pk, rk))) throw notFound();
+    deleteEntity(pk, rk) {
+      if (!rows.delete(k(pk, rk))) return Promise.reject(notFound());
+      return Promise.resolve();
     },
   };
   return table;
@@ -55,7 +57,7 @@ function harness(opts: { resource?: string | undefined } = {}) {
   let now = 1_800_000_000_000;
   const deps: OAuthDeps = {
     config: { issuer: ISSUER, resource: 'resource' in opts ? opts.resource : RESOURCE },
-    getStore: async () => store,
+    getStore: () => Promise.resolve(store),
     now: () => now,
     log: (...a) => logs.push(a),
   };
@@ -78,7 +80,7 @@ function authorizeUrl(over: Record<string, string | null> = {}): string {
   };
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(p)) if (v !== null) q.set(k, v);
-  return `https://internal.example.test/api/oauth/authorize?${q}`;
+  return `https://internal.example.test/api/oauth/authorize?${q.toString()}`;
 }
 
 const get = (url: string, headers: Record<string, string> = {}): OAuthReq => ({ method: 'GET', url, headers });
@@ -146,7 +148,14 @@ describe('metadata and client rules', () => {
     const body = JSON.stringify({ client_name: 'Claude', redirect_uris: [CALLBACK], token_endpoint_auth_method: 'none' });
     const r = await handleRegister({ method: 'POST', url: '', headers: { 'content-type': 'application/json' }, text: body });
     expect(r.status).toBe(201);
-    expect(r.jsonBody).toMatchObject({ client_id: clientId, token_endpoint_auth_method: 'none', redirect_uris: [CALLBACK] });
+    expect(r.jsonBody).toEqual({
+      client_id: clientId,
+      client_name: 'Claude',
+      redirect_uris: [CALLBACK],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none',
+    });
     const bad = await handleRegister({
       method: 'POST',
       url: '',
@@ -345,8 +354,8 @@ describe('token', () => {
 
   it('logs only the operation and status on a storage failure', async () => {
     const h = harness();
-    h.deps.getStore = async () => {
-      throw Object.assign(new Error('boom secret'), { statusCode: 503 });
+    h.deps.getStore = () => {
+      return Promise.reject(Object.assign(new Error('boom secret'), { statusCode: 503 }));
     };
     const r = await handleToken(tokenReq({ grant_type: 'refresh_token', refresh_token: 'abc', client_id: clientId }), h.deps);
     expect(r).toMatchObject({ status: 500, jsonBody: { error: 'server_error' } });
@@ -371,5 +380,18 @@ describe('request body shape (pinned)', () => {
     const empty = await handleToken({ method: 'POST', url: '', headers: { 'content-type': 'application/json' }, text: '{}' }, h.deps);
     expect(r.status).toBe(empty.status);
     expect(r.jsonBody).toEqual(empty.jsonBody);
+  });
+});
+
+describe('handleRegister failure', () => {
+  it('rejects, rather than throwing synchronously, when reading the request throws', async () => {
+    const req: OAuthReq = {
+      get method(): string {
+        throw new Error('boom');
+      },
+      url: '',
+      headers: {},
+    };
+    await expect(handleRegister(req)).rejects.toThrow('boom');
   });
 });

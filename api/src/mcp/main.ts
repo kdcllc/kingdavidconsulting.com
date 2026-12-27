@@ -72,12 +72,14 @@ export async function mcpHandler(request: HttpRequest, context: InvocationContex
   }
 }
 
-export function protectedResourceHandler(): Promise<HttpResponseInit> {
-  return Promise.resolve({
+// async so a synchronous throw becomes a rejected promise; there is nothing to await.
+// eslint-disable-next-line @typescript-eslint/require-await
+export async function protectedResourceHandler(): Promise<HttpResponseInit> {
+  return {
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' },
     jsonBody: protectedResourceMetadata(resourceUrl(), issuer()),
-  });
+  };
 }
 
 app.http('mcp', { methods: ['GET', 'POST', 'DELETE'], authLevel: 'anonymous', route: 'mcp', handler: mcpHandler });

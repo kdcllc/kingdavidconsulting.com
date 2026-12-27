@@ -35,7 +35,12 @@ is covered in [deployment.md](deployment.md).
   `CONTACT_TO`, with Reply-To set to the visitor. There is no auto-reply.
 - Rate limit: 5 requests per IP per hour. The IP is stored only as a salted hash (salted with
   `IP_HASH_SALT`) in the `ratelimits` Table Storage table. The limiter fails open if the table is
-  unavailable. Contact messages are not stored, and logs carry no name, email, message or IP.
+  unavailable. Logs carry no name, email, message or IP.
+- After a successful send, the inquiry is recorded in the [outreach admin](outreach-admin.md): the API
+  adds a note (`Contact form (<topic>): <message>`, up to 2000 characters) to the lead with the
+  sender's email, or creates a lead (source `contact form`, status `new`) first when there is none.
+  Requests with the `privacy` topic are not recorded. The API waits at most 2000 ms for this; a
+  failure is only logged and never changes what the visitor sees.
 - The API reads six Static Web App application settings (runtime settings, not build-time
   variables): `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING`, `MAIL_FROM`, `CONTACT_TO`,
   `IP_HASH_SALT` and `CHALLENGE_SECRET`. If any is missing, `POST /api/contact` returns `500`
@@ -159,6 +164,7 @@ Later runs keep the link automatically once the domain status is `Verified`, eve
 
 To run only the API, use `npm --prefix api start` (`func start`). The API scripts in
 [`api/package.json`](../api/package.json) are `build`, `test`, `test:coverage`, `typecheck`, `lint`, `format`, `format:check`, `arch`, `deadcode` and `start`.
+`deadcode` checks both `app/` and `api/`, using the root [`knip.json`](../knip.json).
 
 The form and the API share one dependency-free contract, `api/src/shared/contract.ts`. The Vite dev
 server is allowed to read it through `server.fs.allow` in [`app/vite.config.ts`](../app/vite.config.ts).

@@ -4,7 +4,7 @@ import { MAX_BODY_BYTES, clientIp, json, parseBody, redirect, toReq, toResponse,
 const mk = (text: string, headers: [string, string][] = [['Accept', 'application/json']]) => ({
   method: 'POST',
   headers,
-  text: async () => text,
+  text: () => Promise.resolve(text),
 });
 
 describe('toReq', () => {
@@ -23,20 +23,20 @@ describe('toReq', () => {
     expect((await toReq(mk('a'.repeat(32768)))).tooLarge).toBeUndefined();
   });
   it('rejects a declared Content-Length over 32 KiB without reading the body', async () => {
-    const text = vi.fn(async () => 'small');
+    const text = vi.fn(() => Promise.resolve('small'));
     const r = await toReq({ method: 'POST', headers: [['Content-Length', '32769']], text });
     expect(r.tooLarge).toBe(true);
     expect(text).not.toHaveBeenCalled();
   });
   it('reads a streamed body up to the cap and keeps it', async () => {
     const body = new Blob(['h\u00e9', 'llo']).stream();
-    const text = vi.fn(async () => 'unused');
+    const text = vi.fn(() => Promise.resolve('unused'));
     const r = await toReq({ method: 'POST', headers: [['content-length', '6']], body, text });
     expect(r).toEqual({ method: 'POST', headers: { 'content-length': '6' }, text: 'h\u00e9llo' });
     expect(text).not.toHaveBeenCalled();
   });
   it('accepts a streamed body of exactly 32 KiB', async () => {
-    const r = await toReq({ method: 'POST', headers: [], body: new Blob(['a'.repeat(32768)]).stream(), text: async () => '' });
+    const r = await toReq({ method: 'POST', headers: [], body: new Blob(['a'.repeat(32768)]).stream(), text: () => Promise.resolve('') });
     expect(r.tooLarge).toBeUndefined();
     expect(r.text).toHaveLength(32768);
   });
@@ -56,7 +56,7 @@ describe('toReq', () => {
       },
       { highWaterMark: 0 },
     );
-    const r = await toReq({ method: 'POST', headers: [['content-length', '10']], body, text: async () => '' });
+    const r = await toReq({ method: 'POST', headers: [['content-length', '10']], body, text: () => Promise.resolve('') });
     expect(r).toEqual({ tooLarge: true, headers: { 'content-length': '10' } });
     expect(cancelled).toBe(true);
     expect(pulls).toBeLessThanOrEqual(4);

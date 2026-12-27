@@ -72,7 +72,7 @@ jobs:
           fi
 
       - name: Azure login (OIDC)
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -132,10 +132,12 @@ jobs:
           out=$(az deployment group create --resource-group "$RG" --template-file infra/main.bicep --parameters environmentName="$ENV_NAME" location="$LOCATION" linkEmailDomain="$LINK" outreachSenderUsername="$SENDER_USERNAME" outreachSenderDisplayName="$SENDER_DISPLAY_NAME" --query properties.outputs --output json)
           outreach_from=$(jq -r '.outreachMailFrom.value // ""' <<< "$out")
           if [ -n "$outreach_from" ]; then echo "::add-mask::$outreach_from"; fi
-          echo "outreach_mail_from=$outreach_from" >> "$GITHUB_OUTPUT"
-          echo "acs_name=$(jq -r '.communicationServiceName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
-          echo "storage_name=$(jq -r '.storageAccountName.value' <<< "$out")" >> "$GITHUB_OUTPUT"
-          echo "mail_from=$(jq -r '.mailFrom.value' <<< "$out")" >> "$GITHUB_OUTPUT"
+          {
+            echo "outreach_mail_from=$outreach_from"
+            echo "acs_name=$(jq -r '.communicationServiceName.value' <<< "$out")"
+            echo "storage_name=$(jq -r '.storageAccountName.value' <<< "$out")"
+            echo "mail_from=$(jq -r '.mailFrom.value' <<< "$out")"
+          } >> "$GITHUB_OUTPUT"
           # Written now so the records stay visible even if a later step fails.
           {
             echo "### Email domain verification records"

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   AGENT_STAGES,
   BUDGET_OPTIONS,
@@ -314,8 +314,7 @@ describe('admin delete of one entry', () => {
   });
 
   it('types the 200 body', () => {
-    const body: WaitlistDeleteResponse = { ok: true };
-    expect(body).toEqual({ ok: true });
+    expectTypeOf<WaitlistDeleteResponse>().toEqualTypeOf<{ ok: true }>();
   });
 });
 

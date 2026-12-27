@@ -14,16 +14,18 @@ function authTable(): AuthTableLike {
   const rows = new Map<string, Record<string, unknown>>();
   const notFound = () => Object.assign(new Error('not found'), { statusCode: 404 });
   return {
-    async getEntity(pk, rk) {
+    getEntity(pk, rk) {
       const e = rows.get(`${pk}|${rk}`);
-      if (!e) throw notFound();
-      return { ...e };
+      if (!e) return Promise.reject(notFound());
+      return Promise.resolve({ ...e });
     },
-    async upsertEntity(e) {
+    upsertEntity(e) {
       rows.set(`${String(e.partitionKey)}|${String(e.rowKey)}`, { ...e });
+      return Promise.resolve();
     },
-    async deleteEntity(pk, rk) {
-      if (!rows.delete(`${pk}|${rk}`)) throw notFound();
+    deleteEntity(pk, rk) {
+      if (!rows.delete(`${pk}|${rk}`)) return Promise.reject(notFound());
+      return Promise.resolve();
     },
   };
 }
@@ -34,30 +36,35 @@ function leadStore() {
   let seq = 0;
   const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
   const store: OutreachStore = {
-    async listLeads() {
-      return [...leads.values()];
+    listLeads() {
+      return Promise.resolve([...leads.values()]);
     },
-    async getLead(leadId) {
-      return leads.get(leadId) ?? null;
+    getLead(leadId) {
+      return Promise.resolve(leads.get(leadId) ?? null);
     },
-    async createLead(input: LeadInput, now) {
+    createLead(input: LeadInput, now) {
       const lead: Lead = { ...input, id: id(), createdAt: now, updatedAt: now };
       leads.set(lead.id, lead);
-      return lead;
+      return Promise.resolve(lead);
     },
-    async saveLead(lead) {
+    async createLeads(inputs, now) {
+      return Promise.all(inputs.map((input) => store.createLead(input, now)));
+    },
+    saveLead(lead) {
       leads.set(lead.id, { ...lead });
+      return Promise.resolve();
     },
-    async deleteLead(leadId) {
+    deleteLead(leadId) {
       leads.delete(leadId);
+      return Promise.resolve();
     },
-    async listActivities(leadId) {
-      return [...(acts.get(leadId) ?? [])];
+    listActivities(leadId) {
+      return Promise.resolve([...(acts.get(leadId) ?? [])]);
     },
-    async addActivity(leadId, input: ActivityInput, now) {
+    addActivity(leadId, input: ActivityInput, now) {
       const a: Activity = { ...input, id: id(), leadId, createdAt: now };
       acts.set(leadId, [...(acts.get(leadId) ?? []), a]);
-      return a;
+      return Promise.resolve(a);
     },
   };
   return { store, leads, acts };
@@ -78,8 +85,8 @@ async function harness(grant: { resource?: string; expiresAt?: number } = {}) {
   const deps: McpDeps = {
     resource: RESOURCE,
     resourceMetadataUrl: META,
-    getAuth: async () => auth,
-    getStore: async () => leads.store,
+    getAuth: () => Promise.resolve(auth),
+    getStore: () => Promise.resolve(leads.store),
     now: () => NOW,
     log: (...a) => logs.push(a),
   };
@@ -206,6 +213,17 @@ describe('tools', () => {
     expect((await tool(deps, 'add_leads', { leads: Array.from({ length: 51 }, () => ({ organization: 'x' })) })).isError).toBe(true);
   });
 
+  it('add_leads answers a failed batch write with a tool error and logs only the status', async () => {
+    const { deps, leads, logs } = await harness();
+    leads.store.createLeads = () => {
+      return Promise.reject(Object.assign(new Error('secret detail'), { statusCode: 503 }));
+    };
+    const r = await tool(deps, 'add_leads', { leads: [{ organization: 'Beth Shalom' }, { organization: 'Acme' }] });
+    expect(r.isError).toBe(true);
+    expect(r.text).toBe('The leads store could not finish this. Try again in a moment.');
+    expect(logs).toEqual([['mcp: add_leads failed', 503]]);
+  });
+
   it('find_leads matches every word across fields, filters by status, and caps the limit', async () => {
     const { deps } = await harness();
     await tool(deps, 'add_leads', {
@@ -249,8 +267,8 @@ describe('tools', () => {
 
   it('turns a storage failure into a tool error and logs only the tool and status', async () => {
     const { deps, logs } = await harness();
-    deps.getStore = async () => {
-      throw Object.assign(new Error('secret detail'), { statusCode: 503 });
+    deps.getStore = () => {
+      return Promise.reject(Object.assign(new Error('secret detail'), { statusCode: 503 }));
     };
     const r = await tool(deps, 'find_leads', { query: 'x' });
     expect(r.isError).toBe(true);
@@ -268,6 +286,7 @@ describe('JSON-RPC body shape (pinned)', () => {
     expect(empty.status).toBe(400);
     expect(empty.jsonBody).toMatchObject({ error: { code: -32600 } });
     const v1 = await call(deps, { jsonrpc: '1.0', id: 1, method: 'ping' });
+    expect(v1.status).toBe(200);
     expect(v1.jsonBody).toMatchObject({ error: { code: -32600 } });
     const bad = await call(deps, '{nope');
     expect(bad.status).toBe(400);

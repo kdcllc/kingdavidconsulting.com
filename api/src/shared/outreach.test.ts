@@ -22,6 +22,7 @@ import {
   validateActivity,
   validateLead,
   type LeadInput,
+  type OutreachFieldError,
 } from './outreach.js';
 
 const LEAD_KEYS: (keyof LeadInput)[] = [
@@ -375,5 +376,19 @@ describe('HTTP contract', () => {
     expect(`/api/${OUTREACH_FUNCTION_ROUTES.activities.replace('{id}', 'k')}`).toBe(OUTREACH_ENDPOINTS.activities('k'));
     expect(`/api/${OUTREACH_FUNCTION_ROUTES.emailPreview.replace('{id}', 'k')}`).toBe(OUTREACH_ENDPOINTS.emailPreview('k'));
     expect(`/api/${OUTREACH_FUNCTION_ROUTES.email.replace('{id}', 'k')}`).toBe(OUTREACH_ENDPOINTS.email('k'));
+  });
+});
+
+describe('field error codes', () => {
+  it('uses only the codes named by OutreachFieldError', () => {
+    const codes: readonly string[] = ['required', 'too_long', 'invalid'] satisfies OutreachFieldError[];
+    const results = [
+      validateLead({ organization: '', email: 'nope', website: 'x'.repeat(5000) }),
+      validateActivity({ kind: 'bogus', summary: '' }),
+    ];
+    for (const r of results) {
+      expect(r.ok).toBe(false);
+      if (!r.ok) for (const code of Object.values(r.errors)) expect(codes).toContain(code);
+    }
   });
 });

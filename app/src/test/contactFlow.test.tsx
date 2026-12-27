@@ -105,6 +105,7 @@ describe('contact flow (browser form <-> API contract)', () => {
   });
 
   it('has no iframe and no Bookings link on /contact', async () => {
+    stubFetch(realLike);
     renderContact();
     await screen.findByLabelText('Name');
     expect(document.querySelector('iframe')).toBeNull();

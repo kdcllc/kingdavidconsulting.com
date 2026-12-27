@@ -72,12 +72,12 @@ describe('createChallenge', () => {
     const t = readToken({ secret: SECRET, token: eq.token, now: NOW + CHALLENGE_LIMITS.minAgeMs });
     if (!t.ok) throw new Error('expected ok');
     expect(answerMatches({ secret: SECRET, nonce: t.nonce, answerHash: t.answerHash, answer: 0 })).toBe(true);
-    // exhaustive: every minus pair has a >= 0 answer
+    // exhaustive: the second operand is bounded by the first, so no minus question can go below zero
     for (let a = 2; a < 10; a++) {
-      for (let b = 1; b <= a; b++) {
-        expect(make([1, a, b]).question).toBe(`What is ${a} minus ${b}?`);
-        expect(a - b).toBeGreaterThanOrEqual(0);
-      }
+      const c = make([1, a, 1]);
+      expect(c.calls[2]).toEqual([1, a + 1]);
+      const [, x, y] = /^What is (\d+) minus (\d+)\?$/.exec(make([1, a, a]).question) ?? [];
+      expect(Number(x) - Number(y)).toBe(0);
     }
   });
 
@@ -93,7 +93,7 @@ describe('createChallenge', () => {
     const [p = '', s = ''] = c.token.split('.');
     const json = Buffer.from(p, 'base64url').toString('utf8');
     expect(JSON.parse(json)).toEqual({ v: 1, n: NONCE, iat: NOW, h: ansHash(SECRET, NONCE, 7) });
-    expect(Object.keys(JSON.parse(json))).toEqual(['v', 'n', 'iat', 'h']);
+    expect(Object.keys(JSON.parse(json) as Record<string, unknown>)).toEqual(['v', 'n', 'iat', 'h']);
     expect(json).not.toMatch(/"answer"/);
     expect(json).not.toContain('"7"');
     expect(s).toBe(sign(SECRET, p));
@@ -151,6 +151,29 @@ describe('readToken', () => {
     expect(at(CHALLENGE_LIMITS.minAgeMs, long)).toEqual({ ok: false, reason: 'challenge_bad_token' });
   });
 
+  it('accepts a token of exactly tokenMax characters and rejects one more', () => {
+    // '=' ends base64url decoding, so padding lengthens a validly signed token without changing its payload.
+    const sized = (length: number) => {
+      const body = b64({ v: 1, n: 'x', iat: NOW, h: 'h' });
+      const signatureLength = sign(SECRET, body).length;
+      const p = body.padEnd(length - signatureLength - 1, '=');
+      return `${p}.${sign(SECRET, p)}`;
+    };
+    const max = sized(CHALLENGE_LIMITS.tokenMax);
+    const over = sized(CHALLENGE_LIMITS.tokenMax + 1);
+    expect(max).toHaveLength(CHALLENGE_LIMITS.tokenMax);
+    expect(over).toHaveLength(CHALLENGE_LIMITS.tokenMax + 1);
+    expect(at(CHALLENGE_LIMITS.minAgeMs, max).ok).toBe(true);
+    expect(at(CHALLENGE_LIMITS.minAgeMs, over)).toEqual({ ok: false, reason: 'challenge_bad_token' });
+  });
+
+  it('rejects a signed payload whose iat overflows to -Infinity', () => {
+    const raw = '{"v":1,"n":"x","iat":-1e999,"h":"h"}';
+    expect((JSON.parse(raw) as { iat: number }).iat).toBe(-Infinity);
+    const p = Buffer.from(raw).toString('base64url');
+    expect(at(CHALLENGE_LIMITS.minAgeMs, `${p}.${sign(SECRET, p)}`)).toEqual({ ok: false, reason: 'challenge_bad_token' });
+  });
+
   it('rejects the wrong shape', () => {
     const [p = '', s = ''] = token.split('.');
     for (const t of ['nodots', `${p}.${s}.x`, `${p}.`, '.', `.${s}`]) {
@@ -160,7 +183,7 @@ describe('readToken', () => {
 
   it('rejects a tampered payload', () => {
     const [p = '', s = ''] = token.split('.');
-    const obj = JSON.parse(Buffer.from(p, 'base64url').toString('utf8'));
+    const obj = JSON.parse(Buffer.from(p, 'base64url').toString('utf8')) as Record<string, unknown>;
     const forged = `${b64({ ...obj, iat: NOW - 1000 })}.${s}`;
     expect(at(CHALLENGE_LIMITS.minAgeMs, forged)).toEqual({ ok: false, reason: 'challenge_bad_token' });
   });

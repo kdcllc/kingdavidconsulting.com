@@ -1,4 +1,5 @@
 // Unit tests for the outreach handlers over in-memory TableLike fakes (no Azure SDK, no network).
+import type { TransactionAction } from '@azure/data-tables';
 import { describe, expect, it } from 'vitest';
 import { IMPORT_MAX_ROWS, type Activity, type Lead } from '../../shared/outreach.js';
 import type { Req, Res } from '../http.js';
@@ -36,22 +37,42 @@ function fakeTable(): FakeTable {
   const t: FakeTable = {
     rows,
     calls: 0,
-    async getEntity(pk, rk) {
+    getEntity(pk, rk) {
       t.calls += 1;
-      if (t.failWith) throw t.failWith;
+      if (t.failWith) return Promise.reject(t.failWith);
       const e = rows.get(key(pk, rk));
-      if (!e) throw Object.assign(new Error('ResourceNotFound'), { statusCode: 404 });
-      return { ...e };
+      if (!e) return Promise.reject(Object.assign(new Error('ResourceNotFound'), { statusCode: 404 }));
+      return Promise.resolve({ ...e });
     },
-    async upsertEntity(entity) {
+    upsertEntity(entity) {
       t.calls += 1;
-      if (t.failWith) throw t.failWith;
+      if (t.failWith) return Promise.reject(t.failWith);
       rows.set(key(String(entity.partitionKey), String(entity.rowKey)), { ...entity });
+      return Promise.resolve();
     },
-    async deleteEntity(pk, rk) {
+    deleteEntity(pk, rk) {
       t.calls += 1;
-      if (t.failWith) throw t.failWith;
-      if (!rows.delete(key(pk, rk))) throw Object.assign(new Error('ResourceNotFound'), { statusCode: 404 });
+      if (t.failWith) return Promise.reject(t.failWith);
+      if (!rows.delete(key(pk, rk))) return Promise.reject(Object.assign(new Error('ResourceNotFound'), { statusCode: 404 }));
+      return Promise.resolve();
+    },
+    submitTransaction(actions: TransactionAction[]) {
+      t.calls += 1;
+      if (t.failWith) return Promise.reject(t.failWith);
+      if (actions.length === 0 || actions.length > 100) return Promise.reject(new Error('invalid batch size'));
+      if (new Set(actions.map(([, e]) => e.partitionKey)).size !== 1) return Promise.reject(new Error('mixed partitions'));
+      const next = new Map(rows);
+      for (const [kind, e] of actions) {
+        const k = key(e.partitionKey, e.rowKey);
+        if (kind === 'delete') {
+          if (!next.delete(k)) return Promise.reject(Object.assign(new Error('ResourceNotFound'), { statusCode: 404 }));
+        } else if (kind === 'create' && next.has(k)) {
+          return Promise.reject(Object.assign(new Error('EntityAlreadyExists'), { statusCode: 409 }));
+        } else next.set(k, { ...e });
+      }
+      rows.clear();
+      for (const [k, e] of next) rows.set(k, e);
+      return Promise.resolve();
     },
     listEntities({ queryOptions: { filter } }) {
       t.calls += 1;
@@ -60,6 +81,7 @@ function fakeTable(): FakeTable {
       const pk = (m[1] ?? '').replace(/''/g, "'");
       const fail = t.failWith;
       return (async function* () {
+        await Promise.resolve();
         if (fail) throw fail;
         for (const e of [...rows.values()]) if (e.partitionKey === pk) yield { ...e };
       })();
@@ -98,7 +120,7 @@ function harness(opts: { configured?: boolean } = {}): Harness {
   const calls: unknown[][] = [];
   const log = Object.assign((...a: unknown[]) => void calls.push(a), { calls });
   const deps: OutreachDeps = {
-    getStore: async () => (opts.configured === false ? null : store),
+    getStore: () => Promise.resolve(opts.configured === false ? null : store),
     now: () => now,
     log,
   };
@@ -303,7 +325,7 @@ describe('request body rules', () => {
       await createActivity(request('POST', '{"kind":"note","date":"2026-12-01"}', plain), { id: lead.id }, h.deps),
       await importLeads(request('POST', '{"leads":[]}', plain), {}, h.deps),
     ]) {
-      expect(r).toMatchObject({ status: 415, headers: NO_STORE, jsonBody: { error: expect.any(String) } });
+      expect(r).toMatchObject({ status: 415, headers: NO_STORE, jsonBody: { error: expect.any(String) as string } });
     }
     expect(h.calls()).toBe(before);
   });
@@ -447,6 +469,21 @@ describe('import', () => {
 });
 
 describe('storage failures and configuration', () => {
+  it('a failed import batch stores nothing, returns 500 and logs op + status only', async () => {
+    const h = harness();
+    h.leads.submitTransaction = () => {
+      return Promise.reject(Object.assign(new Error('boom'), { statusCode: 503 }));
+    };
+    const r = await importLeads(request('POST', { leads: [{ organization: 'Acme' }] }), {}, h.deps);
+    expect(r).toEqual({
+      status: 500,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+      jsonBody: { error: 'Storage error' },
+    });
+    expect(h.leads.rows.size).toBe(0);
+    expect(h.log.calls).toEqual([['outreach: storage error', 'importLeads', 503]]);
+  });
+
   it('a throwing table returns 500 Storage error with no-store; the log holds op + status only', async () => {
     const h = harness();
     const lead = await created(h);
@@ -552,8 +589,8 @@ describe('request body shape (pinned)', () => {
     const arr = await createLead(request('POST', '[]'), {}, h.deps);
     const nul = await createLead(request('POST', 'null'), {}, h.deps);
     const bad = await createLead(request('POST', '{nope'), {}, h.deps);
-    expect(arr.status).toBe(400);
-    expect(nul.status).toBe(400);
+    expect(arr).toMatchObject({ status: 400, jsonBody: { errors: { form: 'invalid' } } });
+    expect(nul).toMatchObject({ status: 400, jsonBody: { errors: { form: 'invalid' } } });
     expect(bad).toMatchObject({ status: 400, jsonBody: { error: 'Invalid JSON' } });
   });
 });

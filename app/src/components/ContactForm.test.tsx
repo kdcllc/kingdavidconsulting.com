@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -182,8 +183,60 @@ describe('ContactForm', () => {
     expect(container.querySelector('.contact-form__counter')).toBeNull();
     fireEvent.change(message, { target: { value: 'a'.repeat(threshold + 1) } });
     const counter = container.querySelector('.contact-form__counter')!;
-    expect(counter).toHaveAttribute('aria-live', 'polite');
+    expect(counter).not.toHaveAttribute('aria-live');
     expect(counter).toHaveTextContent(`${threshold + 1}/${LIMITS.messageMax}`);
+  });
+
+  it('announces the counter only when a threshold is crossed', () => {
+    const { container } = setup();
+    const message = screen.getByLabelText('Message');
+    const region = defined(container.querySelector('p.visually-hidden[aria-live="polite"]'));
+    const max = LIMITS.messageMax;
+    const at = (length: number) => {
+      fireEvent.change(message, { target: { value: 'a'.repeat(length) } });
+      return region.textContent;
+    };
+    expect(at(max * 0.8 - 1)).toBe('');
+    expect(at(max * 0.8)).toBe('80% of the character limit used.');
+    expect(at(max * 0.95 - 1)).toBe('80% of the character limit used.');
+    expect(at(max * 0.95)).toBe('95% of the character limit used.');
+    expect(at(max - 1)).toBe('95% of the character limit used.');
+    expect(at(max)).toBe('Character limit reached.');
+    expect(at(10)).toBe('');
+  });
+
+  it('does not let the fields change while the time-trap wait runs', async () => {
+    const user = userEvent.setup();
+    await readyForm();
+    fill();
+    answer('5');
+    // 1 s of the minimum age is left, so the edits below happen during the wait.
+    clock += CHALLENGE_LIMITS.minAgeMs + 250 - 1000;
+    click();
+
+    const fields = [screen.getByLabelText('Name'), screen.getByLabelText('Email'), screen.getByLabelText('Company (optional)')];
+    for (const field of [...fields, screen.getByLabelText('Message'), answerInput()]) {
+      expect(field).toHaveAttribute('readonly');
+      await user.type(field, '9');
+    }
+    await user.selectOptions(screen.getByLabelText('Topic'), 'copilot');
+    expect(screen.getByLabelText('Topic')).toBeDisabled();
+    expect(screen.getByLabelText('Topic')).toHaveValue('other');
+    expect(screen.getByLabelText('Name')).toHaveValue('Ada Lovelace');
+    expect(screen.getByLabelText('Message')).toHaveValue('We need help with Azure.');
+    expect(answerInput()).toHaveValue('5');
+    expect(postMock).not.toHaveBeenCalled();
+    await screen.findByRole('status', undefined, { timeout: 3000 });
+    expect(postMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('focuses the topic when the server rejects it', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { topic: 'invalid' } }));
+    await readyForm();
+    fill();
+    answer('5');
+    submit();
+    await waitFor(() => expect(screen.getByLabelText('Topic')).toHaveFocus());
   });
 
   it('marks the form aria-busy only while sending', async () => {
@@ -302,6 +355,36 @@ describe('ContactForm', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
+  it.each([
+    ['429', () => postMock.mockResolvedValue({ ok: false, status: 429, json: async () => ({ ok: false, error: 'rate_limited' }) })],
+    ['500', () => postMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({ ok: false, error: 'server' }) })],
+    ['network failure', () => postMock.mockRejectedValue(new Error('offline'))],
+  ])('shows only the load error, focused, when the reload fails after a %s', async (_name, failPost) => {
+    failPost();
+    await readyForm();
+    challengeMock.mockRejectedValue(new Error('offline'));
+    fill();
+    answer('5');
+    submit();
+    const loadError = (await screen.findByText(/We could not load the quick check/)).closest('p');
+    await waitFor(() => expect(loadError).toHaveFocus());
+    expect(screen.getAllByRole('alert')).toEqual([loadError]);
+  });
+
+  it('drops the answer-the-new-question error when that question fails to load', async () => {
+    postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'invalid', fields: { challenge: 'invalid' } }));
+    await readyForm();
+    challengeMock.mockRejectedValue(new Error('offline'));
+    fill();
+    answer('5');
+    submit();
+    const loadError = (await screen.findByText(/We could not load the quick check/)).closest('p');
+    await waitFor(() => expect(loadError).toHaveFocus());
+    expect(screen.queryByText(/answer the new question/)).not.toBeInTheDocument();
+    expect(answerInput()).not.toHaveAttribute('aria-invalid');
+    expect(answerInput()).not.toHaveAttribute('aria-describedby');
+  });
+
   it('applies a valid ?topic= after mount and ignores an invalid one', async () => {
     window.history.replaceState(null, '', '/contact?topic=copilot');
     const { unmount } = setup();
@@ -357,7 +440,7 @@ describe('ContactForm quick check', () => {
       challengeMock.mockImplementationOnce(failure).mockImplementation(async () => nextChallenge());
       const { unmount } = setup();
       expect(await screen.findByRole('alert')).toHaveTextContent('We could not load the quick check.');
-      expect(screen.getByLabelText('Quick check (loading…)')).toHaveAttribute('readonly');
+      expect(screen.getByLabelText('Quick check')).toHaveAttribute('readonly');
       expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
       const retry = screen.getByRole('button', { name: 'Try again' });
       expect(retry).toHaveAttribute('type', 'button');

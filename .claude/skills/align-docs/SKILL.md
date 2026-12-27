@@ -36,7 +36,7 @@ files. Kit-owned files listed in `orchestration-kit.manifest.json` (the emitted
 overwrites them, and the autonomous loop treats them as protected paths. Fix a stale
 claim there in the kit's source instead.
 
-| Product and domain | README.md, _memory/work/research/ | Website UI and content | app/src/components/, app/src/pages/ | API contract and operations | api/contact/, api/health/ | Deployment | azure.yaml, infra/, staticwebapp.config.json |
+| Product and domain | README.md, _memory/work/research/ | Website UI and content | app/src/components/, app/src/pages/ | API contract and operations | api/src/shared/contract.ts, api/src/ | Deployment | azure.yaml, infra/, staticwebapp.config.json |
 
 ## Subagents
 

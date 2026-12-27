@@ -139,7 +139,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
         </div>
 
         <div className="nav-desktop">
-          <ul className="nav-menu">
+          <ul role="list" className="nav-menu">
             <li className={`nav-menu-dropdown ${isSolutionPath ? 'current' : ''}`} ref={solutionsRef} onBlur={handleDropdownBlur}>
               <button
                 type="button"
@@ -148,7 +148,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
                 className="nav-menu-dropdown-trigger"
                 aria-expanded={solutionsOpen}
                 aria-controls="solutions-menu"
-                aria-current={isSolutionPath ? 'page' : undefined}
+                aria-current={isSolutionPath ? 'true' : undefined}
                 onClick={() => setSolutionsOpen((open) => !open)}
               >
                 Services
@@ -211,14 +211,14 @@ const Navbar = ({ scrolled }: NavbarProps) => {
 
       <div className={`mobile-menu-panel ${menuOpen ? 'open' : ''}`} id="mobile-menu" inert={!menuOpen}>
         <div className="container mobile-menu-inner">
-          <ul className="mobile-menu-links">
+          <ul role="list" className="mobile-menu-links">
             <li className="mobile-menu-section">
               <button
                 type="button"
                 className="mobile-menu-section-trigger"
                 aria-expanded={solutionsOpen}
                 aria-controls="mobile-solutions-menu"
-                aria-current={isSolutionPath ? 'page' : undefined}
+                aria-current={isSolutionPath ? 'true' : undefined}
                 onClick={() => setSolutionsOpen((open) => !open)}
               >
                 Services

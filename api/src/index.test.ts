@@ -11,11 +11,12 @@ const fromConnectionString = vi.fn((_cs: string, _name: string) => ({
   createTable,
   getEntity: notFound,
   createEntity: async () => {},
-  upsertEntity: async () => {},
+  upsertEntity: (e: Record<string, unknown>) => upsertEntity(_name, e),
   deleteEntity: notFound,
   async *listEntities() {},
 }));
-const beginSend = vi.fn(async (_m: EmailMessage) => ({}));
+const upsertEntity = vi.fn(async (_table: string, _e: Record<string, unknown>) => {});
+const beginSend = vi.fn((_m: EmailMessage) => Promise.resolve({}));
 const emailCtor = vi.fn();
 
 vi.mock('@azure/functions', () => ({
@@ -64,6 +65,7 @@ beforeEach(() => {
   emailCtor.mockClear();
   ctx.log.mockClear();
   beginSend.mockClear();
+  upsertEntity.mockClear();
   for (const k of [...ENV_KEYS, ...OPTIONAL_KEYS]) delete process.env[k];
 });
 afterEach(() => {
@@ -230,5 +232,158 @@ describe('waitlist admin setup', () => {
     const res = await registered.get('outreach-waitlist-list')!.handler(admin('GET'), ctx);
     expect(res.status).toBe(503);
     expect(fromConnectionString).not.toHaveBeenCalled();
+  });
+});
+
+describe('contact inquiry recording', () => {
+  const LEAD_TABLES = ['outreachleads', 'outreachactivities'];
+  const OK = { status: 200, jsonBody: { ok: true } };
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Sends one valid contact message with a solved challenge. */
+  async function submit() {
+    for (const k of ENV_KEYS) process.env[k] = k === 'MAIL_FROM' || k === 'CONTACT_TO' ? 'a@example.test' : 'x';
+    await load();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { token } = createChallenge({ secret: 'x', now: Date.now(), randomInt: (min) => min }); // 1 plus 1
+    vi.setSystemTime(Date.now() + 3001);
+    const body = {
+      name: 'Ada',
+      email: 'ada@example.com',
+      topic: 'copilot',
+      message: 'Hello, I would like to talk.',
+      challengeToken: token,
+      challengeAnswer: '2',
+    };
+    return registered.get('contact')!.handler(request('POST', JSON.stringify(body)), ctx);
+  }
+
+  it('saves a lead and its note through the outreach store', async () => {
+    expect(await submit()).toMatchObject(OK);
+    expect(upsertEntity.mock.calls.filter((c) => LEAD_TABLES.includes(c[0]))).toEqual([
+      ['outreachleads', expect.objectContaining({ email: 'ada@example.com', organization: 'example.com', source: 'contact form' })],
+      ['outreachactivities', expect.objectContaining({ kind: 'note', summary: 'Contact form (copilot): Hello, I would like to talk.' })],
+    ]);
+  });
+
+  it('skips recording with one log line when the store is unavailable', async () => {
+    beginSend.mockImplementationOnce(() => {
+      delete process.env.STORAGE_CONNECTION_STRING; // gone only after the request's own setup
+      return Promise.resolve({});
+    });
+    expect(await submit()).toMatchObject(OK);
+    expect(ctx.log.mock.calls).toEqual([['missing app setting(s): STORAGE_CONNECTION_STRING']]);
+    expect(fromConnectionString.mock.calls.map((c) => c[1])).not.toContain('outreachleads');
+  });
+
+  it('still answers success when the store rejects the write', async () => {
+    upsertEntity.mockImplementation((table) => {
+      if (LEAD_TABLES.includes(table)) return Promise.reject(Object.assign(new Error('ada@example.com'), { statusCode: 500 }));
+      return Promise.resolve();
+    });
+    expect(await submit()).toMatchObject(OK);
+    expect(ctx.log.mock.calls).toEqual([['inquiry failed: 500']]);
+    upsertEntity.mockImplementation(async () => {});
+  });
+});
+
+describe('waitlist store cache', () => {
+  const list = () => {
+    const req = request('GET');
+    req.headers.set('x-ms-client-principal', Buffer.from(JSON.stringify({ userRoles: ['admin'] })).toString('base64'));
+    return registered.get('outreach-waitlist-list')!.handler(req, ctx);
+  };
+
+  it('builds one TableClient for two concurrent cold calls', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    const results = await Promise.all([list(), list()]);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect(fromConnectionString).toHaveBeenCalledTimes(1);
+    expect(createTable).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets a rejected attempt so the next call retries', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    fromConnectionString.mockImplementationOnce(() => {
+      throw new Error('bad connection string');
+    });
+    expect((await list()).status).toBe(500);
+    expect((await list()).status).toBe(200);
+    expect(fromConnectionString).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('outreach store cache', () => {
+  const list = () => {
+    const req = request('GET');
+    req.headers.set('x-ms-client-principal', Buffer.from(JSON.stringify({ userRoles: ['admin'] })).toString('base64'));
+    return registered.get('outreach-leads')!.handler(req, ctx);
+  };
+
+  it('builds the store once for two concurrent cold calls and reuses it', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    const results = await Promise.all([list(), list()]);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    expect((await list()).status).toBe(200);
+    expect(fromConnectionString.mock.calls.map((c) => c[1])).toEqual(['outreachleads', 'outreachactivities']);
+    expect(createTable).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets a rejected attempt so the next call retries', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    fromConnectionString.mockImplementationOnce(() => {
+      throw new Error('bad connection string');
+    });
+    expect((await list()).status).not.toBe(200);
+    expect((await list()).status).toBe(200);
+  });
+});
+
+describe('auth store cache', () => {
+  it('builds the store once across two calls', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    const token = () => {
+      const req = request('POST', 'grant_type=refresh_token&refresh_token=nope&client_id=kdc-' + 'a'.repeat(32));
+      req.headers.set('content-type', 'application/x-www-form-urlencoded');
+      return registered.get('oauth-token')!.handler(req, ctx);
+    };
+    expect((await token()).status).toBe(400);
+    expect((await token()).status).toBe(400);
+    expect(fromConnectionString.mock.calls.map((c) => c[1])).toEqual(['mcpauth']);
+    expect(createTable).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('outreach email sender', () => {
+  afterEach(() => {
+    vi.doUnmock('./lib/outreach/email.js');
+    vi.doUnmock('./lib/outreach/handlers.js');
+  });
+
+  it('turns a throwing sender setup into a rejected promise', async () => {
+    vi.doMock('./lib/outreach/email.js', async (importActual) => ({
+      ...(await importActual<typeof import('./lib/outreach/email.js')>()),
+      readEmailConfig: () => {
+        throw new Error('boom');
+      },
+    }));
+    vi.doMock('./lib/outreach/handlers.js', async (importActual) => {
+      const actual = await importActual<typeof import('./lib/outreach/handlers.js')>();
+      const probe: typeof actual.OUTREACH_HANDLERS.email.handler = (_req, _params, deps) =>
+        deps.getEmail!().then(
+          () => ({ status: 200 }),
+          () => ({ status: 418 }),
+        );
+      return { ...actual, OUTREACH_HANDLERS: { ...actual.OUTREACH_HANDLERS, email: { methods: ['POST'], handler: probe } } };
+    });
+    await load();
+    expect((await call('outreach-email')).status).toBe(418);
   });
 });

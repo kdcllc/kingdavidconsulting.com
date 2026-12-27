@@ -68,19 +68,19 @@ function setup(entries: WaitlistEntry[] = [makeEntry()], leads: Lead[] = []) {
   const rows = new Map(entries.map((e) => [e.id, e]));
   const waitlist = {
     upsertSignup: vi.fn<WaitlistStore['upsertSignup']>(),
-    list: vi.fn(async () => [...rows.values()]),
-    get: vi.fn(async (id: string) => rows.get(id) ?? null),
-    save: vi.fn(async (e: WaitlistEntry) => void rows.set(e.id, e)),
-    deleteEntry: vi.fn(async (id: string) => rows.delete(id)),
+    list: vi.fn(() => Promise.resolve([...rows.values()])),
+    get: vi.fn((id: string) => Promise.resolve(rows.get(id) ?? null)),
+    save: vi.fn((e: WaitlistEntry) => Promise.resolve(void rows.set(e.id, e))),
+    deleteEntry: vi.fn((id: string) => Promise.resolve(rows.delete(id))),
   } satisfies WaitlistStore;
   const outreach = {
-    listLeads: vi.fn(async () => [...leads]),
-    getLead: vi.fn(async (id: string) => leads.find((l) => l.id === id) ?? null),
-    createLead: vi.fn(async (input: LeadInput, now: string) => ({ ...input, id: 'new-lead', createdAt: now, updatedAt: now })),
+    listLeads: vi.fn(() => Promise.resolve([...leads])),
+    getLead: vi.fn((id: string) => Promise.resolve(leads.find((l) => l.id === id) ?? null)),
+    createLead: vi.fn((input: LeadInput, now: string) => Promise.resolve({ ...input, id: 'new-lead', createdAt: now, updatedAt: now })),
   };
   const deps = {
-    getWaitlist: vi.fn<WaitlistAdminDeps['getWaitlist']>(async () => waitlist),
-    getOutreach: vi.fn<WaitlistAdminDeps['getOutreach']>(async () => outreach as unknown as OutreachStore),
+    getWaitlist: vi.fn<WaitlistAdminDeps['getWaitlist']>(() => Promise.resolve(waitlist)),
+    getOutreach: vi.fn<WaitlistAdminDeps['getOutreach']>(() => Promise.resolve(outreach as unknown as OutreachStore)),
     now: () => NOW,
     log: vi.fn(),
   };

@@ -86,7 +86,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     },
     {
       question: 'How do retainers end?',
-      answer: `${termDetail('exit')} The Embedded Engineer (${embedded.startingPrice}) basis is ${embedded.duration}, and Advisory (${advisory.startingPrice}) is billed ${advisory.duration.toLowerCase()}. Teams can send us a message through the contact form to talk through terms.`,
+      answer: `${termDetail('exit')} The Embedded Engineer is ${embedded.startingPrice} (${embedded.duration}), and Advisory is ${advisory.startingPrice}, billed ${advisory.duration.toLowerCase()}. Teams can send us a message through the contact form to talk through terms.`,
     },
     {
       question: 'Who owns the work?',
@@ -154,8 +154,7 @@ export const faqsByPath: Record<string, Faq[]> = {
     },
     {
       question: 'What happens after we reply?',
-      answer:
-        'Teams get a short written recommendation on whether and how we can help, including a suggested first engagement and what it would cover. There is no pressure to proceed, and you can send us a message through the contact form whenever you are ready.',
+      answer: `${RESPONSE_PROMISE} Teams then have a short call with us to confirm fit and scope, followed by a written proposal with scope and price for the entry offer. Send us a message through the contact form to start.`,
     },
   ],
   '/azure-migration-modernization': [

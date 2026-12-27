@@ -139,8 +139,15 @@ describe('WaitlistPanel', () => {
       .mockResolvedValue({ entry: make({ id: 'a', name: 'Ann Old', promotedLeadId: 'l1' }), leadId: 'l1', created });
     await setup({ promoteEntry });
     const detail = open('Ann Old');
-    fireEvent.click(within(detail).getByRole('button', { name: 'Copy to outreach leads' }));
-    expect(await within(detail).findByText(message)).toBeInTheDocument();
+    const copy = within(detail).getByRole('button', { name: 'Copy to outreach leads' });
+    copy.focus();
+    fireEvent.click(copy);
+    const status = await within(detail).findByText(message);
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveAttribute('tabindex', '-1');
+    expect(status).toHaveFocus();
+    // Directly after the Save and Copy actions, ahead of Delete.
+    expect(status.previousElementSibling).toContainElement(copy);
     expect(promoteEntry).toHaveBeenCalledWith('a');
     expect(within(detail).getByRole('button', { name: 'In outreach leads' })).toBeDisabled();
   });
