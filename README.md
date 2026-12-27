@@ -21,7 +21,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 ```text
 kingdavidconsulting.com/
 ├── app/                        # React frontend
-│   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs, indexnow.mjs
+│   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs, indexnow.mjs, prerender-lib.mjs
 │   ├── e2e/                    # Playwright tests (local only)
 │   ├── src/
 │   │   ├── components/         # React components
@@ -170,8 +170,8 @@ In Chrome DevTools → Application → Service Workers:
 - Every indexable page has linked JSON-LD (`app/src/site/jsonLd.ts`): the Organization (`@id` `https://kingdavidconsulting.com/#organization`, `sameAs` GitHub, sales contact point), WebSite and WebPage nodes, plus Service, FAQ and breadcrumb nodes where they apply, and an OfferCatalog on `/pricing` priced from `app/src/content/offers.ts`.
 - `app/src/site/contentDates.ts` holds each indexable page's content date and markdown hash; the date feeds the sitemap `<lastmod>` and JSON-LD `dateModified`. When page text changes, `contentDates.test.ts` fails and prints the new hash: set `updated` to the change date and paste the hash into `sha256`.
 - `app/public/robots.txt` allows all crawlers, search/answer and training included (`*` and 16 named bots), disallows `/admin` and `/api/`, and sets `Content-Signal: search=yes, ai-input=yes, ai-train=yes`; `app/public/llms.txt` lists every page's markdown.
-- `staticwebapp.config.json` sends a `rel="canonical"` `Link` header pointing at the HTML page with each page's markdown, and `X-Robots-Tag: noindex` on `/llms-full.txt`, `/info.md`, `/info.txt`, `/info.json`, `/site.json` and `/sitemap.json`.
-- After a production deploy, the `Deploy` workflow runs `app/scripts/indexnow.mjs` to submit the sitemap URLs to IndexNow (public key: `app/public/indexnow-key.txt`). It is best effort and never fails the deploy; `--dry-run` prints the payload from a built `app/dist` without any network call.
+- `staticwebapp.config.json` sends a `rel="canonical"` `Link` header pointing at the HTML page with each page's markdown, and `X-Robots-Tag: noindex` on `/llms-full.txt`, `/info.md`, `/info.txt`, `/info.json`, `/site.json` and `/sitemap.json`, and on the `/sitemap` and `/info` rewrite aliases.
+- After a production deploy, the `Deploy` workflow runs `app/scripts/indexnow.mjs` to submit the sitemap URLs to IndexNow (public key: `app/public/indexnow-key.txt`). The script first waits until the live `/sitemap.xml` matches the built one, then checks the key file once. It is best effort and never fails the deploy; `--dry-run` prints the payload from a built `app/dist` without any network call.
 
 ### Individual Commands
 

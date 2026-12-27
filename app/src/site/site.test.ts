@@ -25,7 +25,7 @@ const jsonLdTypes = (doc: Document): string[] =>
   });
 
 const expectedTypes = (route: SiteRoute): string[] => {
-  const types = ['WebSite', 'Organization', 'ProfessionalService'];
+  const types = ['WebSite', 'Organization'];
   if (route.path === '/about') types.push('AboutPage');
   else if (route.path === '/contact') types.push('ContactPage');
   else types.push('WebPage');

@@ -49,7 +49,7 @@ describe('Hero', () => {
     expect(container.querySelector('section')).not.toBeNull();
     expect(container.querySelector('img.hero-logo')).toHaveAttribute('width', '823');
     expect(container.querySelector('img.hero-logo')).toHaveAttribute('height', '543');
-    expect(container.querySelector('img.hero-logo')).toHaveAttribute('fetchpriority', 'high');
+    expect(container.querySelector('img.hero-logo')).not.toHaveAttribute('fetchpriority');
   });
 
   it('has the exact H1, eyebrow, CTAs, capacity line and no stage chips or driver cards', () => {

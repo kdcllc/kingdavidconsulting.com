@@ -46,7 +46,6 @@ const BANNED_PHRASES = [
 // Exact lines every REQUIRED_BOTS group of robots.txt must carry, besides "Allow: /".
 const REQUIRED_ROBOTS_LINES = ['Disallow: /admin', 'Disallow: /api/', 'Content-Signal: search=yes, ai-input=yes, ai-train=yes'];
 const GITHUB_URL = 'https://github.com/kdcllc';
-const WEBPAGE_TYPES = ['WebPage', 'AboutPage', 'ContactPage'];
 const HERO_IMAGE = 'images/jerusalem-bg.webp';
 
 const findBanned = (text) => BANNED_PHRASES.find((phrase) => text.toLowerCase().includes(phrase.toLowerCase()));
@@ -104,6 +103,8 @@ async function main() {
   const { siteRoutes, CONTACT_STATUS_ROUTES, ADMIN_ROUTE, absoluteUrl, SITE_NAME, SITE_SHORT_NAME, SITE_ORIGIN, pageTitle } =
     await loadSite();
   check(siteRoutes.length > 0, 'siteRoutes is empty');
+  // Stable @id of a route's WebPage-family node, as built by pageId/absoluteUrl in src/site/jsonLd.ts and routes.ts
+  const pageIdFor = (route) => `${SITE_ORIGIN}${route.path === '/' ? '/' : route.path.replace(/\/$/, '')}#webpage`;
 
   // Route HTML
   const titles = [];
@@ -136,15 +137,28 @@ async function main() {
     }
 
     const orgId = `${SITE_ORIGIN}/#organization`;
-    const org = nodes.find((n) => n?.['@id'] === orgId && typesOf(n).includes('Organization'));
+    const org = nodes.find((n) => n?.['@id'] === orgId);
     check(org, `dist/${rel}: no Organization JSON-LD with @id ${orgId}`);
+    check(org['@type'] === 'Organization', `dist/${rel}: Organization JSON-LD @type ${JSON.stringify(org['@type'])} != "Organization"`);
     check(
       [org.sameAs].flat().some((url) => url === GITHUB_URL),
       `dist/${rel}: Organization JSON-LD sameAs lacks ${GITHUB_URL}`,
     );
-    const page = nodes.find((n) => typesOf(n).some((t) => WEBPAGE_TYPES.includes(t)));
-    check(page, `dist/${rel}: no WebPage JSON-LD`);
-    check(page.dateModified === route.updated, `dist/${rel}: JSON-LD dateModified "${page.dateModified}" != "${route.updated}"`);
+    const pageId = pageIdFor(route);
+    const page = nodes.find((n) => n?.['@id'] === pageId);
+    check(page, `dist/${rel}: no WebPage JSON-LD with @id ${pageId}`);
+    check(
+      typeof page['@type'] === 'string' && page['@type'].endsWith('Page'),
+      `dist/${rel}: JSON-LD ${pageId} @type ${JSON.stringify(page['@type'])} is not a page type`,
+    );
+    check(
+      typeof route.updated === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.updated),
+      `dist/${rel}: route ${route.path} updated "${route.updated}" is not a YYYY-MM-DD date`,
+    );
+    check(
+      typeof page.dateModified === 'string' && page.dateModified === route.updated,
+      `dist/${rel}: JSON-LD dateModified "${page.dateModified}" != "${route.updated}"`,
+    );
     for (const selector of ['meta[property="og:image:alt"]', 'meta[name="twitter:image:alt"]']) {
       check(doc.querySelector(selector)?.getAttribute('content')?.trim(), `dist/${rel}: missing or empty ${selector}`);
     }
@@ -159,6 +173,12 @@ async function main() {
         [catalog.itemListElement].flat().some((item) => typesOf(item).includes('Offer')),
         `dist/${rel}: OfferCatalog has no Offer`,
       );
+      for (const item of [catalog.itemListElement].flat()) {
+        for (const spec of [item?.priceSpecification].flat()) {
+          if (!typesOf(spec).includes('UnitPriceSpecification') || spec.unitText !== 'MONTH') continue;
+          check(spec.unitCode === 'MON', `dist/${rel}: monthly price of "${item.name}" has unitCode "${spec.unitCode}", expected "MON"`);
+        }
+      }
     }
     if (route.path === '/') {
       check(
@@ -328,7 +348,7 @@ async function main() {
   }
 
   console.log(
-    `verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots, Disallow, Content-Signal), OAuth metadata, Organization and dateModified JSON-LD, OfferCatalog, image alt, robots meta, hero preload, sitemap lastmod, IndexNow key, markdown canonical headers`,
+    `verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots, Disallow, Content-Signal), OAuth metadata, Organization and dateModified JSON-LD, OfferCatalog, MON unit code, image alt, robots meta, hero preload, sitemap lastmod, IndexNow key, markdown canonical headers`,
   );
 }
 

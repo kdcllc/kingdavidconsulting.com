@@ -54,11 +54,17 @@
     },
     {
       "route": "/sitemap",
-      "rewrite": "/sitemap.json"
+      "rewrite": "/sitemap.json",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     {
       "route": "/info",
-      "rewrite": "/info.json"
+      "rewrite": "/info.json",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     {
       "route": "/index.md",

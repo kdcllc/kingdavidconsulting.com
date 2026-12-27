@@ -10,14 +10,7 @@ const Hero = () => {
         <div className="hero-shell hero-shell--single">
           <div className="hero-content">
             <div className="hero-logo-panel">
-              <img
-                src="/images/logos/site-logo-large.png"
-                alt="King David Consulting LLC"
-                className="hero-logo"
-                width={823}
-                height={543}
-                fetchPriority="high"
-              />
+              <img src="/images/logos/site-logo-large.png" alt="King David Consulting LLC" className="hero-logo" width={823} height={543} />
             </div>
             <span className="hero-eyebrow">Forward-deployed engineering (FDE) for businesses and ministries</span>
             <h1 className="hero-title">Senior Azure and AI engineering, embedded with your team and shipping to production.</h1>

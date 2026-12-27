@@ -33,7 +33,7 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('JSON-LD for %s', (pa
   it('has one Organization with sameAs and a ContactPoint', () => {
     const org = ofType(route, 'Organization');
     expect(org['@id']).toBe(ORG_ID);
-    expect(org['@type']).toEqual(['Organization', 'ProfessionalService']);
+    expect(org['@type']).toBe('Organization');
     expect(org.sameAs).toEqual(['https://github.com/kdcllc']);
     expect(org.contactPoint).toEqual([
       {
@@ -142,8 +142,8 @@ describe('OfferCatalog', () => {
     { minPrice: 5000 },
     { minPrice: 3500 },
     { minPrice: 15000 },
-    { minPrice: 12000, unitText: 'MONTH' },
-    { minPrice: 3000, unitText: 'MONTH' },
+    { minPrice: 12000, unitText: 'MONTH', unitCode: 'MON' },
+    { minPrice: 3000, unitText: 'MONTH', unitCode: 'MON' },
   ];
 
   it('is emitted only on /pricing', () => {
