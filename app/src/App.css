@@ -254,11 +254,17 @@ section {
   height: 56px;
 }
 
-.nav-logo,
+.nav-logo {
+  display: block;
+  width: 38px;
+  height: auto;
+}
+
 .footer-logo {
   display: block;
   width: 38px;
   height: auto;
+  flex-shrink: 0;
 }
 
 .nav-brand-title {
@@ -1288,10 +1294,6 @@ a {
   flex-shrink: 0;
   width: 64px;
   height: 64px;
-}
-
-.footer-logo {
-  flex-shrink: 0;
 }
 
 .footer-brand h2 {

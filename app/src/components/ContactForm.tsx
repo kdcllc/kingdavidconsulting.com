@@ -194,7 +194,12 @@ const ContactForm = () => {
         data = null;
       }
       if (unmounted.current) return;
-      if (data?.ok === true) {
+      // HTTP 429 is authoritative whatever the body says; the body check covers other statuses.
+      if (response.status === 429 || (data?.ok === false && data.error === 'rate_limited')) {
+        setStatus('rate_limited');
+        setNewQuestion(true);
+        resetChallenge();
+      } else if (data?.ok === true) {
         setStatus('sent');
       } else if (data && data.ok === false && data.error === 'invalid' && hasKnownField(data.fields)) {
         const { fields } = data;
@@ -207,10 +212,6 @@ const ContactForm = () => {
           setNewQuestion(true);
           resetChallenge(true);
         } else focusFirstInvalid(fields);
-      } else if (data && data.ok === false && data.error === 'rate_limited') {
-        setStatus('rate_limited');
-        setNewQuestion(true);
-        resetChallenge();
       } else {
         setStatus('error');
         setNewQuestion(true);

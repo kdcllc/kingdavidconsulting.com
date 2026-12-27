@@ -317,6 +317,26 @@ describe('ContactForm', () => {
     expect(challengeMock).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    [
+      'a 429 with a non-JSON body',
+      429,
+      async () => {
+        throw new SyntaxError('bad');
+      },
+    ],
+    ['a 429 with a rate_limited body', 429, async () => ({ ok: false, error: 'rate_limited' })],
+    ['a 400 with a rate_limited body (fallback)', 400, async () => ({ ok: false, error: 'rate_limited' })],
+  ])('shows the rate-limit notice for %s', async (_name, status, json) => {
+    postMock.mockResolvedValue({ ok: false, status, json } as unknown as Response);
+    await readyForm();
+    fill();
+    answer('5');
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too many messages.*try again later/i);
+    expect(await screen.findByLabelText('Quick check: What is 2 + 4?')).toHaveValue('');
+  });
+
   it('shows a try-again alert without an email on a server error and refetches', async () => {
     postMock.mockResolvedValue(jsonResponse({ ok: false, error: 'server' }));
     await readyForm();
