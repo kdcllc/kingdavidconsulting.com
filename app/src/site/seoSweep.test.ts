@@ -68,13 +68,14 @@ describe('robots.txt section comments', () => {
   });
 });
 
-describe('IndexNow key poll', () => {
+describe('IndexNow sitemap poll and key check', () => {
   const KEY = 'b'.repeat(32);
+  const SITEMAP = '<urlset><url><loc>https://kingdavidconsulting.com/</loc></url></urlset>';
   let tmp: string;
 
   beforeAll(() => {
     tmp = mkdtempSync(join(tmpdir(), 'seo-sweep-'));
-    writeFileSync(join(tmp, 'sitemap.xml'), '<urlset><url><loc>https://kingdavidconsulting.com/</loc></url></urlset>');
+    writeFileSync(join(tmp, 'sitemap.xml'), SITEMAP);
     writeFileSync(join(tmp, 'indexnow-key.txt'), `${KEY}\n`);
     // Replaces fetch in the child process so the script cannot reach the network,
     // and resolves timers at once so a failing poll does not wait.
@@ -84,15 +85,17 @@ describe('IndexNow key poll', () => {
 import { syncBuiltinESMExports } from 'node:module';
 timers.setTimeout = async () => {};
 syncBuiltinESMExports();
-globalThis.fetch = async (url, init = {}) =>
-  init.method === 'POST' ? new Response(null, { status: 200 }) : new Response(${JSON.stringify(`${KEY}\n`)});
+globalThis.fetch = async (url, init = {}) => {
+  if (init.method === 'POST') return new Response(null, { status: 200 });
+  return new Response(url.endsWith('/sitemap.xml') ? ${JSON.stringify(`${SITEMAP}\n`)} : ${JSON.stringify(`${KEY}\n`)});
+};
 `,
     );
   });
 
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-  it('accepts a live key file that ends with a newline, as the shipped one does', () => {
+  it('accepts a live sitemap and a live key file that each end with a newline', () => {
     const { status, stdout } = spawnSync(
       process.execPath,
       ['--import', pathToFileURL(join(tmp, 'fake-network.mjs')).href, join(appDir, 'scripts/indexnow.mjs'), '--dist', tmp],

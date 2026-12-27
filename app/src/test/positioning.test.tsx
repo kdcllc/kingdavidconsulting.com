@@ -105,7 +105,7 @@ describe('positioning guards: files on disk (R3)', () => {
   const publicFiles = readdirSync(resolve(root, 'public'))
     .filter((f) => /\.(txt|md|json)$/.test(f))
     .map((f) => `public/${f}`);
-  const files = ['index.html', 'vite.config.ts', 'scripts/prerender.mjs', ...publicFiles];
+  const files = ['index.html', 'vite.config.ts', 'scripts/prerender.mjs', 'scripts/prerender-lib.mjs', ...publicFiles];
 
   it('finds the discovery files in app/public', () => {
     for (const f of [

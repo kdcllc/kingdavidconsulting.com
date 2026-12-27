@@ -52,6 +52,7 @@ describe('robots.txt', () => {
 
 interface SwaRoute {
   route: string;
+  rewrite?: string;
   headers?: Record<string, string>;
 }
 
@@ -86,6 +87,14 @@ describe('staticwebapp.config.json crawl headers', () => {
 
   it.each(NOINDEX)('%s is noindex', (route) => {
     expect(entries(route)).toEqual([{ route, headers: { 'X-Robots-Tag': 'noindex' } }]);
+  });
+
+  it('marks every rewrite alias of a noindex path as noindex', () => {
+    const aliases = config.routes.filter((r) => r.rewrite !== undefined && NOINDEX.includes(r.rewrite));
+    expect(aliases.length).toBeGreaterThanOrEqual(2);
+    for (const alias of aliases) {
+      expect(alias.headers?.['X-Robots-Tag'], alias.route).toBe('noindex');
+    }
   });
 
   it.each(['/llms.txt', '/robots.txt', '/sitemap.xml'])('%s gets no noindex header', (route) => {

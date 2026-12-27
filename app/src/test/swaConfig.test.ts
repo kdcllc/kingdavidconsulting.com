@@ -101,8 +101,8 @@ describe('staticwebapp.config.json public behavior unchanged', () => {
   });
 
   it('keeps the public rewrites and redirects', () => {
-    expect(find('/sitemap')).toEqual({ route: '/sitemap', rewrite: '/sitemap.json' });
-    expect(find('/info')).toEqual({ route: '/info', rewrite: '/info.json' });
+    expect(find('/sitemap')).toEqual({ route: '/sitemap', rewrite: '/sitemap.json', headers: { 'X-Robots-Tag': 'noindex' } });
+    expect(find('/info')).toEqual({ route: '/info', rewrite: '/info.json', headers: { 'X-Robots-Tag': 'noindex' } });
     expect(find('/case-studies')).toEqual({ route: '/case-studies', redirect: '/work', statusCode: 301 });
     const blogRedirects = config.routes.filter((r) => r.route.startsWith('/blog/'));
     expect(blogRedirects).toHaveLength(27);
@@ -135,7 +135,9 @@ describe('staticwebapp.config.json Claude connector sign-in', () => {
 
 describe('staticwebapp.config.json crawl header routes', () => {
   // Routes added for markdown canonicals and noindex discovery files (see src/site/crawlConfig.test.ts).
-  const headerOnly = config.routes.filter((r) => r.headers?.Link !== undefined || r.headers?.['X-Robots-Tag'] === 'noindex');
+  const headerOnly = config.routes.filter(
+    (r) => !r.rewrite && (r.headers?.Link !== undefined || r.headers?.['X-Robots-Tag'] === 'noindex'),
+  );
 
   it('only adds headers: no roles, redirects, rewrites or status codes', () => {
     expect(headerOnly.length).toBeGreaterThan(0);

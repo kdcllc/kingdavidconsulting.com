@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { renderToString } from 'react-dom/server';
@@ -16,6 +16,9 @@ import { AGENT_KIT_FORM_INTRO } from '../content/agentKit';
 import { SKILLS_REPO_URL } from '../content/company';
 import { defined } from '../test/defined';
 import WaitlistForm from './WaitlistForm';
+
+// The waits after a submit chain several awaits; the 1000 ms default is too tight on a loaded machine.
+configure({ asyncUtilTimeout: 3000 });
 
 const postMock = vi.fn();
 let issued = 0;
@@ -113,7 +116,8 @@ describe('WaitlistForm', () => {
     submit();
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('You’re on the list.');
-    expect(status).toHaveFocus();
+    // Focus moves in an effect, which can run after the status is already in the DOM.
+    await waitFor(() => expect(status).toHaveFocus());
     // Carries the scroll-margin-top rule; the offset itself is checked visually (jsdom has no layout).
     expect(status).toHaveClass('waitlist-form__sent');
     expect(screen.getByRole('link', { name: /install kdcllc\/skills for free/ })).toHaveAttribute('href', SKILLS_REPO_URL);
@@ -154,8 +158,8 @@ describe('WaitlistForm', () => {
     const user = userEvent.setup();
     await setup();
     fill();
-    // 1 s of the minimum age is left, so the edits below happen during the wait.
-    clock += CHALLENGE_LIMITS.minAgeMs + 250 - 1000;
+    // 2 s of the minimum age is left, so the edits below happen during the wait.
+    clock += CHALLENGE_LIMITS.minAgeMs + 250 - 2000;
     fireEvent.click(screen.getByRole('button', { name: 'Join the waitlist' }));
 
     for (const label of ['Name', 'Work email', WAITLIST_QUESTIONS.goal, /^Quick check/]) {
@@ -172,9 +176,9 @@ describe('WaitlistForm', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Ada Lovelace');
     expect(screen.getByLabelText(WAITLIST_QUESTIONS.goal)).toHaveValue('Ship faster.');
     expect(postMock).not.toHaveBeenCalled();
-    await screen.findByRole('status', undefined, { timeout: 3000 });
+    await screen.findByRole('status', undefined, { timeout: 4000 });
     expect(postMock).toHaveBeenCalledTimes(1);
-  });
+  }, 10_000);
 
   it('focuses a radio question when the server rejects it', async () => {
     postMock.mockResolvedValue(reply(400, { ok: false, error: 'invalid', fields: { orgType: 'invalid' } }));

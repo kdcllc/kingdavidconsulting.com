@@ -5,19 +5,19 @@
  */
 export const CONTENT_DATES: Record<string, { updated: string; sha256: string }> = {
   '/': {
-    updated: '2026-12-27',
+    updated: '2026-12-26',
     sha256: '7a69cb5e4ce8d33c8267aa8182aa155ccf8dc9b536b8c35219c32c687ab69215',
   },
   '/services': {
-    updated: '2026-12-27',
+    updated: '2026-12-12',
     sha256: 'a2da1cc7b42ebf5ed19a8343d296576955d01de4bba21fb846c172a71809cb9e',
   },
   '/pricing': {
-    updated: '2026-12-27',
+    updated: '2026-12-26',
     sha256: '8ff7c4e697dd562b85a8b1169173a346ad917967abe514cd9e9bd5b335828cae',
   },
   '/work': {
-    updated: '2026-12-27',
+    updated: '2026-12-26',
     sha256: '9721ed5f5d9df83b0ae07bd188ced01e2620a20f046b22ad40bd96951a5ee7db',
   },
   '/ai-strategy-roadmap': {
@@ -25,7 +25,7 @@ export const CONTENT_DATES: Record<string, { updated: string; sha256: string }> 
     sha256: 'a71e14910df90782e37bb934cf4b2621befad50aa162014a96241b3d4edb20c4',
   },
   '/about': {
-    updated: '2026-12-27',
+    updated: '2026-12-26',
     sha256: 'd2da67de60f0495dde99347c03c434d072d1b52fb03ece281282bd982e7a257d',
   },
   '/contact': {

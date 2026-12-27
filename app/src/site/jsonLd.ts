@@ -27,7 +27,7 @@ const homeDescription = (): string | undefined => siteRoutes.find((r) => r.path 
 
 const organizationJsonLd = () => ({
   '@context': CONTEXT,
-  '@type': ['Organization', 'ProfessionalService'],
+  '@type': 'Organization',
   '@id': ORG_ID,
   name: SITE_NAME,
   url: `${SITE_ORIGIN}/`,
@@ -91,7 +91,7 @@ const webPageJsonLd = (route: SiteRoute) => ({
   ...(route.kind === 'service' && { mainEntity: ref(pageId(route, 'service')) }),
 });
 
-// Service (not ProfessionalService): each page describes one offering of the one business,
+// Service rather than a business type: each page describes one offering of the one business,
 // and only Service carries serviceType and audience.
 const serviceJsonLd = (route: SiteRoute) => ({
   '@context': CONTEXT,
@@ -154,7 +154,7 @@ const offerJsonLd = (offer: Offer) => {
       '@type': 'UnitPriceSpecification',
       minPrice,
       priceCurrency: 'USD',
-      ...(monthly && { unitText: 'MONTH' }),
+      ...(monthly && { unitText: 'MONTH', unitCode: 'MON' }),
     },
   };
 };

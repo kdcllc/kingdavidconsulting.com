@@ -103,7 +103,7 @@ describe('positioning copy: discovery fields', () => {
     expect(route).toBeDefined();
     const org = jsonLdForRoute(route!).find((o) => {
       const type = (o as { '@type'?: unknown })['@type'];
-      return Array.isArray(type) && type.includes('Organization');
+      return Array.isArray(type) ? type.includes('Organization') : type === 'Organization';
     }) as { knowsAbout: string[] } | undefined;
     expect(org, 'Organization JSON-LD').toBeDefined();
     const about = org!.knowsAbout;
