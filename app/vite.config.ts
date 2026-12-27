@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { copyFileSync } from 'fs';
 import { resolve } from 'path';
+import { SITE_SHORT_NAME } from './src/site/routes.ts';
 
 // .test.ts files that need the DOM (matched by the jsdom project instead of node).
 const DOM_TEST_TS: string[] = ['src/site/generators.test.ts', 'src/site/site.test.ts'];
@@ -19,7 +20,7 @@ export default defineConfig(({ isSsrBuild }) => ({
           includeAssets: ['images/logos/*.png', 'robots.txt'],
           manifest: {
             name: 'King David Consulting LLC',
-            short_name: 'KDCLLC',
+            short_name: SITE_SHORT_NAME,
             description:
               'Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript.',
             theme_color: '#1e40af',

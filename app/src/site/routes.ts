@@ -1,8 +1,9 @@
-import { STATUS } from './contactContract';
+import { STATUS } from './contactContract.ts';
 import type { SiteRoute } from './types';
 
 export const SITE_ORIGIN = 'https://kingdavidconsulting.com';
 export const SITE_NAME = 'King David Consulting LLC';
+export const SITE_SHORT_NAME = 'KDCLLC';
 
 const markdownFor = (path: string) => (path === '/' ? '/index.md' : `${path}.md`);
 

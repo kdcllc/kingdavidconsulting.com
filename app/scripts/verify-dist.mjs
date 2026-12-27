@@ -89,7 +89,8 @@ async function loadSite() {
 }
 
 async function main() {
-  const { siteRoutes, CONTACT_STATUS_ROUTES, ADMIN_ROUTE, absoluteUrl, SITE_NAME, SITE_ORIGIN, pageTitle } = await loadSite();
+  const { siteRoutes, CONTACT_STATUS_ROUTES, ADMIN_ROUTE, absoluteUrl, SITE_NAME, SITE_SHORT_NAME, SITE_ORIGIN, pageTitle } =
+    await loadSite();
   check(siteRoutes.length > 0, 'siteRoutes is empty');
 
   // Route HTML
@@ -213,7 +214,7 @@ async function main() {
     fail('dist/manifest.webmanifest: invalid JSON');
   }
   check(manifest.name === SITE_NAME, `dist/manifest.webmanifest: name "${manifest.name}" != "${SITE_NAME}"`);
-  check(manifest.short_name === 'KDCLLC', `dist/manifest.webmanifest: short_name "${manifest.short_name}" != "KDCLLC"`);
+  check(manifest.short_name === SITE_SHORT_NAME, `dist/manifest.webmanifest: short_name "${manifest.short_name}" != "${SITE_SHORT_NAME}"`);
   const bannedInManifest = findBanned(String(manifest.description ?? ''));
   check(!bannedInManifest, `dist/manifest.webmanifest: description contains banned phrase "${bannedInManifest}"`);
 
