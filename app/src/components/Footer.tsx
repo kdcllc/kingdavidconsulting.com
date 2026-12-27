@@ -8,7 +8,15 @@ const Footer = () => {
       <div className="container footer-layout">
         <div className="footer-brand">
           <div className="footer-logo-wrap">
-            <img src="/images/logos/site-logo-small.png" alt="King David Consulting LLC" className="footer-logo" width="70" height="46" />
+            <img
+              src="/images/logos/site-logo-small.png"
+              alt="King David Consulting LLC"
+              className="footer-logo"
+              width="70"
+              height="46"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
           <div>
             <h2>King David Consulting LLC</h2>

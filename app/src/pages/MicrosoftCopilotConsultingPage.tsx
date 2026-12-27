@@ -122,12 +122,12 @@ export const MicrosoftCopilotConsultingPage = () => (
     </PageSection>
     <PageSection
       kicker="Related"
-      title="Related service"
+      title="Related services"
       description="Copilot works best alongside purpose-built automation where a task needs more than a prompt."
     >
       <p className="section-description">
         Explore <Link to="/ai-agent-development-azure">Azure AI agent development</Link> for workflows that need tools, guardrails, and
-        human review.
+        human review. Churches and nonprofits can see <Link to="/for-ministries">technology consulting for ministries</Link>.
       </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/microsoft-copilot-consulting']} />

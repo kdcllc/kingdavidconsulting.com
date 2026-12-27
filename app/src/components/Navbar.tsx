@@ -129,7 +129,7 @@ const Navbar = ({ scrolled }: NavbarProps) => {
         <div className="nav-brand">
           <Link to="/" className="nav-brand-link" aria-label="King David Consulting LLC home" onClick={closeMenu}>
             <div className="nav-logo-wrap">
-              <img src="/images/logos/site-logo-small.png" alt="King David Consulting LLC" className="nav-logo" />
+              <img src="/images/logos/site-logo-small.png" alt="King David Consulting LLC" className="nav-logo" width="70" height="46" />
             </div>
             <div>
               <span className="nav-brand-title">King David Consulting LLC</span>

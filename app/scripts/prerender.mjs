@@ -51,7 +51,6 @@ try {
       .replace(HEAD_BLOCK, () => `<!--head:start-->\n${renderHeadTags(route)}\n<!--head:end-->`)
       .replace(ROOT_DIV, () => `<div id="root">${html}</div>`);
 
-  const lastmod = new Date().toISOString().slice(0, 10);
   const markdownDocs = [];
 
   for (const route of siteRoutes) {
@@ -108,7 +107,7 @@ try {
   }
   await writeFile(path.join(dist, '404.html'), compose(NOT_FOUND_ROUTE, notFoundHtml));
 
-  await writeFile(path.join(dist, 'sitemap.xml'), renderSitemapXml(siteRoutes, lastmod));
+  await writeFile(path.join(dist, 'sitemap.xml'), renderSitemapXml(siteRoutes));
 
   const header = `# ${SITE_NAME}\n\n> Senior Azure and AI engineers who embed with your team and ship production systems in .NET, Python, Rust and TypeScript. Full text of every public page follows, one section per page, in site order.\n\nSite: ${SITE_ORIGIN}/\n`;
   await writeFile(path.join(dist, 'llms-full.txt'), `${header}\n---\n\n${markdownDocs.join('\n---\n\n')}`);

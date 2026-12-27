@@ -14,7 +14,7 @@ const solutionPaths = [
   '/azure-cost-optimization',
 ];
 
-const sitemap = renderSitemapXml(siteRoutes, '2026-01-01');
+const sitemap = renderSitemapXml(siteRoutes);
 
 describe('Services solution discoverability', () => {
   it('renders each canonical solution link and publishes it in the generated sitemap', () => {

@@ -2,56 +2,28 @@
 # AI-friendly summary of this site: https://kingdavidconsulting.com/llms.txt
 
 User-agent: *
-Allow: /
-
 # Search and answer agents
 User-agent: OAI-SearchBot
-Allow: /
-
 User-agent: ChatGPT-User
-Allow: /
-
 User-agent: PerplexityBot
-Allow: /
-
 User-agent: Perplexity-User
-Allow: /
-
 User-agent: Claude-SearchBot
-Allow: /
-
 User-agent: Claude-User
-Allow: /
-
 User-agent: Bingbot
-Allow: /
-
 User-agent: Googlebot
-Allow: /
-
 User-agent: DuckAssistBot
-Allow: /
-
 User-agent: Applebot
-Allow: /
-
 # Training crawlers
 User-agent: GPTBot
-Allow: /
-
 User-agent: ClaudeBot
-Allow: /
-
 User-agent: Google-Extended
-Allow: /
-
 User-agent: Applebot-Extended
-Allow: /
-
 User-agent: CCBot
-Allow: /
-
 User-agent: meta-externalagent
+# Every crawler is welcome, training included; admin and API paths are off limits
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
+Disallow: /admin
+Disallow: /api/
 
 Sitemap: https://kingdavidconsulting.com/sitemap.xml

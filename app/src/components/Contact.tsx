@@ -26,7 +26,17 @@ const Contact = ({ embed = false }: ContactProps) => (
           <ContactForm />
         </div>
         <aside className="contact-panel contact-panel--info">
-          {embed && <img src="/images/contact-accent.webp" alt="" className="contact-accent" width={1200} height={900} decoding="async" />}
+          {embed && (
+            <img
+              src="/images/contact-accent.webp"
+              alt=""
+              className="contact-accent"
+              width={1200}
+              height={900}
+              loading="lazy"
+              decoding="async"
+            />
+          )}
           <h3>What happens next</h3>
           <ol className="contact-steps">
             {nextSteps.map((step) => (

@@ -453,7 +453,7 @@ section {
   margin-top: 0;
   background:
     linear-gradient(135deg, rgba(60, 47, 42, 0.9) 0%, rgba(110, 91, 81, 0.82) 60%, rgba(60, 47, 42, 0.92) 100%),
-    url('/images/jerusalem-bg.jpg') center/cover no-repeat;
+    url('/images/jerusalem-bg.webp') center/cover no-repeat;
   color: var(--text-light);
 }
 

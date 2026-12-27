@@ -35,6 +35,11 @@
     <meta data-route-head="" property="og:site_name" content="King David Consulting LLC" />
     <meta data-route-head="" property="og:locale" content="en_US" />
     <meta data-route-head="" property="og:image" content="https://kingdavidconsulting.com/images/og-default.png" />
+    <meta
+      data-route-head=""
+      property="og:image:alt"
+      content="King David Consulting LLC crown logo beside sunlit Jerusalem stone arches, a walled citadel and gold circuit lines"
+    />
     <meta data-route-head="" property="og:image:width" content="1200" />
     <meta data-route-head="" property="og:image:height" content="630" />
     <meta data-route-head="" name="twitter:card" content="summary_large_image" />
@@ -45,14 +50,149 @@
       content="Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over."
     />
     <meta data-route-head="" name="twitter:image" content="https://kingdavidconsulting.com/images/og-default.png" />
-    <meta data-route-head="" name="robots" content="index, follow" />
+    <meta
+      data-route-head=""
+      name="twitter:image:alt"
+      content="King David Consulting LLC crown logo beside sunlit Jerusalem stone arches, a walled citadel and gold circuit lines"
+    />
+    <meta data-route-head="" name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link data-route-head="" rel="alternate" type="text/markdown" href="/index.md" />
+    <link data-route-head="" rel="preload" as="image" href="/images/jerusalem-bg.webp" type="image/webp" fetchpriority="high" />
     <script data-route-head="" type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
+        "@id": "https://kingdavidconsulting.com/#website",
         "name": "King David Consulting LLC",
-        "url": "https://kingdavidconsulting.com/"
+        "url": "https://kingdavidconsulting.com/",
+        "inLanguage": "en-US",
+        "publisher": {
+          "@id": "https://kingdavidconsulting.com/#organization"
+        }
+      }
+    </script>
+    <script data-route-head="" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": ["Organization", "ProfessionalService"],
+        "@id": "https://kingdavidconsulting.com/#organization",
+        "name": "King David Consulting LLC",
+        "url": "https://kingdavidconsulting.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://kingdavidconsulting.com/images/logos/site-logo-large.png",
+          "width": 823,
+          "height": 543
+        },
+        "description": "Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.",
+        "areaServed": "Worldwide",
+        "sameAs": ["https://github.com/kdcllc"],
+        "contactPoint": [
+          {
+            "@type": "ContactPoint",
+            "contactType": "sales",
+            "url": "https://kingdavidconsulting.com/contact",
+            "availableLanguage": ["English"],
+            "areaServed": "Worldwide"
+          }
+        ],
+        "knowsAbout": [
+          "Forward-deployed engineering",
+          "AI strategy",
+          "Agentic AI",
+          "Microsoft Azure",
+          ".NET modernization",
+          "Microsoft Copilot",
+          "Azure cost optimization",
+          "Python",
+          "Rust",
+          "TypeScript"
+        ]
+      }
+    </script>
+    <script data-route-head="" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": "https://kingdavidconsulting.com/#webpage",
+        "url": "https://kingdavidconsulting.com/",
+        "name": "Forward-Deployed AI Engineers | King David Consulting LLC",
+        "description": "Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.",
+        "inLanguage": "en-US",
+        "isPartOf": {
+          "@id": "https://kingdavidconsulting.com/#website"
+        },
+        "publisher": {
+          "@id": "https://kingdavidconsulting.com/#organization"
+        },
+        "dateModified": "2026-12-27",
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://kingdavidconsulting.com/images/og-default.png",
+          "width": 1200,
+          "height": 630
+        },
+        "about": {
+          "@id": "https://kingdavidconsulting.com/#organization"
+        }
+      }
+    </script>
+    <script data-route-head="" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": "https://kingdavidconsulting.com/#faq",
+        "name": "Forward-Deployed AI Engineers | King David Consulting LLC",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What does \"forward-deployed engineering\" (FDE) mean here?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It means senior engineers work inside your repos, standups and Azure tenant, build and deploy, then hand everything over. We do this for businesses and for ministries and faith-based nonprofits. Leaders who want shipped systems rather than slideware can send us a message through the contact form."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if the engineer is unavailable?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You own the repos, runbooks and architecture decision records, and every engagement ends with a handover session, so your team is never stuck waiting on us. Send us a message through the contact form if you want to talk through continuity for your team."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does it cost to start?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Teams can start with the Diagnostic Sprint (from $4,500, 2 weeks) or a Production Pilot (from $15,000, 4–6 weeks). The pricing page shows what changes the price."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will we be locked in to a vendor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. We are vendor-neutral and do not resell licenses or take vendor referral fees, and your team owns the code, IP and documentation once invoices are paid. Send us a message through the contact form if procurement needs more detail."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do ministries and nonprofits get a rate?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. 20% off every engagement for registered 501(c)(3) ministries and nonprofits. Ministries and nonprofits can send us a message through the contact form, and we also check which Microsoft nonprofit grants and discounts you qualify for."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will the engineers on the first call be the ones who build?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We take a small number of engagements at a time, so the engineers you meet are the engineers who build. Teams can send us a message through the contact form to start. We reply within one business day."
+            }
+          }
+        ]
       }
     </script>
     <!--head:end-->
