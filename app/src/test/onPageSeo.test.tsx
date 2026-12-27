@@ -47,9 +47,22 @@ const webpSize = (data: Buffer): [number, number] | undefined => {
   return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
 };
 
+/** `xml` from its root element on: skips the BOM, whitespace, `<?…?>`, comments and DOCTYPE in linear time. */
+const skipProlog = (xml: string): string | undefined => {
+  let rest = xml.trimStart(); // trimStart() also drops a BOM
+  for (;;) {
+    const open = /^(?:<\?|<!--|<!DOCTYPE)/i.exec(rest)?.[0];
+    if (!open) return rest;
+    const close = open === '<?' ? '?>' : open === '<!--' ? '-->' : '>';
+    const end = rest.indexOf(close, open.length);
+    if (end < 0) return undefined;
+    rest = rest.slice(end + close.length).trimStart();
+  }
+};
+
 /** Root `<svg>` width and height attributes (unitless or px), else the viewBox size. */
 const svgSize = (data: Buffer): [number, number] | undefined => {
-  const root = /^\uFEFF?\s*(?:(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>)\s*)*<svg\b([^>]*)>/i.exec(data.toString('utf8'))?.[1];
+  const root = /^<svg\b([^>]*)>/i.exec(skipProlog(data.toString('utf8')) ?? '')?.[1];
   if (root === undefined) return undefined;
   const attr = (name: string) => new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`).exec(root)?.[1]?.trim() ?? '';
   const length = (name: string) => Number(/^(\d*\.?\d+)(?:px)?$/.exec(attr(name))?.[1]);
@@ -147,12 +160,27 @@ describe('pixelSize', () => {
     ],
     ['GIF', bytes(10, [0, 'GIF89a'], [6, [44, 1, 200, 0]]), [300, 200]],
     ['SVG with a viewBox only', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"></svg>'), [300, 200]],
+    [
+      'SVG with a full prolog',
+      Buffer.from('\uFEFF<?xml version="1.0"?>\n<!-- logo -->\n<!doctype svg>\n<svg width="300px" height="200"></svg>'),
+      [300, 200],
+    ],
   ])('reads a %s header', (_format, data, size) => {
     expect(imageSize(data, '/x')).toEqual(size);
   });
 
   it('throws on an unknown format', () => {
     expect(() => imageSize(Buffer.from('unknown-data'), '/x.bin')).toThrow('unsupported image format: /x.bin');
+  });
+
+  it.each([
+    ['comment', '<!--', '--><!--'],
+    ['processing instruction', '<?', '?><?'],
+  ])('rejects a repeated %s prolog with no <svg in linear time', (_construct, head, unit) => {
+    const data = Buffer.from(head + unit.repeat(50_000));
+    const start = performance.now();
+    expect(() => imageSize(data, '/x.svg')).toThrow('unsupported image format: /x.svg');
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });
 
