@@ -126,12 +126,13 @@ export const AIAgentDevelopmentAzurePage = () => (
     </PageSection>
     <PageSection
       kicker="Related"
-      title="Related service"
+      title="Related services"
       description="Agents and assistants solve different problems, and many teams need both."
     >
       <p className="section-description">
         Compare with <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for rollouts built on Microsoft 365
-        Copilot.
+        Copilot. If the agent has to work with an older application, see <Link to="/dotnet-modernization">.NET modernization services</Link>
+        .
       </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/ai-agent-development-azure']} />

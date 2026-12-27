@@ -21,7 +21,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 ```text
 kingdavidconsulting.com/
 ├── app/                        # React frontend
-│   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs
+│   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs, indexnow.mjs
 │   ├── e2e/                    # Playwright tests (local only)
 │   ├── src/
 │   │   ├── components/         # React components
@@ -166,8 +166,12 @@ In Chrome DevTools → Application → Service Workers:
 ### SEO and AI Discovery
 
 - `npm run build` runs `tsc -b && vite build && node scripts/prerender.mjs`, producing static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the noindex admin shell `dist/admin/index.html` (not in the sitemap, llms files or markdown), `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
-- The route registry (`app/src/site/routes.ts`) is the single source of SEO metadata; one `RouteHead` keeps the head in sync on client navigation, and each route has JSON-LD.
-- `app/public/robots.txt` allows all search/answer and training crawlers (16 named bots); `app/public/llms.txt` lists every page's markdown.
+- The route registry (`app/src/site/routes.ts`) is the single source of SEO metadata; one `RouteHead` keeps the head in sync on client navigation. Every page carries `og:image:alt`/`twitter:image:alt`; indexable pages add robots `max-snippet`/`max-image-preview`/`max-video-preview` directives, and noindex pages keep `noindex, follow`.
+- Every indexable page has linked JSON-LD (`app/src/site/jsonLd.ts`): the Organization (`@id` `https://kingdavidconsulting.com/#organization`, `sameAs` GitHub, sales contact point), WebSite and WebPage nodes, plus Service, FAQ and breadcrumb nodes where they apply, and an OfferCatalog on `/pricing` priced from `app/src/content/offers.ts`.
+- `app/src/site/contentDates.ts` holds each indexable page's content date and markdown hash; the date feeds the sitemap `<lastmod>` and JSON-LD `dateModified`. When page text changes, `contentDates.test.ts` fails and prints the new hash: set `updated` to the change date and paste the hash into `sha256`.
+- `app/public/robots.txt` allows all crawlers, search/answer and training included (`*` and 16 named bots), disallows `/admin` and `/api/`, and sets `Content-Signal: search=yes, ai-input=yes, ai-train=yes`; `app/public/llms.txt` lists every page's markdown.
+- `staticwebapp.config.json` sends a `rel="canonical"` `Link` header pointing at the HTML page with each page's markdown, and `X-Robots-Tag: noindex` on `/llms-full.txt`, `/info.md`, `/info.txt`, `/info.json`, `/site.json` and `/sitemap.json`.
+- After a production deploy, the `Deploy` workflow runs `app/scripts/indexnow.mjs` to submit the sitemap URLs to IndexNow (public key: `app/public/indexnow-key.txt`). It is best effort and never fails the deploy; `--dry-run` prints the payload from a built `app/dist` without any network call.
 
 ### Individual Commands
 
@@ -364,10 +368,10 @@ Edit CSS variables in [app/src/App.css](app/src/App.css):
 
 ```css
 :root {
-  --primary-color: #3c2f2a;   /* Deep brown */
+  --primary-color: #3c2f2a; /* Deep brown */
   --secondary-color: #6e5b51; /* Lighter brown */
-  --accent-color: #c7a66a;    /* Warm gold */
-  --bg-light: #fbf1d7;        /* Cream background */
+  --accent-color: #c7a66a; /* Warm gold */
+  --bg-light: #fbf1d7; /* Cream background */
 }
 ```
 
@@ -389,7 +393,7 @@ Place files in `app/public/images/`:
 - `logos/site-logo-large.png` - Hero section
 - `logos/icon*.png` - Favicons
 - `logos/icon192x192.png`, `logos/icon512x512.png` - PWA install icons
-- `jerusalem-bg.jpg` - Hero background
+- `jerusalem-bg.webp` - Hero background
 
 ## 🔐 Security & Configuration
 

@@ -31,6 +31,7 @@ describe('RouteHead', () => {
     expect(document.title).toBe(pageTitle(route));
     expect(meta('meta[name="description"]')).toBe(route.description);
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(absoluteUrl('/about'));
+    expect(meta('meta[name="robots"]')).toBe('index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1');
   });
 
   it('updates tags on navigation and removes stale managed tags', () => {

@@ -25,11 +25,14 @@ const jsonLdTypes = (doc: Document): string[] =>
   });
 
 const expectedTypes = (route: SiteRoute): string[] => {
-  const types: string[] = [];
-  if (route.kind === 'home') types.push('WebSite', 'Organization', 'ProfessionalService');
+  const types = ['WebSite', 'Organization', 'ProfessionalService'];
+  if (route.path === '/about') types.push('AboutPage');
+  else if (route.path === '/contact') types.push('ContactPage');
+  else types.push('WebPage');
   if (route.kind === 'service') types.push('Service');
   if ((faqsByPath[route.path]?.length ?? 0) >= 1) types.push('FAQPage');
   if (route.path !== '/') types.push('BreadcrumbList');
+  if (route.path === '/pricing') types.push('OfferCatalog');
   return types;
 };
 
@@ -97,7 +100,9 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('head tags for %s', (
     expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toMatch(
       /^https:\/\/kingdavidconsulting\.com\/.+\.png$/,
     );
-    expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+      'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1',
+    );
   });
 
   it('has og:site_name, og:locale, image size and twitter mirrors of og', () => {
@@ -157,7 +162,7 @@ describe('NOT_FOUND_ROUTE', () => {
 describe('CONTACT_STATUS_ROUTES', () => {
   it('holds the noindex thank-you and error routes outside siteRoutes and the sitemap', () => {
     expect(CONTACT_STATUS_ROUTES.map((r) => r.path)).toEqual(['/contact/thank-you', '/contact/error']);
-    const sitemap = renderSitemapXml(siteRoutes, '2026-01-01');
+    const sitemap = renderSitemapXml(siteRoutes);
     for (const r of CONTACT_STATUS_ROUTES) {
       expect(r.noindex).toBe(true);
       expect(r.kind).toBe('contact');

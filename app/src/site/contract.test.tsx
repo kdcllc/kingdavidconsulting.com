@@ -58,7 +58,7 @@ describe('renderHeadTags (AC2)', () => {
     expect(html).toContain(pageTitle(getRoute('/microsoft-copilot-consulting')!));
     expect(html).toContain('FAQPage');
     expect(html).toContain('BreadcrumbList');
-    expect(html).toContain('index, follow');
+    expect(html).toContain('<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"');
     expect(html).toContain('/microsoft-copilot-consulting.md');
     expect(html).toContain('data-route-head=""');
   });

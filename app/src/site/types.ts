@@ -13,6 +13,8 @@ type BaseRoute = {
   breadcrumb: string;
   sitemap: { priority: number; changefreq: 'weekly' | 'monthly' | 'yearly' };
   markdownPath: string;
+  /** Content date, `YYYY-MM-DD`; drives sitemap `<lastmod>` and JSON-LD `dateModified`. */
+  updated: string;
   /** Default false. */
   noindex?: boolean;
 };

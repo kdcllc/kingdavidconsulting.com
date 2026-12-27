@@ -114,10 +114,11 @@ export const DotnetModernizationPage = () => (
     >
       <OfferCallout offerId="diagnostic-sprint" />
     </PageSection>
-    <PageSection kicker="Related" title="Related service">
+    <PageSection kicker="Related" title="Related services">
       <p className="section-description">
         See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for landing zone, governance and migration
-        sequencing support.
+        sequencing support. If running costs are the concern after the move, see{' '}
+        <Link to="/azure-cost-optimization">Azure cost optimization</Link>.
       </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/dotnet-modernization']} />

@@ -1,4 +1,5 @@
 import { STATUS } from './contactContract.ts';
+import { CONTENT_DATES } from './contentDates.ts';
 import type { SiteRoute } from './types';
 
 export const SITE_ORIGIN = 'https://kingdavidconsulting.com';
@@ -11,8 +12,17 @@ type RouteInput = SiteRoute extends infer R ? (R extends SiteRoute ? Omit<R, 'ma
 
 const route = (input: RouteInput): SiteRoute => ({ ...input, markdownPath: markdownFor(input.path) });
 
+type IndexedRouteInput = RouteInput extends infer R ? (R extends RouteInput ? Omit<R, 'updated'> : never) : never;
+
+/** An indexable route: its `updated` date comes from CONTENT_DATES. */
+const indexed = (input: IndexedRouteInput): SiteRoute => {
+  const entry = CONTENT_DATES[input.path];
+  if (!entry) throw new Error(`routes: no CONTENT_DATES entry for ${input.path}; add it to site/contentDates.ts`);
+  return route({ ...input, updated: entry.updated });
+};
+
 export const siteRoutes: SiteRoute[] = [
-  route({
+  indexed({
     path: '/',
     title: 'Forward-Deployed AI Engineers | King David Consulting LLC',
     description:
@@ -21,7 +31,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 1.0, changefreq: 'weekly' },
     kind: 'home',
   }),
-  route({
+  indexed({
     path: '/services',
     title: 'FDE Services for Azure & AI',
     description:
@@ -30,7 +40,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 0.9, changefreq: 'monthly' },
     kind: 'info',
   }),
-  route({
+  indexed({
     path: '/pricing',
     title: 'Pricing and Engagement Terms',
     description:
@@ -39,7 +49,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 0.8, changefreq: 'monthly' },
     kind: 'info',
   }),
-  route({
+  indexed({
     path: '/work',
     title: 'Work and Open-Source Proof',
     description:
@@ -48,7 +58,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 0.8, changefreq: 'monthly' },
     kind: 'info',
   }),
-  route({
+  indexed({
     path: '/ai-strategy-roadmap',
     title: 'AI Strategy Roadmap in 5 Stages',
     description:
@@ -57,7 +67,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 0.8, changefreq: 'monthly' },
     kind: 'roadmap',
   }),
-  route({
+  indexed({
     path: '/about',
     title: 'About Our Practice',
     description:
@@ -66,7 +76,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 0.6, changefreq: 'yearly' },
     kind: 'info',
   }),
-  route({
+  indexed({
     path: '/contact',
     title: 'Contact Us About Your Project',
     description:
@@ -75,7 +85,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 0.8, changefreq: 'yearly' },
     kind: 'contact',
   }),
-  route({
+  indexed({
     path: '/azure-migration-modernization',
     title: 'Azure Migration & Modernization',
     description:
@@ -86,7 +96,7 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'service',
     serviceName: 'Azure Migration and Modernization',
   }),
-  route({
+  indexed({
     path: '/microsoft-copilot-consulting',
     title: 'Copilot Readiness Consulting',
     description:
@@ -97,7 +107,7 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'service',
     serviceName: 'Microsoft Copilot Consulting',
   }),
-  route({
+  indexed({
     path: '/ai-agent-development-azure',
     title: 'Azure AI Agent Development',
     description:
@@ -109,7 +119,7 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'service',
     serviceName: 'Azure AI Agent Development',
   }),
-  route({
+  indexed({
     path: '/dotnet-modernization',
     title: '.NET Modernization Services',
     description:
@@ -120,7 +130,7 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'service',
     serviceName: '.NET Modernization Services',
   }),
-  route({
+  indexed({
     path: '/for-ministries',
     title: 'Church and Ministry Technology',
     description:
@@ -132,7 +142,7 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'service',
     serviceName: 'Technology Consulting for Ministries',
   }),
-  route({
+  indexed({
     path: '/azure-cost-optimization',
     title: 'Azure Cost Optimization',
     description:
@@ -143,7 +153,7 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'service',
     serviceName: 'Azure Cost Optimization',
   }),
-  route({
+  indexed({
     path: '/agent-kit',
     title: 'Agent Kit Adoption for Teams',
     description:
@@ -152,7 +162,7 @@ export const siteRoutes: SiteRoute[] = [
     sitemap: { priority: 0.8, changefreq: 'monthly' },
     kind: 'info',
   }),
-  route({
+  indexed({
     path: '/privacy',
     title: 'Privacy Notice',
     description:
@@ -171,6 +181,7 @@ export const NOT_FOUND_ROUTE: SiteRoute = route({
   sitemap: { priority: 0, changefreq: 'yearly' },
   kind: 'info',
   noindex: true,
+  updated: '2026-12-26',
 });
 
 /** Prerendered, noindex pages the contact API redirects to. Deliberately outside siteRoutes. */
@@ -183,6 +194,7 @@ export const CONTACT_STATUS_ROUTES: SiteRoute[] = [
     sitemap: { priority: 0, changefreq: 'yearly' },
     kind: 'contact',
     noindex: true,
+    updated: '2026-12-21',
   }),
   route({
     path: STATUS.error.path,
@@ -192,6 +204,7 @@ export const CONTACT_STATUS_ROUTES: SiteRoute[] = [
     sitemap: { priority: 0, changefreq: 'yearly' },
     kind: 'contact',
     noindex: true,
+    updated: '2026-12-21',
   }),
 ];
 
@@ -207,6 +220,7 @@ export const ADMIN_ROUTE: SiteRoute = route({
   sitemap: { priority: 0, changefreq: 'yearly' },
   kind: 'info',
   noindex: true,
+  updated: '2026-12-26',
 });
 
 /** True for `/admin`, `/admin/` and `/admin/...`; false for look-alikes such as `/administrator`. */

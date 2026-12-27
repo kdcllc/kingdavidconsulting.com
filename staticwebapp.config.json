@@ -61,6 +61,132 @@
       "rewrite": "/info.json"
     },
     {
+      "route": "/index.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/services.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/services>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/pricing.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/pricing>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/work.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/work>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/ai-strategy-roadmap.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/ai-strategy-roadmap>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/about.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/about>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/contact.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/contact>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/azure-migration-modernization.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/azure-migration-modernization>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/microsoft-copilot-consulting.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/microsoft-copilot-consulting>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/ai-agent-development-azure.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/ai-agent-development-azure>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/dotnet-modernization.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/dotnet-modernization>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/for-ministries.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/for-ministries>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/azure-cost-optimization.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/azure-cost-optimization>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/agent-kit.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/agent-kit>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/privacy.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/privacy>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/llms-full.txt",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "route": "/info.md",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "route": "/info.txt",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "route": "/info.json",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "route": "/site.json",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "route": "/sitemap.json",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
       "route": "/azure-consulting-north-carolina",
       "redirect": "/azure-migration-modernization",
       "statusCode": 301

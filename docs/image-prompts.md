@@ -5,18 +5,18 @@ Works with Midjourney, DALL·E / GPT-image, Ideogram, Flux, or Stable Diffusion.
 
 ## Status (2026-12-05)
 
-| Image | Status |
-|---|---|
-| `og-default.png` | In use as `og:image` / `twitter:image`, with the crown logo composited on the left |
-| `roadmap-path.webp` | In use on `/ai-strategy-roadmap`, below the hero |
-| `services/ai-agent-development-azure.webp` | In use (`PageHero image`) |
-| `services/microsoft-copilot-consulting.webp` | In use (`PageHero image`) |
-| `services/dotnet-modernization.webp` | In use (`PageHero image`) |
-| `services/azure-migration-modernization.webp` | In use (`PageHero image`) |
-| `hero-home.webp` | Not used. The home hero keeps the original `jerusalem-bg.jpg` |
-| `services/azure-cost-optimization.webp` | In use (`PageHero image`) |
-| `services/for-ministries.webp` | In use (`PageHero image`) |
-| `contact-accent.webp` | In use on `/contact`, top of the "What happens next?" panel (decorative) |
+| Image                                         | Status                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `og-default.png`                              | In use as `og:image` / `twitter:image`, with the crown logo composited on the left |
+| `roadmap-path.webp`                           | In use on `/ai-strategy-roadmap`, below the hero                                   |
+| `services/ai-agent-development-azure.webp`    | In use (`PageHero image`)                                                          |
+| `services/microsoft-copilot-consulting.webp`  | In use (`PageHero image`)                                                          |
+| `services/dotnet-modernization.webp`          | In use (`PageHero image`)                                                          |
+| `services/azure-migration-modernization.webp` | In use (`PageHero image`)                                                          |
+| `hero-home.webp`                              | Not used. The home hero uses `jerusalem-bg.webp`, converted from the original JPEG |
+| `services/azure-cost-optimization.webp`       | In use (`PageHero image`)                                                          |
+| `services/for-ministries.webp`                | In use (`PageHero image`)                                                          |
+| `contact-accent.webp`                         | In use on `/contact`, top of the "What happens next?" panel (decorative)           |
 
 To add a service banner, pass `image="/images/services/<slug>.webp"` to `PageHero`.
 New page illustrations should also be added to `globIgnores` in `app/vite.config.ts`
@@ -34,11 +34,11 @@ so the service worker does not precache them for every visitor.
 
 ## Brand reference
 
-| Token | Hex | Use in prompt as |
-|---|---|---|
-| primary | `#3c2f2a` | deep espresso brown |
-| secondary | `#6e5b51` | warm taupe |
-| accent | `#c7a66a` | muted antique gold |
+| Token      | Hex                   | Use in prompt as     |
+| ---------- | --------------------- | -------------------- |
+| primary    | `#3c2f2a`             | deep espresso brown  |
+| secondary  | `#6e5b51`             | warm taupe           |
+| accent     | `#c7a66a`             | muted antique gold   |
 | background | `#fbf1d7` / `#fffaf0` | warm parchment cream |
 
 Logo: a minimal geometric crown in flat charcoal, serif wordmark.
@@ -68,7 +68,7 @@ lens flare, distorted hands, extra fingers, low resolution
 
 ## 1. Home hero background (alternative; not in use)
 
-- **File:** `app/public/images/hero-home.webp` (the site keeps `jerusalem-bg.jpg`)
+- **File:** `app/public/images/hero-home.webp` (the site uses `jerusalem-bg.webp`)
 - **Size:** 2400×1350 (16:9). It sits under a ~90% brown gradient, so it should be
   low-contrast with the main interest on the right.
 
@@ -83,7 +83,8 @@ Atmospheric haze, warm dusk light, cinematic, understated.
 ## 2. Social share card (`og:image`)
 
 - **File:** `app/public/images/og-default.png` (update `OG_IMAGE`, width and height in
-  `app/src/site/head.ts` and the matching assertions in `app/src/site/site.test.ts`)
+  `app/src/site/head.ts` and the matching assertions in `app/src/site/site.test.ts`;
+  the alt text is `OG_IMAGE_ALT` in `head.ts`, asserted in `app/src/site/head.test.tsx` and mirrored in `app/index.html`)
 - **Size:** 1200×630. Generate the background, then place the crown logo and
   company name in a design tool, left-aligned.
 
@@ -124,6 +125,7 @@ right third only, left two-thirds nearly empty and pale for dark headline text.
 ```
 
 ### `azure-migration-modernization`
+
 ```
 An old stone building being carefully rebuilt into a light, modern glass and
 timber structure, scaffolding in thin gold lines, soft clouds drifting through,
@@ -131,6 +133,7 @@ a sense of continuity between old and new.
 ```
 
 ### `microsoft-copilot-consulting`
+
 ```
 A calm modern workspace on a wooden desk by a sunlit window: a laptop, a
 notebook and a cup of coffee, with soft translucent gold shapes floating
@@ -138,6 +141,7 @@ beside the screen suggesting a helpful assistant. No visible screen content.
 ```
 
 ### `ai-agent-development-azure`
+
 ```
 A set of elegant brass mechanical gears and small autonomous clockwork birds
 working together in a coordinated pattern, connected by thin gold threads,
@@ -145,6 +149,7 @@ floating against soft clouds. Metaphor for cooperating AI agents.
 ```
 
 ### `dotnet-modernization`
+
 ```
 Cross-section of a well-built stone foundation with a clean modern structure
 rising from it, layers shown like an architectural cutaway drawing in sepia
@@ -152,6 +157,7 @@ ink and gold accents, blueprint-on-parchment style.
 ```
 
 ### `azure-cost-optimization`
+
 ```
 An antique brass balance scale on cream linen, one side holding small stacked
 cloud-shaped weights, the other side gold coins, perfectly balanced, soft
@@ -159,6 +165,7 @@ window light, still-life photography style.
 ```
 
 ### `for-ministries`
+
 ```
 Warm interior of a modest community gathering hall at morning, wooden benches,
 light streaming through tall arched windows onto stone floors, an open laptop

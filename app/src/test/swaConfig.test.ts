@@ -132,3 +132,27 @@ describe('staticwebapp.config.json Claude connector sign-in', () => {
     expect(indexOf('/api/oauth/*')).toBeLessThan(indexOf('/api/*'));
   });
 });
+
+describe('staticwebapp.config.json crawl header routes', () => {
+  // Routes added for markdown canonicals and noindex discovery files (see src/site/crawlConfig.test.ts).
+  const headerOnly = config.routes.filter((r) => r.headers?.Link !== undefined || r.headers?.['X-Robots-Tag'] === 'noindex');
+
+  it('only adds headers: no roles, redirects, rewrites or status codes', () => {
+    expect(headerOnly.length).toBeGreaterThan(0);
+    for (const r of headerOnly) {
+      expect(Object.keys(r).sort()).toEqual(['headers', 'route']);
+    }
+  });
+
+  it('never covers admin, API, auth, connector or redirected paths', () => {
+    const behavior = new Set(config.routes.filter((r) => r.allowedRoles || r.redirect || r.rewrite || r.statusCode).map((r) => r.route));
+    for (const { route } of headerOnly) {
+      expect(route).not.toMatch(/^\/(admin|api|\.auth|\.well-known)\b|\*/);
+      expect(behavior.has(route), route).toBe(false);
+    }
+  });
+
+  it.each(['/case-studies.md', '/projects.md', '/clients.md'])('%s still redirects to /work.md with 301', (route) => {
+    expect(config.routes.filter((r) => r.route === route)).toEqual([{ route, redirect: '/work.md', statusCode: 301 }]);
+  });
+});

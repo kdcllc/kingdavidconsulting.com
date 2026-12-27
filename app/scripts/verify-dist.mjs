@@ -43,6 +43,12 @@ const BANNED_PHRASES = [
   'heavy technical noise',
   'Agentic AI consulting',
 ];
+// Exact lines every REQUIRED_BOTS group of robots.txt must carry, besides "Allow: /".
+const REQUIRED_ROBOTS_LINES = ['Disallow: /admin', 'Disallow: /api/', 'Content-Signal: search=yes, ai-input=yes, ai-train=yes'];
+const GITHUB_URL = 'https://github.com/kdcllc';
+const WEBPAGE_TYPES = ['WebPage', 'AboutPage', 'ContactPage'];
+const HERO_IMAGE = 'images/jerusalem-bg.webp';
+
 const findBanned = (text) => BANNED_PHRASES.find((phrase) => text.toLowerCase().includes(phrase.toLowerCase()));
 
 const fail = (message) => {
@@ -62,6 +68,12 @@ const read = async (relative) => {
   }
   return readFile(file, 'utf8');
 };
+const exists = (relative) =>
+  access(path.join(dist, relative)).then(
+    () => true,
+    () => false,
+  );
+const typesOf = (node) => [node?.['@type']].flat();
 const decode = (s) =>
   s
     .replace(/&lt;/g, '<')
@@ -114,14 +126,53 @@ async function main() {
     const h1 = root.querySelector('h1');
     check(h1 && h1.text.trim().length > 0, `dist/${rel}: no non-empty <h1> inside #root`);
     check(doc.querySelectorAll('script[type="application/ld+json"]').length >= 1, `dist/${rel}: no JSON-LD script`);
+    const nodes = [];
     for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
       try {
-        JSON.parse(s.text);
+        nodes.push(JSON.parse(s.text));
       } catch {
         fail(`dist/${rel}: invalid JSON-LD`);
       }
     }
+
+    const orgId = `${SITE_ORIGIN}/#organization`;
+    const org = nodes.find((n) => n?.['@id'] === orgId && typesOf(n).includes('Organization'));
+    check(org, `dist/${rel}: no Organization JSON-LD with @id ${orgId}`);
+    check(
+      [org.sameAs].flat().some((url) => url === GITHUB_URL),
+      `dist/${rel}: Organization JSON-LD sameAs lacks ${GITHUB_URL}`,
+    );
+    const page = nodes.find((n) => typesOf(n).some((t) => WEBPAGE_TYPES.includes(t)));
+    check(page, `dist/${rel}: no WebPage JSON-LD`);
+    check(page.dateModified === route.updated, `dist/${rel}: JSON-LD dateModified "${page.dateModified}" != "${route.updated}"`);
+    for (const selector of ['meta[property="og:image:alt"]', 'meta[name="twitter:image:alt"]']) {
+      check(doc.querySelector(selector)?.getAttribute('content')?.trim(), `dist/${rel}: missing or empty ${selector}`);
+    }
+    check(
+      doc.querySelector('meta[name="robots"]')?.getAttribute('content')?.includes('max-image-preview:large'),
+      `dist/${rel}: robots meta lacks max-image-preview:large`,
+    );
+    if (route.path === '/pricing') {
+      const catalog = nodes.find((n) => typesOf(n).includes('OfferCatalog'));
+      check(catalog, `dist/${rel}: no OfferCatalog JSON-LD`);
+      check(
+        [catalog.itemListElement].flat().some((item) => typesOf(item).includes('Offer')),
+        `dist/${rel}: OfferCatalog has no Offer`,
+      );
+    }
+    if (route.path === '/') {
+      check(
+        doc.querySelector(`link[rel="preload"][as="image"][href="/${HERO_IMAGE}"]`),
+        `dist/${rel}: missing preload link for /${HERO_IMAGE}`,
+      );
+    }
   }
+  check(
+    siteRoutes.some((r) => r.path === '/pricing'),
+    'dist/pricing/index.html: /pricing is not in siteRoutes',
+  );
+  check(await exists(HERO_IMAGE), `missing file dist/${HERO_IMAGE}`);
+  check(!(await exists('images/jerusalem-bg.jpg')), 'dist/images/jerusalem-bg.jpg: replaced hero image must not exist');
   check(new Set(titles).size === titles.length, 'route titles are not distinct');
 
   // 404
@@ -182,6 +233,19 @@ async function main() {
   for (const route of CONTACT_STATUS_ROUTES)
     check(!locs.includes(absoluteUrl(route.path)), `dist/sitemap.xml: must not list ${route.path}`);
   check(!adminUrlRe.test(sitemap), `dist/sitemap.xml: must not list ${ADMIN_ROUTE.path}`);
+  const lastmods = new Map(
+    [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => [
+      decode(entry.match(/<loc>([^<]+)<\/loc>/)?.[1] ?? ''),
+      entry.match(/<lastmod>([^<]*)<\/lastmod>/)?.[1],
+    ]),
+  );
+  for (const route of siteRoutes) {
+    const url = absoluteUrl(route.path);
+    check(
+      lastmods.get(url) === route.updated,
+      `dist/sitemap.xml: <lastmod> of ${url} is "${lastmods.get(url)}", expected "${route.updated}"`,
+    );
+  }
 
   // Markdown + llms-full
   const full = await read('llms-full.txt');
@@ -231,6 +295,7 @@ async function main() {
     check(group, `dist/robots.txt: no User-agent group for ${bot}`);
     check(group.includes('Allow: /'), `dist/robots.txt: ${bot} group lacks "Allow: /"`);
     check(!group.includes('Disallow: /'), `dist/robots.txt: ${bot} group has "Disallow: /"`);
+    for (const line of REQUIRED_ROBOTS_LINES) check(group.includes(line), `dist/robots.txt: ${bot} group lacks "${line}"`);
   }
   check(robots.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`), 'dist/robots.txt: missing Sitemap line');
 
@@ -244,8 +309,26 @@ async function main() {
   }
   check(oauth.issuer === SITE_ORIGIN, `dist/.well-known/oauth-authorization-server.json: issuer must be ${SITE_ORIGIN}`);
 
+  // IndexNow key file and the canonical Link header of each markdown mirror
+  const indexNowKey = (await read('indexnow-key.txt')).trim();
+  check(/^[a-f0-9]{32}$/.test(indexNowKey), 'dist/indexnow-key.txt: must hold a 32-character lowercase hex key');
+  let swa;
+  try {
+    swa = JSON.parse(await read('staticwebapp.config.json'));
+  } catch (error) {
+    if (error?.isVerifyFailure) throw error;
+    fail('dist/staticwebapp.config.json: invalid JSON');
+  }
+  for (const route of siteRoutes) {
+    const link = `<${absoluteUrl(route.path)}>; rel="canonical"`;
+    check(
+      swa.routes?.some((r) => r.route === route.markdownPath && r.headers?.Link === link),
+      `dist/staticwebapp.config.json: no canonical Link header for ${route.markdownPath}`,
+    );
+  }
+
   console.log(
-    `verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots), OAuth metadata`,
+    `verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots, Disallow, Content-Signal), OAuth metadata, Organization and dateModified JSON-LD, OfferCatalog, image alt, robots meta, hero preload, sitemap lastmod, IndexNow key, markdown canonical headers`,
   );
 }
 

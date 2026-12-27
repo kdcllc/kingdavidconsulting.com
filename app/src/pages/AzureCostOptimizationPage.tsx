@@ -103,9 +103,10 @@ export const AzureCostOptimizationPage = () => (
     >
       <OfferCallout offerId="azure-cost-review" />
     </PageSection>
-    <PageSection kicker="Related" title="Related service">
+    <PageSection kicker="Related" title="Related services">
       <p className="section-description">
-        See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for cost control during migration.
+        See <Link to="/azure-migration-modernization">Azure migration and modernization</Link> for cost control during migration. If an
+        older application drives the bill, see <Link to="/dotnet-modernization">.NET modernization services</Link>.
       </p>
     </PageSection>
     <FaqSection faqs={faqsByPath['/azure-cost-optimization']} />

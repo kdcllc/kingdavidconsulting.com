@@ -6,7 +6,7 @@ import type { SiteRoute } from './types';
 import { defined } from '../test/defined';
 
 describe('renderSitemapXml', () => {
-  const xml = renderSitemapXml(siteRoutes, '2026-01-01');
+  const xml = renderSitemapXml(siteRoutes);
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
 
   it('is well-formed XML', () => {
@@ -25,11 +25,26 @@ describe('renderSitemapXml', () => {
     expect(locs).toContain(`${SITE_ORIGIN}/about`);
   });
 
-  it('uses the given lastmod for every entry and valid priority/changefreq', () => {
+  it("uses each route's updated date as lastmod and valid priority/changefreq", () => {
     const lastmods = Array.from(doc.getElementsByTagName('lastmod')).map((n) => n.textContent);
-    expect(lastmods).toEqual(Array(siteRoutes.length).fill('2026-01-01'));
+    expect(lastmods).toEqual(siteRoutes.map((r) => r.updated));
     expect(doc.getElementsByTagName('priority')[0]?.textContent).toBe('1.0');
     expect(doc.getElementsByTagName('changefreq')[0]?.textContent).toBe('weekly');
+  });
+
+  it('writes each route its own date when dates differ', () => {
+    const base = defined(siteRoutes[1]);
+    const out = renderSitemapXml([
+      { ...base, path: '/older', updated: '2025-03-04' },
+      { ...base, path: '/newer', updated: '2026-07-08' },
+    ]);
+    const urls = Array.from(new DOMParser().parseFromString(out, 'application/xml').getElementsByTagName('url'));
+    expect(
+      urls.map((url) => [url.getElementsByTagName('loc')[0]?.textContent, url.getElementsByTagName('lastmod')[0]?.textContent]),
+    ).toEqual([
+      [`${SITE_ORIGIN}/older`, '2025-03-04'],
+      [`${SITE_ORIGIN}/newer`, '2026-07-08'],
+    ]);
   });
 
   it('omits noindex routes and escapes XML special characters', () => {
@@ -38,14 +53,14 @@ describe('renderSitemapXml', () => {
       { ...base, path: '/a&b' },
       { ...base, path: '/hidden', noindex: true },
     ];
-    const out = renderSitemapXml(routes, '2026-02-02');
+    const out = renderSitemapXml(routes);
     expect(out).toContain('<loc>https://kingdavidconsulting.com/a&amp;b</loc>');
     expect(out).not.toContain('/hidden');
     expect(new DOMParser().parseFromString(out, 'application/xml').querySelector('parsererror')).toBeNull();
   });
 
   it('renders an empty urlset for no routes', () => {
-    const out = renderSitemapXml([], '2026-01-01');
+    const out = renderSitemapXml([]);
     expect(new DOMParser().parseFromString(out, 'application/xml').getElementsByTagName('url')).toHaveLength(0);
   });
 });
