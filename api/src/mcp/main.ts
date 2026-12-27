@@ -26,26 +26,35 @@ async function openTable(cs: string, name: string, log: Log): Promise<TableClien
   return t;
 }
 
-let authStore: AuthStore | undefined;
+// The promises are cached, so concurrent cold calls build one client; a rejected one is dropped.
+let authStore: Promise<AuthStore> | undefined;
 async function getAuth(log: Log): Promise<AuthStore | null> {
   const cs = process.env.STORAGE_CONNECTION_STRING;
   if (!cs) {
     log('missing app setting(s): STORAGE_CONNECTION_STRING');
     return null;
   }
-  authStore ??= createAuthStore(await openTable(cs, AUTH_TABLE, log));
+  const open = async (): Promise<AuthStore> => createAuthStore(await openTable(cs, AUTH_TABLE, log));
+  authStore ??= open().catch((err: unknown) => {
+    authStore = undefined;
+    throw err;
+  });
   return authStore;
 }
 
-let outreachStore: OutreachStore | undefined;
+let outreachStore: Promise<OutreachStore> | undefined;
 async function getStore(log: Log): Promise<OutreachStore | null> {
   const cs = process.env.STORAGE_CONNECTION_STRING;
   if (!cs) return null;
-  if (!outreachStore) {
+  const open = async (): Promise<OutreachStore> => {
     const leads = await openTable(cs, LEADS_TABLE, log);
     const activities = await openTable(cs, ACTIVITIES_TABLE, log);
-    outreachStore = createOutreachStore({ leads, activities });
-  }
+    return createOutreachStore({ leads, activities });
+  };
+  outreachStore ??= open().catch((err: unknown) => {
+    outreachStore = undefined;
+    throw err;
+  });
   return outreachStore;
 }
 

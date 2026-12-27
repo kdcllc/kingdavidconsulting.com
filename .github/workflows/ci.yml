@@ -1,8 +1,8 @@
 name: CI
 
 # Pull request checks only: no secrets, read-only token, safe for fork PRs.
-# Job ids (build, secret-scan) are the required status-check contexts for branch
-# protection, so neither job sets a job-level `name:`.
+# Job ids (build, secret-scan, dependency-review) are the required status-check contexts
+# for branch protection, so none of them sets a job-level `name:`.
 on:
   pull_request:
     branches:
