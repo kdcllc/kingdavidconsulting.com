@@ -55,6 +55,10 @@ With `kit_guard` off but a stale hook reference left in user config, emit warns:
 Copilot and Codex partial warnings when `kit_guard` is on:
 `warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)`
 `warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)`
+When the target repo tracks any file under `_kit/` (`git ls-files -- _kit`), emit never adds
+`_kit/` to `.gitignore` (an existing line is not removed), and the two warnings read:
+`warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is tracked)`
+`warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is tracked)`
 Optional `flags.hook_telemetry` (boolean): absent ⇒ false; a present non-boolean ⇒ exit **3**
 (`flags.hook_telemetry must be a boolean`); persists as `options.hook_telemetry` when present
 and emits `_kit/hook-log.sh` and `_kit/hook-log.cmd`. Claude Code gets `Stop`, `SubagentStop` and
@@ -82,6 +86,15 @@ Copilot and Codex partial warnings when `hook_telemetry` is on:
 `warning: flags.hook_telemetry is partial on codex: no telemetry hook`
 These warnings go through the same sorted flush as the kit-guard ones, and the spawn-depth
 message for an existing `.claude/settings.json` still prints at most once per run.
+
+Optional `flags.public_listing` (boolean): absent ⇒ false; a present non-boolean ⇒ exit **3**
+(`flags.public_listing must be a boolean`); persists as `options.public_listing` when present and
+changes no emitted file. When true, emit prints one line on stderr, after the summary line (on
+`--dry-run`, after the action list):
+`emit: note: public listing is on — this repository becomes eligible for the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed`
+It is a note, not an error or a warning: it is not counted in `warnings W`, and success stdout
+stays one line. The adopters workflow ([`scripts/adopters/README.md`](https://github.com/kdcllc/skills/blob/master/scripts/adopters/README.md) § Classification in
+`kdcllc/skills`) treats `options.public_listing: true` as the `manifest-flag` listing basis.
 
 Emit warnings (stderr, counted in `warnings W`, exit unchanged) include same-family / reused
 arbiter model lines from the model map, and
@@ -127,7 +140,7 @@ Top-level key order: `kit`, `kitVersion`, `installedAt`, `harnesses`, `primary`,
 `options`, `seedFiles`, `files`, `answers`. `options` is flat: `forge` (string),
 optional `forgeHost`, booleans `greenfield`, `lint`, `typecheck`,
 `models_pinned`, `research`, `loop`, and optional `loop_worktree`, `opt_in`,
-`kit_guard`, and `hook_telemetry` (each copied from answers only when the matching
+`kit_guard`, `hook_telemetry`, and `public_listing` (each copied from answers only when the matching
 `flags.*` key is present). `files` maps emit-set paths → sha256
 (compiler copies and seeds excluded; foreign entries carried). `seedFiles`
 lists seeds written only if absent. Nested object keys are ordinal-sorted.
@@ -159,6 +172,7 @@ Emitted single-copy to `_kit/kit-guard.sh` (Windows: `_kit/kit-guard.cmd`) when
   **4** missing or modified (prints `kit-guard: restore tracked files from git; delete a modified _kit/ file and re-run emit.sh --upgrade; never edit kit-owned files`).
   `_kit/` is gitignored: on a fresh clone or CI checkout the guard script and hooks are
   inactive until emit runs, and `check` skips `_kit/*` manifest entries (printing a note).
+  A repo that tracks `_kit/` is the exception: emit does not add `_kit/` to `.gitignore` there.
 - **`hook <claude|cursor> [--root DIR]`** — read hook JSON from stdin; deny agent
   edits to kit-owned paths. Claude Code `PreToolUse` uses exit **2** with a stderr
   message; Cursor `preToolUse` returns JSON `permission: deny` on exit **2** (empty or
@@ -176,7 +190,7 @@ to WSL's `System32\bash.exe`, whose Windows-style paths never match the root —
 open.
 
 **CI recipe:** install the kit (e.g.
-`npx skills add kdcllc/skills#agent-kit/v2.4.2 --skill agent-kit`) and run
+`npx skills add kdcllc/skills#agent-kit/v2.10.2 --skill agent-kit`) and run
 `bash <kit>/bin/emit.sh --check --root .`.
 
 ## `_kit/trace-lint.sh`
