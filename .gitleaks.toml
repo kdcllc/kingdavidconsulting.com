@@ -17,3 +17,14 @@ paths = [
   '''(^|/)\.copilot/skills/secret-handling/SKILL\.md$''',
   '''(^|/)\.squad/templates/skills/secret-handling/SKILL\.md$''',
 ]
+
+[[allowlists]]
+description = "playwright-best-practices skill doc: mock email-verification token in a test example, not a real key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''(^|/)\.claude/skills/playwright-best-practices/advanced/authentication-flows\.md$''',
+]
+regexes = [
+  '''^test-verification-abc123$''',
+]
