@@ -175,6 +175,14 @@ At the same moment the orchestrator saves `git rev-parse HEAD` to
 | Static Web Apps | .claude/skills/azure-static-web-apps/SKILL.md | SWA CLI, staticwebapp.config.json and SWA deploy guidance (`github/awesome-copilot`) |
 | Bicep AVM updates | .claude/skills/update-avm-modules-in-bicep/SKILL.md | Updates Azure Verified Modules in infra/*.bicep (`github/awesome-copilot`) |
 | Actions hardening | .claude/skills/github-actions-hardening/SKILL.md | Security hardening for .github/workflows (`github/awesome-copilot`) |
+| Playwright CLI | .claude/skills/playwright-cli/SKILL.md | Drives the browser via `npx playwright cli` for snapshots, screenshots and test debugging (`microsoft/playwright-cli`) |
+| Playwright practices | .claude/skills/playwright-best-practices/SKILL.md | Locators, fixtures, flake fixes, API mocking and axe checks for app/e2e (`currents-dev/playwright-best-practices-skill`) |
+| Accessibility | .claude/skills/accessibility/SKILL.md | WCAG 2.2 audit and fix guidance for the web UI (`addyosmani/web-quality-skills`) |
+| Accessibility review | .claude/skills/accessibility-review/SKILL.md | WCAG 2.1 AA review checklist: contrast, keyboard, touch targets, screen readers (`anthropics/knowledge-work-plugins`) |
+| SEO audit | .claude/skills/seo-audit/SKILL.md | Technical SEO diagnosis: indexing, canonicals, redirects, on-page, Core Web Vitals (`coreyhaines31/marketingskills`) |
+| SEO | .claude/skills/seo/SKILL.md | Meta tags, structured data and sitemap optimization (`addyosmani/web-quality-skills`) |
+| Docs and ADRs | .claude/skills/documentation-and-adrs/SKILL.md | Architecture decision records and doc-drift detection (`addyosmani/agent-skills`) |
+| Documentation | .claude/skills/documentation/SKILL.md | READMEs, runbooks, API and architecture docs (`anthropics/knowledge-work-plugins`) |
 
 > `goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `dispatch-budget`, `align-docs`,
 > and `ship-pr` set `disable-model-invocation: true` — they load via
@@ -982,6 +990,14 @@ _memory/.index/ · _memory/raw/  # Derived index; capture output, ledgers and dr
 ```
 | `.claude/skills/research/SKILL.md` | Research workflow |
 | `.claude/skills/web-design-guidelines/SKILL.md` | UI and accessibility review |
+| `.claude/skills/playwright-cli/SKILL.md` | Playwright CLI |
+| `.claude/skills/playwright-best-practices/SKILL.md` | Playwright practices |
+| `.claude/skills/accessibility/SKILL.md` | Accessibility |
+| `.claude/skills/accessibility-review/SKILL.md` | Accessibility review |
+| `.claude/skills/seo-audit/SKILL.md` | SEO audit |
+| `.claude/skills/seo/SKILL.md` | SEO |
+| `.claude/skills/documentation-and-adrs/SKILL.md` | Docs and ADRs |
+| `.claude/skills/documentation/SKILL.md` | Documentation |
 
 On Codex-only installs, which ship no kit skills tree, the `skills/` branch above is absent, including the feature skill's `templates/progress.md` and `reference/resume.md` named on the `progress.md` line; write and resume `progress.md` per § Workflow State Tracking.
 

@@ -62,12 +62,26 @@ export const STATUS = {
   },
 } as const;
 
+/** First-touch marketing data sent with a contact submission. Every field is optional. */
+export interface ContactAttribution {
+  source?: string;
+  medium?: string;
+  campaign?: string;
+  content?: string;
+  term?: string;
+  referrer?: string;
+  landingPath?: string;
+}
+
+export const ATTRIBUTION_LIMITS = { utm: 100, referrer: 300, landingPath: 200 } as const;
+
 export interface ContactInput {
   name: string;
   email: string;
   company?: string;
   topic: TopicId;
   message: string;
+  attribution?: ContactAttribution;
 }
 
 export type FieldError = 'required' | 'too_long' | 'too_short' | 'invalid' | 'expired';
@@ -99,6 +113,47 @@ export function isTopicId(s: unknown): s is TopicId {
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+const UTM_KEYS = ['source', 'medium', 'campaign', 'content', 'term'] as const;
+const UTM_VALUE = /^[A-Za-z0-9._~+\- /:]+$/;
+const PATH_VALUE = /^\/[A-Za-z0-9._~\-/%]*$/;
+/** A longer raw referrer is dropped without being parsed. */
+const RAW_REFERRER_MAX = 2000;
+
+/** A string without control characters, trimmed; non-strings become ''. */
+const cleanText = (v: unknown): string => (typeof v === 'string' ? v.replace(/\p{Cc}/gu, '').trim() : '');
+
+/** Origin + pathname of an http(s) URL (no query, hash or credentials); otherwise ''. */
+function cleanReferrer(v: unknown): string {
+  if (typeof v === 'string' && v.length > RAW_REFERRER_MAX) return '';
+  try {
+    const url = new URL(cleanText(v));
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin + url.pathname : '';
+  } catch {
+    return '';
+  }
+}
+
+/** A rooted path of URL path characters, without query or hash; otherwise ''. */
+function cleanPath(v: unknown): string {
+  const path = cleanText(v).split(/[?#]/)[0] ?? '';
+  return PATH_VALUE.test(path) ? path : '';
+}
+
+/** Keep only known, well-formed, bounded attribution values; undefined when none survive. Never throws. */
+export function sanitizeAttribution(raw: unknown): ContactAttribution | undefined {
+  if (!isPlainObject(raw)) return undefined;
+  const clean: ContactAttribution = {};
+  for (const key of UTM_KEYS) {
+    const value = cleanText(raw[key]);
+    if (value.length <= ATTRIBUTION_LIMITS.utm && UTM_VALUE.test(value)) clean[key] = value;
+  }
+  const referrer = cleanReferrer(raw.referrer);
+  if (referrer && referrer.length <= ATTRIBUTION_LIMITS.referrer) clean.referrer = referrer;
+  const landingPath = cleanPath(raw.landingPath);
+  if (landingPath && landingPath.length <= ATTRIBUTION_LIMITS.landingPath) clean.landingPath = landingPath;
+  return Object.keys(clean).length > 0 ? clean : undefined;
+}
+
 /** Validate a contact submission. Never throws. */
 export function validateContact(input: unknown): ValidationResult {
   if (!isPlainObject(input)) return { ok: false, errors: { form: 'invalid' } };
@@ -129,6 +184,9 @@ export function validateContact(input: unknown): ValidationResult {
   if (Object.keys(errors).length > 0 || !isTopicId(topic)) return { ok: false, errors };
   const value: ContactInput = { name, email, topic, message };
   if (company) value.company = company;
+  // Attribution is best-effort: bad values are dropped and never produce a field error.
+  const attribution = sanitizeAttribution(input.attribution);
+  if (attribution) value.attribution = attribution;
   return { ok: true, value };
 }
 

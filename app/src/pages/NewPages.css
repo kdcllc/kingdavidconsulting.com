@@ -1,0 +1,76 @@
+/* Prose spacing: the global reset removes all margins, so space siblings below the section header. */
+.new-page-prose .container > :not(.pillar-section-header):not(:last-child) {
+  margin-bottom: 1rem;
+}
+
+.new-page-prose .pillar-card p:not(:last-child) {
+  margin-bottom: 0.75rem;
+}
+
+.comparison-scroll {
+  overflow-x: auto;
+}
+
+.comparison-table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.comparison-table th,
+.comparison-table td {
+  border: 1px solid var(--border-soft);
+  padding: 0.75rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+/* Narrow screens: one card per aspect. Column headers stay in the DOM for assistive tech. */
+@media (max-width: 640px) {
+  .comparison-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .comparison-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .comparison-table tbody,
+  .comparison-table tr,
+  .comparison-table tbody th,
+  .comparison-table td {
+    display: block;
+  }
+
+  .comparison-table tr {
+    margin-bottom: 1rem;
+    background: var(--bg-white);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+  }
+
+  .comparison-table tbody th,
+  .comparison-table td {
+    border: 0;
+  }
+
+  .comparison-table tbody th {
+    color: var(--primary-color);
+    font-size: 1.1rem;
+  }
+
+  .comparison-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 700;
+    color: var(--secondary-color);
+  }
+}

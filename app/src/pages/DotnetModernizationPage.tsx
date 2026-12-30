@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import EngagementWalkthrough from '../components/EngagementWalkthrough';
+import RelatedPosts from '../components/RelatedPosts';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
@@ -17,31 +19,14 @@ const handover = [
   'Runbooks, architecture decision records and a handover session so your developers can carry on without us',
 ];
 
-const steps = [
-  {
-    title: '1. Read the code',
-    body: 'We review framework versions, dependencies, integrations and hosting, and write down what is risky and what is simply old.',
-  },
-  {
-    title: '2. Pick the path',
-    body: 'Upgrade in place, extract services, rewrite one part or replatform with little code change. We recommend one and say why.',
-  },
-  {
-    title: '3. Prove it on one slice',
-    body: 'We modernize a single module end to end, deploy it through the new pipeline and let your team review it before we scale out.',
-  },
-  {
-    title: '4. Scale and hand over',
-    body: 'We work through the remaining modules in priority order, then hand over documentation and the pipeline.',
-  },
-];
+const SUPPORT_POLICY_URL = 'https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core';
 
 export const DotnetModernizationPage = () => (
   <>
     <PageHero
       image="/images/services/dotnet-modernization.webp"
       eyebrow="Modernization"
-      title="Get your older .NET application off the critical path without a blind rewrite."
+      title="Modernize your .NET Framework application without a blind rewrite."
       description="Our senior .NET engineers work in your repository, upgrade the application in steps your team can review, and fix the release process that slows every change."
       primaryAction={{ label: 'Talk to us about your .NET app', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See the Diagnostic Sprint', href: '/pricing#diagnostic-sprint', variant: 'secondary' }}
@@ -68,6 +53,13 @@ export const DotnetModernizationPage = () => (
         ]}
       />
     </PageSection>
+    <PageSection kicker="Targets" title="What we modernize, and what we move to">
+      <p className="section-description">
+        Typical starting points are .NET Framework applications, ASP.NET Web Forms front ends and WCF services. The usual destination is
+        .NET 10. Support for .NET 8 and .NET 9 ended on November 10, 2026, so applications on those versions need an upgrade too; see the{' '}
+        <a href={SUPPORT_POLICY_URL}>.NET support policy</a>.
+      </p>
+    </PageSection>
     <PageSection kicker="Fit" title="Is this the right engagement for you?">
       <FitList
         forYou={[
@@ -93,20 +85,7 @@ export const DotnetModernizationPage = () => (
         ))}
       </ul>
     </PageSection>
-    <PageSection
-      kicker="Process"
-      title="How the engagement runs"
-      description="We prove the approach on a small piece before committing the whole application."
-    >
-      <div className="pillar-grid">
-        {steps.map((step) => (
-          <article key={step.title} className="pillar-card">
-            <h3>{step.title}</h3>
-            <p>{step.body}</p>
-          </article>
-        ))}
-      </div>
-    </PageSection>
+    <EngagementWalkthrough path="/dotnet-modernization" />
     <PageSection
       kicker="Start here"
       title="Start with the Diagnostic Sprint"
@@ -121,6 +100,7 @@ export const DotnetModernizationPage = () => (
         <Link to="/azure-cost-optimization">Azure cost optimization</Link>.
       </p>
     </PageSection>
+    <RelatedPosts path="/dotnet-modernization" />
     <FaqSection faqs={faqsByPath['/dotnet-modernization']} />
     <PillarCTA
       title="Send us the application that worries you"

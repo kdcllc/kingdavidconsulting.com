@@ -6,12 +6,14 @@ import {
   CONTACT_STATUS_ROUTES,
   NOT_FOUND_ROUTE,
   SITE_NAME,
+  TITLE_BRAND,
   SITE_ORIGIN,
   SITE_SHORT_NAME,
   absoluteUrl,
   getRoute,
   siteRoutes,
 } from './routes';
+import { OPEN_SOURCE_REPOS } from '../content/openSource';
 import type { SiteRoute } from './types';
 import { defined } from '../test/defined';
 
@@ -33,6 +35,8 @@ const expectedTypes = (route: SiteRoute): string[] => {
   if ((faqsByPath[route.path]?.length ?? 0) >= 1) types.push('FAQPage');
   if (route.path !== '/') types.push('BreadcrumbList');
   if (route.path === '/pricing') types.push('OfferCatalog');
+  if (route.path === '/work') types.push(...OPEN_SOURCE_REPOS.map(() => 'SoftwareSourceCode'));
+  if (route.path === '/agent-kit') types.push('SoftwareSourceCode');
   return types;
 };
 
@@ -67,12 +71,12 @@ describe('getRoute', () => {
 
 describe('route titles', () => {
   it('has one route per registry entry with distinct page titles', () => {
-    expect(siteRoutes).toHaveLength(15);
+    expect(siteRoutes).toHaveLength(19);
     const titles = siteRoutes.map(pageTitle);
     expect(new Set(titles).size).toBe(titles.length);
   });
-  it('appends the site name only when the title has no pipe', () => {
-    expect(pageTitle({ ...defined(siteRoutes[1]), title: 'Plain' })).toBe(`Plain | ${SITE_NAME}`);
+  it('appends the title brand only when the title has no pipe', () => {
+    expect(pageTitle({ ...defined(siteRoutes[1]), title: 'Plain' })).toBe(`Plain | ${TITLE_BRAND}`);
     expect(pageTitle({ ...defined(siteRoutes[1]), title: 'A | B' })).toBe('A | B');
   });
 });

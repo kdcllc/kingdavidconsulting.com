@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
+import { renderToString } from 'react-dom/server';
 import Navbar from './Navbar';
 import { defined } from '../test/defined';
 
@@ -15,6 +16,7 @@ describe('Navbar', () => {
     const { container } = renderAt('/');
     const desktop = container.querySelector('.nav-desktop') as HTMLElement;
     const hrefOf = (name: string) => within(desktop).getByRole('link', { name }).getAttribute('href');
+    expect(hrefOf('What is an FDE?')).toBe('/forward-deployed-engineer');
     expect(hrefOf('Ministries')).toBe('/for-ministries');
     expect(hrefOf('Agent Kit')).toBe('/agent-kit');
     expect(hrefOf('Pricing')).toBe('/pricing');
@@ -42,6 +44,24 @@ describe('Navbar', () => {
     expect(links).toHaveLength(7);
     expect(links[0]).toHaveTextContent('All services');
     expect(links[0]).toHaveAttribute('href', '/services');
+  });
+
+  it('emits no image preload for the logo in server markup', () => {
+    const html = renderToString(
+      <MemoryRouter>
+        <Navbar scrolled={false} />
+      </MemoryRouter>,
+    );
+    expect(html).toContain('site-logo-small.png');
+    expect(html).not.toContain('rel="preload"');
+  });
+
+  it('names the brand link from its visible text and treats its logo as decorative', () => {
+    const { container } = renderAt('/');
+    const brand = container.querySelector('.nav-brand-link') as HTMLElement;
+    expect(brand).toHaveAccessibleName(/^King David Consulting LLC/);
+    expect(brand).not.toHaveAttribute('aria-label');
+    expect(container.querySelector('img.nav-logo')).toHaveAttribute('alt', '');
   });
 
   it('shows the forward-deployed brand subtitle', () => {

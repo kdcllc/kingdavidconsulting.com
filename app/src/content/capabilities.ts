@@ -37,7 +37,7 @@ export const capabilities: readonly Capability[] = [
     ],
     repos: [
       repo('CronScheduler.AspNetCore', 'Cron job scheduling for ASP.NET Core and .NET hosted services.'),
-      repo('Bet.AspNetCore', 'ASP.NET Core extensions, including hosting ML.NET models.'),
+      repo('Moedim.Mapper', 'A C# source generator for object mapping at compile time.'),
     ],
   },
   {
@@ -53,7 +53,7 @@ export const capabilities: readonly Capability[] = [
       'Cost and reliability checks built into your deployment pipeline',
     ],
     repos: [
-      repo('NetCore.HashiCorp.Vault', 'Securing .NET apps on Kubernetes with HashiCorp Vault.'),
+      repo('Bet.Extensions', 'Extensions that add Kubernetes support to .NET projects.'),
       repo('Moedim.ACA.Sessions', 'A library for dynamic sessions in Azure Container Apps.'),
     ],
   },
@@ -70,8 +70,8 @@ export const capabilities: readonly Capability[] = [
       "Model and framework choices that fit your architecture, not a vendor's",
     ],
     repos: [
-      repo('SemanticKernel-MultiAgent-Copilot-Integration', 'Multi-agent group chats on Semantic Kernel.'),
-      repo('sk-mcp-playwright', 'Model Context Protocol tools with Semantic Kernel and Playwright.'),
+      repo('Moedim.Mcp.Fabric', 'A Model Context Protocol server that exposes Microsoft Fabric semantic models to AI agents.'),
+      repo('skills', 'Agent orchestration and evaluation-gate skills for AI coding agents.'),
     ],
   },
   {

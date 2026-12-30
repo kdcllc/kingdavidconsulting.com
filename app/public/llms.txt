@@ -6,7 +6,7 @@ King David Consulting LLC provides forward-deployed engineering (FDE): senior en
 
 ## Pages
 
-- [Forward-Deployed AI Engineers | King David Consulting LLC](https://kingdavidconsulting.com/index.md): Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.
+- [Forward-Deployed AI Engineers | King David Consulting](https://kingdavidconsulting.com/index.md): Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.
 - [FDE Services for Azure & AI](https://kingdavidconsulting.com/services.md): Forward-deployed engineering for businesses and ministries: Azure migration, .NET modernization, AI agents, Copilot readiness and Azure cost reviews.
 - [Pricing and Engagement Terms](https://kingdavidconsulting.com/pricing.md): Starting prices, durations and terms for every engagement, from a two-week Diagnostic Sprint to an embedded engineer. You own all code and IP.
 - [Work and Open-Source Proof](https://kingdavidconsulting.com/work.md): Inspect our work: what our embedded engineers deliver, open-source projects on GitHub, ministries we have served, and past client logos.
@@ -20,6 +20,10 @@ King David Consulting LLC provides forward-deployed engineering (FDE): senior en
 - [Church and Ministry Technology](https://kingdavidconsulting.com/for-ministries.md): Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.
 - [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization.md): A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.
 - [Agent Kit Adoption for Teams](https://kingdavidconsulting.com/agent-kit.md): Join the waitlist to have agent-kit installed and tuned in your repo, with an orchestrator, worker and evaluator loop your team can trust.
+- [What Is a Forward-Deployed Engineer?](https://kingdavidconsulting.com/forward-deployed-engineer.md): What a forward-deployed engineer does, how an embedded engagement runs from first question to handover, and when this model fits your team.
+- [FDE vs Staff Augmentation](https://kingdavidconsulting.com/fde-vs-staff-augmentation.md): Compare forward-deployed engineering, staff augmentation and consulting: who owns delivery, how work is scoped and what your team keeps afterward.
+- [Sample Engagement Deliverables](https://kingdavidconsulting.com/sample-deliverables.md): Blank templates for Azure cost review findings, migration readiness, AI agent go/no-go evaluation and architecture decision records. No client data.
+- [FDE for Microsoft Partners](https://kingdavidconsulting.com/for-microsoft-partners.md): Forward-deployed engineers for Microsoft partners who need Azure, AI or .NET delivery capacity on client projects, with a full handover.
 - [Privacy Notice](https://kingdavidconsulting.com/privacy.md): How King David Consulting LLC collects, uses, stores and deletes personal data across this website, and how to ask for access or deletion.
 
 ## Contact

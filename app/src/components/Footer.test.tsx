@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { renderToString } from 'react-dom/server';
 import Footer from './Footer';
 import { POSTAL_ADDRESS } from '../content/company';
 import { POSITIONING_LINE } from '../content/stack';
@@ -36,6 +37,10 @@ describe('Footer', () => {
     expect(href('Contact')).toBe('/contact');
     expect(href('llms.txt')).toBe('/llms.txt');
     expect(href('Sitemap')).toBe('/sitemap.xml');
+    expect(href('What is an FDE?')).toBe('/forward-deployed-engineer');
+    expect(href('FDE vs staff augmentation')).toBe('/fde-vs-staff-augmentation');
+    expect(href('Sample deliverables')).toBe('/sample-deliverables');
+    expect(href('For Microsoft partners')).toBe('/for-microsoft-partners');
   });
 
   it('does not link to the removed case-studies, projects or clients routes', () => {
@@ -59,6 +64,16 @@ describe('Footer', () => {
     const bottom = container.querySelector('.footer-bottom') as HTMLElement;
     expect(bottom).toHaveTextContent('All rights reserved.');
     expect(bottom).toHaveTextContent(POSTAL_ADDRESS);
+  });
+
+  it('emits no image preload for the logo in server markup', () => {
+    const html = renderToString(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>,
+    );
+    expect(html).toContain('site-logo-small.png');
+    expect(html).not.toContain('rel="preload"');
   });
 
   it('publishes no email address', () => {

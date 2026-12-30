@@ -95,7 +95,7 @@ export const AIStrategyRoadmapPage = () => (
   <>
     <PageHero
       eyebrow="AI strategy roadmap"
-      title="A five-stage AI strategy roadmap for organizations that want results, not experiments."
+      title="A five-stage AI strategy roadmap for results, not experiments."
       description="This is a free self-assessment framework. Find where your organization stands today, see which of five value drivers needs attention first, and leave with a sequenced next step you can act on."
       primaryAction={{ label: 'Start a strategy conversation', href: CONTACT_HREF }}
       secondaryAction={{ label: 'Browse services', href: '/services', variant: 'secondary' }}

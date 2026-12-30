@@ -7,6 +7,7 @@ interface NavbarProps {
 }
 
 const coreMenuItems = [
+  { label: 'What is an FDE?', href: '/forward-deployed-engineer' },
   { label: 'Ministries', href: '/for-ministries' },
   { label: 'Agent Kit', href: '/agent-kit' },
   { label: 'Pricing', href: '/pricing' },
@@ -127,9 +128,9 @@ const Navbar = ({ scrolled }: NavbarProps) => {
     <nav aria-label="Main" className={`navbar ${scrolled ? 'scrolled' : ''}`} onBlur={handleNavBlur}>
       <div className="container navbar-shell">
         <div className="nav-brand">
-          <Link to="/" className="nav-brand-link" aria-label="King David Consulting LLC home" onClick={closeMenu}>
+          <Link to="/" className="nav-brand-link" onClick={closeMenu}>
             <div className="nav-logo-wrap">
-              <img src="/images/logos/site-logo-small.png" alt="King David Consulting LLC" className="nav-logo" width="70" height="46" />
+              <img src="/images/logos/site-logo-small.png" alt="" className="nav-logo" width="70" height="46" fetchPriority="low" />
             </div>
             <div>
               <span className="nav-brand-title">King David Consulting LLC</span>

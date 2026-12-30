@@ -1,14 +1,13 @@
 import { faqsByPath } from '../content/faqs';
 import { offers, type Offer } from '../content/offers';
-import { SITE_NAME, SITE_ORIGIN, absoluteUrl, siteRoutes } from './routes';
+import { OPEN_SOURCE_REPOS, type OpenSourceRepo } from '../content/openSource';
+import { SITE_NAME, SITE_ORIGIN, absoluteUrl, ogImageFor, siteRoutes } from './routes';
 import type { Faq, SiteRoute } from './types';
 
 const CONTEXT = 'https://schema.org';
 const ORG_ID = `${SITE_ORIGIN}/#organization`;
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 const LOGO_URL = `${SITE_ORIGIN}/images/logos/site-logo-large.png`;
-// Same image as head.ts's og:image; not imported because head.ts imports this module.
-const PAGE_IMAGE_URL = `${SITE_ORIGIN}/images/og-default.png`;
 const GITHUB_URL = 'https://github.com/kdcllc';
 const LANGUAGE = 'en-US';
 const SERVICE_TYPE = 'Forward-deployed engineering';
@@ -16,6 +15,9 @@ const SERVICE_TYPE = 'Forward-deployed engineering';
 const AREA_SERVED = 'Worldwide';
 const MINISTRY_PATH = '/for-ministries';
 const PRICING_PATH = '/pricing';
+const WORK_PATH = '/work';
+const AGENT_KIT_PATH = '/agent-kit';
+const SKILLS_REPO = 'skills';
 
 const BUSINESS_AUDIENCE = { '@type': 'BusinessAudience', audienceType: 'Businesses on Azure and Microsoft 365' };
 const MINISTRY_AUDIENCE = { '@type': 'Audience', audienceType: 'Churches, ministries and faith-based nonprofits' };
@@ -52,6 +54,11 @@ const organizationJsonLd = () => ({
     '.NET modernization',
     'Microsoft Copilot',
     'Azure cost optimization',
+    '.NET',
+    'C#',
+    'AI agents',
+    'Microsoft 365 Copilot',
+    'cloud migration',
     'Python',
     'Rust',
     'TypeScript',
@@ -85,7 +92,7 @@ const webPageJsonLd = (route: SiteRoute) => ({
   isPartOf: ref(WEBSITE_ID),
   publisher: ref(ORG_ID),
   dateModified: route.updated,
-  primaryImageOfPage: { '@type': 'ImageObject', url: PAGE_IMAGE_URL, width: 1200, height: 630 },
+  primaryImageOfPage: { '@type': 'ImageObject', url: `${SITE_ORIGIN}${ogImageFor(route)}`, width: 1200, height: 630 },
   ...(route.path !== '/' && { breadcrumb: ref(pageId(route, 'breadcrumb')) }),
   ...((route.path === '/' || route.path === '/about') && { about: ref(ORG_ID) }),
   ...(route.kind === 'service' && { mainEntity: ref(pageId(route, 'service')) }),
@@ -134,6 +141,25 @@ const breadcrumbJsonLd = (route: SiteRoute) => {
   };
 };
 
+const repoSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+const sourceCodeJsonLd = (repo: OpenSourceRepo) => ({
+  '@context': CONTEXT,
+  '@type': 'SoftwareSourceCode',
+  '@id': `${SITE_ORIGIN}/#repo-${repoSlug(repo.name)}`,
+  name: repo.name,
+  codeRepository: repo.url,
+  programmingLanguage: repo.language,
+  description: repo.description,
+  author: ref(ORG_ID),
+});
+
+const reposForPath = (path: string): readonly OpenSourceRepo[] => {
+  if (path === WORK_PATH) return OPEN_SOURCE_REPOS;
+  if (path === AGENT_KIT_PATH) return OPEN_SOURCE_REPOS.filter((repo) => repo.name === SKILLS_REPO);
+  return [];
+};
+
 /** Parses `from $4,500` or `from $12,000/month`; throws, naming the offer, on anything else. */
 export const parseStartingPrice = ({ name, startingPrice }: Pick<Offer, 'name' | 'startingPrice'>) => {
   const match = /^from \$(\d{1,3}(?:,\d{3})*)(\/month)?$/.exec(startingPrice);
@@ -175,5 +201,6 @@ export const jsonLdForRoute = (route: SiteRoute): object[] => {
   if (faqs && faqs.length >= 1) out.push(faqJsonLd(route, faqs));
   if (route.path !== '/') out.push(breadcrumbJsonLd(route));
   if (route.path === PRICING_PATH) out.push(offerCatalogJsonLd());
+  out.push(...reposForPath(route.path).map(sourceCodeJsonLd));
   return out;
 };

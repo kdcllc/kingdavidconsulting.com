@@ -13,8 +13,8 @@ export function ServicesPage() {
     <>
       <PageHero
         eyebrow="Forward-deployed engineering services"
-        title="Services for businesses and ministries on Azure and Microsoft, built and shipped by forward-deployed engineers in the language you run."
-        description="Choose the problem closest to yours. Each service has a priced entry offer, and our engineers work inside your repos and tenant to deliver it. Ministries and nonprofits can also start from our ministries page."
+        title="Forward-deployed engineering services for Azure, AI and .NET teams."
+        description="Services for businesses and ministries on Azure and Microsoft, in the language you run. Choose the problem closest to yours. Each service has a priced entry offer, and our engineers work inside your repos and tenant to deliver it. Ministries and nonprofits can also start from our ministries page."
         primaryAction={{ label: 'Tell us about your project', href: '/contact' }}
         secondaryAction={{ label: 'See pricing', href: '/pricing', variant: 'secondary' }}
       />
@@ -27,6 +27,11 @@ export function ServicesPage() {
           <OfferCallout offerId="diagnostic-sprint" />
           <p>
             <Link to="/ai-strategy-roadmap">Read our AI strategy roadmap</Link>
+          </p>
+          <p>
+            New to the model? Read <Link to="/forward-deployed-engineer">what a forward-deployed engineer does</Link> and see{' '}
+            <Link to="/fde-vs-staff-augmentation">how it compares with staff augmentation and consulting</Link>. Consultancies can read
+            about <Link to="/for-microsoft-partners">delivery capacity for Microsoft partners</Link>.
           </p>
         </div>
       </section>

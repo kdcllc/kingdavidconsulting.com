@@ -37,6 +37,9 @@ below describes the Outreach leads tab.
   lead already has the sender's email, the inquiry is added to its log as a note "Contact form (<topic>):
   <message>" (cut to 2000 characters). Otherwise a lead is created first, with source `contact form` and
   status `new`, and gets the same note. Its organization is the company given, or else the email domain.
+  When the form has `utm_*` values, a new lead's source is `contact form · <source / medium / campaign
+  (content, term)>` (cut to 120 characters; an existing lead keeps its source) and the note ends with
+  `[via <the same values>]`.
   Inquiries with the privacy topic are not recorded. The form waits at most 2 seconds for this, and a
   failure is only logged: it never changes what the visitor sees.
 - **CSV import**: upload a `.csv` file and pick a default type for rows without one. Rows are validated,

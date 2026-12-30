@@ -3,7 +3,7 @@ import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import indexHtml from '../../index.html?raw';
 import { RouteHead } from '../utils/seo';
-import { renderHeadTags } from './head';
+import { ogImageAltFor, ogImageFor, renderHeadTags } from './head';
 import { jsonLdForRoute } from './jsonLd';
 import { ADMIN_ROUTE, CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, getRoute, siteRoutes } from './routes';
 
@@ -30,12 +30,51 @@ describe('share image alt text', () => {
     expect(ALT.length).toBeLessThanOrEqual(120);
   });
 
+  it('keeps the default description for / and noindex routes', () => {
+    for (const route of [getRoute('/')!, ...NOINDEX]) expect(ogImageAltFor(route), route.path).toBe(ALT);
+  });
+
+  it('keeps the default description for a custom ogImage', () => {
+    const route = getRoute('/sample-deliverables')!;
+    expect(ogImageAltFor({ ...route, ogImage: '/images/custom.png' })).toBe(ALT);
+  });
+
+  it('describes a generated title card by ogTitle, or else title', () => {
+    const route = getRoute('/sample-deliverables')!;
+    expect(ogImageAltFor({ ...route, ogTitle: 'Social title' })).toBe('Social title — King David Consulting title card');
+    const bare = { ...route, title: 'Page title' };
+    delete bare.ogTitle;
+    expect(ogImageAltFor(bare)).toBe('Page title — King David Consulting title card');
+  });
+
   it.each(ALL)('follows og:image and twitter:image on $path', (route) => {
     const doc = parse(renderHeadTags(route));
-    expect(contents(doc, 'meta[property="og:image:alt"]')).toEqual([ALT]);
-    expect(contents(doc, 'meta[name="twitter:image:alt"]')).toEqual([ALT]);
+    const alt = route.path === '/' || route.noindex ? ALT : `${route.ogTitle ?? route.title} — King David Consulting title card`;
+    expect(contents(doc, 'meta[property="og:image:alt"]')).toEqual([alt]);
+    expect(contents(doc, 'meta[name="twitter:image:alt"]')).toEqual([alt]);
     expect(doc.querySelector('meta[property="og:image"]')?.nextElementSibling?.getAttribute('property')).toBe('og:image:alt');
     expect(doc.querySelector('meta[name="twitter:image"]')?.nextElementSibling?.getAttribute('name')).toBe('twitter:image:alt');
+  });
+});
+
+describe('ogImageFor', () => {
+  it('uses the default image for / and noindex routes, even with an explicit ogImage', () => {
+    for (const route of [getRoute('/')!, ...NOINDEX]) {
+      expect(ogImageFor({ ...route, ogImage: '/images/custom.png' }), route.path).toBe('/images/og-default.png');
+    }
+  });
+
+  it('derives the image from the path, unless the route sets ogImage', () => {
+    const route = getRoute('/sample-deliverables')!;
+    expect(ogImageFor(route)).toBe('/images/og/sample-deliverables.png');
+    expect(ogImageFor({ ...route, ogImage: '/images/custom.png' })).toBe('/images/custom.png');
+  });
+
+  it.each(ALL)('gives og:image and twitter:image the absolute URL on $path', (route) => {
+    const doc = parse(renderHeadTags(route));
+    const url = `https://kingdavidconsulting.com${ogImageFor(route)}`;
+    expect(contents(doc, 'meta[property="og:image"]')).toEqual([url]);
+    expect(contents(doc, 'meta[name="twitter:image"]')).toEqual([url]);
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ATTRIBUTION_LIMITS,
   CHALLENGE_ANSWER_FIELD,
   CHALLENGE_ENDPOINT,
   CHALLENGE_LIMITS,
@@ -16,6 +17,7 @@ import {
   isTopicId,
   normalizeEmail,
   parseChallengeAnswer,
+  sanitizeAttribution,
   validateContact,
 } from './contract.js';
 
@@ -216,4 +218,92 @@ describe('isHoneypotFilled', () => {
     expect(isHoneypotFilled({})).toBe(false);
     expect(isHoneypotFilled(null)).toBe(false);
   });
+});
+
+describe('sanitizeAttribution', () => {
+  const full = {
+    source: 'nuget',
+    medium: 'readme',
+    campaign: 'cronscheduler.aspnetcore',
+    content: 'A_b~c+d-e f/g:h',
+    term: 'x',
+    referrer: 'https://github.com/kdcllc/repo',
+    landingPath: '/contact',
+  };
+
+  it('keeps the seven known keys and drops unknown ones', () => {
+    expect(sanitizeAttribution({ ...full, gclid: 'abc' })).toEqual(full);
+  });
+
+  it.each([undefined, null, 'utm', 5, ['nuget'], {}, { other: 'x' }])('returns undefined for %j', (raw) => {
+    expect(sanitizeAttribution(raw)).toBeUndefined();
+  });
+
+  it('trims, strips control characters and drops empty or non-string values', () => {
+    expect(sanitizeAttribution({ source: '  nu\u0000g\r\net\u007f ', medium: ' \t ', campaign: 7 })).toEqual({ source: 'nuget' });
+  });
+
+  it.each(['<script>', 'a@b', 'a?b', 'a&b', 'caf\u00e9'])('drops the utm value %s', (bad) => {
+    expect(sanitizeAttribution({ source: bad, medium: 'ok' })).toEqual({ medium: 'ok' });
+  });
+
+  it('exposes the limits', () => {
+    expect(ATTRIBUTION_LIMITS).toEqual({ utm: 100, referrer: 300, landingPath: 200 });
+  });
+
+  it('keeps values at the limit and drops values over it', () => {
+    const referrer = (length: number) => 'https://a.io/'.padEnd(length, 'r');
+    const atLimit = { source: 's'.repeat(100), referrer: referrer(300), landingPath: '/'.padEnd(200, 'p') };
+    expect(sanitizeAttribution(atLimit)).toEqual(atLimit);
+    expect(sanitizeAttribution({ source: 's'.repeat(101), referrer: referrer(301), landingPath: '/'.padEnd(201, 'p') })).toBeUndefined();
+  });
+
+  it('reduces an http(s) referrer to origin and pathname', () => {
+    expect(sanitizeAttribution({ referrer: 'http://user:pw@example.com/a/b?q=secret#frag' })).toEqual({
+      referrer: 'http://example.com/a/b',
+    });
+  });
+
+  it.each(['javascript:alert(1)', 'ftp://example.com/x', 'android-app://com.example', 'example.com', '/relative'])(
+    'drops the referrer %s',
+    (referrer) => {
+      expect(sanitizeAttribution({ referrer })).toBeUndefined();
+    },
+  );
+
+  it('drops a raw referrer over 2000 characters before parsing it', () => {
+    const raw = (length: number) => 'https://a.io/p?q='.padEnd(length, 'x');
+    expect(sanitizeAttribution({ referrer: raw(2000) })).toEqual({ referrer: 'https://a.io/p' });
+    expect(sanitizeAttribution({ referrer: raw(2001) })).toBeUndefined();
+  });
+
+  it('keeps a landing path made of URL path characters', () => {
+    expect(sanitizeAttribution({ landingPath: '/A-z0_9.~/%20' })).toEqual({ landingPath: '/A-z0_9.~/%20' });
+  });
+
+  it.each(['/a b', '/<script>', '/a"b', '/a\\b', '/a:b', '/caf\u00e9'])('drops the landing path %s', (landingPath) => {
+    expect(sanitizeAttribution({ landingPath })).toBeUndefined();
+  });
+
+  it('strips query and hash from a rooted landing path and drops other paths', () => {
+    expect(sanitizeAttribution({ landingPath: '/contact?email=a@b.co#x' })).toEqual({ landingPath: '/contact' });
+    expect(sanitizeAttribution({ landingPath: '/work#x' })).toEqual({ landingPath: '/work' });
+    expect(sanitizeAttribution({ landingPath: 'https://example.com/contact' })).toBeUndefined();
+  });
+});
+
+describe('validateContact attribution', () => {
+  it('copies sanitized attribution into the value', () => {
+    const r = validateContact({ ...valid, attribution: { source: ' nuget ', bogus: 'x' } });
+    expect(r.ok && r.value.attribution).toEqual({ source: 'nuget' });
+  });
+
+  it.each(['garbage', 42, null, [], { source: 's'.repeat(5000), referrer: 'nope', landingPath: {} }])(
+    'accepts the message and omits garbage attribution %#',
+    (attribution) => {
+      const r = validateContact({ ...valid, attribution });
+      expect(r.ok).toBe(true);
+      expect(r.ok && 'attribution' in r.value).toBe(false);
+    },
+  );
 });

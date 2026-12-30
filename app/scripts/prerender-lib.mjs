@@ -28,6 +28,14 @@ export function assertTemplate(template) {
   }
 }
 
+/** Adds a modulepreload for the chunk built from `moduleName`, so it is fetched alongside the entry script. */
+export function addModulePreload(html, assets, moduleName) {
+  const pattern = new RegExp(`^${moduleName}-[\\w-]{8}\\.js$`);
+  const matches = assets.filter((file) => pattern.test(file));
+  if (matches.length !== 1) throw new Error(`expected one chunk for ${moduleName}, found ${matches.length}`);
+  return html.replace('</head>', () => `  <link rel="modulepreload" crossorigin href="/assets/${matches[0]}">\n  </head>`);
+}
+
 export function routeHtmlFile(dist, routePath) {
   return routePath === '/' ? path.join(dist, 'index.html') : path.join(dist, routePath, 'index.html');
 }

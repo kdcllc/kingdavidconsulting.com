@@ -5,6 +5,7 @@ import StackSection from '../components/StackSection';
 import DeliveryProcess from '../components/DeliveryProcess';
 import Offers from '../components/Offers';
 import OssProof from '../components/OssProof';
+import { Link } from 'react-router-dom';
 import MinistriesBand from '../components/MinistriesBand';
 import About from '../components/About';
 import CtaSection from '../components/CtaSection';
@@ -30,6 +31,9 @@ export function HomePage() {
             <p className="section-description">Every offer has a published starting price, a duration and named deliverables.</p>
           </div>
           <Offers variant="summary" headingLevel={3} />
+          <p>
+            New to the model? Read <Link to="/forward-deployed-engineer">what a forward-deployed engineer does</Link>.
+          </p>
         </div>
       </section>
       <OssProof headingLevel={2} />

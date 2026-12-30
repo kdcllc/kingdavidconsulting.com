@@ -13,7 +13,7 @@ const Hero = () => {
               <img src="/images/logos/site-logo-large.png" alt="King David Consulting LLC" className="hero-logo" width={823} height={543} />
             </div>
             <span className="hero-eyebrow">Forward-deployed engineering (FDE) for businesses and ministries</span>
-            <h1 className="hero-title">Senior Azure and AI engineering, embedded with your team and shipping to production.</h1>
+            <h1 className="hero-title">Forward-deployed Azure and AI engineers, embedded with your team, shipping to production.</h1>
             <p className="hero-subtitle">
               We work inside your repos, standups and Azure tenant, in {LANGUAGES_LABEL}. We build and deploy, then hand everything over,
               and you own it.

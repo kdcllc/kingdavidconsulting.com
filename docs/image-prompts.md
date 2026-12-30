@@ -5,18 +5,18 @@ Works with Midjourney, DALL·E / GPT-image, Ideogram, Flux, or Stable Diffusion.
 
 ## Status (2026-12-05)
 
-| Image                                         | Status                                                                             |
-| --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `og-default.png`                              | In use as `og:image` / `twitter:image`, with the crown logo composited on the left |
-| `roadmap-path.webp`                           | In use on `/ai-strategy-roadmap`, below the hero                                   |
-| `services/ai-agent-development-azure.webp`    | In use (`PageHero image`)                                                          |
-| `services/microsoft-copilot-consulting.webp`  | In use (`PageHero image`)                                                          |
-| `services/dotnet-modernization.webp`          | In use (`PageHero image`)                                                          |
-| `services/azure-migration-modernization.webp` | In use (`PageHero image`)                                                          |
-| `hero-home.webp`                              | Not used. The home hero uses `jerusalem-bg.webp`, converted from the original JPEG |
-| `services/azure-cost-optimization.webp`       | In use (`PageHero image`)                                                          |
-| `services/for-ministries.webp`                | In use (`PageHero image`)                                                          |
-| `contact-accent.webp`                         | In use on `/contact`, top of the "What happens next?" panel (decorative)           |
+| Image                                         | Status                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `og-default.png`                              | In use as `og:image` / `twitter:image` for `/` and noindex pages, with the crown logo composited on the left |
+| `roadmap-path.webp`                           | In use on `/ai-strategy-roadmap`, below the hero                                                             |
+| `services/ai-agent-development-azure.webp`    | In use (`PageHero image`)                                                                                    |
+| `services/microsoft-copilot-consulting.webp`  | In use (`PageHero image`)                                                                                    |
+| `services/dotnet-modernization.webp`          | In use (`PageHero image`)                                                                                    |
+| `services/azure-migration-modernization.webp` | In use (`PageHero image`)                                                                                    |
+| `hero-home.webp`                              | Not used. The home hero uses `jerusalem-bg.webp`, converted from the original JPEG                           |
+| `services/azure-cost-optimization.webp`       | In use (`PageHero image`)                                                                                    |
+| `services/for-ministries.webp`                | In use (`PageHero image`)                                                                                    |
+| `contact-accent.webp`                         | In use on `/contact`, top of the "What happens next?" panel (decorative)                                     |
 
 To add a service banner, pass `image="/images/services/<slug>.webp"` to `PageHero`.
 New page illustrations should also be added to `globIgnores` in `app/vite.config.ts`
@@ -82,9 +82,14 @@ Atmospheric haze, warm dusk light, cinematic, understated.
 
 ## 2. Social share card (`og:image`)
 
-- **File:** `app/public/images/og-default.png` (update `OG_IMAGE`, width and height in
-  `app/src/site/head.ts` and the matching assertions in `app/src/site/site.test.ts`;
-  the alt text is `OG_IMAGE_ALT` in `head.ts`, asserted in `app/src/site/head.test.tsx` and mirrored in `app/index.html`)
+- **File:** `app/public/images/og-default.png` (if the path changes, update the path in `ogImageFor` in `app/src/site/routes.ts`,
+  `HOME_OG_IMAGE` in `app/scripts/verify-dist.mjs`, the skip check in
+  `app/scripts/og-images.mjs`, `app/index.html` and the tests that assert it; if the size changes, update `OG_IMAGE_WIDTH` and
+  `OG_IMAGE_HEIGHT` in `app/src/site/head.ts`, the dimensions in `app/src/site/jsonLd.ts` and `OG_SIZE` in `app/scripts/verify-dist.mjs`;
+  the alt text is `OG_IMAGE_ALT` in `head.ts`, asserted in `app/src/site/head.test.tsx` and mirrored in `app/index.html`.
+  Generated per-route images get a title-card alt from `ogImageAltFor` in `head.ts`)
+- **Scope:** this image covers `/` and noindex pages only. The other routes get their own share image, generated at build time
+  by `app/scripts/og-images.mjs` (no prompt needed).
 - **Size:** 1200×630. Generate the background, then place the crown logo and
   company name in a design tool, left-aligned.
 

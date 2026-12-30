@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe('ContactPage', () => {
-  it('has the H1 "Tell us what you need built."', () => {
+  it('has the H1 "Contact us about what you need built."', () => {
     // The embedded form fetches a challenge on mount; keep it pending so nothing hits the network.
     vi.stubGlobal(
       'fetch',
@@ -19,6 +19,6 @@ describe('ContactPage', () => {
         <ContactPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tell us what you need built.');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Contact us about what you need built.');
   });
 });

@@ -18,6 +18,7 @@ import {
   validateContact,
 } from '../site/contactContract';
 import type { ApiResponse, ContactErrors, FieldError, TopicId } from '../site/contactContract';
+import { attributionFrom, readAttribution, sessionStore } from '../utils/attribution';
 import { LimitAnnouncer } from './LimitAnnouncer';
 
 type FieldName = 'name' | 'email' | 'company' | 'topic' | 'message' | 'challenge';
@@ -177,11 +178,14 @@ const ContactForm = () => {
       if (unmounted.current) return;
     }
     try {
+      // Read at submit time, so the prerendered markup is unaffected. JSON.stringify omits an undefined value.
+      const attribution = readAttribution(sessionStore()) ?? attributionFrom(window.location, document.referrer);
       const response = await fetch(CONTACT_ENDPOINT, {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
           ...values,
+          attribution,
           [HONEYPOT_FIELD]: honeypot,
           [CHALLENGE_TOKEN_FIELD]: token,
           [CHALLENGE_ANSWER_FIELD]: answer.trim(),

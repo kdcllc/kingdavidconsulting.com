@@ -10,7 +10,7 @@ Run these commands from the `app/` folder (`cd app`), or from the repo root with
 # Start dev server (http://localhost:5173)
 npm run dev
 
-# Build for production (tsc, vite build, then scripts/prerender.mjs)
+# Build for production (tsc, vite build, then scripts/prerender.mjs and scripts/og-images.mjs)
 npm run build
 
 # Serve the built site (app/dist) locally on port 4173
@@ -54,18 +54,27 @@ CI runs the shared composite action `.github/actions/verify/action.yml` (the `bu
 - **API lint:** `api/eslint.config.js` uses the type-checked `recommendedTypeChecked` rules (`projectService`), with `no-floating-promises` and `no-misused-promises` as errors. `Date.now()` and `new Date()` are banned outside `src/index.ts`, `src/mcp/main.ts` and tests.
 - **Architecture:** `app/.dependency-cruiser.cjs` enforces `no-circular` and `app-to-api-shared-only`; `api/.dependency-cruiser.cjs` enforces `no-circular`, `shared-not-to-lib`, `lib-sdk-types-only` and `not-to-unresolvable`. Dead code is checked with knip, configured in one root `knip.json` (workspaces `.`, `app` and `api`): `npm run deadcode` checks the app workspace from `app/`, and app and api from `api/`; the script-only root `package.json` runs the `api/` one.
 - **Tests:** `app/vite.config.ts` defines two Vitest projects: `dom` (jsdom; `*.test.tsx` plus `src/site/generators.test.ts` and `src/site/site.test.ts`), which loads `src/test/setup.ts`, and `node` (the other `*.test.ts`), which sets `restoreMocks` and `unstubGlobals` instead. `test:coverage` enforces thresholds (statements/branches/functions/lines): 94/84/95/95 in `app/`, 92/84/93/94 in `api/` (`api/vitest.config.ts`).
-- **End-to-end:** `app/playwright.config.ts` runs the specs in `app/e2e/` (declared as a test location in `design/layout.txt`) against the built site, on desktop and Pixel 7. The run builds the site itself before serving it and never reuses a running server. `admin-waitlist.spec.ts` covers, with the API mocked, deleting a waitlist entry and the admin sign-in loop guard. CI does not run them.
+- **End-to-end:** `app/playwright.config.ts` runs the specs in `app/e2e/` (declared as a test location in `design/layout.txt`) against the built site, on desktop and Pixel 7. The run builds the site itself before serving it and never reuses a running server. `admin-waitlist.spec.ts` covers, with the API mocked, deleting a waitlist entry and the admin sign-in loop guard. `contact-attribution.spec.ts`, `hydration.spec.ts` and `seo-pages.spec.ts` cover contact-form attribution, hydration of the prerendered pages and the new pages without JavaScript. CI does not run them.
 
-`npm run build` generates `sw.js`, the manifest, static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`) and `llms-full.txt`.
+`npm run build` generates `sw.js`, the manifest, static HTML per route (`dist/<path>/index.html`), `dist/404.html`, `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`) and `llms-full.txt`, plus a share image per indexable route in `dist/images/og/` (`scripts/og-images.mjs`; `/` uses `og-default.png`).
+
+`npm run verify:dist` also enforces page rules (one `<h1>`, internal links, OG images, single stylesheet) and JS budgets (105 KB gzip entry, 120 KB gzip entry plus modulepreloads); the full list is in [deployment.md](deployment.md#build-output).
 
 `npm run serve:dist` serves folder indexes, 301-redirects a trailing slash and returns `404.html` with status 404. There is no API behind it: `/api` and `/api/*` get a plain-text 404 instead of the 404 page. It does not apply the routes/redirects in `staticwebapp.config.json`.
 
 `npm run preview` (`vite preview`) does not serve the per-route prerendered HTML (it falls back to the home page), so use `npm run serve:dist` to check the built site.
 
+## Code splitting
+
+- Each public page is a lazy chunk. To add a page, register it in both `routeLoaders` and `routePageModules` in `app/src/routeModules.ts`, and add its `lazyWithPreload` constant and `<Route>` in `app/src/App.tsx`.
+- `cssCodeSplit: false` (in `app/vite.config.ts`) builds a single stylesheet. The import order in `app/src/main.tsx` and `app/src/App.tsx` sets the cascade.
+- Each prerendered page has a `modulepreload` link for its chunk, and links prefetch their chunk on hover, focus or touch. On navigation the current page stays on screen until the next chunk loads.
+- If a chunk fails to load (for example after a new deploy), the app reloads once; if it still fails, it shows "This page did not load".
+
 ## PWA
 
 - Installable on desktop and mobile (Add to Home Screen)
-- The service worker precaches JS, CSS and images, and caches images and Google Fonts at runtime with a CacheFirst strategy; it does not precache HTML and has no navigation fallback, so pages need the network (there is no offline page browsing)
+- The service worker precaches JS, CSS and images (not the per-route share images in `images/og/`), and caches images and Google Fonts at runtime with a CacheFirst strategy; it does not precache HTML and has no navigation fallback, so pages need the network (there is no offline page browsing)
 - `registerType: 'autoUpdate'` in `app/vite.config.ts`, so a new service worker activates automatically; `app/src/main.tsx` also registers an `onNeedRefresh` handler that asks to reload
 
 ## Configuration
@@ -78,6 +87,7 @@ CI runs the shared composite action `.github/actions/verify/action.yml` (the `bu
 ## Analytics
 
 - Microsoft Clarity is initialized in `app/src/main.tsx`, but not on `/admin` (`shouldTrack` in `app/src/site/routes.ts`). Replace the site ID if needed.
+- Also not on `/admin`: `main.tsx` records first-touch attribution (UTM values, external referrer, landing path) in sessionStorage (`kdc_attribution`, `app/src/utils/attribution.ts`) for the contact form, and sets the Clarity tags `utm_source` and `utm_campaign`.
 
 ## Environment
 

@@ -1,9 +1,9 @@
 // Build-time prerender: run after `vite build`. Renders every siteRoute to static HTML.
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
-import { assertTemplate, composePage, llmsFullText, renderTitle, routeHtmlFile } from './prerender-lib.mjs';
+import { addModulePreload, assertTemplate, composePage, llmsFullText, renderTitle, routeHtmlFile } from './prerender-lib.mjs';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(appRoot, 'dist');
@@ -46,12 +46,19 @@ try {
     renderHeadTags,
     renderSitemapXml,
     htmlToMarkdown,
+    routePageModules,
   } = entry;
 
   const template = await readFile(path.join(dist, 'index.html'), 'utf8');
   orFail(() => assertTemplate(template));
 
-  const compose = (route, html) => composePage(template, renderHeadTags(route), html);
+  const assets = routePageModules ? await readdir(path.join(dist, 'assets')) : [];
+
+  const compose = (route, html) => {
+    const page = composePage(template, renderHeadTags(route), html);
+    const moduleName = routePageModules?.[route.path];
+    return moduleName ? orFail(() => addModulePreload(page, assets, moduleName)) : page;
+  };
 
   const markdownDocs = [];
 

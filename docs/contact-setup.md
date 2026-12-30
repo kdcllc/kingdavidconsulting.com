@@ -11,6 +11,13 @@ is covered in [deployment.md](deployment.md).
 - The form has name, email, company (optional), topic and message fields, a "Quick check" numeric
   field, plus a hidden honeypot field named `kdc_hp`. `/contact?topic=<id>` preselects one of the 9 topics, including
   "Privacy request" (`privacy`), which the `/privacy` page links to.
+- The request can carry optional first-touch attribution: `utm_source`, `utm_medium`, `utm_campaign`,
+  `utm_content` and `utm_term`, the external referrer and the landing path. Each `utm_*` value is at most
+  100 characters of letters, digits, space and `. _ ~ + - / :`; the referrer is reduced to origin and path
+  (at most 300 characters) and the landing path is at most 200. A bad value is dropped and never causes a
+  field error. Links with `&amp;` separators are still read. The notification email adds `Source:`,
+  `Referrer:` and `Landing page:` lines for the values present. See
+  [blog-and-attribution.md](blog-and-attribution.md).
 - With JavaScript, the form fetches a quick-check question from `GET /api/challenge` after it
   mounts (submit stays disabled until it loads; a "Try again" button appears if it fails), waits at
   least 3.25 s after the load before posting, sends JSON to `POST /api/contact` and shows an inline success, field
@@ -39,6 +46,9 @@ is covered in [deployment.md](deployment.md).
 - After a successful send, the inquiry is recorded in the [outreach admin](outreach-admin.md): the API
   adds a note (`Contact form (<topic>): <message>`, up to 2000 characters) to the lead with the
   sender's email, or creates a lead (source `contact form`, status `new`) first when there is none.
+  When there are `utm_*` values, a new lead's source is `contact form · <source / medium / campaign
+  (content, term)>` (cut to 120 characters) and the note ends with `[via <the same values>]`; a long
+  message is cut, not the suffix.
   Requests with the `privacy` topic are not recorded. The API waits at most 2000 ms for this; a
   failure is only logged and never changes what the visitor sees.
 - The API reads six Static Web App application settings (runtime settings, not build-time

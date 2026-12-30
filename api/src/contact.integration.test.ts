@@ -133,6 +133,28 @@ describe('contact function wiring', () => {
     expect(sends[0]?.replyTo?.[0]?.address).toBe('ada@example.com');
   });
 
+  it('puts valid attribution in the notification email', async () => {
+    const attribution = { source: 'nuget', medium: 'readme', campaign: 'cronscheduler.aspnetcore', landingPath: '/contact' };
+    const res = await call(asJson({ ...valid, attribution }));
+    expect(res.status).toBe(200);
+    expect(sends).toHaveLength(1);
+    const { plainText, html } = sends[0]?.content as { plainText: string; html: string };
+    expect(plainText).toContain('Source: nuget / readme / cronscheduler.aspnetcore\n');
+    expect(plainText).toContain('Landing page: /contact\n');
+    expect(html).toContain('<strong>Source:</strong> nuget / readme / cronscheduler.aspnetcore');
+  });
+
+  it.each([
+    ['a string', 'nuget'],
+    ['bad fields', { source: '<script>', medium: 7, referrer: 'javascript:alert(1)', landingPath: 'contact', extra: 'x' }],
+  ])('accepts garbage attribution (%s) and leaves it out of the email', async (_name, attribution) => {
+    const res = await call(asJson({ ...valid, attribution }));
+    expect(res.status).toBe(200);
+    expect(sends).toHaveLength(1);
+    const { plainText } = sends[0]?.content as { plainText: string };
+    expect(plainText).not.toMatch(/Source:|Referrer:|Landing page:|<script>/);
+  });
+
   it('serves a challenge, accepts its solution once, and rejects a replay as expired', async () => {
     const res = await challengeHandler(getReq(), { log });
     expect(res.headers).toMatchObject({ 'Cache-Control': 'no-store' });

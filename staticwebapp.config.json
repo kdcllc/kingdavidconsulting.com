@@ -151,6 +151,30 @@
       }
     },
     {
+      "route": "/forward-deployed-engineer.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/forward-deployed-engineer>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/fde-vs-staff-augmentation.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/fde-vs-staff-augmentation>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/sample-deliverables.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/sample-deliverables>; rel=\"canonical\""
+      }
+    },
+    {
+      "route": "/for-microsoft-partners.md",
+      "headers": {
+        "Link": "<https://kingdavidconsulting.com/for-microsoft-partners>; rel=\"canonical\""
+      }
+    },
+    {
       "route": "/privacy.md",
       "headers": {
         "Link": "<https://kingdavidconsulting.com/privacy>; rel=\"canonical\""
@@ -191,6 +215,11 @@
       "headers": {
         "X-Robots-Tag": "noindex"
       }
+    },
+    {
+      "route": "/index",
+      "redirect": "/",
+      "statusCode": 301
     },
     {
       "route": "/azure-consulting-north-carolina",

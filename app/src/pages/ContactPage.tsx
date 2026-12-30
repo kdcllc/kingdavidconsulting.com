@@ -8,7 +8,7 @@ const ContactPage = () => (
   <>
     <PageHero
       eyebrow="Contact"
-      title="Tell us what you need built."
+      title="Contact us about what you need built."
       description={`Describe what you need built, fixed or reviewed, and we will tell you the smallest useful next step. ${RESPONSE_PROMISE}`}
     />
     <Contact embed />

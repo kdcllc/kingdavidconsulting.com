@@ -40,7 +40,7 @@ const expected: Expected[] = [
         url: `${org}/CronScheduler.AspNetCore`,
         summary: 'Cron job scheduling for ASP.NET Core and .NET hosted services.',
       },
-      { name: 'Bet.AspNetCore', url: `${org}/Bet.AspNetCore`, summary: 'ASP.NET Core extensions, including hosting ML.NET models.' },
+      { name: 'Moedim.Mapper', url: `${org}/Moedim.Mapper`, summary: 'A C# source generator for object mapping at compile time.' },
     ],
   },
   {
@@ -57,9 +57,9 @@ const expected: Expected[] = [
     linkLabel: 'See Azure migration and modernization',
     repos: [
       {
-        name: 'NetCore.HashiCorp.Vault',
-        url: `${org}/NetCore.HashiCorp.Vault`,
-        summary: 'Securing .NET apps on Kubernetes with HashiCorp Vault.',
+        name: 'Bet.Extensions',
+        url: `${org}/Bet.Extensions`,
+        summary: 'Extensions that add Kubernetes support to .NET projects.',
       },
       {
         name: 'Moedim.ACA.Sessions',
@@ -82,14 +82,14 @@ const expected: Expected[] = [
     linkLabel: 'See AI agent development on Azure',
     repos: [
       {
-        name: 'SemanticKernel-MultiAgent-Copilot-Integration',
-        url: `${org}/SemanticKernel-MultiAgent-Copilot-Integration`,
-        summary: 'Multi-agent group chats on Semantic Kernel.',
+        name: 'Moedim.Mcp.Fabric',
+        url: `${org}/Moedim.Mcp.Fabric`,
+        summary: 'A Model Context Protocol server that exposes Microsoft Fabric semantic models to AI agents.',
       },
       {
-        name: 'sk-mcp-playwright',
-        url: `${org}/sk-mcp-playwright`,
-        summary: 'Model Context Protocol tools with Semantic Kernel and Playwright.',
+        name: 'skills',
+        url: `${org}/skills`,
+        summary: 'Agent orchestration and evaluation-gate skills for AI coding agents.',
       },
     ],
   },

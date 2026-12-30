@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { pageTitle } from './head';
+import { TITLE_BRAND, siteRoutes } from './routes';
 
 // Pins SEO values that the other suites do not guard.
 
@@ -21,6 +23,18 @@ const webpChunks = (bytes: Buffer): [string, Buffer][] => {
   }
   return chunks;
 };
+
+describe.each(siteRoutes.map((r) => [r.path, r] as const))('title and description of %s', (_path, route) => {
+  it('keeps the full title within 60 characters, ending in the title brand', () => {
+    expect(pageTitle(route).length).toBeLessThanOrEqual(60);
+    expect(pageTitle(route).endsWith(` | ${TITLE_BRAND}`)).toBe(true);
+  });
+
+  it('has a 50-160 character description', () => {
+    expect(route.description.length).toBeGreaterThanOrEqual(50);
+    expect(route.description.length).toBeLessThanOrEqual(160);
+  });
+});
 
 describe('hero WebP file', () => {
   const chunks = webpChunks(read('public/images/jerusalem-bg.webp'));

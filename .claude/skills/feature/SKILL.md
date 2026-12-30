@@ -72,12 +72,13 @@ Decision gate: multiple approaches → present tradeoffs and **wait**.
 
 `test-ladder` every implement/test package — rungs 1–2; rung 3 via spawned `terminal` (never `npm --prefix app test -- --run` inline).
 
-| Domain/content | `.claude/skills/research/SKILL.md` |
-| Web UI | `.claude/skills/web-design-guidelines/SKILL.md`, `.claude/skills/vercel-react-best-practices/SKILL.md`, `.claude/skills/typescript-advanced-types/SKILL.md`, `.claude/skills/vercel-react-view-transitions/SKILL.md` |
-| Web UI tests | `.claude/skills/vitest/SKILL.md`, `.claude/skills/webapp-testing/SKILL.md` |
+| Domain/content | `.claude/skills/research/SKILL.md`, `.claude/skills/seo/SKILL.md`, `.claude/skills/seo-audit/SKILL.md` |
+| Web UI | `.claude/skills/web-design-guidelines/SKILL.md`, `.claude/skills/vercel-react-best-practices/SKILL.md`, `.claude/skills/typescript-advanced-types/SKILL.md`, `.claude/skills/vercel-react-view-transitions/SKILL.md`, `.claude/skills/accessibility/SKILL.md`, `.claude/skills/seo/SKILL.md` |
+| Web UI tests | `.claude/skills/vitest/SKILL.md`, `.claude/skills/webapp-testing/SKILL.md`, `.claude/skills/playwright-best-practices/SKILL.md`, `.claude/skills/playwright-cli/SKILL.md`, `.claude/skills/accessibility-review/SKILL.md` |
 | Azure Functions API | `.claude/skills/typescript-advanced-types/SKILL.md` |
 | Storage and email integrations | `.claude/skills/azure-storage/SKILL.md` |
 | Static Web App deployment | `.claude/skills/azure-deploy/SKILL.md`, `.claude/skills/azure-diagnostics/SKILL.md`, `.claude/skills/azure-static-web-apps/SKILL.md`, `.claude/skills/update-avm-modules-in-bicep/SKILL.md`, `.claude/skills/github-actions-hardening/SKILL.md` |
+| Docs (Phase 6 align-docs) | `.claude/skills/documentation/SKILL.md`, `.claude/skills/documentation-and-adrs/SKILL.md` |
 
 ## Phase 3 — Goal evaluation (loop until PASS)
 

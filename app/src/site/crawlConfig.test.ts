@@ -53,6 +53,8 @@ describe('robots.txt', () => {
 interface SwaRoute {
   route: string;
   rewrite?: string;
+  redirect?: string;
+  statusCode?: number;
   headers?: Record<string, string>;
 }
 
@@ -69,6 +71,11 @@ describe('staticwebapp.config.json crawl headers', () => {
 
   it('maps /index.md to the site root', () => {
     expect(entries('/index.md')[0]?.headers?.Link).toBe('<https://kingdavidconsulting.com/>; rel="canonical"');
+  });
+
+  it('redirects /index to the site root with 301, leaving /index.html to the platform', () => {
+    expect(entries('/index')).toEqual([{ route: '/index', redirect: '/', statusCode: 301 }]);
+    expect(entries('/index.html')).toEqual([]);
   });
 
   it('sets no canonical Link outside the markdown mirrors', () => {

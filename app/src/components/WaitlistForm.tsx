@@ -21,6 +21,7 @@ import {
   validateWaitlist,
 } from '../site/waitlistContract';
 import type { FieldError, ToolId, WaitlistApiResponse, WaitlistErrors } from '../site/waitlistContract';
+import { queryParams } from '../utils/attribution';
 import { LimitAnnouncer } from './LimitAnnouncer';
 import './WaitlistForm.css';
 
@@ -122,7 +123,7 @@ const WaitlistForm = () => {
 
   // The query is only read after mount so the first render matches the prerendered HTML.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = queryParams(window.location.search);
     source.current = {
       ref: params.get('ref') ?? '',
       utmSource: params.get('utm_source') ?? '',

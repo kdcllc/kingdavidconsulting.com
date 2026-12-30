@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import EngagementWalkthrough from '../components/EngagementWalkthrough';
+import RelatedPosts from '../components/RelatedPosts';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
@@ -15,25 +17,12 @@ const handover = [
   'A cost-control plan with reservation and commitment options, cleanup, tagging and budget alerts, each with an owner',
 ];
 
-const steps = [
-  {
-    title: '1. Get read access',
-    body: 'You grant read-only access to the subscriptions in scope. We change nothing in your environment during the review.',
-  },
-  {
-    title: '2. Analyze the spend',
-    body: 'We trace cost to workloads and owners, check utilization, and flag orphaned and duplicated resources.',
-  },
-  { title: '3. Rank and plan', body: 'We rank findings by savings against effort and risk, then write the cost-control plan with owners.' },
-  { title: '4. Review together', body: 'We walk your team through the findings and agree who owns each fix.' },
-];
-
 export const AzureCostOptimizationPage = () => (
   <>
     <PageHero
       image="/images/services/azure-cost-optimization.webp"
       eyebrow="FinOps"
-      title="Find out why your Azure bill keeps growing and stop it."
+      title="Azure cost optimization that stops your bill from growing."
       description="We review your Azure spend, rank the waste by what it saves, and give you a plan with owners. Savings stay in place because tagging, budgets and review habits go in with them."
       primaryAction={{ label: 'Request an Azure Cost Review', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See the Azure Cost Review', href: '/pricing#azure-cost-review', variant: 'secondary' }}
@@ -82,20 +71,7 @@ export const AzureCostOptimizationPage = () => (
         ))}
       </ul>
     </PageSection>
-    <PageSection
-      kicker="Process"
-      title="How the engagement runs"
-      description="A fixed-scope review that ends in a plan your team can act on."
-    >
-      <div className="pillar-grid">
-        {steps.map((step) => (
-          <article key={step.title} className="pillar-card">
-            <h3>{step.title}</h3>
-            <p>{step.body}</p>
-          </article>
-        ))}
-      </div>
-    </PageSection>
+    <EngagementWalkthrough path="/azure-cost-optimization" />
     <PageSection
       kicker="Start here"
       title="Start with the Azure Cost Review"
@@ -109,6 +85,7 @@ export const AzureCostOptimizationPage = () => (
         older application drives the bill, see <Link to="/dotnet-modernization">.NET modernization services</Link>.
       </p>
     </PageSection>
+    <RelatedPosts path="/azure-cost-optimization" />
     <FaqSection faqs={faqsByPath['/azure-cost-optimization']} />
     <PillarCTA
       title="Ask for an Azure Cost Review"
