@@ -35,7 +35,7 @@ const AREAS = [
     deliverable: 'An upgrade plan ranked by risk and value, agreed with your team',
     href: '/dotnet-modernization',
     linkLabel: 'See .NET modernization',
-    repos: ['CronScheduler.AspNetCore', 'Bet.AspNetCore'],
+    repos: ['CronScheduler.AspNetCore', 'Moedim.Mapper'],
   },
   {
     id: 'azure',
@@ -43,7 +43,7 @@ const AREAS = [
     deliverable: 'Terraform or Bicep for every resource we create',
     href: '/azure-migration-modernization',
     linkLabel: 'See Azure migration and modernization',
-    repos: ['NetCore.HashiCorp.Vault', 'Moedim.ACA.Sessions'],
+    repos: ['Bet.Extensions', 'Moedim.ACA.Sessions'],
   },
   {
     id: 'ai',
@@ -51,7 +51,7 @@ const AREAS = [
     deliverable: 'A working agent in your environment early, improved in reviewable increments',
     href: '/ai-agent-development-azure',
     linkLabel: 'See AI agent development on Azure',
-    repos: ['SemanticKernel-MultiAgent-Copilot-Integration', 'sk-mcp-playwright'],
+    repos: ['Moedim.Mcp.Fabric', 'skills'],
   },
   {
     id: 'web',
@@ -242,12 +242,12 @@ describe('/work', () => {
     expect(defined(org[0]).textContent).toContain('See all our open-source projects on GitHub');
   });
 
-  it('cites https://github.com/kdcllc/skills exactly once, in the OssProof card', () => {
+  it('cites https://github.com/kdcllc/skills once in the AI capability and once in the OssProof card', () => {
     const { container } = renderAt('/work');
-    const hrefs = [...container.querySelectorAll('a')].filter((a) => a.getAttribute('href') === 'https://github.com/kdcllc/skills');
-    expect(hrefs).toHaveLength(1);
-    expect(byId(container, 'open-source').querySelector('a[href="https://github.com/kdcllc/skills"]')).not.toBeNull();
-    expect(byId(container, 'capabilities').querySelector('a[href="https://github.com/kdcllc/skills"]')).toBeNull();
+    const skills = 'a[href="https://github.com/kdcllc/skills"]';
+    expect(container.querySelectorAll(skills)).toHaveLength(2);
+    expect(byId(container, 'open-source').querySelectorAll(skills)).toHaveLength(1);
+    expect(byId(container, 'capabilities').querySelectorAll(`[data-capability="ai"] ${skills}`)).toHaveLength(1);
   });
 
   it('renders the FULL ministries section with intro, kicker and scopes', () => {

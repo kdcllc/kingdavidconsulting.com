@@ -84,6 +84,15 @@ describe.each(pages)('service page $path', ({ path, Page, topic, related }) => {
     expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('mailto:'))).toHaveLength(0);
   });
 
+  it('has one labeled process section with the service and sample links', () => {
+    const { container } = setup();
+    const h2s = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(h2s.filter((t) => /engagement (\w+ )?runs/i.test(t ?? ''))).toEqual(['How a typical engagement runs']);
+    expect(screen.getByText('Typical timeline; your engagement is scoped to your systems.')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/services"]')).not.toBeNull();
+    expect(container.querySelector('a[href^="/sample-deliverables#"]')).not.toBeNull();
+  });
+
   it('links to related services', () => {
     setup();
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));

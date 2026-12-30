@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import EngagementWalkthrough from '../components/EngagementWalkthrough';
+import RelatedPosts from '../components/RelatedPosts';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import OssProof from '../components/OssProof';
@@ -20,31 +22,12 @@ const deliverables = [
   'A go/no-go decision, runbooks and architecture decision records, and a handover session.',
 ];
 
-const steps = [
-  {
-    title: 'Pick one workflow',
-    text: 'We choose a single task with clear input, output and a way to tell whether it worked. If an ordinary app flow solves it faster, we say so.',
-  },
-  {
-    title: 'Design the guardrails',
-    text: 'We decide the tools the agent may call, the data it may read, and where a person must approve before anything happens.',
-  },
-  {
-    title: 'Build and evaluate',
-    text: 'We build in your repos and run the agent against real examples, measuring accuracy and failure cases as we go.',
-  },
-  {
-    title: 'Decide and hand over',
-    text: 'Every pilot ships with evaluation measures and a go/no-go decision. We then hand over code, runbooks and a session for your engineers.',
-  },
-];
-
 export const AIAgentDevelopmentAzurePage = () => (
   <>
     <PageHero
       image="/images/services/ai-agent-development-azure.webp"
       eyebrow="Agentic AI"
-      title="Get one AI workflow working in production on Azure, with a clear go or no-go."
+      title="Azure AI agent development with a clear go or no-go."
       description="We build an AI agent that connects to your real systems, keeps a person in the loop where it matters, and proves itself with evaluation measures before you decide to scale it."
       primaryAction={{ label: 'Talk to us about an agent pilot', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See Production Pilot pricing', href: '/pricing#production-pilot', variant: 'secondary' }}
@@ -110,17 +93,7 @@ export const AIAgentDevelopmentAzurePage = () => (
       </p>
     </PageSection>
     <OssProof />
-    <PageSection kicker="Process" title="How the engagement runs">
-      <div className="pillar-grid">
-        {steps.map((item, index) => (
-          <article key={item.title} className="pillar-card">
-            <span className="pillar-index">0{index + 1}</span>
-            <h3>{item.title}</h3>
-            <p>{item.text}</p>
-          </article>
-        ))}
-      </div>
-    </PageSection>
+    <EngagementWalkthrough path="/ai-agent-development-azure" />
     <PageSection kicker="Starting point" title="Where to start">
       <OfferCallout offerId="production-pilot" />
     </PageSection>
@@ -131,10 +104,11 @@ export const AIAgentDevelopmentAzurePage = () => (
     >
       <p className="section-description">
         Compare with <Link to="/microsoft-copilot-consulting">Microsoft Copilot consulting</Link> for rollouts built on Microsoft 365
-        Copilot. If the agent has to work with an older application, see <Link to="/dotnet-modernization">.NET modernization services</Link>
-        .
+        Copilot, or place the work on our <Link to="/ai-strategy-roadmap">AI strategy roadmap</Link>. If the agent has to work with an older
+        application, see <Link to="/dotnet-modernization">.NET modernization services</Link>.
       </p>
     </PageSection>
+    <RelatedPosts path="/ai-agent-development-azure" />
     <FaqSection faqs={faqsByPath['/ai-agent-development-azure']} />
     <PillarCTA
       title="Start with a Production Pilot"

@@ -35,6 +35,11 @@ describe('AgentKitPage', () => {
       'agent-kit__form',
       'agent-kit__ministry',
       'agent-kit__next',
+      'pillar-section',
+      'pillar-section',
+      'pillar-section',
+      'pillar-section',
+      'pillar-section',
     ]);
     const form = defined(container.querySelector<HTMLElement>('section#waitlist'));
     expect(within(form).getByRole('form', { name: AGENT_KIT_FORM_INTRO.heading })).toBeInTheDocument();
@@ -42,6 +47,11 @@ describe('AgentKitPage', () => {
       'What you get',
       AGENT_KIT_FORM_INTRO.heading,
       'What happens next',
+      'How install works',
+      'What your team gets',
+      'Guardrails',
+      'Questions about agent-kit',
+      'From the blog',
     ]);
     expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
   });

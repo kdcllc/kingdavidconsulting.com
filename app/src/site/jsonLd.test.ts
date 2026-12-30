@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { offers } from '../content/offers';
+import { OPEN_SOURCE_REPOS } from '../content/openSource';
 import { defined } from '../test/defined';
 import { jsonLdForRoute, parseStartingPrice } from './jsonLd';
 import { ADMIN_ROUTE, CONTACT_STATUS_ROUTES, NOT_FOUND_ROUTE, SITE_NAME, getRoute, siteRoutes } from './routes';
@@ -78,7 +79,12 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('JSON-LD for %s', (pa
       inLanguage: 'en-US',
       isPartOf: { '@id': WEBSITE_ID },
       publisher: { '@id': ORG_ID },
-      primaryImageOfPage: { '@type': 'ImageObject', url: `${ORIGIN}/images/og-default.png`, width: 1200, height: 630 },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: path === '/' ? `${ORIGIN}/images/og-default.png` : `${ORIGIN}/images/og${path}.png`,
+        width: 1200,
+        height: 630,
+      },
     });
     expect(page.breadcrumb).toEqual(path === '/' ? undefined : { '@id': `${url}#breadcrumb` });
     expect(page.about).toEqual(path === '/' || path === '/about' ? { '@id': ORG_ID } : undefined);
@@ -89,6 +95,8 @@ describe.each(siteRoutes.map((r) => [r.path, r] as const))('JSON-LD for %s', (pa
     const all = nodes(route);
     const allowed = [ORG_ID, WEBSITE_ID, `${url}#webpage`, `${url}#breadcrumb`, `${url}#service`, `${url}#faq`];
     if (path === '/pricing') allowed.push(`${ORIGIN}/pricing#offers`);
+    if (path === '/work' || path === '/agent-kit')
+      allowed.push(...all.map((n) => n['@id']!).filter((id) => id.startsWith(`${ORIGIN}/#repo-`)));
     for (const node of all) {
       expect(node['@context']).toBe('https://schema.org');
       expect(allowed).toContain(node['@id']);
@@ -180,4 +188,64 @@ describe('OfferCatalog', () => {
       expect(() => parseStartingPrice({ name: 'Odd Offer', startingPrice })).toThrow(/Odd Offer/);
     },
   );
+});
+
+describe('Organization topics and area', () => {
+  const org = ofType(byPath('/'), 'Organization');
+
+  it.each([
+    'Microsoft Azure',
+    '.NET',
+    'C#',
+    'Python',
+    'TypeScript',
+    'Rust',
+    'AI agents',
+    'Microsoft 365 Copilot',
+    'Azure cost optimization',
+    'cloud migration',
+  ])('knowsAbout %s', (topic) => {
+    expect(org.knowsAbout).toContain(topic);
+  });
+
+  it('serves Worldwide, like the ContactPoint and every Service', () => {
+    expect(org.areaServed).toBe('Worldwide');
+  });
+});
+
+describe('SoftwareSourceCode', () => {
+  const sourceNodes = (path: string) => nodes(byPath(path)).filter((n) => n['@type'] === 'SoftwareSourceCode');
+
+  it('is emitted only on /work and /agent-kit', () => {
+    const paths = siteRoutes.filter((r) => sourceNodes(r.path).length > 0).map((r) => r.path);
+    expect(paths.sort()).toEqual(['/agent-kit', '/work']);
+  });
+
+  it('describes each open-source repo on /work, authored by the Organization', () => {
+    expect(OPEN_SOURCE_REPOS.map((r) => r.name)).toEqual([
+      'skills',
+      'CronScheduler.AspNetCore',
+      'CometD.NetCore.Salesforce',
+      'CometD.NetCore',
+      'Moedim.Mapper',
+      'ollama-model-manager',
+    ]);
+    expect(sourceNodes('/work')).toStrictEqual(
+      OPEN_SOURCE_REPOS.map((repo) => ({
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareSourceCode',
+        '@id': `${ORIGIN}/#repo-${repo.name.toLowerCase().replaceAll('.', '-')}`,
+        name: repo.name,
+        codeRepository: `https://github.com/kdcllc/${repo.name}`,
+        programmingLanguage: repo.language,
+        description: repo.description,
+        author: { '@id': ORG_ID },
+      })),
+    );
+  });
+
+  it('describes only the skills repo on /agent-kit, with the same @id as on /work', () => {
+    expect(sourceNodes('/agent-kit').map((n) => n['@id'])).toEqual([`${ORIGIN}/#repo-skills`]);
+    expect(sourceNodes('/work')[0]?.['@id']).toBe(`${ORIGIN}/#repo-skills`);
+  });
 });

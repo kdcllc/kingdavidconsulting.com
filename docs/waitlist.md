@@ -28,7 +28,7 @@ The shared contract is `api/src/shared/waitlist.ts`. The form asks for name, wor
 
 An email address that is not from a free mail provider adds 1 point. The total sets the tier: `hot` is 7 or more, `warm` is 4 to 6, `cool` is 3 or less.
 
-The form also records the `ref`, `utm_source` and `utm_campaign` query parameters from the link the visitor followed.
+The form also records the `ref`, `utm_source` and `utm_campaign` query parameters from the link the visitor followed, including links whose separators were left as `&amp;`.
 
 ## Sign-up API
 

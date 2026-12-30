@@ -126,20 +126,20 @@ describe('capabilities content contract', () => {
 
   it('pins each area repo names in order and every repo summary', () => {
     expect(capabilities.map((c) => [c.id, c.repos.map((r) => r.name)])).toEqual([
-      ['dotnet', ['CronScheduler.AspNetCore', 'Bet.AspNetCore']],
-      ['azure', ['NetCore.HashiCorp.Vault', 'Moedim.ACA.Sessions']],
-      ['ai', ['SemanticKernel-MultiAgent-Copilot-Integration', 'sk-mcp-playwright']],
+      ['dotnet', ['CronScheduler.AspNetCore', 'Moedim.Mapper']],
+      ['azure', ['Bet.Extensions', 'Moedim.ACA.Sessions']],
+      ['ai', ['Moedim.Mcp.Fabric', 'skills']],
       ['web', []],
       ['m365', []],
       ['integrations', []],
     ]);
     expect(capabilities.flatMap((c) => c.repos.map((r) => r.summary))).toEqual([
       'Cron job scheduling for ASP.NET Core and .NET hosted services.',
-      'ASP.NET Core extensions, including hosting ML.NET models.',
-      'Securing .NET apps on Kubernetes with HashiCorp Vault.',
+      'A C# source generator for object mapping at compile time.',
+      'Extensions that add Kubernetes support to .NET projects.',
       'A library for dynamic sessions in Azure Container Apps.',
-      'Multi-agent group chats on Semantic Kernel.',
-      'Model Context Protocol tools with Semantic Kernel and Playwright.',
+      'A Model Context Protocol server that exposes Microsoft Fabric semantic models to AI agents.',
+      'Agent orchestration and evaluation-gate skills for AI coding agents.',
     ]);
   });
 

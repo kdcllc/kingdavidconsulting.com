@@ -15,6 +15,7 @@ const Footer = () => {
               width="70"
               height="46"
               loading="lazy"
+              fetchPriority="low"
               decoding="async"
             />
           </div>
@@ -27,6 +28,18 @@ const Footer = () => {
           <ul role="list">
             <li>
               <Link to="/services">Services</Link>
+            </li>
+            <li>
+              <Link to="/forward-deployed-engineer">What is an FDE?</Link>
+            </li>
+            <li>
+              <Link to="/fde-vs-staff-augmentation">FDE vs staff augmentation</Link>
+            </li>
+            <li>
+              <Link to="/sample-deliverables">Sample deliverables</Link>
+            </li>
+            <li>
+              <Link to="/for-microsoft-partners">For Microsoft partners</Link>
             </li>
             <li>
               <Link to="/agent-kit">Agent Kit</Link>

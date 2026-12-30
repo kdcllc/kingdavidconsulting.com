@@ -33,6 +33,10 @@ Businesses on Azure and Microsoft building in .NET, Python, Rust or TypeScript (
 - [Technology Consulting for Ministries](https://kingdavidconsulting.com/for-ministries): Forward-deployed Azure and AI engineers for churches, ministries and faith-based nonprofits, working beside your staff. 20% off for registered 501(c)(3)s.
 - [Azure Cost Optimization](https://kingdavidconsulting.com/azure-cost-optimization): A fixed-scope Azure cost review: spend analysis, waste findings ranked by savings and a cost-control plan. The fee is credited toward follow-on work.
 - [Agent Kit](https://kingdavidconsulting.com/agent-kit): Join the waitlist to have agent-kit installed and tuned in your repo, with an orchestrator, worker and evaluator loop your team can trust.
+- [Forward-Deployed Engineer](https://kingdavidconsulting.com/forward-deployed-engineer): What a forward-deployed engineer does, how an embedded engagement runs from first question to handover, and when this model fits your team.
+- [FDE vs Staff Augmentation](https://kingdavidconsulting.com/fde-vs-staff-augmentation): Compare forward-deployed engineering, staff augmentation and consulting: who owns delivery, how work is scoped and what your team keeps afterward.
+- [Sample Deliverables](https://kingdavidconsulting.com/sample-deliverables): Blank templates for Azure cost review findings, migration readiness, AI agent go/no-go evaluation and architecture decision records. No client data.
+- [For Microsoft Partners](https://kingdavidconsulting.com/for-microsoft-partners): Forward-deployed engineers for Microsoft partners who need Azure, AI or .NET delivery capacity on client projects, with a full handover.
 - [Privacy](https://kingdavidconsulting.com/privacy): How King David Consulting LLC collects, uses, stores and deletes personal data across this website, and how to ask for access or deletion.
 
 ## Contact

@@ -9,6 +9,8 @@ type BaseRoute = {
   description: string;
   ogTitle?: string;
   ogDescription?: string;
+  /** Site-relative share image path; see ogImageFor for the default. */
+  ogImage?: string;
   /** Breadcrumb label. */
   breadcrumb: string;
   sitemap: { priority: number; changefreq: 'weekly' | 'monthly' | 'yearly' };

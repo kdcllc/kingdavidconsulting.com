@@ -20,6 +20,7 @@ const app = read('App.css');
 const operatingRules = read('components/OperatingRules.css');
 const ministries = read('components/MinistriesServed.css');
 const capabilities = read('components/Capabilities.css');
+const newPages = read('pages/NewPages.css');
 
 describe('CSS rule pins', () => {
   it.each(['.footer-logo-wrap', '.footer-logo'])('%s does not shrink in the footer flex row', (selector) => {
@@ -77,5 +78,12 @@ describe('CSS rule pins', () => {
   it('makes .cta-button use the site font and size', () => {
     expect(value(app, '.cta-button', 'font-family')).toBe('inherit');
     expect(value(app, '.cta-button', 'font-size')).toBe('1rem');
+  });
+
+  it.each([
+    ['.new-page-prose .container > :not(.pillar-section-header):not(:last-child)', '1rem'],
+    ['.new-page-prose .pillar-card p:not(:last-child)', '0.75rem'],
+  ])('spaces new-page prose siblings: %s', (selector, margin) => {
+    expect(value(newPages, selector, 'margin-bottom')).toBe(margin);
   });
 });

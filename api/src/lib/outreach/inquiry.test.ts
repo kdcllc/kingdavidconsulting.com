@@ -103,6 +103,47 @@ describe('recordInquiry', () => {
     expect(summary).toBe(PREFIX + 'x'.repeat(2000 - PREFIX.length));
   });
 
+  const attribution = { source: 'nuget', medium: 'readme', campaign: 'cron' };
+  const VIA = ' [via nuget / readme / cron]';
+
+  it('records attribution on a new lead and its note', async () => {
+    const s = fakeStore();
+    await recordInquiry(s.store, { ...input, attribution }, NOW);
+    expect(s.createLead.mock.calls[0]![0].source).toBe('contact form \u00b7 nuget / readme / cron');
+    expect(s.addActivity.mock.calls[0]![1].summary).toBe(`${PREFIX}${input.message}${VIA}`);
+  });
+
+  it('adds attribution to the note of an existing lead without changing the lead', async () => {
+    const s = fakeStore([existing]);
+    await recordInquiry(s.store, { ...input, attribution }, NOW);
+    expect(s.saveLead).not.toHaveBeenCalled();
+    expect(s.createLead).not.toHaveBeenCalled();
+    expect(s.addActivity.mock.calls[0]![1].summary.endsWith(VIA)).toBe(true);
+  });
+
+  it('keeps the plain source and note when attribution has no utm values', async () => {
+    const s = fakeStore();
+    await recordInquiry(s.store, { ...input, attribution: { landingPath: '/contact' } }, NOW);
+    expect(s.createLead.mock.calls[0]![0].source).toBe('contact form');
+    expect(s.addActivity.mock.calls[0]![1].summary).toBe(PREFIX + input.message);
+  });
+
+  it('cuts a long lead source to 120 characters', async () => {
+    const s = fakeStore();
+    await recordInquiry(s.store, { ...input, attribution: { source: 's'.repeat(100), medium: 'm'.repeat(100) } }, NOW);
+    const { source } = s.createLead.mock.calls[0]![0];
+    expect(source).toHaveLength(120);
+    expect(source.startsWith('contact form \u00b7 sss')).toBe(true);
+  });
+
+  it('cuts the message, not the attribution, to keep the note within 2000 characters', async () => {
+    const s = fakeStore();
+    await recordInquiry(s.store, { ...input, message: 'x'.repeat(LIMITS.messageMax), attribution }, NOW);
+    const { summary } = s.addActivity.mock.calls[0]![1];
+    expect(summary).toHaveLength(2000);
+    expect(summary.endsWith(`x${VIA}`)).toBe(true);
+  });
+
   it('writes nothing when the lead fails validation', async () => {
     const s = fakeStore();
     await expect(recordInquiry(s.store, { ...input, email: 'not-an-email' }, NOW)).rejects.toThrow('invalid lead');

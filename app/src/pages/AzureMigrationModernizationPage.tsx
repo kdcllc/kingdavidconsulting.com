@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import EngagementWalkthrough from '../components/EngagementWalkthrough';
+import RelatedPosts from '../components/RelatedPosts';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
@@ -17,31 +19,12 @@ const handover = [
   'Runbooks, architecture decision records and a handover session so your team can run what we built',
 ];
 
-const steps = [
-  {
-    title: '1. Diagnostic',
-    body: 'We inventory the estate, map application, database, identity and network dependencies, and rank workloads by risk and value.',
-  },
-  {
-    title: '2. Foundation',
-    body: 'We build the landing zone, governance and security baseline in your tenant, reviewed in pull requests by your engineers.',
-  },
-  {
-    title: '3. Move and cut over',
-    body: 'We migrate workloads in the agreed order, rehearse each cutover, and stay through stabilization.',
-  },
-  {
-    title: '4. Hand over',
-    body: 'We finish with runbooks, decision records and a handover session. Everything is already in your repos and tenant.',
-  },
-];
-
 export const AzureMigrationModernizationPage = () => (
   <>
     <PageHero
       image="/images/services/azure-migration-modernization.webp"
       eyebrow="Azure migration and modernization"
-      title="Move to Azure without losing control of cost, security or ownership."
+      title="Azure migration and modernization that keeps you in control."
       description="Our senior engineers work inside your repos, standups and Azure tenant. We design the landing zone, sequence the migration, cut workloads over and hand everything back to your team."
       primaryAction={{ label: 'Plan your Azure migration', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See the Diagnostic Sprint', href: '/pricing#diagnostic-sprint', variant: 'secondary' }}
@@ -98,16 +81,7 @@ export const AzureMigrationModernizationPage = () => (
         <Link to="/dotnet-modernization">.NET modernization services</Link>.
       </p>
     </PageSection>
-    <PageSection kicker="Process" title="How the engagement runs" description="Four steps, each ending in something you can inspect.">
-      <div className="pillar-grid">
-        {steps.map((step) => (
-          <article key={step.title} className="pillar-card">
-            <h3>{step.title}</h3>
-            <p>{step.body}</p>
-          </article>
-        ))}
-      </div>
-    </PageSection>
+    <EngagementWalkthrough path="/azure-migration-modernization" />
     <PageSection
       kicker="Start here"
       title="Start with the Diagnostic Sprint"
@@ -121,6 +95,7 @@ export const AzureMigrationModernizationPage = () => (
         migration itself.
       </p>
     </PageSection>
+    <RelatedPosts path="/azure-migration-modernization" />
     <FaqSection faqs={faqsByPath['/azure-migration-modernization']} />
     <PillarCTA
       title="Tell us where the migration is stuck"

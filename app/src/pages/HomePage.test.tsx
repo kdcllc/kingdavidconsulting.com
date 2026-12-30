@@ -21,7 +21,7 @@ describe('HomePage', () => {
   it('renders the exact H1', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Senior Azure and AI engineering, embedded with your team and shipping to production.',
+      'Forward-deployed Azure and AI engineers, embedded with your team, shipping to production.',
     );
     expect(screen.getByText('Forward-deployed engineering (FDE) for businesses and ministries')).toBeInTheDocument();
   });

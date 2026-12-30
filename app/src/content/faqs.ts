@@ -1,5 +1,7 @@
 import type { Faq } from '../site/types';
+import { fdeFaqs } from './fde';
 import { CAPACITY_LINE, ENGAGEMENT_TERMS, getOffer, RESPONSE_PROMISE, STEWARDSHIP_RATE } from './offers';
+import { partnerFaqs } from './partners';
 
 const sprint = getOffer('diagnostic-sprint');
 const copilotReview = getOffer('copilot-readiness');
@@ -44,6 +46,8 @@ export const faqsByPath: Record<string, Faq[]> = {
       answer: `${CAPACITY_LINE} Teams can send us a message through the contact form to start. ${RESPONSE_PROMISE}`,
     },
   ],
+  '/forward-deployed-engineer': fdeFaqs,
+  '/for-microsoft-partners': partnerFaqs,
   '/services': [
     {
       question: 'What do you actually do?',

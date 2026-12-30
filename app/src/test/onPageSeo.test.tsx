@@ -186,7 +186,7 @@ describe('pixelSize', () => {
 
 describe('image text alternatives', () => {
   it.each([
-    ['/', 'img.nav-logo', 'King David Consulting LLC'],
+    ['/', 'img.nav-logo', ''],
     ['/', 'img.hero-logo', 'King David Consulting LLC'],
     ['/', 'img.footer-logo', 'King David Consulting LLC'],
     ['/contact', 'img.contact-accent', ''],

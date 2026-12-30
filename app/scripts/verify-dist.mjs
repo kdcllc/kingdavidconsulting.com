@@ -1,8 +1,9 @@
 // Verifies the built site in app/dist (run after `npm run build`). Exits 1 naming the first failure.
 // Route data is loaded from the real site modules (bundled to a scratch dir), never duplicated here.
-import { access, readFile, rm } from 'node:fs/promises';
+import { access, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 import { parse } from 'node-html-parser';
 
@@ -48,6 +49,20 @@ const REQUIRED_ROBOTS_LINES = ['Disallow: /admin', 'Disallow: /api/', 'Content-S
 const GITHUB_URL = 'https://github.com/kdcllc';
 const HERO_IMAGE = 'images/jerusalem-bg.webp';
 
+const MAX_H1_WORDS = 12;
+const MIN_INBOUND_LINKS = 2;
+const OG_SIZE = { width: 1200, height: 630 };
+const MAX_OG_BYTES = 200 * 1024;
+const MAX_HOME_OG_BYTES = 300 * 1024;
+const MAX_ENTRY_GZIP_BYTES = 105 * 1024;
+const MAX_INITIAL_GZIP_BYTES = 120 * 1024;
+const HOME_OG_IMAGE = '/images/og-default.png';
+const PNG_SIGNATURE = '89504e470d0a1a0a';
+const TITLE_SUFFIX = '| King David Consulting';
+const CONTACT_CANONICAL = 'https://kingdavidconsulting.com/contact';
+// Literal on purpose: a route dropped from the registry would otherwise drop out of every registry-driven check.
+const REQUIRED_NEW_ROUTES = ['/forward-deployed-engineer', '/fde-vs-staff-augmentation', '/sample-deliverables', '/for-microsoft-partners'];
+
 const findBanned = (text) => BANNED_PHRASES.find((phrase) => text.toLowerCase().includes(phrase.toLowerCase()));
 
 const fail = (message) => {
@@ -72,6 +87,36 @@ const exists = (relative) =>
     () => true,
     () => false,
   );
+// The share image a page declares must be a 1200x630 PNG in dist; size and dimensions come from the file itself.
+const checkOgImage = async (doc, route, rel, origin) => {
+  const image = doc.querySelector('meta[property="og:image"]')?.getAttribute('content') ?? '';
+  check(image.startsWith(`${origin}/`), `dist/${rel}: og:image "${image}" is not an absolute ${origin} URL`);
+  const imagePath = image.slice(origin.length);
+  const isHome = route.path === '/';
+  check(
+    isHome ? imagePath === HOME_OG_IMAGE : imagePath !== HOME_OG_IMAGE,
+    `dist/${rel}: og:image "${imagePath}" ${isHome ? `must be ${HOME_OG_IMAGE}` : 'must be a page-specific image'}`,
+  );
+  check(await exists(imagePath.slice(1)), `dist/${rel}: og:image file dist${imagePath} does not exist`);
+  const bytes = await readFile(path.join(dist, imagePath));
+  check(bytes.length >= 24 && bytes.toString('hex', 0, 8) === PNG_SIGNATURE, `dist${imagePath}: og:image is not a PNG`);
+  check(bytes.toString('latin1', 12, 16) === 'IHDR', `dist${imagePath}: og:image has no IHDR chunk`);
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  check(
+    width === OG_SIZE.width && height === OG_SIZE.height,
+    `dist${imagePath}: og:image is ${width}x${height}, expected ${OG_SIZE.width}x${OG_SIZE.height}`,
+  );
+  const limit = isHome ? MAX_HOME_OG_BYTES : MAX_OG_BYTES;
+  check(bytes.length <= limit, `dist${imagePath}: og:image is ${bytes.length} bytes, limit ${limit}`);
+};
+// Site paths the <main> of a page links to, without query, hash or trailing slash.
+const mainLinkTargets = (doc, pageUrl, origin) =>
+  doc
+    .querySelectorAll('main a[href]')
+    .map((a) => new URL(a.getAttribute('href'), pageUrl))
+    .filter((url) => url.origin === origin)
+    .map((url) => url.pathname.replace(/(?<=.)\/$/, ''));
 const typesOf = (node) => [node?.['@type']].flat();
 const decode = (s) =>
   s
@@ -108,16 +153,24 @@ async function main() {
 
   // Route HTML
   const titles = [];
+  const inbound = new Map(siteRoutes.map((r) => [r.path, new Set()]));
   for (const route of siteRoutes) {
     const rel = route.path === '/' ? 'index.html' : `${route.path.slice(1)}/index.html`;
     const doc = parse(await read(rel));
     const titleEls = doc.querySelectorAll('title');
     check(titleEls.length === 1, `dist/${rel}: expected exactly one <title>, found ${titleEls.length}`);
     const title = decode(titleEls[0].text);
+    check(title.endsWith(TITLE_SUFFIX), `dist/${rel}: title "${title}" does not end with "${TITLE_SUFFIX}"`);
     check(title === pageTitle(route), `dist/${rel}: title "${title}" != expected "${pageTitle(route)}"`);
     titles.push(title);
     const canon = doc.querySelectorAll('link[rel="canonical"]');
     check(canon.length === 1, `dist/${rel}: expected exactly one canonical link, found ${canon.length}`);
+    if (route.path === '/contact') {
+      check(
+        canon[0].getAttribute('href') === CONTACT_CANONICAL,
+        `dist/${rel}: contact canonical "${canon[0].getAttribute('href')}" must be exactly "${CONTACT_CANONICAL}"`,
+      );
+    }
     check(
       canon[0].getAttribute('href') === absoluteUrl(route.path),
       `dist/${rel}: canonical "${canon[0].getAttribute('href')}" != "${absoluteUrl(route.path)}"`,
@@ -126,6 +179,14 @@ async function main() {
     check(root, `dist/${rel}: no #root element`);
     const h1 = root.querySelector('h1');
     check(h1 && h1.text.trim().length > 0, `dist/${rel}: no non-empty <h1> inside #root`);
+    const h1Count = doc.querySelectorAll('h1').length;
+    check(h1Count === 1, `dist/${rel}: expected exactly one <h1>, found ${h1Count}`);
+    const h1Words = h1.text.trim().split(/\s+/).length;
+    check(h1Words <= MAX_H1_WORDS, `dist/${rel}: <h1> has ${h1Words} words, limit ${MAX_H1_WORDS}`);
+    for (const target of mainLinkTargets(doc, absoluteUrl(route.path), SITE_ORIGIN)) {
+      if (target !== route.path) inbound.get(target)?.add(route.path);
+    }
+    await checkOgImage(doc, route, rel, SITE_ORIGIN);
     check(doc.querySelectorAll('script[type="application/ld+json"]').length >= 1, `dist/${rel}: no JSON-LD script`);
     const nodes = [];
     for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
@@ -160,7 +221,11 @@ async function main() {
       `dist/${rel}: JSON-LD dateModified "${page.dateModified}" != "${route.updated}"`,
     );
     for (const selector of ['meta[property="og:image:alt"]', 'meta[name="twitter:image:alt"]']) {
-      check(doc.querySelector(selector)?.getAttribute('content')?.trim(), `dist/${rel}: missing or empty ${selector}`);
+      const alt = doc.querySelector(selector)?.getAttribute('content')?.trim();
+      check(alt, `dist/${rel}: missing or empty ${selector}`);
+      if (route.path === '/') continue;
+      const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim();
+      check(ogTitle && alt.includes(ogTitle), `dist/${rel}: ${selector} "${alt}" does not contain og:title "${ogTitle}"`);
     }
     check(
       doc.querySelector('meta[name="robots"]')?.getAttribute('content')?.includes('max-image-preview:large'),
@@ -187,6 +252,60 @@ async function main() {
       );
     }
   }
+  // The home page is exempt: the navbar logo links to it from every page.
+  for (const [target, sources] of inbound) {
+    check(
+      target === '/' || sources.size >= MIN_INBOUND_LINKS,
+      `${target}: linked from the <main> of ${sources.size} other indexable page(s), need ${MIN_INBOUND_LINKS}`,
+    );
+  }
+
+  // Every prerendered page: one stylesheet, and no preload competing for the small navbar logo
+  const htmlFiles = (await readdir(dist, { recursive: true })).filter((file) => file.endsWith('.html'));
+  for (const rel of htmlFiles) {
+    const doc = parse(await read(rel));
+    const stylesheets = doc.querySelectorAll('link[rel="stylesheet"]').length;
+    check(stylesheets === 1, `dist/${rel}: expected exactly one stylesheet link, found ${stylesheets}`);
+    check(
+      !doc
+        .querySelectorAll('link[rel="preload"]')
+        .some((l) => `${l.getAttribute('href')} ${l.getAttribute('imagesrcset')}`.includes('site-logo-small.png')),
+      `dist/${rel}: must not preload site-logo-small.png`,
+    );
+  }
+
+  // Entry chunk budget
+  const entrySrc = parse(await read('index.html'))
+    .querySelector('script[type="module"][src]')
+    ?.getAttribute('src');
+  check(entrySrc, 'dist/index.html: no module entry script');
+  const entryGzip = gzipSync(await read(entrySrc.slice(1))).length;
+  check(entryGzip <= MAX_ENTRY_GZIP_BYTES, `dist${entrySrc}: entry script is ${entryGzip} bytes gzip, limit ${MAX_ENTRY_GZIP_BYTES}`);
+
+  // Everything a page downloads before it can run: the entry script and that page's module preloads
+  const sizes = new Map();
+  const gzipSize = async (href) => {
+    if (!sizes.has(href)) sizes.set(href, gzipSync(await read(href.slice(1))).length);
+    return sizes.get(href);
+  };
+  let largest = { page: '', bytes: 0 };
+  for (const route of siteRoutes) {
+    const rel = route.path === '/' ? 'index.html' : `${route.path.slice(1)}/index.html`;
+    const doc = parse(await read(rel));
+    const scripts = [
+      doc.querySelector('script[type="module"][src]')?.getAttribute('src'),
+      ...doc.querySelectorAll('link[rel="modulepreload"]').map((l) => l.getAttribute('href')),
+    ];
+    check(scripts[0], `dist/${rel}: no module entry script`);
+    let bytes = 0;
+    for (const href of new Set(scripts)) bytes += await gzipSize(href);
+    check(
+      bytes <= MAX_INITIAL_GZIP_BYTES,
+      `dist/${rel}: entry script and modulepreloads total ${bytes} bytes gzip, limit ${MAX_INITIAL_GZIP_BYTES}`,
+    );
+    if (bytes > largest.bytes) largest = { page: rel, bytes };
+  }
+
   check(
     siteRoutes.some((r) => r.path === '/pricing'),
     'dist/pricing/index.html: /pricing is not in siteRoutes',
@@ -242,6 +361,12 @@ async function main() {
 
   // Sitemap
   const sitemap = await read('sitemap.xml');
+  const fullLines = (await read('llms-full.txt')).split(/\r?\n/);
+  for (const newPath of REQUIRED_NEW_ROUTES) {
+    const url = absoluteUrl(newPath);
+    check(sitemap.includes(`<loc>${url}</loc>`), `dist/sitemap.xml: required route ${newPath} is missing`);
+    check(fullLines.includes(`URL: ${url}`), `dist/llms-full.txt: required route ${newPath} is missing`);
+  }
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]));
   const expected = siteRoutes.map((r) => absoluteUrl(r.path));
   check(
@@ -347,8 +472,9 @@ async function main() {
     );
   }
 
+  console.log(`verify-dist: largest initial JS ${largest.bytes} bytes gzip (dist/${largest.page})`);
   console.log(
-    `verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots, Disallow, Content-Signal), OAuth metadata, Organization and dateModified JSON-LD, OfferCatalog, MON unit code, image alt, robots meta, hero preload, sitemap lastmod, IndexNow key, markdown canonical headers`,
+    `verify-dist: OK - ${siteRoutes.length} routes, 404, admin shell, sitemap, markdown, llms-full.txt, llms.txt, robots.txt (${REQUIRED_BOTS.length} bots, Disallow, Content-Signal), OAuth metadata, Organization and dateModified JSON-LD, OfferCatalog, MON unit code, image alt, robots meta, hero preload, sitemap lastmod, IndexNow key, markdown canonical headers, H1, inbound links, OG images, entry budget, initial JS budget, logo preload, single stylesheet, title suffix, contact canonical, new routes`,
   );
 }
 

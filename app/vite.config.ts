@@ -56,6 +56,7 @@ export default defineConfig(({ isSsrBuild }) => ({
             globIgnores: [
               '**/node_modules/**/*',
               'images/og-default.png',
+              'images/og/**',
               'images/roadmap-path.webp',
               'images/contact-accent.webp',
               'images/services/**',
@@ -126,6 +127,11 @@ export default defineConfig(({ isSsrBuild }) => ({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // One stylesheet per page instead of one render-blocking link per shared chunk.
+    cssCodeSplit: false,
+    // Vite joins that stylesheet chunk by chunk, so CSS that lands in a shared chunk would precede the base
+    // rules it overrides. One group for all CSS keeps the import order of main.tsx and App.tsx as the cascade.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'styles', test: /\.css$/ }] } } },
   },
   base: '/',
   server: {

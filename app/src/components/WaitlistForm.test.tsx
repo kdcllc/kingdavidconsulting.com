@@ -146,6 +146,17 @@ describe('WaitlistForm', () => {
     });
   });
 
+  it('posts utm tags that follow a literal &amp; separator', async () => {
+    window.history.replaceState(null, '', '/agent-kit?utm_source=github&amp;utm_campaign=skills&amp;ref=x');
+    expect(window.location.search).toContain('&amp;');
+    await setup();
+    fill();
+    submit();
+    await screen.findByRole('status');
+    const [, init] = postMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toMatchObject({ utmSource: 'github', utmCampaign: 'skills', ref: 'x' });
+  });
+
   it('disables the button while sending', async () => {
     postMock.mockReturnValue(new Promise(() => {}));
     await setup();

@@ -21,10 +21,14 @@ const EXPECTED_PATHS = [
   '/azure-cost-optimization',
   '/agent-kit',
   '/privacy',
+  '/forward-deployed-engineer',
+  '/fde-vs-staff-augmentation',
+  '/sample-deliverables',
+  '/for-microsoft-partners',
 ];
 
 describe('site registry (AC1)', () => {
-  it('lists exactly the 15 indexable paths', () => {
+  it('lists exactly the 19 indexable paths', () => {
     expect(siteRoutes.map((r) => r.path).sort()).toEqual([...EXPECTED_PATHS].sort());
     expect(siteRoutes.map((r) => r.path)).not.toContain('/contact/thank-you');
     expect(siteRoutes.map((r) => r.path)).not.toContain('/azure-consulting-north-carolina');

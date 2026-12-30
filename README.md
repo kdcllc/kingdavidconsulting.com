@@ -2,26 +2,26 @@
 
 Modern AI & Software Consulting website built with **React**, **TypeScript**, and **Vite**, deployed on **Azure Static Web Apps** using **Azure Developer CLI** and **Bicep** infrastructure as code.
 
-This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa`. The service worker precaches JS, CSS, and images but not HTML, so pages need the network; there is no offline page browsing.
+This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa`. The service worker precaches JS, CSS, and images (not the share images) but not HTML, so pages need the network; there is no offline page browsing.
 
 ## 🚀 Tech Stack
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Contact**: contact form on `/contact` posting to `POST /api/contact` (after fetching a quick-check question from `GET /api/challenge`), a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel
-- **Pages**: 15 routes: home, services, pricing, work, about, contact, six service pages (Azure migration and modernization, Microsoft Copilot consulting, AI agent development on Azure, .NET modernization, ministries, Azure cost optimization) and `/ai-strategy-roadmap`, a free self-assessment (five readiness stages, five value drivers, self-check, FAQ), `/agent-kit` (Agent Kit offers and waitlist, see [docs/waitlist.md](docs/waitlist.md)) and `/privacy`. The old `/case-studies`, `/projects` and `/clients` URLs 301 to `/work`
+- **Contact**: contact form on `/contact` posting to `POST /api/contact` (after fetching a quick-check question from `GET /api/challenge`), a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel. The form also sends first-touch attribution when there is any (`utm_*` values, external referrer, landing path), and the email shows it
+- **Pages**: 19 routes: home, services, pricing, work, about, contact, six service pages (Azure migration and modernization, Microsoft Copilot consulting, AI agent development on Azure, .NET modernization, ministries, Azure cost optimization) and `/ai-strategy-roadmap`, a free self-assessment (five readiness stages, five value drivers, self-check, FAQ), `/agent-kit` (Agent Kit offers and waitlist, see [docs/waitlist.md](docs/waitlist.md)), `/forward-deployed-engineer`, `/fde-vs-staff-augmentation`, `/sample-deliverables`, `/for-microsoft-partners` and `/privacy`. The old `/case-studies`, `/projects` and `/clients` URLs 301 to `/work`
 - **Analytics**: Microsoft Clarity
 - **Hosting**: Azure Static Web Apps
 - **Infrastructure**: Bicep + Azure Developer CLI (Static Web App, Azure Communication Services Email, Storage)
 - **CI/CD**: GitHub Actions
 - **Styling**: CSS3 with custom properties
-- **PWA**: Installable app manifest; asset precaching via Workbox (no offline page browsing)
+- **PWA**: Installable app manifest; asset precaching via Workbox (not the share images; no offline page browsing)
 
 ## 📁 Project Structure
 
 ```text
 kingdavidconsulting.com/
 ├── app/                        # React frontend
-│   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs, indexnow.mjs, prerender-lib.mjs
+│   ├── scripts/                # prerender.mjs, serve-dist.mjs, verify-dist.mjs, indexnow.mjs, prerender-lib.mjs, og-images.mjs
 │   ├── e2e/                    # Playwright tests (local only)
 │   ├── src/
 │   │   ├── components/         # React components
@@ -36,12 +36,14 @@ kingdavidconsulting.com/
 │   │   │   ├── Contact.tsx
 │   │   │   ├── ContactForm.tsx
 │   │   │   ├── WaitlistForm.tsx
+│   │   │   ├── EngagementWalkthrough.tsx, RelatedPosts.tsx
 │   │   │   └── Footer.tsx
-│   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, ContactStatusPage, AIStrategyRoadmapPage, AgentKitPage, PrivacyPage, service pages); PageComponents.tsx is shared
-│   │   ├── content/           # offers.ts (prices, terms), proof.ts, faqs.ts, roadmap.ts, agentKit.ts, privacy.ts, company.ts
+│   │   ├── pages/             # One module per route (HomePage, ServicesPage, PricingPage, WorkPage, AboutPage, ContactPage, ContactStatusPage, AIStrategyRoadmapPage, AgentKitPage, PrivacyPage, ForwardDeployedEngineerPage, FdeVsStaffAugmentationPage, SampleDeliverablesPage, ForMicrosoftPartnersPage, service pages); PageComponents.tsx and NewPages.css are shared
+│   │   ├── content/           # offers.ts (prices, terms), proof.ts, faqs.ts, roadmap.ts, agentKit.ts, privacy.ts, company.ts, blogPosts.ts, deliverables.ts, engagements.ts, fde.ts, partners.ts, openSource.ts
 │   │   ├── admin/             # Private outreach admin at /admin (see docs/outreach-admin.md)
 │   │   ├── site/              # Route registry (SEO metadata), head, JSON-LD, sitemap, markdown
 │   │   ├── App.tsx            # Main app component
+│   │   ├── routeModules.ts    # One lazy chunk per public page, preload and reload recovery
 │   │   ├── App.css            # Component styles
 │   │   ├── main.tsx           # Entry point
 │   │   └── index.css          # Global reset
@@ -68,6 +70,7 @@ kingdavidconsulting.com/
 │   ├── contact-setup.md
 │   ├── waitlist.md
 │   ├── outreach-admin.md
+│   ├── blog-and-attribution.md
 │   └── image-prompts.md
 ├── .github/
 │   ├── CODEOWNERS
@@ -96,6 +99,7 @@ kingdavidconsulting.com/
 - [docs/deployment.md](./docs/deployment.md) - infrastructure, GitHub Actions deployment, post-deploy checks
 - [docs/contact-setup.md](./docs/contact-setup.md) - owner one-time setup for the contact form (OIDC, secrets, Infrastructure workflow, DNS, domain verification)
 - [docs/waitlist.md](./docs/waitlist.md) - Agent Kit waitlist: scoring, sign-up API, emails, admin review, app settings
+- [docs/blog-and-attribution.md](./docs/blog-and-attribution.md) - blog cross-links and UTM attribution
 - [docs/README.md](./docs/README.md) - index of the docs folder
 
 ## 🚀 Basic Contribution
@@ -146,7 +150,7 @@ This will:
 ### 3. Build & Preview the Built Site
 
 ```bash
-# Build production assets (type-check, vite build, prerender)
+# Build production assets (type-check, vite build, prerender, share images)
 cd app && npm run build
 
 # Serve the built site (app/dist) locally on port 4173
@@ -165,9 +169,9 @@ In Chrome DevTools → Application → Service Workers:
 
 ### SEO and AI Discovery
 
-- `npm run build` runs `tsc -b && vite build && node scripts/prerender.mjs`, producing static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the noindex admin shell `dist/admin/index.html` (not in the sitemap, llms files or markdown), `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), and `llms-full.txt`.
+- `npm run build` runs `tsc -b && vite build && node scripts/prerender.mjs && node scripts/og-images.mjs`, producing static HTML per route (`dist/<path>/index.html`), `dist/404.html`, the noindex admin shell `dist/admin/index.html` (not in the sitemap, llms files or markdown), `sitemap.xml`, per-page markdown (`/<path>.md`, home `/index.md`), `llms-full.txt`, and a 1200x630 share image per indexable route in `dist/images/og/` (the home and noindex pages use `images/og-default.png`). Each public page is its own lazy-loaded chunk, preloaded by its prerendered HTML.
 - The route registry (`app/src/site/routes.ts`) is the single source of SEO metadata; one `RouteHead` keeps the head in sync on client navigation. Every page carries `og:image:alt`/`twitter:image:alt`; indexable pages add robots `max-snippet`/`max-image-preview`/`max-video-preview` directives, and noindex pages keep `noindex, follow`.
-- Every indexable page has linked JSON-LD (`app/src/site/jsonLd.ts`): the Organization (`@id` `https://kingdavidconsulting.com/#organization`, `sameAs` GitHub, sales contact point), WebSite and WebPage nodes, plus Service, FAQ and breadcrumb nodes where they apply, and an OfferCatalog on `/pricing` priced from `app/src/content/offers.ts`.
+- Every indexable page has linked JSON-LD (`app/src/site/jsonLd.ts`): the Organization (`@id` `https://kingdavidconsulting.com/#organization`, `sameAs` GitHub, sales contact point), WebSite and WebPage nodes, plus Service, FAQ and breadcrumb nodes where they apply, an OfferCatalog on `/pricing` priced from `app/src/content/offers.ts`, and `SoftwareSourceCode` nodes for the open-source repositories on `/work` (the skills repository also on `/agent-kit`). The Organization node also sets `areaServed` and `knowsAbout`.
 - `app/src/site/contentDates.ts` holds each indexable page's content date and markdown hash; the date feeds the sitemap `<lastmod>` and JSON-LD `dateModified`. When page text changes, `contentDates.test.ts` fails and prints the new hash: set `updated` to the change date and paste the hash into `sha256`.
 - `app/public/robots.txt` allows all crawlers, search/answer and training included (`*` and 16 named bots), disallows `/admin` and `/api/`, and sets `Content-Signal: search=yes, ai-input=yes, ai-train=yes`; `app/public/llms.txt` lists every page's markdown.
 - `staticwebapp.config.json` sends a `rel="canonical"` `Link` header pointing at the HTML page with each page's markdown, and `X-Robots-Tag: noindex` on `/llms-full.txt`, `/info.md`, `/info.txt`, `/info.json`, `/site.json` and `/sitemap.json`, and on the `/sitemap` and `/info` rewrite aliases.
@@ -326,7 +330,7 @@ gh pr create --base master --fill
 
 `/contact` renders a form with name, email, company (optional), topic, message, a "Quick check" numeric field (a small arithmetic question), and a hidden honeypot field `kdc_hp`. `/contact?topic=<id>` preselects one of 9 topics; CTAs across the site link to it. With JavaScript, the form fetches the quick-check question from `GET /api/challenge` after it mounts (submit stays disabled until it loads, with a "Try again" button if it fails), then posts JSON to `POST /api/contact` and shows an inline success, field-error, rate-limited, or error state ("Your message was not sent. Please try again in a few minutes."; there is no email fallback). JavaScript is required to send: the prerendered submit button is disabled without it (with a `<noscript>` notice), and a form-encoded POST without a challenge token is answered with a 303 to `/contact/error` (`/contact/thank-you` only for the silent fake success on honeypot or spam hits). Both pages are prerendered, noindex, and excluded from the sitemap and `llms.txt`.
 
-The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions: `contact` and `challenge` for the public contact form, plus the private outreach admin functions under `/api/outreach/*` and the public `/api/unsubscribe` page for proposal emails (described in [docs/outreach-admin.md](docs/outreach-admin.md)). The public `waitlist` function (`POST /api/waitlist`) stores Agent Kit sign-ups in the Table Storage table `waitlist` (see [docs/waitlist.md](docs/waitlist.md)). `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply. After a successful send, the inquiry is also recorded in the outreach admin (see [docs/outreach-admin.md](docs/outreach-admin.md)): a note activity "Contact form (<topic>): <message>" (at most 2000 characters) is added to the lead with the sender's email, or to a new lead with source `contact form` and status `new`. Messages with the privacy topic are not recorded. Recording waits at most 2000 ms, and a failure is only logged and never changes the response.
+The API lives in `api/` (TypeScript, Azure Functions v4, Node 22 through `platform.apiRuntime: node:22` in `staticwebapp.config.json`) and runs as Static Web Apps managed functions: `contact` and `challenge` for the public contact form, plus the private outreach admin functions under `/api/outreach/*` and the public `/api/unsubscribe` page for proposal emails (described in [docs/outreach-admin.md](docs/outreach-admin.md)). The public `waitlist` function (`POST /api/waitlist`) stores Agent Kit sign-ups in the Table Storage table `waitlist` (see [docs/waitlist.md](docs/waitlist.md)). `GET /api/challenge` (anonymous, `Cache-Control: no-store`) returns `{ question, token }`: a question like "What is A plus|minus B?" (answers 0-18) and an HMAC-SHA256-signed, single-use token. The `POST /api/contact` JSON body must also carry `challengeToken` and `challengeAnswer`; the shared contract `api/src/shared/contract.ts` defines the endpoint, field names and limits. Responses are `200` ok, `400` invalid (with field errors; challenge failures use `fields.challenge` of `required`, `invalid` or `expired`), `413`, `429` rate_limited (the IP is over its limit, or ACS Email throttled the send), and `500` server. A filled honeypot gets a silent `200` and no email, and so do spam content heuristics (more than 2 links in the message, a link in name or company, or HTML/BBCode markup). Challenge tokens are single-use (stored in the Table Storage table `challengenonces`; a store error fails open). Each IP is limited to 5 requests per hour (the IP is hashed with `IP_HASH_SALT` and counted in the Table Storage table `ratelimits`; the limiter fails open on table errors). Logs carry no personal data: a rejection logs only `contact: rejected <reason>`. Mail is sent through ACS Email from `MAIL_FROM` (`DoNotReply@kingdavidconsulting.com`) to `CONTACT_TO` (`info@kingdavidconsulting.com`), with the visitor as Reply-To; there is no auto-reply. After a successful send, the inquiry is also recorded in the outreach admin (see [docs/outreach-admin.md](docs/outreach-admin.md)): a note activity "Contact form (<topic>): <message>" (at most 2000 characters) is added to the lead with the sender's email, or to a new lead with source `contact form` and status `new`. When the message carries `utm_*` values, the source is `contact form · <source / medium / campaign (content, term)>` (cut to 120 characters) and the note ends with `[via ...]` (the message is shortened, not the suffix). Messages with the privacy topic are not recorded. Recording waits at most 2000 ms, and a failure is only logged and never changes the response.
 
 ### Static Web App app settings
 
@@ -407,7 +411,7 @@ To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## 📈 Monitoring & Analytics
 
-Site analytics use Microsoft Clarity, which is not started on the private `/admin` page. No Application Insights or Log Analytics resources are provisioned.
+Site analytics use Microsoft Clarity, which is not started on the private `/admin` page. It is tagged with `utm_source` and `utm_campaign` when the visit has them. No Application Insights or Log Analytics resources are provisioned.
 
 ## 💰 Cost Estimate
 
@@ -447,9 +451,9 @@ echo "fs.inotify.max_user_watches=524288" | sudo tee /etc/sysctl.d/99-inotify.co
 - [ ] Set up `azd` environment
 - [ ] Merge to `master` so the `Deploy` workflow ships the site and the API, then dispatch the `Infrastructure` workflow on `master` immediately (until it creates `CHALLENGE_SECRET`, both API endpoints return 500 and the form shows the quick-check failure); use the `Infrastructure` workflow or `azd provision` for infrastructure (see the warnings above)
 - [ ] Verify PWA installability (browser install prompt)
-- [ ] Configure custom domain (optional)
+- [ ] Custom domains: `kingdavidconsulting.com` and `www.kingdavidconsulting.com` are bound to `swa-kdcllc-prod`. `www` does not 301 to the apex until the owner selects `kingdavidconsulting.com` in Azure portal > Static Web App > Custom domains > **Set default** (see [docs/deployment.md](./docs/deployment.md#custom-domains))
 - [ ] Submit the form on `/contact` and answer the quick check, confirm the success state and that the email arrives at `CONTACT_TO`
-- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina`, the `/blog/*` routes, `/case-studies`, `/projects` and `/clients` plus their `.md` variants, which 301 to `/work` and `/work.md`, and `/waitlist` and `/waitlist.md`, which 301 to `/agent-kit` and `/agent-kit.md`), the 404 status and the trailing-slash 301 on the deployed site
+- [ ] Check the 301 redirects in `staticwebapp.config.json` (including `/azure-consulting-north-carolina`, the `/blog/*` routes, `/case-studies`, `/projects` and `/clients` plus their `.md` variants, which 301 to `/work` and `/work.md`, `/waitlist` and `/waitlist.md`, which 301 to `/agent-kit` and `/agent-kit.md`, and `/index`, which 301s to `/`), the 404 status and the trailing-slash 301 on the deployed site
 - [ ] Open `/admin` signed out and confirm it sends you to Microsoft sign-in; signed in with the `admin` role, confirm the outreach list loads (see [docs/outreach-admin.md](docs/outreach-admin.md))
 - [ ] Configure backup/retention policies
 

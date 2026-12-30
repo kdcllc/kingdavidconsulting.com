@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import OssProof from './OssProof';
 import { ossProjects } from '../content/proof';
+import { OPEN_SOURCE_REPOS } from '../content/openSource';
 import { defined } from '../test/defined';
 
 describe('OssProof', () => {
@@ -44,5 +45,23 @@ describe('OssProof', () => {
   it('shows no star or download counts', () => {
     const { container } = render(<OssProof />);
     expect(container.textContent).not.toMatch(/\d+\s*(stars?|downloads?)/i);
+  });
+
+  it('lists every open-source repository and the NuGet total only when asked', () => {
+    const { container, unmount } = render(<OssProof />);
+    expect(container.querySelector('.oss-proof-repos')).toBeNull();
+    unmount();
+    render(<OssProof showRepos />);
+    const list = document.querySelector('.oss-proof-repos') as HTMLElement;
+    for (const repo of OPEN_SOURCE_REPOS) {
+      expect(list.textContent).toContain(repo.name);
+      expect(list.textContent).toContain(`(${repo.language}): ${repo.description}`);
+      if (repo.name !== 'skills') expect(list.querySelector(`a[href="${repo.url}"]`)).not.toBeNull();
+      if (repo.packageUrl) expect(list.querySelector(`a[href="${repo.packageUrl}"]`)).not.toBeNull();
+    }
+    expect(within(list).getByRole('link', { name: /over 21 million NuGet downloads/ })).toHaveAttribute(
+      'href',
+      'https://www.nuget.org/profiles/kdcllc',
+    );
   });
 });

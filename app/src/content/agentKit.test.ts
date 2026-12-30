@@ -34,7 +34,7 @@ describe('agent kit copy', () => {
   });
 
   it('uses the plan headline verbatim', () => {
-    expect(AGENT_KIT_HERO.headline).toBe('Ship features with AI agents, with guardrails your team trusts.');
+    expect(AGENT_KIT_HERO.headline).toBe('Adopt agent-kit to ship features with AI agents your team trusts.');
   });
 });
 

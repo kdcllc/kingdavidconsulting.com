@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import Contact from '../components/Contact';
 import FaqSection from '../components/FaqSection';
 import Offers from '../components/Offers';
@@ -19,7 +20,7 @@ export function PricingPage() {
     <>
       <PageHero
         eyebrow="Pricing"
-        title="Our starting prices are published, so you can plan before you get in touch."
+        title="Pricing you can plan around before you get in touch."
         description="Every price is a starting point. The scope, systems, data and team size involved set the final number, and we confirm it in writing before work begins."
         primaryAction={{ label: 'Start a conversation', href: '/contact' }}
       />
@@ -68,6 +69,12 @@ export function PricingPage() {
             </article>
           ))}
         </div>
+      </PageSection>
+      <PageSection kicker="Compare" title="Before you choose">
+        <p className="section-description">
+          Compare <Link to="/fde-vs-staff-augmentation">forward-deployed engineering with staff augmentation and consulting</Link>. Our{' '}
+          <Link to="/privacy">privacy notice</Link> explains what happens to the details you send.
+        </p>
       </PageSection>
       <FaqSection faqs={faqsByPath['/pricing']} />
       <PillarCTA

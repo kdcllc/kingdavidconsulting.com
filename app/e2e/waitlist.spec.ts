@@ -39,7 +39,7 @@ test('a visitor joins the waitlist with consent and campaign attribution', async
   const posts = await mockApi(page, { status: 200, body: { ok: true } });
   await page.goto('/agent-kit?ref=readme&utm_source=gh&utm_campaign=launch');
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ship features with AI agents, with guardrails your team trusts.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Adopt agent-kit to ship features with AI agents your team trusts.');
   await expect(page.getByRole('region', { name: 'Proof' }).getByRole('listitem')).toHaveText([
     '21M+ NuGet downloads',
     'fin-app: 45 signed releases in 3 weeks',

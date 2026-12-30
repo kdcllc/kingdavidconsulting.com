@@ -40,7 +40,7 @@ describe('ServicesPage', () => {
   it('renders the new h1 and places the stack section after the last service card', () => {
     const { container } = setup();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Services for businesses and ministries on Azure and Microsoft, built and shipped by forward-deployed engineers in the language you run.',
+      'Forward-deployed engineering services for Azure, AI and .NET teams.',
     );
     const cards = screen.getAllByRole('link', { name: /explore service/i });
     const stack = container.querySelector('section#stack') as Element;

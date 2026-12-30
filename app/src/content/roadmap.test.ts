@@ -94,7 +94,7 @@ describe('new FAQ answers name an audience and a next step', () => {
 describe('FAQ copy rules', () => {
   const allPaths = Object.keys(faqsByPath);
 
-  it('covers exactly the 12 expected paths with no removed paths', () => {
+  it('covers exactly the 14 expected paths with no removed paths', () => {
     expect(allPaths.sort()).toEqual(
       [
         '/',
@@ -103,6 +103,8 @@ describe('FAQ copy rules', () => {
         '/work',
         '/ai-strategy-roadmap',
         '/contact',
+        '/forward-deployed-engineer',
+        '/for-microsoft-partners',
         ...siteRoutes.filter((r) => r.kind === 'service').map((r) => r.path),
       ].sort(),
     );

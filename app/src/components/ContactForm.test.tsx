@@ -73,6 +73,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
+  window.sessionStorage.clear();
 });
 
 const setup = () => {
@@ -414,6 +415,48 @@ describe('ContactForm', () => {
     window.history.replaceState(null, '', '/contact?topic=bogus');
     render(<ContactForm />);
     expect(screen.getByLabelText('Topic')).toHaveValue('other');
+  });
+});
+
+describe('ContactForm attribution', () => {
+  const send = async () => {
+    fill();
+    answer('5');
+    submit();
+    await screen.findByRole('status');
+    return JSON.parse((postMock.mock.calls[0] as [string, RequestInit])[1].body as string) as Record<string, unknown>;
+  };
+
+  it('posts the stored first-touch attribution over the current URL', async () => {
+    window.sessionStorage.setItem('kdc_attribution', JSON.stringify({ source: 'nuget', landingPath: '/work' }));
+    window.history.replaceState(null, '', '/contact?utm_source=github');
+    await readyForm();
+    expect((await send()).attribution).toEqual({ source: 'nuget', landingPath: '/work' });
+  });
+
+  it('falls back to the current URL when nothing is stored', async () => {
+    window.history.replaceState(null, '', '/contact?utm_source=nuget&utm_medium=readme&utm_campaign=cronscheduler.aspnetcore');
+    await readyForm();
+    expect((await send()).attribution).toEqual({
+      source: 'nuget',
+      medium: 'readme',
+      campaign: 'cronscheduler.aspnetcore',
+      landingPath: '/contact',
+    });
+  });
+
+  it('omits the key without attribution', async () => {
+    await readyForm();
+    expect(await send()).not.toHaveProperty('attribution');
+  });
+
+  it('still sends when sessionStorage throws on access', async () => {
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    await readyForm();
+    expect(await send()).not.toHaveProperty('attribution');
+    vi.restoreAllMocks();
   });
 });
 

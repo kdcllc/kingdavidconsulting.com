@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import EngagementWalkthrough from '../components/EngagementWalkthrough';
+import RelatedPosts from '../components/RelatedPosts';
 import ActionLink from '../components/ActionLink';
 import type { TopicId } from '../site/contactContract';
 import MinistriesServed from '../components/MinistriesServed';
@@ -20,28 +22,12 @@ const deliverables = [
   'Runbooks and a handover session, so a volunteer or one staff member can keep it running.',
 ];
 
-const steps = [
-  {
-    title: 'Listen to the mission',
-    text: 'We learn how your staff and volunteers work, which tools they use and where work gets dropped.',
-  },
-  {
-    title: 'Review and secure',
-    text: 'We review your Microsoft setup, check the basics of access and backups, and rank what to fix first.',
-  },
-  {
-    title: 'Scope the first fix',
-    text: 'We scope and price the highest-value fix in your own tenant and repos, so your team knows the next step.',
-  },
-  { title: 'Hand it over', text: 'You receive runbooks, architecture decision records and a handover session, and you own the result.' },
-];
-
 export const ForMinistriesPage = () => (
   <>
     <PageHero
       image="/images/services/for-ministries.webp"
       eyebrow="Forward-deployed engineering for ministries"
-      title="Dependable technology for ministries, with the stewardship of every dollar in mind."
+      title="Technology consulting for ministries that steward every dollar."
       description={`We embed senior Azure and AI engineers, known as forward-deployed engineers, with lean ministry teams, working alongside your staff and volunteer IT. ${STEWARDSHIP_RATE}`}
       primaryAction={{ label: 'Talk to us about your ministry', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See Diagnostic Sprint pricing', href: '/pricing#diagnostic-sprint', variant: 'secondary' }}
@@ -106,17 +92,7 @@ export const ForMinistriesPage = () => (
       </p>
       <ActionLink label="Microsoft for Nonprofits" href={NONPROFIT_URL} variant="secondary" />
     </PageSection>
-    <PageSection kicker="Process" title="How the engagement runs">
-      <div className="pillar-grid">
-        {steps.map((item, index) => (
-          <article key={item.title} className="pillar-card">
-            <span className="pillar-index">0{index + 1}</span>
-            <h3>{item.title}</h3>
-            <p>{item.text}</p>
-          </article>
-        ))}
-      </div>
-    </PageSection>
+    <EngagementWalkthrough path="/for-ministries" />
     <PageSection kicker="Starting point" title="Where to start">
       <OfferCallout offerId="diagnostic-sprint" nonprofit />
     </PageSection>
@@ -130,6 +106,7 @@ export const ForMinistriesPage = () => (
         <Link to="/azure-cost-optimization">Azure cost optimization</Link> to lower your Azure bill.
       </p>
     </PageSection>
+    <RelatedPosts path="/for-ministries" />
     <FaqSection faqs={faqsByPath['/for-ministries']} />
     <PillarCTA
       title="Start with a Diagnostic Sprint"

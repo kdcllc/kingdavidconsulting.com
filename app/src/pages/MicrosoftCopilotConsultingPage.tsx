@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import PageHero from '../components/PageHero';
+import EngagementWalkthrough from '../components/EngagementWalkthrough';
+import RelatedPosts from '../components/RelatedPosts';
 import type { TopicId } from '../site/contactContract';
 import FaqSection from '../components/FaqSection';
 import { faqsByPath } from '../content/faqs';
@@ -17,31 +19,12 @@ const deliverables = [
   'Role-based training outlines built on your real workflows rather than a generic feature tour.',
 ];
 
-const steps = [
-  {
-    title: 'Review the tenant',
-    text: 'We read your permissions, sharing links, labels and content boundaries with your admins, and list what Copilot would expose today.',
-  },
-  {
-    title: 'Set the guardrails',
-    text: 'We agree on label rules, acceptable use and who can see what, and we fix the highest-risk oversharing with your team.',
-  },
-  {
-    title: 'Plan the pilot',
-    text: 'We choose the roles, champions and tasks for a small first group, and decide how time saved will be measured.',
-  },
-  {
-    title: 'Hand it over',
-    text: 'We finish with runbooks, architecture decision records and a handover session so your admins run the rollout themselves.',
-  },
-];
-
 export const MicrosoftCopilotConsultingPage = () => (
   <>
     <PageHero
       image="/images/services/microsoft-copilot-consulting.webp"
       eyebrow="Microsoft 365 Copilot"
-      title="Roll out Microsoft 365 Copilot without exposing data you should not."
+      title="Microsoft Copilot consulting for a safe Microsoft 365 rollout."
       description="Copilot shows people whatever they already have access to. We review your Microsoft 365 permissions, set guardrails, and plan a pilot for named roles, so the rollout is safe and people actually use it."
       primaryAction={{ label: 'Talk to us about Copilot', href: CONTACT_HREF }}
       secondaryAction={{ label: 'See Copilot Readiness Review pricing', href: '/pricing#copilot-readiness', variant: 'secondary' }}
@@ -106,17 +89,7 @@ export const MicrosoftCopilotConsultingPage = () => (
         off and your managers can explain.
       </p>
     </PageSection>
-    <PageSection kicker="Process" title="How the engagement runs">
-      <div className="pillar-grid">
-        {steps.map((item, index) => (
-          <article key={item.title} className="pillar-card">
-            <span className="pillar-index">0{index + 1}</span>
-            <h3>{item.title}</h3>
-            <p>{item.text}</p>
-          </article>
-        ))}
-      </div>
-    </PageSection>
+    <EngagementWalkthrough path="/microsoft-copilot-consulting" />
     <PageSection kicker="Starting point" title="Where to start">
       <OfferCallout offerId="copilot-readiness" />
     </PageSection>
@@ -127,9 +100,11 @@ export const MicrosoftCopilotConsultingPage = () => (
     >
       <p className="section-description">
         Explore <Link to="/ai-agent-development-azure">Azure AI agent development</Link> for workflows that need tools, guardrails, and
-        human review. Churches and nonprofits can see <Link to="/for-ministries">technology consulting for ministries</Link>.
+        human review. To sequence adoption, use our <Link to="/ai-strategy-roadmap">AI strategy roadmap</Link>. Churches and nonprofits can
+        see <Link to="/for-ministries">technology consulting for ministries</Link>.
       </p>
     </PageSection>
+    <RelatedPosts path="/microsoft-copilot-consulting" />
     <FaqSection faqs={faqsByPath['/microsoft-copilot-consulting']} />
     <PillarCTA
       title="Start with a Copilot Readiness Review"

@@ -7,6 +7,7 @@ import { capabilities } from '../content/capabilities';
 import { outcomes } from '../content/proof';
 import { CHALLENGE_ENDPOINT } from '../site/contactContract';
 import { siteRoutes } from '../site/routes';
+import { OPEN_SOURCE_REPOS } from '../content/openSource';
 import { BUDGET_OPTIONS } from '../site/waitlistContract';
 import { defined } from './defined';
 
@@ -31,11 +32,11 @@ const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.]+/;
 const FROM_PRICE_RE = /from \$\d{1,3}(?:,\d{3})*(?!,?\d)(\/month)?/g; // spec regex, tightened so a trailing comma in prose is not captured
 const ALLOWED_PRICES = new Set(offers.map((o) => o.startingPrice));
 /**
- * Only the kdcllc org root, kdcllc/skills and the repos cited in capabilities.ts (or sub-paths of them) may be linked on GitHub.
+ * Only the kdcllc org root, kdcllc/skills and the repos in capabilities.ts or openSource.ts (or sub-paths of them) may be linked on GitHub.
  * Matching is case-sensitive: capabilities.test.ts pins every repo url to https://github.com/kdcllc/<name>.
  */
 const OSS_REPO_PATH_RE = /^\/kdcllc\/skills(?:\/|$)/;
-const CITED_REPO_NAMES = new Set(capabilities.flatMap((c) => c.repos.map((r) => r.name)));
+const CITED_REPO_NAMES = new Set([...capabilities.flatMap((c) => c.repos.map((r) => r.name)), ...OPEN_SOURCE_REPOS.map((r) => r.name)]);
 const isAllowedGithubPath = (pathname: string): boolean => {
   if (OSS_REPO_PATH_RE.test(pathname)) return true;
   if (pathname === '/kdcllc' || pathname === '/kdcllc/') return true;
@@ -128,8 +129,8 @@ const textWithoutFormAnswers = (root: HTMLElement) => {
 const paths = siteRoutes.map((r) => r.path);
 
 describe('content quality: sanity', () => {
-  it('covers all 15 indexable routes', () => {
-    expect(paths).toHaveLength(15);
+  it('covers all 19 indexable routes', () => {
+    expect(paths).toHaveLength(19);
   });
 });
 

@@ -5,6 +5,8 @@ import type { SiteRoute } from './types';
 export const SITE_ORIGIN = 'https://kingdavidconsulting.com';
 export const SITE_NAME = 'King David Consulting LLC';
 export const SITE_SHORT_NAME = 'KDCLLC';
+/** Brand suffix of page titles; shorter than SITE_NAME to leave room for the page topic. */
+export const TITLE_BRAND = 'King David Consulting';
 
 const markdownFor = (path: string) => (path === '/' ? '/index.md' : `${path}.md`);
 
@@ -24,7 +26,7 @@ const indexed = (input: IndexedRouteInput): SiteRoute => {
 export const siteRoutes: SiteRoute[] = [
   indexed({
     path: '/',
-    title: 'Forward-Deployed AI Engineers | King David Consulting LLC',
+    title: 'Forward-Deployed AI Engineers | King David Consulting',
     description:
       'Forward-deployed engineers (FDE) for businesses and ministries: senior Azure and AI engineers who embed with your team, ship to production and hand it all over.',
     breadcrumb: 'Home',
@@ -163,6 +165,44 @@ export const siteRoutes: SiteRoute[] = [
     kind: 'info',
   }),
   indexed({
+    path: '/forward-deployed-engineer',
+    title: 'What Is a Forward-Deployed Engineer?',
+    description:
+      'What a forward-deployed engineer does, how an embedded engagement runs from first question to handover, and when this model fits your team.',
+    breadcrumb: 'Forward-Deployed Engineer',
+    sitemap: { priority: 0.7, changefreq: 'monthly' },
+    kind: 'info',
+  }),
+  indexed({
+    path: '/fde-vs-staff-augmentation',
+    title: 'FDE vs Staff Augmentation',
+    // The full comparison name plus the brand suffix exceeds 60 characters, so only the share title carries it.
+    ogTitle: 'FDE vs Staff Augmentation vs Consulting',
+    description:
+      'Compare forward-deployed engineering, staff augmentation and consulting: who owns delivery, how work is scoped and what your team keeps afterward.',
+    breadcrumb: 'FDE vs Staff Augmentation',
+    sitemap: { priority: 0.7, changefreq: 'monthly' },
+    kind: 'info',
+  }),
+  indexed({
+    path: '/sample-deliverables',
+    title: 'Sample Engagement Deliverables',
+    description:
+      'Blank templates for Azure cost review findings, migration readiness, AI agent go/no-go evaluation and architecture decision records. No client data.',
+    breadcrumb: 'Sample Deliverables',
+    sitemap: { priority: 0.7, changefreq: 'monthly' },
+    kind: 'info',
+  }),
+  indexed({
+    path: '/for-microsoft-partners',
+    title: 'FDE for Microsoft Partners',
+    description:
+      'Forward-deployed engineers for Microsoft partners who need Azure, AI or .NET delivery capacity on client projects, with a full handover.',
+    breadcrumb: 'For Microsoft Partners',
+    sitemap: { priority: 0.7, changefreq: 'monthly' },
+    kind: 'info',
+  }),
+  indexed({
     path: '/privacy',
     title: 'Privacy Notice',
     description:
@@ -233,6 +273,13 @@ export const getRoute = (path: string): SiteRoute | undefined => {
   const normalized = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
   return siteRoutes.find((r) => r.path === normalized);
 };
+
+/**
+ * Site-relative share image of a route. Home and noindex pages use the default image.
+ * Defined here rather than in head.ts so that jsonLd.ts can use it without an import cycle.
+ */
+export const ogImageFor = (route: SiteRoute): string =>
+  route.path === '/' || route.noindex ? '/images/og-default.png' : (route.ogImage ?? `/images/og/${route.path.slice(1)}.png`);
 
 export const absoluteUrl = (path: string): string => {
   if (path === '/') return `${SITE_ORIGIN}/`;

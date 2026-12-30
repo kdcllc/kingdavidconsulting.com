@@ -130,6 +130,42 @@
       "changefreq": "monthly"
     },
     {
+      "title": "Forward-Deployed Engineer",
+      "url": "https://kingdavidconsulting.com/forward-deployed-engineer",
+      "path": "/forward-deployed-engineer",
+      "markdown": "https://kingdavidconsulting.com/forward-deployed-engineer.md",
+      "description": "What a forward-deployed engineer does, how an embedded engagement runs from first question to handover, and when this model fits your team.",
+      "priority": 0.7,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "FDE vs Staff Augmentation",
+      "url": "https://kingdavidconsulting.com/fde-vs-staff-augmentation",
+      "path": "/fde-vs-staff-augmentation",
+      "markdown": "https://kingdavidconsulting.com/fde-vs-staff-augmentation.md",
+      "description": "Compare forward-deployed engineering, staff augmentation and consulting: who owns delivery, how work is scoped and what your team keeps afterward.",
+      "priority": 0.7,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "Sample Deliverables",
+      "url": "https://kingdavidconsulting.com/sample-deliverables",
+      "path": "/sample-deliverables",
+      "markdown": "https://kingdavidconsulting.com/sample-deliverables.md",
+      "description": "Blank templates for Azure cost review findings, migration readiness, AI agent go/no-go evaluation and architecture decision records. No client data.",
+      "priority": 0.7,
+      "changefreq": "monthly"
+    },
+    {
+      "title": "For Microsoft Partners",
+      "url": "https://kingdavidconsulting.com/for-microsoft-partners",
+      "path": "/for-microsoft-partners",
+      "markdown": "https://kingdavidconsulting.com/for-microsoft-partners.md",
+      "description": "Forward-deployed engineers for Microsoft partners who need Azure, AI or .NET delivery capacity on client projects, with a full handover.",
+      "priority": 0.7,
+      "changefreq": "monthly"
+    },
+    {
       "title": "Privacy",
       "url": "https://kingdavidconsulting.com/privacy",
       "path": "/privacy",

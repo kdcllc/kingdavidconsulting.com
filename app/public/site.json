@@ -96,7 +96,11 @@
         "/ai-agent-development-azure.md",
         "/dotnet-modernization.md",
         "/for-ministries.md",
-        "/azure-cost-optimization.md"
+        "/azure-cost-optimization.md",
+        "/forward-deployed-engineer.md",
+        "/fde-vs-staff-augmentation.md",
+        "/sample-deliverables.md",
+        "/for-microsoft-partners.md"
       ]
     }
   },

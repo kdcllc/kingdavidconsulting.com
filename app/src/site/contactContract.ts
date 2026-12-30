@@ -13,5 +13,7 @@ export {
   STATUS,
   validateContact,
   isTopicId,
+  ATTRIBUTION_LIMITS,
+  sanitizeAttribution,
 } from '../../../api/src/shared/contract.ts';
-export type { TopicId, FieldError, ContactErrors, ApiResponse } from '../../../api/src/shared/contract.ts';
+export type { TopicId, FieldError, ContactErrors, ApiResponse, ContactAttribution } from '../../../api/src/shared/contract.ts';
