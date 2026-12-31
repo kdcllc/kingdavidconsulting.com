@@ -520,3 +520,49 @@ describe('AdminPage', () => {
     expect(screen.queryByText('No waitlist entries yet.')).toBeNull();
   });
 });
+
+describe('AdminPage analytics tab', () => {
+  const renderOnWaitlist = async () => {
+    const report = vi.fn(() => new Promise<never>(() => {}));
+    const waitlistClient: WaitlistClient = {
+      listEntries: vi.fn().mockResolvedValue([]),
+      updateEntry: vi.fn(),
+      promoteEntry: vi.fn(),
+      deleteWaitlistEntry: vi.fn(),
+    };
+    render(<AdminPage today={TODAY} waitlistClient={waitlistClient} analyticsClient={{ report }} />);
+    await screen.findByRole('table');
+    const waitlistTab = screen.getByRole('tab', { name: 'Waitlist' });
+    fireEvent.click(waitlistTab);
+    await screen.findByText('No waitlist entries yet.');
+    return { report, waitlistTab };
+  };
+
+  it('is the third tab and is reached with ArrowRight from Waitlist', async () => {
+    const { report, waitlistTab } = await renderOnWaitlist();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Outreach leads', 'Waitlist', 'Analytics']);
+    expect(report).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(waitlistTab, { key: 'ArrowRight' });
+    const analyticsTab = screen.getByRole('tab', { name: 'Analytics' });
+    expect(analyticsTab).toHaveAttribute('aria-selected', 'true');
+    expect(analyticsTab).toHaveFocus();
+    expect(within(screen.getByRole('tabpanel', { name: 'Analytics' })).getByText('Loading analytics…')).toBeInTheDocument();
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
+  it('is selected with End', async () => {
+    const { waitlistTab } = await renderOnWaitlist();
+    fireEvent.keyDown(waitlistTab, { key: 'End' });
+    expect(screen.getByRole('tab', { name: 'Analytics' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('uses the page-level message when the report is forbidden', async () => {
+    api = (url, init) => (url.startsWith('/api/outreach/analytics/') ? json(403) : defaultApi(url, init));
+    render(<AdminPage today={TODAY} />);
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('tab', { name: 'Analytics' }));
+    expect(await screen.findByText(/not allowed to use the outreach admin/)).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).toBeNull();
+  });
+});

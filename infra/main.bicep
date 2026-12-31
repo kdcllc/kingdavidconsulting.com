@@ -14,6 +14,9 @@ param environmentName string
 })
 param location string
 
+@description('Static Web Apps region for the blog site')
+param blogLocation string = 'eastus2'
+
 @description('Custom email domain registered with Azure Communication Services Email')
 param emailDomainName string = 'kingdavidconsulting.com'
 
@@ -42,6 +45,22 @@ var suffix = uniqueString(resourceGroup().id)
 // Standard SKU, tagged azd-service-name=web) before this template is deployed.
 resource staticWebApp 'Microsoft.Web/staticSites@2023-01-01' existing = {
   name: '${abbrs.webSitesStaticSites}${environmentName}'
+}
+
+// The tech blog's own Static Web App. The Deploy workflow uploads blog/dist to it; the owner binds
+// the custom domain by hand (docs/blog-self-hosting.md), so there is no custom-domain resource.
+resource blogStaticWebApp 'Microsoft.Web/staticSites@2023-01-01' = {
+  name: '${abbrs.webSitesStaticSites}blog-${environmentName}'
+  location: blogLocation
+  tags: tags
+  sku: {
+    name: 'Free'
+    tier: 'Free'
+  }
+  properties: {
+    allowConfigFileUpdates: true
+    stagingEnvironmentPolicy: 'Disabled'
+  }
 }
 
 // Azure Communication Services Email with a customer-managed (custom) domain.
@@ -110,6 +129,8 @@ output AZURE_STATIC_WEB_APP_NAME string = staticWebApp.name
 output AZURE_STATIC_WEB_APP_URL string = 'https://${staticWebApp.properties.defaultHostname}'
 @secure()
 output AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN string = staticWebApp.listSecrets().properties.apiKey
+
+output AZURE_BLOG_STATIC_WEB_APP_NAME string = blogStaticWebApp.name
 
 output communicationServiceName string = communicationService.name
 output storageAccountName string = storageAccount.name

@@ -408,3 +408,49 @@ describe('outreach email sender', () => {
     expect((await call('outreach-email')).status).toBe(418);
   });
 });
+
+describe('analytics wiring', () => {
+  const beacon = () => {
+    const req = request('POST', '{"p":"/"}');
+    req.headers.set('origin', 'https://kingdavidconsulting.com');
+    req.headers.set('user-agent', 'Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0');
+    return registered.get('hit')!.handler(req, ctx);
+  };
+  const report = () => {
+    const req = request('GET');
+    req.headers.set('x-ms-client-principal', Buffer.from(JSON.stringify({ userRoles: ['admin'] })).toString('base64'));
+    return registered.get('analytics-report')!.handler(req, ctx);
+  };
+  const NO_CONTENT = { status: 204, headers: { 'Cache-Control': 'no-store' } };
+
+  it('registers the hit and report routes', async () => {
+    await load();
+    expect(registered.get('hit')).toMatchObject({ methods: ['POST'], authLevel: 'anonymous', route: 'hit' });
+    expect(registered.get('analytics-report')).toMatchObject({
+      methods: ['GET'],
+      authLevel: 'anonymous',
+      route: 'outreach/analytics/report',
+    });
+  });
+
+  it('answers 204 and logs once when STORAGE_CONNECTION_STRING is missing', async () => {
+    await load();
+    expect(await beacon()).toEqual(NO_CONTENT);
+    expect(await beacon()).toEqual(NO_CONTENT);
+    expect(ctx.log.mock.calls).toEqual([['missing app setting(s): STORAGE_CONNECTION_STRING']]);
+    expect(fromConnectionString).not.toHaveBeenCalled();
+    expect((await report()).status).toBe(500);
+  });
+
+  it('answers 204 when a table cannot be opened, then retries', async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    await load();
+    fromConnectionString.mockImplementationOnce(() => {
+      throw new Error('bad connection string');
+    });
+    expect(await beacon()).toEqual(NO_CONTENT);
+    expect(ctx.log).toHaveBeenCalledWith('hit failed', 'Error');
+    expect(await beacon()).toEqual(NO_CONTENT);
+    expect(fromConnectionString.mock.calls.map((c) => c[1])).toEqual(['Hits', 'Hits', 'HitsDaily', 'HitSalts', 'ratelimits']);
+  });
+});

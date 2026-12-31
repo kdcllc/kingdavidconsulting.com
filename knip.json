@@ -6,9 +6,15 @@
       "project": ["src/**/*.{ts,tsx}", "scripts/*.mjs", "e2e/**/*.ts", "*.ts", "*.js"]
     },
     "api": {
-      "entry": ["src/mcp/main.ts"],
+      "entry": ["src/mcp/main.ts", "scripts/*.mjs", "src/lib/analytics/geoipBuild.ts"],
       "project": ["src/**/*.ts", "*.ts", "*.js"],
       "ignoreBinaries": ["func"]
+    },
+    "blog": {
+      "entry": ["scripts/*.ts", "src/beacon.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts", "*.ts", "*.js"],
+      "ignore": ["content/**", "scripts/__fixtures__/**"],
+      "ignoreDependencies": ["shiki"]
     }
   },
   "ignoreExportsUsedInFile": true

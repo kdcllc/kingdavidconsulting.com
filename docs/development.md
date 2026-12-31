@@ -45,14 +45,14 @@ npm run test:coverage
 npm run e2e
 ```
 
-CI runs the shared composite action `.github/actions/verify/action.yml` (the `build` job in `.github/workflows/ci.yml`, and again in `deploy.yml`). It sets up Node from `.nvmrc` (22) with `check-latest: true`, so it takes the newest 22 release (`app/package.json` `engines.node` is `^22.22.2 || ^24.15.0 || >=26`), then for `app/` runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`, and for `api/` the same plus `typecheck`, then builds `api/` (checking that `dist/mcp/main.js` exists), builds the app and runs `verify:dist`. Pull requests also run a `dependency-review` job (fails on high severity) and a gitleaks secret scan.
+CI runs the shared composite action `.github/actions/verify/action.yml` (the `build` job in `.github/workflows/ci.yml`, and again in `deploy.yml`). It sets up Node from `.nvmrc` (22) with `check-latest: true`, so it takes the newest 22 release (`app/package.json` `engines.node` is `^22.22.2 || ^24.15.0 || >=26`), then for `app/` runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`, and for `api/` the same plus `typecheck`, then builds `api/` (checking that `dist/mcp/main.js` exists), builds the app and runs `verify:dist`, and last for `blog/` runs lint, `format:check`, `typecheck`, `test:coverage`, build and `verify:dist` (its `npm ci` runs before the `api/` checks). Pull requests also run a `dependency-review` job (fails on high severity) and a gitleaks secret scan.
 
 ## Code quality
 
-- **Formatting:** Prettier, configured once in the root `.prettierrc.json` (semicolons, single quotes, print width 140, trailing commas) and skipping the paths in the root `.prettierignore`. The `format` and `format:check` scripts in `app/` and `api/` pass `--ignore-path ../.prettierignore`. The one-time reformat commit is listed in `.git-blame-ignore-revs`; to hide it in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- **Formatting:** Prettier, configured once in the root `.prettierrc.json` (semicolons, single quotes, print width 140, trailing commas) and skipping the paths in the root `.prettierignore`. The `format` and `format:check` scripts in `app/`, `api/` and `blog/` pass `--ignore-path ../.prettierignore`. The one-time reformat commit is listed in `.git-blame-ignore-revs`; to hide it in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - **TypeScript:** `api/tsconfig.json` enables `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`; `app/tsconfig.app.json` and `app/tsconfig.node.json` also enable `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
 - **API lint:** `api/eslint.config.js` uses the type-checked `recommendedTypeChecked` rules (`projectService`), with `no-floating-promises` and `no-misused-promises` as errors. `Date.now()` and `new Date()` are banned outside `src/index.ts`, `src/mcp/main.ts` and tests.
-- **Architecture:** `app/.dependency-cruiser.cjs` enforces `no-circular` and `app-to-api-shared-only`; `api/.dependency-cruiser.cjs` enforces `no-circular`, `shared-not-to-lib`, `lib-sdk-types-only` and `not-to-unresolvable`. Dead code is checked with knip, configured in one root `knip.json` (workspaces `.`, `app` and `api`): `npm run deadcode` checks the app workspace from `app/`, and app and api from `api/`; the script-only root `package.json` runs the `api/` one.
+- **Architecture:** `app/.dependency-cruiser.cjs` enforces `no-circular` and `app-to-api-shared-only`; `api/.dependency-cruiser.cjs` enforces `no-circular`, `shared-not-to-lib`, `lib-sdk-types-only` and `not-to-unresolvable`. Dead code is checked with knip, configured in one root `knip.json` (workspaces `.`, `app`, `api` and `blog`): `npm run deadcode` checks the app workspace from `app/`, and all workspaces from `api/`; the script-only root `package.json` runs the `api/` one.
 - **Tests:** `app/vite.config.ts` defines two Vitest projects: `dom` (jsdom; `*.test.tsx` plus `src/site/generators.test.ts` and `src/site/site.test.ts`), which loads `src/test/setup.ts`, and `node` (the other `*.test.ts`), which sets `restoreMocks` and `unstubGlobals` instead. `test:coverage` enforces thresholds (statements/branches/functions/lines): 94/84/95/95 in `app/`, 92/84/93/94 in `api/` (`api/vitest.config.ts`).
 - **End-to-end:** `app/playwright.config.ts` runs the specs in `app/e2e/` (declared as a test location in `design/layout.txt`) against the built site, on desktop and Pixel 7. The run builds the site itself before serving it and never reuses a running server. `admin-waitlist.spec.ts` covers, with the API mocked, deleting a waitlist entry and the admin sign-in loop guard. `contact-attribution.spec.ts`, `hydration.spec.ts` and `seo-pages.spec.ts` cover contact-form attribution, hydration of the prerendered pages and the new pages without JavaScript. CI does not run them.
 
@@ -88,6 +88,11 @@ CI runs the shared composite action `.github/actions/verify/action.yml` (the `bu
 
 - Microsoft Clarity is initialized in `app/src/main.tsx`, but not on `/admin` (`shouldTrack` in `app/src/site/routes.ts`). Replace the site ID if needed.
 - Also not on `/admin`: `main.tsx` records first-touch attribution (UTM values, external referrer, landing path) in sessionStorage (`kdc_attribution`, `app/src/utils/attribution.ts`) for the contact form, and sets the Clarity tags `utm_source` and `utm_campaign`.
+- `PageViewTracker` (`app/src/site/pageView.ts`, mounted in `main.tsx`) sends a cookieless page-view beacon to `POST /api/hit` on the first load and on each in-app path change. It sends only on the production hosts, and skips `/admin`, automated browsers and unknown paths. The results are on the Analytics tab of `/admin`.
+
+## Blog
+
+The tech blog (`https://tech.kingdavidconsulting.com`) is a separate static generator in `blog/`, with no React. Install with `npm --prefix blog ci`, build with `npm --prefix blog run build` and check the output with `npm --prefix blog run verify:dist`. Authoring rules and preview are in [blog/README.md](../blog/README.md); deployment and owner steps are in the [blog self-hosting runbook](blog-self-hosting.md).
 
 ## Environment
 
@@ -127,6 +132,7 @@ To display client logos consistently, the site includes a `Clients` section (`ap
 ```
 
 Notes:
+
 - On devices that support hover and have screens 768px and wider, logos are grayscale and turn to color on hover; otherwise they show in color.
 - Use transparent backgrounds for best results.
 - Recommended dimensions: 200x60px (or maintain 3.33 aspect ratio).

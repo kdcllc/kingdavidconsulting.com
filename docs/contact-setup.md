@@ -47,7 +47,7 @@ is covered in [deployment.md](deployment.md).
   adds a note (`Contact form (<topic>): <message>`, up to 2000 characters) to the lead with the
   sender's email, or creates a lead (source `contact form`, status `new`) first when there is none.
   When there are `utm_*` values, a new lead's source is `contact form · <source / medium / campaign
-  (content, term)>` (cut to 120 characters) and the note ends with `[via <the same values>]`; a long
+(content, term)>` (cut to 120 characters) and the note ends with `[via <the same values>]`; a long
   message is cut, not the suffix.
   Requests with the `privacy` topic are not recorded. The API waits at most 2000 ms for this; a
   failure is only logged and never changes what the visitor sees.
@@ -108,15 +108,16 @@ Please try again in a few minutes." Both are expected.
 The Infrastructure workflow runs only on `master`, so run it after the merge: GitHub Actions >
 Infrastructure > Run workflow. Inputs:
 
-| Input | Value |
-|-------|-------|
-| `resource_group` | The existing resource group that holds the Static Web App |
-| `location` | The Azure region of the existing Static Web App (must match) |
-| `environment_name` | Default `kdcllc-prod` (the Static Web App is `swa-<name>`) |
-| `link_email_domain` | `false` (the default) |
+| Input               | Value                                                        |
+| ------------------- | ------------------------------------------------------------ |
+| `resource_group`    | The existing resource group that holds the Static Web App    |
+| `location`          | The Azure region of the existing Static Web App (must match) |
+| `environment_name`  | Default `kdcllc-prod` (the Static Web App is `swa-<name>`)   |
+| `link_email_domain` | `false` (the default)                                        |
 
 The run deploys [`infra/main.bicep`](../infra/main.bicep) (ACS Email Service with a customer-managed
-`kingdavidconsulting.com` domain, the Communication Service and a Storage account), then sets the
+`kingdavidconsulting.com` domain, the Communication Service, a Storage account and the tech blog's own
+Free-tier Static Web App, see [blog-self-hosting.md](blog-self-hosting.md)), then sets the
 application settings on the Static Web App:
 
 - `ACS_CONNECTION_STRING`, `STORAGE_CONNECTION_STRING` and `MAIL_FROM` are set on every run.
@@ -174,7 +175,7 @@ Later runs keep the link automatically once the domain status is `Verified`, eve
 
 To run only the API, use `npm --prefix api start` (`func start`). The API scripts in
 [`api/package.json`](../api/package.json) are `build`, `test`, `test:coverage`, `typecheck`, `lint`, `format`, `format:check`, `arch`, `deadcode` and `start`.
-`deadcode` checks both `app/` and `api/`, using the root [`knip.json`](../knip.json).
+`deadcode` checks `app/`, `api/` and `blog/`, using the root [`knip.json`](../knip.json).
 
 The form and the API share one dependency-free contract, `api/src/shared/contract.ts`. The Vite dev
 server is allowed to read it through `server.fs.allow` in [`app/vite.config.ts`](../app/vite.config.ts).

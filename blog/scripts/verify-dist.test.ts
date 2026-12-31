@@ -1,0 +1,250 @@
+import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { gzipSync } from 'node:zlib';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildSite } from '../src/build';
+import { parseVerifyArgs, verifyDist } from './verify-dist';
+
+const blogDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const fixtures = path.join(blogDir, 'content/fixtures');
+const origin = 'https://tech.kingdavidconsulting.com';
+const post = 'first-post/index.html';
+const about = 'page/about/index.html';
+
+let tmp: string;
+let built: string;
+let copies = 0;
+
+beforeAll(async () => {
+  tmp = await mkdtemp(path.join(tmpdir(), 'blog-verify-'));
+  built = path.join(tmp, 'built');
+  await buildSite({ content: fixtures, out: built });
+});
+
+afterAll(() => rm(tmp, { recursive: true, force: true }));
+
+async function copyDist(): Promise<string> {
+  const dist = path.join(tmp, `copy-${(copies += 1)}`);
+  await cp(built, dist, { recursive: true });
+  return dist;
+}
+
+/** Replaces in one file of a fresh copy and returns the failures. */
+async function failuresAfter(file: string, search: string | RegExp, replacement: string): Promise<string[]> {
+  const dist = await copyDist();
+  const target = path.join(dist, file);
+  const before = await readFile(target, 'utf8');
+  const after = before.replace(search, () => replacement);
+  expect(after, `${file} did not contain ${String(search)}`).not.toBe(before);
+  await writeFile(target, after);
+  return (await verifyDist(dist)).failures;
+}
+
+async function failuresWithout(file: string): Promise<string[]> {
+  const dist = await copyDist();
+  await rm(path.join(dist, file));
+  return (await verifyDist(dist)).failures;
+}
+
+const fail = (file: string, message: string) => `verify-dist: ${file}: ${message}`;
+const inBody = (markup: string) => [/<\/main>/, `${markup}</main>`] as const;
+const words = (count: number) => Array.from({ length: count }, () => 'word').join(' ');
+
+/** Incompressible script whose gzip size is exactly `size`. */
+function scriptOfGzipSize(size: number): Buffer {
+  const noise = randomBytes(size);
+  for (let length = size - 100; length <= size; length += 1) {
+    const data = noise.subarray(0, length);
+    if (gzipSync(data).length === size) return data;
+  }
+  throw new Error(`no script of gzip size ${size}`);
+}
+
+describe('verifyDist on a fixture build', () => {
+  it('passes', async () => {
+    expect(await verifyDist(built)).toEqual({ failures: [], pages: 4 });
+  });
+
+  it('1: requires exactly one h1', async () => {
+    expect(await failuresAfter(post, ...inBody('<h1>Again</h1>'))).toEqual([fail(post, 'expected exactly one <h1>, found 2')]);
+    expect(await failuresAfter(post, /<h1>.*<\/h1>/, '')).toEqual([fail(post, 'expected exactly one <h1>, found 0')]);
+  });
+
+  it('1: allows 20 words in the h1 and not 21', async () => {
+    expect(await failuresAfter(post, /<h1>.*<\/h1>/, `<h1>${words(20)}</h1>`)).toEqual([]);
+    expect(await failuresAfter(post, /<h1>.*<\/h1>/, `<h1>${words(21)}</h1>`)).toEqual([fail(post, '<h1> has 21 words, at most 20')]);
+  });
+
+  it('2: requires exactly one canonical', async () => {
+    expect(await failuresAfter(post, /<link rel="canonical"[^>]*>/, '')).toEqual([
+      fail(post, 'expected exactly one canonical link, found 0'),
+    ]);
+  });
+
+  it('2: rejects a page canonical that drops /page/', async () => {
+    const failures = await failuresAfter(about, `rel="canonical" href="${origin}/page/about"`, `rel="canonical" href="${origin}/about"`);
+    expect(failures).toEqual([fail(about, `canonical is "${origin}/about", expected "${origin}/page/about"`)]);
+  });
+
+  it('2: rejects a relative canonical', async () => {
+    const failures = await failuresAfter(post, `rel="canonical" href="${origin}/first-post"`, 'rel="canonical" href="/first-post"');
+    expect(failures).toEqual([fail(post, `canonical is "/first-post", expected "${origin}/first-post"`)]);
+  });
+
+  it('3: bounds the title and the meta description', async () => {
+    const title = (length: number) => failuresAfter(post, /<title>.*<\/title>/, `<title>${'t'.repeat(length)}</title>`);
+    expect(await title(65)).toEqual([]);
+    expect(await title(66)).toEqual([fail(post, '<title> has 66 characters, at most 65')]);
+
+    const description = (length: number) =>
+      failuresAfter(post, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${'d'.repeat(length)}">`);
+    expect(await description(50)).toEqual([]);
+    expect(await description(160)).toEqual([]);
+    expect(await description(49)).toEqual([fail(post, 'meta description has 49 characters, expected 50-160')]);
+    expect(await description(161)).toEqual([fail(post, 'meta description has 161 characters, expected 50-160')]);
+  });
+
+  it('4: requires og:image to exist in dist', async () => {
+    expect(await failuresAfter(post, /<meta property="og:image" content="[^"]*">/, '')).toEqual([fail(post, 'missing og:image')]);
+    expect(await failuresWithout('og/first-post.png')).toEqual([
+      fail(post, `og:image "${origin}/og/first-post.png" is not a file in dist`),
+    ]);
+    expect(await failuresAfter(post, `property="og:image" content="${origin}/`, 'property="og:image" content="/')).toEqual([]);
+  });
+
+  it('5: requires a service link and BlogPosting JSON-LD on posts', async () => {
+    const dist = await copyDist();
+    const file = path.join(dist, post);
+    const html = await readFile(file, 'utf8');
+    await writeFile(file, html.replaceAll('href="https://kingdavidconsulting.com/', 'href="https://example.com/'));
+    expect((await verifyDist(dist)).failures).toEqual([fail(post, 'no link to a service page')]);
+
+    expect(await failuresAfter(post, '"BlogPosting"', '"Article"')).toEqual([fail(post, 'no BlogPosting JSON-LD that parses')]);
+    expect(await failuresAfter(post, '"BlogPosting"', '"BlogPosting",,')).toEqual([fail(post, 'no BlogPosting JSON-LD that parses')]);
+  });
+
+  it('6: rejects an inline script, also on 404.html and inside pre', async () => {
+    const inline = '<script>alert(1)</script>';
+    expect(await failuresAfter(post, ...inBody(inline))).toEqual([fail(post, 'inline script')]);
+    expect(await failuresAfter(post, ...inBody(`<pre>${inline}</pre>`))).toEqual([fail(post, 'inline script')]);
+    expect(await failuresAfter('404.html', ...inBody(inline))).toEqual([fail('404.html', 'inline script')]);
+  });
+
+  it('7: allows 4096 gzip bytes of JavaScript and not 4097', async () => {
+    const run = async (size: number) => {
+      const dist = await copyDist();
+      await writeFile(path.join(dist, 'b.js'), scriptOfGzipSize(size));
+      return (await verifyDist(dist)).failures;
+    };
+    expect(await run(4096)).toEqual([]);
+    const pages = [post, about, 'second-post/index.html', 'index.html'].sort();
+    expect(await run(4097)).toEqual(pages.map((file) => fail(file, 'JavaScript is 4097 gzip bytes, at most 4096')));
+  });
+
+  it('7: rejects a local script that is not in dist', async () => {
+    expect(await failuresAfter(post, 'src="/b.js"', 'src="/gone.js"')).toEqual([fail(post, 'script "/gone.js" is not a file in dist')]);
+  });
+
+  it.each([
+    ['width', '<img src="/x.png" height="1" alt="x">'],
+    ['height', '<img src="/x.png" width="1" alt="x">'],
+    ['alt', '<img src="/x.png" width="1" height="1" alt="">'],
+  ])('8: requires img %s', async (name, img) => {
+    expect(await failuresAfter(post, ...inBody(img))).toEqual([fail(post, `<img src="/x.png"> is missing ${name}`)]);
+  });
+
+  it.each(['cdn.hashnode.com', 'hashnode.dev'])('9: rejects %s in html, md and xml', async (host) => {
+    expect(await failuresAfter(post, ...inBody(`<p>${host}</p>`))).toEqual([fail(post, `contains ${host}`)]);
+    expect(await failuresAfter('first-post.md', /^# /, `# ${host} `)).toEqual([fail('first-post.md', `contains ${host}`)]);
+    expect(await failuresAfter('rss.xml', '<language>en', `<language>${host}`)).toEqual([fail('rss.xml', `contains ${host}`)]);
+  });
+
+  it('site: requires each page in the sitemap exactly once', async () => {
+    const entry = /<url><loc>[^<]*\/page\/about<\/loc>.*?<\/url>/;
+    expect(await failuresAfter('sitemap.xml', entry, '')).toEqual([fail('sitemap.xml', `lists ${origin}/page/about 0 times, expected 1`)]);
+    const twice = `<url><loc>${origin}/page/about</loc></url></urlset>`;
+    expect(await failuresAfter('sitemap.xml', '</urlset>', twice)).toEqual([
+      fail('sitemap.xml', `lists ${origin}/page/about 2 times, expected 1`),
+    ]);
+  });
+
+  it.each([
+    ['a mismatched tag', '</channel>', '</chanel>'],
+    ['a bare ampersand', '<language>en', '<language>a & b'],
+    ['a truncated document', '</rss>', ''],
+    ['a second root', '</rss>', '</rss><rss></rss>'],
+  ])('site: rejects rss.xml with %s', async (_name, search, replacement) => {
+    expect(await failuresAfter('rss.xml', search, replacement)).toEqual([fail('rss.xml', 'does not parse as XML')]);
+  });
+
+  it('site: requires the robots sitemap line', async () => {
+    expect(await failuresAfter('robots.txt', 'Sitemap:', '# Sitemap:')).toEqual([
+      fail('robots.txt', `missing line "Sitemap: ${origin}/sitemap.xml"`),
+    ]);
+  });
+
+  it('site: requires the markdown sibling of each post', async () => {
+    expect(await failuresWithout('first-post.md')).toEqual([fail(post, 'missing sibling first-post.md')]);
+  });
+
+  it.each(['sitemap.xml', 'rss.xml', 'robots.txt'])('site: requires %s', async (file) => {
+    expect(await failuresWithout(file)).toEqual([fail(file, 'missing')]);
+  });
+
+  it('fails on a directory that does not exist', async () => {
+    const { failures } = await verifyDist(path.join(tmp, 'nowhere'));
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain('cannot read');
+  });
+});
+
+describe('verify-dist CLI', () => {
+  const run = (dist: string) =>
+    promisify(execFile)(path.join(blogDir, 'node_modules/.bin/tsx'), [path.join(blogDir, 'scripts/verify-dist.ts'), '--dist', dist]);
+
+  it('resolves --dist against the repo root and defaults to blog/dist', () => {
+    const root = path.dirname(blogDir);
+    expect(parseVerifyArgs([])).toBe(path.join(root, 'blog/dist'));
+    expect(parseVerifyArgs(['--dist', 'out/x'])).toBe(path.join(root, 'out/x'));
+  });
+
+  it('prints ok with the page count and exits 0', async () => {
+    await expect(run(built)).resolves.toMatchObject({ stdout: 'verify-dist: ok 4 pages\n' });
+  });
+
+  it('prints every failure and exits 1', async () => {
+    const dist = await copyDist();
+    await rm(path.join(dist, 'first-post.md'));
+    await rm(path.join(dist, 'robots.txt'));
+    await expect(run(dist)).rejects.toMatchObject({
+      code: 1,
+      stderr: `${fail('robots.txt', 'missing')}\n${fail(post, 'missing sibling first-post.md')}\n`,
+    });
+  });
+});
+
+describe('staticwebapp.config.json', () => {
+  interface Config {
+    routes: { route: string }[];
+    globalHeaders: Record<string, string>;
+  }
+  const load = async () => JSON.parse(await readFile(path.join(blogDir, 'staticwebapp.config.json'), 'utf8')) as Config;
+
+  // Enforced here, with the style-src of the main site's report-only policy.
+  it('enforces a CSP with self-only scripts, inline styles and the beacon endpoint', async () => {
+    const csp = (await load()).globalHeaders['Content-Security-Policy'];
+    const directives = csp?.split('; ');
+    expect(directives).toContain("script-src 'self'");
+    expect(directives).toContain("style-src 'self' 'unsafe-inline'");
+    expect(directives).toContain("connect-src 'self' https://kingdavidconsulting.com");
+  });
+
+  it('has no /api routes', async () => {
+    expect((await load()).routes.filter(({ route }) => route.startsWith('/api'))).toEqual([]);
+  });
+});

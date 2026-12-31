@@ -17,6 +17,22 @@ param environmentName string = 'kdcllc-prod'
 @description('Site origin that signs users in (the OAuth authorization server).')
 param siteOrigin string = 'https://kingdavidconsulting.com'
 
+@description('GitHub App ID for the blog tools. Empty leaves them reporting "not set up".')
+param githubAppId string = ''
+
+@description('Installation ID of the GitHub App on this repository')
+param githubAppInstallationId string = ''
+
+@description('Owner of the repository the blog tools write to')
+param githubRepoOwner string = ''
+
+@description('Name of the repository the blog tools write to')
+param githubRepoName string = ''
+
+@secure()
+@description('GitHub App private key (PEM)')
+param githubAppPrivateKey string = ''
+
 // Same name rule as infra/main.bicep, so this finds the existing account in the same group.
 var abbrs = loadJsonContent('./abbreviations.json')
 var suffix = uniqueString(resourceGroup().id)
@@ -77,6 +93,11 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'DEPLOYMENT_STORAGE_CONNECTION_STRING', value: storageConnectionString }
         { name: 'STORAGE_CONNECTION_STRING', value: storageConnectionString }
         { name: 'SITE_ORIGIN', value: siteOrigin }
+        { name: 'GITHUB_APP_ID', value: githubAppId }
+        { name: 'GITHUB_APP_INSTALLATION_ID', value: githubAppInstallationId }
+        { name: 'GITHUB_REPO_OWNER', value: githubRepoOwner }
+        { name: 'GITHUB_REPO_NAME', value: githubRepoName }
+        { name: 'GITHUB_APP_PRIVATE_KEY', value: githubAppPrivateKey }
       ]
     }
     functionAppConfig: {

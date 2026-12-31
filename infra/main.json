@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "2166779320401743029"
+      "templateHash": "2651916148826941258"
     }
   },
   "parameters": {
@@ -28,6 +28,13 @@
       },
       "minLength": 1
     },
+    "blogLocation": {
+      "type": "string",
+      "defaultValue": "eastus2",
+      "metadata": {
+        "description": "Static Web Apps region for the blog site"
+      }
+    },
     "emailDomainName": {
       "type": "string",
       "defaultValue": "kingdavidconsulting.com",
@@ -47,6 +54,20 @@
       "defaultValue": false,
       "metadata": {
         "description": "Link the email domain to the Communication Service. ACS links only verified custom domains, so the first run creates the domain unlinked."
+      }
+    },
+    "outreachSenderUsername": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Local part of the outreach sender address (the part before @). Empty skips the outreach sender. Set from the OUTREACH_SENDER_USERNAME production secret, never committed."
+      }
+    },
+    "outreachSenderDisplayName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Display name recipients see for the outreach sender. Set from the OUTREACH_SENDER_DISPLAY_NAME production secret, never committed."
       }
     }
   },
@@ -70,6 +91,21 @@
       "apiVersion": "2023-01-01",
       "name": "[format('{0}{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]"
     },
+    "blogStaticWebApp": {
+      "type": "Microsoft.Web/staticSites",
+      "apiVersion": "2023-01-01",
+      "name": "[format('{0}blog-{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]",
+      "location": "[parameters('blogLocation')]",
+      "tags": "[variables('tags')]",
+      "sku": {
+        "name": "Free",
+        "tier": "Free"
+      },
+      "properties": {
+        "allowConfigFileUpdates": true,
+        "stagingEnvironmentPolicy": "Disabled"
+      }
+    },
     "emailService": {
       "type": "Microsoft.Communication/emailServices",
       "apiVersion": "2023-04-01",
@@ -92,6 +128,19 @@
       },
       "dependsOn": [
         "emailService"
+      ]
+    },
+    "outreachSender": {
+      "condition": "[not(empty(parameters('outreachSenderUsername')))]",
+      "type": "Microsoft.Communication/emailServices/domains/senderUsernames",
+      "apiVersion": "2023-04-01",
+      "name": "[format('{0}/{1}/{2}', format('{0}{1}-{2}', variables('abbrs').communicationEmailServices, take(parameters('environmentName'), 30), variables('suffix')), parameters('emailDomainName'), toLower(parameters('outreachSenderUsername')))]",
+      "properties": {
+        "username": "[toLower(parameters('outreachSenderUsername'))]",
+        "displayName": "[if(empty(parameters('outreachSenderDisplayName')), parameters('outreachSenderUsername'), parameters('outreachSenderDisplayName'))]"
+      },
+      "dependsOn": [
+        "emailDomain"
       ]
     },
     "communicationService": {
@@ -147,6 +196,10 @@
       "type": "securestring",
       "value": "[listSecrets('staticWebApp', '2023-01-01').properties.apiKey]"
     },
+    "AZURE_BLOG_STATIC_WEB_APP_NAME": {
+      "type": "string",
+      "value": "[format('{0}blog-{1}', variables('abbrs').webSitesStaticSites, parameters('environmentName'))]"
+    },
     "communicationServiceName": {
       "type": "string",
       "value": "[format('{0}{1}-{2}', variables('abbrs').communicationCommunicationServices, take(parameters('environmentName'), 30), variables('suffix'))]"
@@ -158,6 +211,10 @@
     "mailFrom": {
       "type": "string",
       "value": "[format('DoNotReply@{0}', parameters('emailDomainName'))]"
+    },
+    "outreachMailFrom": {
+      "type": "string",
+      "value": "[if(empty(parameters('outreachSenderUsername')), '', format('{0}@{1}', toLower(parameters('outreachSenderUsername')), parameters('emailDomainName')))]"
     },
     "emailDomainVerificationRecords": {
       "type": "object",

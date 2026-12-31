@@ -7,3 +7,4 @@ status changes.
 | Topic | Status | Date | Re-check by | Summary |
 |-------|--------|------|-------------|---------|
 | [fde-positioning](fde-positioning.md) | shipped | 2026-12-06 | 2027-06-06 | FDE positioning, offers/price bands, proof, IA for the consultancy site |
+| [blog-hosting](blog-hosting.md) | shipped | 2026-12-30 | 2027-06-30 | Hashnode vs self-hosted blog on the tech subdomain; in-app analytics design; no comments |

@@ -1,44 +1,14 @@
-# Blog checklist and README attribution (owner steps)
+# Blog cross-links and README attribution
 
-The blog (`https://tech.kingdavidconsulting.com`, Hashnode) and the NuGet/GitHub READMEs are not
-part of this repository's build, so these changes are made by hand. Apply the blog items after the
-release that adds `/forward-deployed-engineer` is deployed.
+The blog (`https://tech.kingdavidconsulting.com`) is built from `blog/` in this repository. The
+NuGet/GitHub READMEs are not, so those changes are made by hand.
 
-## Hashnode checklist
+## Blog cross-links
 
-- [ ] On the blog page `/page/forward-deployed-engineering`, set the page's canonical URL to
-      `https://kingdavidconsulting.com/forward-deployed-engineer` if the static page offers it; otherwise
-      replace the page content with a short "moved" note linking to that URL.
-- [ ] On the same page, fix the dead roadmap link: `https://kingdavidconsulting.com/ai-roadmap`
-      (returned 404 on 2026-12-30) becomes `https://kingdavidconsulting.com/ai-strategy-roadmap`.
-- [ ] End the FDE posts (`/forward-deployed-engineer-microsoft-partner-consulting` and
-      `/how-to-hire-a-forward-deployed-engineer`) with a link to
-      `https://kingdavidconsulting.com/forward-deployed-engineer` instead of the Agent Kit list.
-- [ ] Use one brand name, "King David Consulting", in the blog title, header, footer, About page and
-      SEO titles (replace "KDCLLC" and "KDC").
-- [ ] In each post below, add a link to its matching service page. Site URLs start with
-      `https://kingdavidconsulting.com`.
+The blog is self-hosted from `blog/`. Each post's links to service pages come from its frontmatter
+(`relatedServices`), so there is no hand-made checklist. See [blog-self-hosting.md](blog-self-hosting.md).
 
-| Blog post (`https://tech.kingdavidconsulting.com/...`)                                          | Service page                     |
-| ----------------------------------------------------------------------------------------------- | -------------------------------- |
-| `how-to-hire-a-forward-deployed-engineer`                                                       | `/for-ministries`                |
-| `forward-deployed-engineer-microsoft-partner-consulting`                                        | `/microsoft-copilot-consulting`  |
-| `agent-kit-for-teams-announcing-commercial-support-for-kdcllc-skills`                           | `/agent-kit`                     |
-| `how-agent-kit-built-shir`                                                                      | `/agent-kit`                     |
-| `why-i-built-agent-kit`                                                                         | `/agent-kit`                     |
-| `design-patterns-for-agentic-ai-systems`                                                        | `/ai-agent-development-azure`    |
-| `ai-agentic-design-pattern-prompt-chaining`                                                     | `/ai-agent-development-azure`    |
-| `turning-sec-filings-into-ai-fuel-inside-moedimedgars-mcp-powered-gateway-to-edgar`             | `/ai-agent-development-azure`    |
-| `streamline-your-dev-workflow-with-azure-ai-cli-and-ai-agents-boost-productivity-and-cut-costs` | `/azure-cost-optimization`       |
-| `scheduling-generative-ai-jobs-inside-azure-container-apps`                                     | `/azure-cost-optimization`       |
-| `migrate-from-automapper-to-moedimmapper-faster-safer-easier-to-debug`                          | `/dotnet-modernization`          |
-| `simplifying-task-scheduling-in-net-core-with-cronscheduleraspnetcore-and-generative-ai`        | `/dotnet-modernization`          |
-| `introducing-azure-rbac-role-matching-skill-md-a-practical-path-to-least-privilege-access`      | `/azure-migration-modernization` |
-| `deploying-ravendb-accelerator-to-azure-container-apps-using-azd-up`                            | `/azure-migration-modernization` |
-
-The site links back to posts from `app/src/content/blogPosts.ts`; keep the two in step. Both FDE posts
-are also linked from `/forward-deployed-engineer` (the reading list in
-`app/src/pages/ForwardDeployedEngineerPage.tsx`).
+The site links back to posts from `app/src/content/blogPosts.ts`; keep the two in step.
 
 ## README link pattern (UTM)
 

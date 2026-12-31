@@ -1,0 +1,126 @@
+# Blog self-hosting runbook
+
+`https://tech.kingdavidconsulting.com` is built from `blog/` and deployed by the Deploy workflow to
+its own Free-tier Static Web App (`swa-blog-kdcllc-prod`). These are the owner steps the repository
+cannot do itself. Do them in order for the cutover from Hashnode; steps 7 to 9 are reference.
+
+Commands use two shell variables:
+
+```bash
+RG=<resource group that holds swa-kdcllc-prod>
+BLOG=swa-blog-kdcllc-prod
+```
+
+1. **Infrastructure:** run the Infrastructure workflow (Actions > Infrastructure > Run workflow, on
+   `master`), or:
+
+   ```bash
+   gh workflow run infra.yml -f resource_group="$RG" -f location=<region of swa-kdcllc-prod>
+   ```
+
+   Then confirm that the blog app exists:
+
+   ```bash
+   az staticwebapp list --resource-group "$RG" --query "[?starts_with(name,'swa-blog-')].name" -o tsv
+   ```
+
+   A deploy that ran before this step skipped the blog with a warning, so run Deploy again
+   (`gh workflow run deploy.yml`). Set the `BLOG_SWA_NAME` repository variable only if the app has
+   another name.
+
+2. **GitHub App** (for publishing from claude.ai):
+   - Create it at GitHub > Settings > Developer settings > GitHub Apps > New GitHub App. Make it
+     private ("Only on this account") and clear "Webhook > Active".
+   - Repository permissions: Contents read & write, Pull requests read & write, Checks read,
+     Commit statuses read, Metadata read.
+   - Generate a private key (downloads a `.pem` file). Under "Install App", install it on this
+     repository only. The installation ID is the number at the end of the installation page's URL
+     (`https://github.com/settings/installations/<id>`).
+   - Set the two repository variables and the secret, then delete the local `.pem` file:
+
+     ```bash
+     gh variable set BLOG_GITHUB_APP_ID --body <app id>
+     gh variable set BLOG_GITHUB_APP_INSTALLATION_ID --body <installation id>
+     gh secret set BLOG_GITHUB_APP_PRIVATE_KEY --env production < path/to/key.pem
+     gh workflow run deploy.yml
+     ```
+
+   - Branch protection on `master` requires the status checks `build`, `secret-scan` and
+     `dependency-review`, with `strict: true` and 0 required reviews. The App can therefore merge
+     without a review bypass, but only once those checks pass. A `blog/<slug>` branch that is behind
+     `master` must be updated first with the "Update branch" button on its pull request. Running
+     `draft_post` again commits to the existing branch and does not bring it up to date.
+
+3. **Before cutover on Hashnode:**
+   - Set each post's canonical / "original URL" (post editor > post settings) to
+     `https://tech.kingdavidconsulting.com/<slug>`.
+   - Screenshot or export the Hashnode analytics (blog Dashboard > Analytics).
+   - If posts changed since they were imported, import again while the domain still points to
+     Hashnode, review the diff and merge it through a pull request:
+
+     ```bash
+     npm --prefix blog ci
+     npm --prefix blog run import:hashnode
+     ```
+
+4. **Domain:**
+   - Write down the current CNAME target (needed for rollback) in step 9:
+
+     ```bash
+     dig +short CNAME tech.kingdavidconsulting.com
+     ```
+
+   - Add the domain to the blog Static Web App with **TXT** validation: Portal > the blog Static Web
+     App > Custom domains > Add > Custom domain on other DNS >
+     `tech.kingdavidconsulting.com` > TXT.
+   - Create the TXT record shown, at your DNS provider, and wait for "Validated".
+   - Then remove the custom domain in Hashnode (blog Dashboard > Domain), and change the `tech` CNAME
+     to the blog app's default hostname:
+
+     ```bash
+     az staticwebapp show --name "$BLOG" --resource-group "$RG" --query defaultHostname -o tsv
+     ```
+
+   - Verify from the repository root. Every slug and `/rss.xml` must print 200, and
+     `/page/forward-deployed-engineering` must print 301:
+
+     ```bash
+     SITE=https://tech.kingdavidconsulting.com
+     for file in blog/content/posts/*.md; do
+       slug=$(basename "$file" .md)
+       echo "$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$slug") /$slug"
+     done
+     for path in /page/forward-deployed-engineering /rss.xml; do
+       echo "$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path") $path"
+     done
+     ```
+
+5. **Search Console and Bing:** in Google Search Console and Bing Webmaster Tools, confirm the
+   property covers `tech.kingdavidconsulting.com`, submit
+   `https://tech.kingdavidconsulting.com/sitemap.xml`, and URL-inspect 3 posts.
+
+6. **Hashnode retirement:** keep the publication read-only for 30 days after the cutover date (no new
+   posts or edits), then delete it (blog Dashboard > General > Delete publication). Record the date
+   here when the cutover is done.
+
+   Cutover date: _not yet_
+
+7. **GeoIP:** the country data is refreshed on every deploy ("Fetch GeoIP data" step). On the first
+   deploy, open that step's log and confirm the DB-IP download URL works: it should print
+   `geoip: <month> ... ranges`. The step does not fail the run, so a broken download only shows there
+   (countries are blank). To run it by hand:
+
+   ```bash
+   npm --prefix api run build && node api/scripts/update-geoip.mjs
+   ```
+
+   The CC BY 4.0 attribution to DB-IP is on the privacy page and in the admin footnote.
+
+8. **Writing posts:** in VS Code (see [blog/README.md](../blog/README.md)), or from claude.ai with the
+   connector: `draft_post` > review the pull request > `publish_post`. `publish_post` merges only when
+   every check has succeeded and the branch meets the rules in step 2.
+
+9. **Rollback:** point the `tech` CNAME back to Hashnode and add the custom domain in Hashnode again.
+   This works only while the Hashnode publication still exists.
+
+   Old CNAME target: `hashnode.network` (from `dig` on 2026-12-30; confirm with step 4's `dig` before changing it)
