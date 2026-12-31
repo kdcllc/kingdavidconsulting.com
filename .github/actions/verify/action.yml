@@ -2,7 +2,8 @@ name: Verify
 description: >
   Shared verification for CI and Deploy. Installs Node from .nvmrc, then for the app and the api runs
   npm ci, lint, format check, arch, deadcode, tests with coverage, the api typecheck, both builds, verify:dist and
-  the lead connector entry check. The caller checks out the repository first. No inputs.
+  the lead connector entry check, and for the blog npm ci, lint, format check, typecheck, tests with coverage,
+  build and verify:dist. The caller checks out the repository first. No inputs.
 
 runs:
   using: composite
@@ -16,6 +17,7 @@ runs:
         cache-dependency-path: |
           app/package-lock.json
           api/package-lock.json
+          blog/package-lock.json
 
     - name: Install dependencies
       shell: bash
@@ -51,6 +53,12 @@ runs:
     - name: Install API dependencies
       shell: bash
       working-directory: api
+      run: npm ci
+
+    # Before "Dead code API": that run checks the whole repo, including the blog workspace.
+    - name: Install blog dependencies
+      shell: bash
+      working-directory: blog
       run: npm ci
 
     - name: Lint API
@@ -104,4 +112,34 @@ runs:
     - name: Verify dist
       shell: bash
       working-directory: app
+      run: npm run verify:dist
+
+    - name: Lint blog
+      shell: bash
+      working-directory: blog
+      run: npm run lint
+
+    - name: Format check blog
+      shell: bash
+      working-directory: blog
+      run: npm run format:check
+
+    - name: Typecheck blog
+      shell: bash
+      working-directory: blog
+      run: npm run typecheck
+
+    - name: Test blog
+      shell: bash
+      working-directory: blog
+      run: npm run test:coverage
+
+    - name: Build blog
+      shell: bash
+      working-directory: blog
+      run: npm run build
+
+    - name: Verify blog dist
+      shell: bash
+      working-directory: blog
       run: npm run verify:dist

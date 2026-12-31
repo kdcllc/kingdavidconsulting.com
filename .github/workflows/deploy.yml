@@ -11,6 +11,12 @@ name: Deploy
 # marked failed at the end. Optional repository variables:
 # AZURE_RESOURCE_GROUP (else found from the Static Web App) and MCP_LOCATION (else the storage
 # account's region).
+#
+# The blog (blog/dist) goes to its own Static Web App, created by the Infrastructure workflow; its
+# upload token is read through the same OIDC sign-in. Optional: the BLOG_SWA_NAME variable (else the
+# first swa-blog-* app in the resource group), and for the connector's blog tools the
+# BLOG_GITHUB_APP_ID and BLOG_GITHUB_APP_INSTALLATION_ID variables and the
+# BLOG_GITHUB_APP_PRIVATE_KEY secret. See docs/blog-self-hosting.md.
 on:
   push:
     branches:
@@ -41,6 +47,13 @@ jobs:
 
       - name: Verify
         uses: ./.github/actions/verify
+
+      # Writes api/data/geoip-country.bin.gz so it ships with the site's API. A failure only means
+      # visitor countries are blank; it never blocks the deploy.
+      - name: Fetch GeoIP data
+        run: node api/scripts/update-geoip.mjs
+        continue-on-error: true
+        timeout-minutes: 5
 
       # Deploy the tested bytes: ship production dependencies only.
       - name: Prune API dev dependencies
@@ -111,6 +124,9 @@ jobs:
           SWA: swa-kdcllc-prod
           RG_VAR: ${{ vars.AZURE_RESOURCE_GROUP }}
           LOCATION_VAR: ${{ vars.MCP_LOCATION }}
+          BLOG_APP_ID: ${{ vars.BLOG_GITHUB_APP_ID }}
+          BLOG_INSTALLATION_ID: ${{ vars.BLOG_GITHUB_APP_INSTALLATION_ID }}
+          KEY: ${{ secrets.BLOG_GITHUB_APP_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           rg="$RG_VAR"
@@ -132,6 +148,9 @@ jobs:
 
           out=$(az deployment group create --resource-group "$rg" --name mcp-connector \
             --template-file infra/mcp-connector.bicep --parameters location="$location" \
+              githubAppId="$BLOG_APP_ID" githubAppInstallationId="$BLOG_INSTALLATION_ID" \
+              githubRepoOwner="${GITHUB_REPOSITORY%/*}" githubRepoName="${GITHUB_REPOSITORY#*/}" \
+              githubAppPrivateKey="$KEY" \
             --query properties.outputs --output json)
           app=$(jq -r '.functionAppName.value' <<<"$out")
           url=$(jq -r '.mcpResourceUrl.value' <<<"$out")
@@ -161,6 +180,48 @@ jobs:
         run: node app/scripts/indexnow.mjs
         continue-on-error: true
         timeout-minutes: 5
+
+      # The blog steps sit ahead of the connector's code deploy and checks, so a failure there
+      # does not skip the blog.
+      - name: Check the blog config is in dist
+        run: |
+          test -f blog/dist/staticwebapp.config.json || { echo '::error::blog/dist/staticwebapp.config.json is missing'; exit 1; }
+
+      - name: Get the blog deployment token
+        id: blog_token
+        if: steps.connector_infra.outcome == 'success'
+        continue-on-error: true
+        env:
+          RG: ${{ steps.connector_infra.outputs.rg }}
+          NAME_VAR: ${{ vars.BLOG_SWA_NAME }}
+        run: |
+          set -euo pipefail
+          BLOG="$NAME_VAR"
+          if [ -z "$BLOG" ]; then
+            BLOG=$(az staticwebapp list --resource-group "$RG" --query "[?starts_with(name,'swa-blog-')].name | [0]" --output tsv)
+          fi
+          if [ -z "$BLOG" ]; then
+            echo "::warning::The Infrastructure workflow has not created the blog Static Web App yet; skipping the blog upload."
+            exit 0
+          fi
+          token=$(az staticwebapp secrets list --name "$BLOG" --resource-group "$RG" --query properties.apiKey --output tsv)
+          if [ -z "$token" ]; then
+            echo "::error::Could not read the deployment token of $BLOG."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the blog
+        id: blog_deploy
+        if: steps.blog_token.outputs.token != ''
+        continue-on-error: true
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.blog_token.outputs.token }}
+          action: upload
+          app_location: blog/dist
+          skip_app_build: true
 
       - name: Deploy the lead connector's code
         if: steps.connector_infra.outcome == 'success'
@@ -208,4 +269,11 @@ jobs:
           else
             echo "::error::The lead connector setup failed (see the steps above); the site is deployed."
           fi
+          exit 1
+
+      # Same pattern for the blog; runs even when the connector report above failed the job.
+      - name: Report a blog deploy failure
+        if: ${{ !cancelled() && (steps.blog_token.outcome == 'failure' || steps.blog_deploy.outcome == 'failure') }}
+        run: |
+          echo "::error::The blog was not deployed (see the steps above); the site is deployed."
           exit 1
