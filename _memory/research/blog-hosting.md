@@ -2,7 +2,7 @@
 title: "Blog hosting: Hashnode vs self-hosted, on the tech subdomain"
 topic: blog-hosting
 date: 2026-12-30
-status: adopted
+status: shipped
 recheck_by: 2027-06-30
 goals: [blog-self-hosting]
 supersedes: []
