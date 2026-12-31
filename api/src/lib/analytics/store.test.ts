@@ -42,6 +42,8 @@ const EMPTY: Rollup = {
   browsers: [],
   os: [],
   utmSources: [],
+  cities: [],
+  aiReferrers: [],
 };
 
 function setup() {
@@ -67,6 +69,35 @@ describe('createAnalyticsStore', () => {
     expect(await store.getDaily('blog', '20261201')).toEqual(rollup);
     daily.table.getEntity.mockRejectedValueOnce(Object.assign(new Error('x'), { statusCode: 500 }));
     await expect(store.getDaily('blog', '20261201')).rejects.toMatchObject({ statusCode: 500 });
+  });
+
+  it('reads a row stored before cities and AI referrers with both empty', async () => {
+    const { store, daily } = setup();
+    daily.rows.set('blog|20261101', {
+      partitionKey: 'blog',
+      rowKey: '20261101',
+      views: 1,
+      uniques: 1,
+      countries: '[{"key":"US","views":1}]',
+    });
+    const old = { ...EMPTY, views: 1, uniques: 1, countries: [{ key: 'US', views: 1 }] };
+    expect(await store.getDaily('blog', '20261101')).toEqual(old);
+    expect(await store.listDaily('blog')).toEqual([{ day: '20261101', rollup: old }]);
+  });
+
+  it('lists every rollup of one site with one query', async () => {
+    const { store, daily } = setup();
+    await store.putDaily('blog', '20261201', { ...EMPTY, views: 1, cities: [{ key: 'k', views: 1 }] });
+    await store.putDaily('blog', '20261202', { ...EMPTY, views: 2, aiReferrers: [{ key: 'Claude', views: 2 }] });
+    await store.putDaily('main', '20261201', EMPTY);
+    const list = vi.spyOn(daily.table, 'listEntities');
+    expect(
+      (await store.listDaily('blog')).map((d) => [d.day, d.rollup.views, d.rollup.cities.length, d.rollup.aiReferrers.length]),
+    ).toEqual([
+      ['20261201', 1, 1, 0],
+      ['20261202', 2, 0, 1],
+    ]);
+    expect(list.mock.calls).toEqual([[{ queryOptions: { filter: "PartitionKey eq 'blog'" } }]]);
   });
 
   it('keeps the top 200 rows and truncates further to fit a 64 KiB property', async () => {

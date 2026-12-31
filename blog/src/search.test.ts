@@ -13,6 +13,7 @@ const doc = (url: string, fields: Partial<SearchDoc> = {}): SearchDoc => ({
   headings: [],
   text: '',
   date: '2026-01-01',
+  minutes: 1,
   ...fields,
 });
 const urls = (docs: SearchDoc[], query: string, limit?: number) => search(docs, query, limit).map((hit) => hit.doc.url);
@@ -48,6 +49,7 @@ describe('searchIndex', () => {
       headings: ['First heading', 'Second inline'],
       text: 'First heading Fish & chips <now> Second inline Deep',
       date: '2026-02-03',
+      minutes: 1,
     });
   });
 

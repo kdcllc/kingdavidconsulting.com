@@ -1,18 +1,27 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  AI_ASSISTANTS,
+  BLOG_POSTS_MANIFEST_FILE,
+  CHART_RANGES,
   DAILY_TABLE,
+  EMPTY_GEO,
   HITS_TABLE,
   HIT_ENDPOINT,
   HIT_LIMITS,
   HIT_PATH,
+  REPORT_CITY_TOP_N,
   REPORT_MAX_DAYS,
   REPORT_PATH,
   REPORT_TOP_N,
   SALTS_TABLE,
   SITES,
   SITE_HOSTS,
+  aiAssistantForHost,
+  cityKey,
   dayKey,
   deviceForWidth,
+  parseBlogPostsManifest,
+  parseCityKey,
   parseHitPayload,
   parseReportQuery,
   sendPageView,
@@ -172,5 +181,93 @@ describe('sendPageView', () => {
 
   it('tracks look-alikes of the admin path', () => {
     expect(view('/administration').send).toHaveBeenCalled();
+  });
+});
+
+describe('location', () => {
+  const city = { country: 'US', region: 'Florida', city: 'Miami', lat: 25.77, lon: -80.19 };
+
+  it('round-trips a known city', () => {
+    expect(cityKey(city)).toBe('US|Florida|Miami|25.77|-80.19');
+    expect(parseCityKey(cityKey(city))).toEqual(city);
+  });
+
+  it('formats coordinates to 2 decimals and leaves unknown ones empty', () => {
+    expect(cityKey({ ...city, lat: 25, lon: -80.1 })).toBe('US|Florida|Miami|25.00|-80.10');
+    const bare = { ...EMPTY_GEO, country: 'US' };
+    expect(cityKey(bare)).toBe('US||||');
+    expect(parseCityKey('US||||')).toEqual(bare);
+  });
+
+  it('gives no key without a country', () => {
+    expect(EMPTY_GEO).toEqual({ country: '', region: '', city: '', lat: null, lon: null });
+    expect(cityKey({ ...city, country: '' })).toBe('');
+  });
+
+  it('replaces | in names', () => {
+    expect(cityKey({ ...city, region: 'a|b', city: 'c|d|e' })).toBe('US|a/b|c/d/e|25.77|-80.19');
+  });
+
+  it('reads non-numeric coordinates as null', () => {
+    expect(parseCityKey('US|r|c|x|Infinity')).toEqual({ country: 'US', region: 'r', city: 'c', lat: null, lon: null });
+  });
+
+  it.each(['', 'US|r|c|1', 'US|r|c|1|2|3', 'us|r|c|1|2', 'USA|r|c|1|2', '|r|c|1|2'])('rejects key %j', (key) => {
+    expect(parseCityKey(key)).toBeNull();
+  });
+});
+
+describe('aiAssistantForHost', () => {
+  it('matches every listed host', () => {
+    for (const { name, hosts } of AI_ASSISTANTS) for (const host of hosts) expect(aiAssistantForHost(host)).toBe(name);
+    expect(AI_ASSISTANTS.map((a) => a.name)).toEqual(['ChatGPT', 'Perplexity', 'Gemini', 'Claude', 'Copilot']);
+  });
+
+  it.each([
+    ['www.chatgpt.com:443', 'ChatGPT'],
+    ['Claude.AI', 'Claude'],
+    ['labs.perplexity.ai', 'Perplexity'],
+    ['example.com', null],
+    ['notclaude.ai', null],
+    ['claude.ai.evil.test', null],
+    ['google.com', null],
+    ['', null],
+  ])('%j -> %s', (host, name) => {
+    expect(aiAssistantForHost(host)).toBe(name);
+  });
+});
+
+describe('parseBlogPostsManifest', () => {
+  const post = { url: '/a-post', title: 'A post', date: '2026-12-01', minutes: 4, text: 'ignored' };
+
+  it('keeps the post fields', () => {
+    expect(parseBlogPostsManifest(JSON.stringify([post]))).toEqual([{ slug: 'a-post', title: 'A post', minutes: 4, date: '2026-12-01' }]);
+  });
+
+  it('skips invalid entries', () => {
+    const bad = [
+      null,
+      5,
+      { ...post, url: undefined },
+      { ...post, url: 'a-post' },
+      { ...post, url: '/' },
+      { ...post, url: '/tags/x' },
+      { ...post, title: 1 },
+      { ...post, minutes: undefined },
+      { ...post, minutes: 0 },
+      { ...post, minutes: 1.5 },
+      { ...post, minutes: '4' },
+    ];
+    expect(parseBlogPostsManifest(JSON.stringify([...bad, post])).map((p) => p.slug)).toEqual(['a-post']);
+  });
+
+  it.each(['', 'nope', '{}', 'null', '"x"'])('gives [] for %j', (text) => {
+    expect(parseBlogPostsManifest(text)).toEqual([]);
+  });
+});
+
+describe('report constants', () => {
+  it('freezes the location, range and manifest values', () => {
+    expect([REPORT_CITY_TOP_N, CHART_RANGES, BLOG_POSTS_MANIFEST_FILE]).toEqual([200, [7, 30, 90], 'blog-posts.json']);
   });
 });

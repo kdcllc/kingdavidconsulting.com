@@ -78,6 +78,6 @@ export const CONTENT_DATES: Record<string, { updated: string; sha256: string }> 
   },
   '/privacy': {
     updated: '2026-12-31',
-    sha256: 'e1c92c39d1dfc2c4cc9ca350ed774869602b7eca3637e6817ce78d047b681cfa',
+    sha256: 'eb139f92432bb606017874051c62e1af7d7b19b6f095ff0bc95ec15eaa69a122',
   },
 };

@@ -73,6 +73,23 @@ describe('fixture build', () => {
     expect(docs.map((doc) => doc.text).join(' ')).not.toMatch(/const answer|x = 1/);
   });
 
+  it('gives each search entry the read time its post page shows', async () => {
+    const content = path.join(tmp, 'long-content');
+    const long = path.join(tmp, 'long');
+    await cp(fixtures, content, { recursive: true });
+    const source = path.join(content, 'posts', 'first-post.md');
+    await writeFile(source, `${await readFile(source, 'utf8')}\n\n${'word '.repeat(500)}\n`);
+    await buildSite({ content, out: long });
+
+    const docs = JSON.parse(await readFile(path.join(long, 'search-index.json'), 'utf8')) as { url: string; minutes: number }[];
+    for (const doc of docs) {
+      const page = parse(await readFile(path.join(long, doc.url.slice(1), 'index.html'), 'utf8'));
+      expect(page.querySelector('.meta')?.text, doc.url).toContain(`· ${doc.minutes} min read`);
+    }
+    // Differing values, so a constant cannot pass.
+    expect(Object.fromEntries(docs.map((doc) => [doc.url, doc.minutes]))).toEqual({ '/first-post': 3, '/second-post': 1 });
+  });
+
   it('links posts to their neighbours, topics and breadcrumbs', async () => {
     const [first, second] = [await html('first-post/index.html'), await html('second-post/index.html')];
     const hrefs = (page: typeof first, selector: string) => page.querySelectorAll(selector).map((a) => a.getAttribute('href'));

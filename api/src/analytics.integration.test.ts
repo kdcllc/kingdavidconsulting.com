@@ -103,7 +103,9 @@ beforeEach(async () => {
   vi.doMock('@azure/data-tables', () => ({
     TableClient: { fromConnectionString: (_cs: string, table: string) => tableClient(table) },
   }));
-  vi.doMock('./lib/analytics/geoip.js', () => ({ createGeoLookup: () => () => 'US' }));
+  vi.doMock('./lib/analytics/geoip.js', () => ({
+    createGeoLookup: () => () => ({ country: 'US', region: 'Illinois', city: 'Chicago', lat: 41.88, lon: -87.63 }),
+  }));
   await import('./index.js');
 });
 
@@ -179,8 +181,8 @@ describe('page view round trip', () => {
     const all = await report('all');
     expect(all.totals).toEqual({ views: 5, uniques: 4 });
     expect(all.days).toEqual([
-      { date: DAY_D, views: 4, uniques: 3 },
-      { date: DAY_D1, views: 1, uniques: 1 },
+      { date: DAY_D, views: 4, uniques: 3, imported: 0 },
+      { date: DAY_D1, views: 1, uniques: 1, imported: 0 },
     ]);
     expect(all.paths).toEqual([
       { key: '/', views: 3 },
@@ -192,12 +194,15 @@ describe('page view round trip', () => {
       { key: 'www.google.com', views: 1 },
     ]);
     expect(all.countries).toEqual([{ key: 'US', views: 5 }]);
+    expect(all.cities).toEqual([{ key: 'US|Illinois|Chicago|41.88|-87.63', views: 5 }]);
+    expect(all.aiReferrers).toEqual([]);
+    expect(all.windows).toEqual({ last7: 5, last30: 5, allTime: 1888 });
 
     const main = await report('main');
     expect(main.totals).toEqual({ views: 4, uniques: 3 });
     expect(main.days).toEqual([
-      { date: DAY_D, views: 3, uniques: 2 },
-      { date: DAY_D1, views: 1, uniques: 1 },
+      { date: DAY_D, views: 3, uniques: 2, imported: 0 },
+      { date: DAY_D1, views: 1, uniques: 1, imported: 0 },
     ]);
     expect(main.paths).toEqual([
       { key: '/', views: 3 },
@@ -212,10 +217,14 @@ describe('page view round trip', () => {
     const blog = await report('blog');
     expect(blog.totals).toEqual({ views: 1, uniques: 1 });
     expect(blog.days).toEqual([
-      { date: DAY_D, views: 1, uniques: 1 },
-      { date: DAY_D1, views: 0, uniques: 0 },
+      { date: DAY_D, views: 1, uniques: 1, imported: 0 },
+      { date: DAY_D1, views: 0, uniques: 0, imported: 0 },
     ]);
     expect(blog.paths).toEqual([{ key: '/some-post', views: 1 }]);
+    // No manifest file in the source tree: slugs stand in for titles, and the miss is logged once.
+    expect(blog.posts).toContainEqual({ slug: 'some-post', title: 'some-post', minutes: null, views: 1, allTime: 1, imported: 0 });
+    expect(main).toMatchObject({ posts: [], baseline: null });
+    expect(log.mock.calls.filter(([message]) => message === 'blog post manifest not loaded')).toHaveLength(1);
     expect(log).not.toHaveBeenCalledWith(expect.stringContaining('failed'), expect.anything());
   });
 
@@ -245,7 +254,7 @@ describe('page view round trip', () => {
 
     const first = await report('main', DAY_D, DAY_D);
     expect(rawReads()).toBe(1);
-    expect(rowsOf(DAILY_TABLE).map((r) => `${r.partitionKey}-${r.rowKey}`)).toEqual(['main-20261110']);
+    expect(rowsOf(DAILY_TABLE).map((r) => `${r.partitionKey}-${r.rowKey}`)).toContain('main-20261110');
 
     const second = await report('main', DAY_D, DAY_D);
     expect(rawReads()).toBe(1);

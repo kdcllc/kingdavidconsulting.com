@@ -90,12 +90,71 @@ export interface HitEntity {
   utmCampaign: string;
   /** ISO 3166-1 alpha-2, or ''. */
   country: string;
+  /** Region and city names, '' when unknown. */
+  region: string;
+  city: string;
+  /**
+   * Coordinates of the city's centroid rounded to 2 decimals, not the visitor's position.
+   * Absent when unknown and on rows written before they were recorded.
+   */
+  lat?: number;
+  lon?: number;
   /** device, browser and os are 'other' when unknown. */
   device: string;
   browser: string;
   os: string;
   /** 64-character hex hash. */
   visitor: string;
+}
+
+/** Location looked up for one hit. */
+export interface GeoInfo {
+  /** Uppercase ISO 3166-1 alpha-2, or ''. */
+  country: string;
+  /** '' when unknown. */
+  region: string;
+  city: string;
+  /** null when unknown. */
+  lat: number | null;
+  lon: number | null;
+}
+
+export const EMPTY_GEO: GeoInfo = { country: '', region: '', city: '', lat: null, lon: null };
+
+const COUNTRY_CODE = /^[A-Z]{2}$/;
+
+/** `country|region|city|lat|lon` (coordinates to 2 decimals, '' when null), or '' without a country. */
+export function cityKey(g: Pick<GeoInfo, 'country' | 'region' | 'city' | 'lat' | 'lon'>): string {
+  if (g.country === '') return '';
+  const name = (v: string) => v.replaceAll('|', '/');
+  const coordinate = (v: number | null) => (v === null ? '' : v.toFixed(2));
+  return [g.country, name(g.region), name(g.city), coordinate(g.lat), coordinate(g.lon)].join('|');
+}
+
+/** Inverse of `cityKey`; null for a malformed key. */
+export function parseCityKey(key: string): GeoInfo | null {
+  const parts = key.split('|');
+  if (parts.length !== 5) return null;
+  const [country = '', region = '', city = '', lat = '', lon = ''] = parts;
+  if (!COUNTRY_CODE.test(country)) return null;
+  const coordinate = (v: string) => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  return { country, region, city, lat: coordinate(lat), lon: coordinate(lon) };
+}
+
+/** AI assistants recognised by referrer host. */
+export const AI_ASSISTANTS: readonly { name: string; hosts: readonly string[] }[] = [
+  { name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com'] },
+  { name: 'Perplexity', hosts: ['perplexity.ai', 'www.perplexity.ai'] },
+  { name: 'Gemini', hosts: ['gemini.google.com', 'bard.google.com'] },
+  { name: 'Claude', hosts: ['claude.ai'] },
+  { name: 'Copilot', hosts: ['copilot.microsoft.com', 'copilot.cloud.microsoft'] },
+];
+
+/** The assistant at `host` or a subdomain of its hosts (any case, optional port), else null. */
+export function aiAssistantForHost(host: string): string | null {
+  const name = host.toLowerCase().replace(/:\d*$/, '');
+  const match = AI_ASSISTANTS.find((a) => a.hosts.some((h) => name === h || name.endsWith(`.${h}`)));
+  return match?.name ?? null;
 }
 
 /** UTC `yyyyMMdd`. */
@@ -107,6 +166,9 @@ export function dayKey(epochMs: number): string {
 export const REPORT_PATH = '/api/outreach/analytics/report';
 export const REPORT_MAX_DAYS = 366;
 export const REPORT_TOP_N = 50;
+export const REPORT_CITY_TOP_N = 200;
+/** The admin chart's range choices in days; 30 is the default. */
+export const CHART_RANGES = [7, 30, 90] as const;
 const REPORT_DEFAULT_DAYS = 30;
 const DAY_MS = 86_400_000;
 
@@ -128,9 +190,12 @@ export interface AnalyticsReport {
   to: string;
   /** `uniques` is the sum of the daily distinct visitors: daily uniques, not cross-day. */
   totals: { views: number; uniques: number };
-  /** One entry per date in the range, including zero days. */
-  days: { date: string; views: number; uniques: number }[];
-  // Each CountRow list is sorted by views descending, then key ascending, and capped at REPORT_TOP_N.
+  /** One entry per date in the range, including zero days. `imported` is the baseline part of `views`. */
+  days: { date: string; views: number; uniques: number; imported: number }[];
+  /** Views relative to today (UTC), independent of `from`/`to`; baseline included for `blog` and `all`. */
+  windows: { last7: number; last30: number; allTime: number };
+  // Each CountRow list is sorted by views descending, then key ascending, and capped at REPORT_TOP_N
+  // (`cities` at REPORT_CITY_TOP_N).
   paths: CountRow[];
   referrers: CountRow[];
   countries: CountRow[];
@@ -138,6 +203,54 @@ export interface AnalyticsReport {
   browsers: CountRow[];
   os: CountRow[];
   utmSources: CountRow[];
+  /** Keys from `cityKey`. */
+  cities: CountRow[];
+  /** Keys are assistant names. */
+  aiReferrers: CountRow[];
+  /** Blog articles; empty for site `main`. */
+  posts: PostRow[];
+  /** Imported history; null for site `main`. */
+  baseline: { source: 'hashnode'; through: string; allTime: number } | null;
+}
+
+export interface PostRow {
+  slug: string;
+  title: string;
+  /** Read time, null when unknown. */
+  minutes: number | null;
+  /** Views in the report's range. */
+  views: number;
+  allTime: number;
+  /** Baseline views included in `allTime`. */
+  imported: number;
+}
+
+/** File under `api/data/`, written from the blog build's `search-index.json`. */
+export const BLOG_POSTS_MANIFEST_FILE = 'blog-posts.json';
+
+export interface BlogPostMeta {
+  slug: string;
+  title: string;
+  minutes: number;
+  date: string;
+}
+
+/** Posts in a `search-index.json`-shaped array. Invalid entries are skipped; bad input gives []. Never throws. */
+export function parseBlogPostsManifest(text: string): BlogPostMeta[] {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry: unknown) => {
+    const { url, title, minutes, date } = (entry ?? {}) as Record<string, unknown>;
+    const slug = typeof url === 'string' ? /^\/([^/?#]+)$/.exec(url)?.[1] : undefined;
+    if (!slug || typeof title !== 'string') return [];
+    if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes <= 0) return [];
+    return [{ slug, title, minutes, date: typeof date === 'string' ? date : '' }];
+  });
 }
 
 /** Epoch ms of a real `YYYY-MM-DD` date, else NaN. */

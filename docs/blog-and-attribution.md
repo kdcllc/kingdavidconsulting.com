@@ -35,7 +35,7 @@ Where it shows:
 | Notification email | `Source: nuget / readme / cronscheduler.aspnetcore` (content and term follow in parentheses), plus `Referrer:` and `Landing page:` lines when present                                                   |
 | Outreach lead      | A new lead gets source `contact form · <source / medium / campaign (content, term)>` (max 120 characters), or plain `contact form` when there are no `utm_*` values. An existing lead keeps its source. |
 | Outreach note      | When there are `utm_*` values, the note ends with `[via <source / medium / campaign (content, term)>]`                                                                                                  |
-| Clarity            | Tags `utm_source` and `utm_campaign`                                                                                                                                                                    |
+| Clarity            | Tags `utm_source` and `utm_campaign`; the blog tags them in its own Clarity project, `ukfbb7ttam`                                                                                                       |
 
 "Privacy request" messages are not recorded in [outreach](outreach-admin.md). Form setup is in
 [contact-setup.md](contact-setup.md).

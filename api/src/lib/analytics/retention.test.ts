@@ -12,6 +12,7 @@ function fakeStore() {
     addHit: vi.fn(() => Promise.resolve()),
     listHits: vi.fn(() => Promise.resolve([hit('a', '/x')])),
     getDaily: vi.fn<AnalyticsStore['getDaily']>(() => Promise.resolve(null)),
+    listDaily: vi.fn<AnalyticsStore['listDaily']>(() => Promise.resolve([])),
     putDaily: vi.fn<AnalyticsStore['putDaily']>((site, day) => Promise.resolve(void order.push(`put ${site} ${day}`))),
     listOldPartitions: vi.fn<AnalyticsStore['listOldPartitions']>(() =>
       Promise.resolve([
@@ -32,6 +33,27 @@ describe('rollups', () => {
       { key: '/c', views: 2 },
       { key: '/a', views: 1 },
       { key: '/b', views: 1 },
+    ]);
+  });
+
+  it('counts cities and AI assistants, skipping old rows and other referrers', () => {
+    const at = { country: 'US', region: 'Illinois', city: 'Chicago', lat: 41.88, lon: -87.63 };
+    const rollup = summarize([
+      { ...hit('a', '/'), ...at, refHost: 'chatgpt.com' },
+      { ...hit('b', '/'), country: 'DE', region: '', city: '', refHost: 'www.google.com' },
+      { ...hit('c', '/'), country: '', region: '', city: '' },
+      // Written before region and city were recorded.
+      { ...hit('d', '/'), region: undefined, city: undefined } as unknown as HitEntity,
+    ]);
+    expect(rollup.cities).toEqual([
+      { key: 'DE||||', views: 1 },
+      { key: 'US|Illinois|Chicago|41.88|-87.63', views: 1 },
+    ]);
+    expect(rollup.aiReferrers).toEqual([{ key: 'ChatGPT', views: 1 }]);
+    expect(rollup.countries).toEqual([
+      { key: 'US', views: 2 },
+      { key: '', views: 1 },
+      { key: 'DE', views: 1 },
     ]);
   });
 

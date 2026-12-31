@@ -48,12 +48,20 @@ jobs:
       - name: Verify
         uses: ./.github/actions/verify
 
-      # Writes api/data/geoip-country.bin.gz so it ships with the site's API. A failure only means
-      # visitor countries are blank; it never blocks the deploy.
+      # Writes api/data/geoip-city.bin.gz (from DB-IP City Lite) so it ships with the site's API. A
+      # failure only means visitor locations are blank; it never blocks the deploy.
       - name: Fetch GeoIP data
         run: node api/scripts/update-geoip.mjs
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 15
+
+      # Lets the site's API show blog article titles. A missing file only leaves article titles
+      # blank; it never blocks the deploy.
+      - name: Ship the blog post manifest
+        run: |
+          mkdir -p api/data
+          cp blog/dist/search-index.json api/data/blog-posts.json
+        continue-on-error: true
 
       # Deploy the tested bytes: ship production dependencies only.
       - name: Prune API dev dependencies

@@ -4,6 +4,9 @@
 its own Free-tier Static Web App (`swa-blog-kdcllc-prod`). These are the owner steps the repository
 cannot do itself. Do them in order for the cutover from Hashnode; steps 7 to 9 are reference.
 
+The blog's `/b.js` also starts Microsoft Clarity (project `ukfbb7ttam`), only on
+`tech.kingdavidconsulting.com` and not in automated browsers.
+
 Commands use two shell variables:
 
 ```bash
@@ -54,7 +57,9 @@ BLOG=swa-blog-kdcllc-prod
 3. **Before cutover on Hashnode:**
    - Set each post's canonical / "original URL" (post editor > post settings) to
      `https://tech.kingdavidconsulting.com/<slug>`.
-   - Screenshot or export the Hashnode analytics (blog Dashboard > Analytics).
+   - Screenshot or export the Hashnode analytics (blog Dashboard > Analytics). Done: the history was
+     imported into the admin **Analytics** tab from the dashboard on 2026-12-31
+     ([`hashnodeBaseline.ts`](../api/src/lib/analytics/hashnodeBaseline.ts)).
    - If posts changed since they were imported, import again while the domain still points to
      Hashnode, review the diff and merge it through a pull request:
 
@@ -63,7 +68,9 @@ BLOG=swa-blog-kdcllc-prod
      npm --prefix blog run import:hashnode
      ```
 
-4. **Domain:**
+4. **Domain:** done on 2026-12-31. The `tech` CNAME now points to
+   `ashy-hill-06411aa0f.8.azurestaticapps.net` (TTL 300), and the custom domain was added with TXT
+   validation. The steps are kept for reference and rollback.
    - Write down the current CNAME target (needed for rollback) in step 9:
 
      ```bash
@@ -115,18 +122,22 @@ BLOG=swa-blog-kdcllc-prod
    posts or edits), then delete it (blog Dashboard > General > Delete publication). Record the date
    here when the cutover is done.
 
-   Cutover date: _not yet_
+   Cutover date: 2026-12-31
 
-7. **GeoIP:** the country data is refreshed on every deploy ("Fetch GeoIP data" step). On the first
-   deploy, open that step's log and confirm the DB-IP download URL works: it should print
-   `geoip: <month> ... ranges`. The step does not fail the run, so a broken download only shows there
-   (countries are blank). To run it by hand:
+7. **GeoIP:** the location data (DB-IP City Lite: country, region, city and approximate city
+   coordinates) is refreshed on every deploy ("Fetch GeoIP data" step, 15-minute timeout). On the
+   first deploy, open that step's log and confirm the DB-IP download URL works: it should print
+   `geoip: <month> <n> ranges, <m> locations, <bytes> bytes`. The step does not fail the run, so a
+   broken download only shows there (locations are blank). The build fails if the gzipped output is
+   over 40 MiB. To run it by hand (`--csv <file>` reads a local plain or gzipped CSV instead of
+   downloading):
 
    ```bash
    npm --prefix api run build && node api/scripts/update-geoip.mjs
    ```
 
-   The CC BY 4.0 attribution to DB-IP is on the privacy page and in the admin footnote.
+   The CC BY 4.0 attribution to DB-IP is on the privacy page and in the admin footnote ("Location
+   data: IP geolocation by DB-IP (db-ip.com), CC BY 4.0. Map: Natural Earth.").
 
 8. **Writing posts:** in VS Code (see [blog/README.md](../blog/README.md)), or from claude.ai with the
    connector: `draft_post` > review the pull request > `publish_post`. `publish_post` merges only when
@@ -135,4 +146,4 @@ BLOG=swa-blog-kdcllc-prod
 9. **Rollback:** point the `tech` CNAME back to Hashnode and add the custom domain in Hashnode again.
    This works only while the Hashnode publication still exists.
 
-   Old CNAME target: `hashnode.network` (from `dig` on 2026-12-30; confirm with step 4's `dig` before changing it)
+   Old CNAME target: `hashnode.network` (from `dig` on 2026-12-30, before the cutover)

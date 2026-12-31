@@ -35,7 +35,16 @@ import { ensureTable } from './lib/tables.js';
 import { handleWaitlistEntry, handleWaitlistList, handleWaitlistPromote, type WaitlistAdminHandler } from './lib/waitlist/admin.js';
 import { handleWaitlist, type WaitlistDeps } from './lib/waitlist/signup.js';
 import { createWaitlistStore, WAITLIST_TABLE, type WaitlistStore } from './lib/waitlist/store.js';
-import { DAILY_TABLE, dayKey, HITS_TABLE, REPORT_PATH, SALTS_TABLE } from './shared/analytics.js';
+import {
+  BLOG_POSTS_MANIFEST_FILE,
+  DAILY_TABLE,
+  dayKey,
+  HITS_TABLE,
+  parseBlogPostsManifest,
+  REPORT_PATH,
+  SALTS_TABLE,
+  type BlogPostMeta,
+} from './shared/analytics.js';
 import { STATUS } from './shared/contract.js';
 import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js';
 import { WAITLIST_ENTRY_METHODS, WAITLIST_FUNCTION_ROUTES } from './shared/waitlist.js';
@@ -446,15 +455,28 @@ async function getAnalyticsStore(cs: string, log: Log): Promise<AnalyticsStore> 
   return analyticsStore;
 }
 
-// The country database is added at deploy time; without it countries are blank.
-function loadGeo(log: Log): (ip: string) => string {
+// The city database is added at deploy time; without it locations are blank.
+function loadGeo(log: Log): HitDeps['geo'] {
   let data: Buffer | null = null;
   try {
-    data = readFileSync(new URL('../data/geoip-country.bin.gz', import.meta.url));
+    data = readFileSync(new URL('../data/geoip-city.bin.gz', import.meta.url));
   } catch (err) {
     log('geoip database not loaded', (err as { code?: string }).code);
   }
   return createGeoLookup(data, (message) => log(message));
+}
+
+// Written at deploy time from the blog build; read once per instance.
+let blogPosts: BlogPostMeta[] | undefined;
+function loadBlogPosts(log: Log): BlogPostMeta[] {
+  if (blogPosts) return blogPosts;
+  try {
+    blogPosts = parseBlogPostsManifest(readFileSync(new URL(`../data/${BLOG_POSTS_MANIFEST_FILE}`, import.meta.url), 'utf8'));
+  } catch (err) {
+    log('blog post manifest not loaded', (err as { code?: string }).code);
+    blogPosts = [];
+  }
+  return blogPosts;
 }
 
 type HitBase = Pick<HitDeps, 'store' | 'salt' | 'geo'> & { limits: TableLike };
@@ -527,6 +549,7 @@ async function reportHandler(request: HttpRequest, context: InvocationContext): 
           log('missing app setting(s): STORAGE_CONNECTION_STRING');
           return null;
         },
+        posts: () => loadBlogPosts(log),
         now: () => Date.now(),
         log,
       },

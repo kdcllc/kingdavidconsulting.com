@@ -2,7 +2,8 @@
 
 A static generator for `https://tech.kingdavidconsulting.com`. Posts are Markdown files. Client
 JavaScript is the page-view beacon `/b.js` (every page except 404) and `/search.js` (only on
-`/search`).
+`/search`). On `tech.kingdavidconsulting.com`, `/b.js` also starts Microsoft Clarity (project
+`ukfbb7ttam`). Automated browsers get neither.
 
 ## Authoring
 
@@ -81,14 +82,17 @@ Display labels fix acronyms (AI, API, .NET, C#). A tag with no URL-safe characte
 
 Every page except `/search` has a search form in its header that goes to `/search?q=`, so a search
 URL can be shared. Search reads `/search-index.json` (title, description, tags, headings and body
-text without code blocks). The index stores tag labels, plus a tag's slug when the label does not
-already contain it, and `.net` and `dotnet` match each other. When nothing matches, or search fails,
-the message links to Topics and the Archive. Without JavaScript, `/search` links to `/tags` and
-`/archive`.
+text without code blocks, and read time in minutes). The index stores tag labels, plus a tag's slug
+when the label does not already contain it, and `.net` and `dotnet` match each other. When nothing
+matches, or search fails, the message links to Topics and the Archive. Without JavaScript, `/search`
+links to `/tags` and `/archive`.
 
 The build also writes `search-index.json`, `search.js` and `llms.txt`. The sitemap includes the
 listing pages, tag pages, `/tags`, `/archive` and post cover images. `robots.txt` carries
 `Content-Signal: search=yes, ai-input=yes, ai-train=yes`.
+
+The Deploy workflow also copies `search-index.json` into the site's API as
+`api/data/blog-posts.json`, which gives the admin's Analytics tab its article titles and read times.
 
 ## Drafts
 

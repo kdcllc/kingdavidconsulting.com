@@ -89,6 +89,9 @@ CI runs the shared composite action `.github/actions/verify/action.yml` (the `bu
 - Microsoft Clarity is initialized in `app/src/main.tsx`, but not on `/admin` (`shouldTrack` in `app/src/site/routes.ts`). Replace the site ID if needed.
 - Also not on `/admin`: `main.tsx` records first-touch attribution (UTM values, external referrer, landing path) in sessionStorage (`kdc_attribution`, `app/src/utils/attribution.ts`) for the contact form, and sets the Clarity tags `utm_source` and `utm_campaign`.
 - `PageViewTracker` (`app/src/site/pageView.ts`, mounted in `main.tsx`) sends a cookieless page-view beacon to `POST /api/hit` on the first load and on each in-app path change. It sends only on the production hosts, and skips `/admin`, automated browsers and unknown paths. The results are on the Analytics tab of `/admin`.
+- The blog's `/b.js` (`blog/src/beacon.ts`) starts its own Clarity project, `ukfbb7ttam`, only when the hostname is `tech.kingdavidconsulting.com` and the browser is not automated, so localhost and preview hosts record no sessions.
+- Locations need `api/data/geoip-city.bin.gz` (gitignored); without it they are blank. To build it locally, run `npm --prefix api run build`, then `node api/scripts/update-geoip.mjs` (downloads DB-IP City Lite).
+- Article titles and read times on the Analytics tab come from `api/data/blog-posts.json`, which Deploy creates. Locally, after `npm --prefix blog run build`, copy `blog/dist/search-index.json` to `api/data/blog-posts.json`. Without the file the API logs it and uses an empty list.
 
 ## Blog
 

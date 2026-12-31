@@ -1,7 +1,8 @@
-/** In-process IP to country lookup over the database described in geoipBuild.ts. The caller supplies the bytes. */
+/** In-process IP to city lookup over the database described in geoipBuild.ts. The caller supplies the bytes. */
 import { BlockList } from 'node:net';
 import { gunzipSync } from 'node:zlib';
-import { GEO_MAGIC, ipBytes } from './geoipBuild.js';
+import { EMPTY_GEO, type GeoInfo } from '../../shared/analytics.js';
+import { GEO_MAGIC, NO_COORDINATE, NO_LOCATION, ipBytes } from './geoipBuild.js';
 
 interface Section {
   entries: Buffer;
@@ -9,7 +10,7 @@ interface Section {
 }
 
 interface GeoDb {
-  countries: string[];
+  locations: GeoInfo[];
   v4: Section;
   v6: Section;
 }
@@ -39,37 +40,40 @@ const MAPPED_PREFIX = Buffer.from('00000000000000000000ffff', 'hex');
 function parse(data: Buffer): GeoDb {
   if (data.toString('latin1', 0, GEO_MAGIC.length) !== GEO_MAGIC) throw new Error('bad magic');
   let offset = GEO_MAGIC.length;
-  const total = data.readUInt8(offset++);
-  const countries: string[] = [];
-  for (let i = 0; i < total; i++, offset += 2) countries.push(data.toString('latin1', offset, offset + 2));
-
-  const section = (width: number): Section => {
-    const length = data.readUInt32BE(offset) * (width * 2 + 1);
-    offset += 4;
-    const entries = data.subarray(offset, offset + length);
-    if (entries.length !== length) throw new Error('truncated');
+  const take = (length: number) => {
+    const bytes = data.subarray(offset, offset + length);
+    if (bytes.length !== length) throw new Error('truncated');
     offset += length;
-    return { entries, width };
+    return bytes;
   };
+  const text = () => take(take(1).readUInt8()).toString('utf8');
+  const coordinate = () => {
+    const value = take(2).readInt16BE();
+    return value === NO_COORDINATE ? null : value / 100;
+  };
+
+  const locations: GeoInfo[] = [];
+  for (let left = take(4).readUInt32BE(); left > 0; left--) {
+    locations.push({ country: take(2).toString('latin1'), region: text(), city: text(), lat: coordinate(), lon: coordinate() });
+  }
+  const section = (width: number): Section => ({ entries: take(take(4).readUInt32BE() * (width + 3)), width });
   const v4 = section(4);
-  const v6 = section(16);
+  const v6 = section(6);
   if (offset !== data.length) throw new Error('unexpected trailing bytes');
-  return { countries, v4, v6 };
+  return { locations, v4, v6 };
 }
 
-/** Binary search for the last range starting at or before the key, then check that range's end. */
-function find({ entries, width }: Section, key: Buffer): number | null {
-  const size = width * 2 + 1;
+/** Binary search for the location index of the last range starting at or before the key. */
+function find({ entries, width }: Section, key: number): number {
+  const size = width + 3;
   let low = 0;
   let high = entries.length / size;
   while (low < high) {
     const mid = (low + high) >>> 1;
-    if (entries.compare(key, 0, width, mid * size, mid * size + width) <= 0) low = mid + 1;
+    if (entries.readUIntBE(mid * size, width) <= key) low = mid + 1;
     else high = mid;
   }
-  if (low === 0) return null;
-  const endAt = (low - 1) * size + width;
-  return entries.compare(key, 0, width, endAt, endAt + width) >= 0 ? entries.readUInt8(endAt + width) : null;
+  return low === 0 ? NO_LOCATION : entries.readUIntBE((low - 1) * size + width, 3);
 }
 
 /** Same port and bracket handling as clientIp in lib/http.ts. */
@@ -78,28 +82,28 @@ function stripPort(ip: string): string {
 }
 
 /**
- * Returns a lookup giving the uppercase ISO alpha-2 country of an IP, or '' when unknown, private, invalid, or
- * there is no database. Never throws; a corrupt database is reported once through `log`.
+ * Returns a lookup giving the location of an IP, or EMPTY_GEO when unknown, private, invalid, or there is no
+ * database. Never throws; a corrupt or old-format database is reported once through `log`.
  */
-export function createGeoLookup(gz: Uint8Array | null, log: (message: string) => void = () => {}): (ip: string) => string {
+export function createGeoLookup(gz: Uint8Array | null, log: (message: string) => void = () => {}): (ip: string) => GeoInfo {
   let db: GeoDb | null = null;
   if (gz) {
     try {
       db = parse(gunzipSync(gz));
     } catch (error) {
-      log(`geoip: database unreadable, countries will be blank: ${error instanceof Error ? error.message : String(error)}`);
+      log(`geoip: database unreadable, locations will be blank: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
   return (ip) => {
-    if (!db) return '';
+    if (!db) return EMPTY_GEO;
     let key = ipBytes(stripPort(ip.trim()));
-    if (!key) return '';
+    if (!key) return EMPTY_GEO;
     if (key.length === 16 && key.subarray(0, 12).equals(MAPPED_PREFIX)) key = key.subarray(12);
     const isV4 = key.length === 4;
     const address = isV4 ? key.join('.') : (key.toString('hex').match(/.{4}/g) ?? []).join(':');
-    if (privateRanges.check(address, isV4 ? 'ipv4' : 'ipv6')) return '';
-    const index = find(isV4 ? db.v4 : db.v6, key);
-    return index === null ? '' : (db.countries[index] ?? '');
+    if (privateRanges.check(address, isV4 ? 'ipv4' : 'ipv6')) return EMPTY_GEO;
+    const index = isV4 ? find(db.v4, key.readUInt32BE()) : find(db.v6, key.readUIntBE(0, 6));
+    return db.locations[index] ?? EMPTY_GEO;
   };
 }

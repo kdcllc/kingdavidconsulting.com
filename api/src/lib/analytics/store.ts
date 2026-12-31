@@ -2,7 +2,7 @@
 import type { TableClient } from '@azure/data-tables';
 import { SITES, type CountRow, type HitEntity, type Site } from '../../shared/analytics.js';
 
-export const DIMENSIONS = ['paths', 'referrers', 'countries', 'devices', 'browsers', 'os', 'utmSources'] as const;
+export const DIMENSIONS = ['paths', 'referrers', 'countries', 'devices', 'browsers', 'os', 'utmSources', 'cities', 'aiReferrers'] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
 
 /** One site's day: totals plus one count list per dimension, largest first. */
@@ -25,6 +25,8 @@ export interface AnalyticsStore {
   addHit(e: HitEntity): Promise<void>;
   listHits(site: Site, day: string): Promise<HitEntity[]>;
   getDaily(site: Site, day: string): Promise<Rollup | null>;
+  /** Every stored rollup of the site, read with one partition query. */
+  listDaily(site: Site): Promise<{ day: string; rollup: Rollup }[]>;
   putDaily(site: Site, day: string, rollup: Rollup): Promise<void>;
   /** Raw partitions of days before `before` (`yyyyMMdd`), oldest first, at most `max`. */
   listOldPartitions(before: string, max: number): Promise<{ site: Site; day: string }[]>;
@@ -39,6 +41,13 @@ function pack(rows: CountRow[]): string {
     text = JSON.stringify(kept);
   }
   return text;
+}
+
+// Rows stored before a dimension existed lack its column and read as []. They are not recomputed, because
+// their raw hits may already be deleted.
+function toRollup(row: Record<string, unknown>): Rollup {
+  const lists = Object.fromEntries(DIMENSIONS.map((d) => [d, JSON.parse((row[d] as string | undefined) ?? '[]') as CountRow[]]));
+  return { views: Number(row.views), uniques: Number(row.uniques), ...(lists as Record<Dimension, CountRow[]>) };
 }
 
 export function createAnalyticsStore({ hits, daily }: { hits: TableLike; daily: TableLike }): AnalyticsStore {
@@ -71,8 +80,14 @@ export function createAnalyticsStore({ hits, daily }: { hits: TableLike; daily: 
         if ((err as { statusCode?: number }).statusCode === 404) return null;
         throw err;
       }
-      const lists = Object.fromEntries(DIMENSIONS.map((d) => [d, JSON.parse((row[d] as string | undefined) ?? '[]') as CountRow[]]));
-      return { views: Number(row.views), uniques: Number(row.uniques), ...(lists as Record<Dimension, CountRow[]>) };
+      return toRollup(row);
+    },
+    async listDaily(site) {
+      const out: { day: string; rollup: Rollup }[] = [];
+      for await (const row of daily.listEntities({ queryOptions: { filter: `PartitionKey eq '${site}'` } })) {
+        out.push({ day: (row as { rowKey: string }).rowKey, rollup: toRollup(row as Record<string, unknown>) });
+      }
+      return out;
     },
     async putDaily(site, day, rollup) {
       const lists = Object.fromEntries(DIMENSIONS.map((d) => [d, pack(rollup[d])]));

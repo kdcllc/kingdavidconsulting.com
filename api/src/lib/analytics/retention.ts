@@ -1,5 +1,5 @@
 // Daily rollups and raw-hit retention. SWA managed APIs have no timer triggers, so callers drive both.
-import { dayKey, type CountRow, type HitEntity, type Site } from '../../shared/analytics.js';
+import { aiAssistantForHost, cityKey, dayKey, type CountRow, type HitEntity, type Site } from '../../shared/analytics.js';
 import { DIMENSIONS, type AnalyticsStore, type Dimension, type Rollup } from './store.js';
 
 const RETAIN_DAYS = 90;
@@ -13,7 +13,13 @@ const FIELD: Record<Dimension, (e: HitEntity) => string> = {
   browsers: (e) => e.browser,
   os: (e) => e.os,
   utmSources: (e) => e.utmSource,
+  // Rows written before cities were recorded have no `city` property.
+  cities: (e) => (e.city === undefined ? '' : cityKey({ ...e, lat: e.lat ?? null, lon: e.lon ?? null })),
+  aiReferrers: (e) => aiAssistantForHost(e.refHost) ?? '',
 };
+
+/** Dimensions where '' means "not applicable" and is not counted. */
+const SKIP_EMPTY: readonly Dimension[] = ['cities', 'aiReferrers'];
 
 /** Sum rows by key, sorted by views descending then key ascending. */
 export function sumRows(rows: Iterable<CountRow>): CountRow[] {
@@ -24,7 +30,11 @@ export function sumRows(rows: Iterable<CountRow>): CountRow[] {
 
 /** One site's day computed from its raw hits. */
 export function summarize(hits: readonly HitEntity[]): Rollup {
-  const lists = Object.fromEntries(DIMENSIONS.map((d) => [d, sumRows(hits.map((e) => ({ key: FIELD[d](e), views: 1 })))]));
+  const count = (d: Dimension) => {
+    const rows = hits.map((e) => ({ key: FIELD[d](e), views: 1 }));
+    return sumRows(SKIP_EMPTY.includes(d) ? rows.filter((r) => r.key !== '') : rows);
+  };
+  const lists = Object.fromEntries(DIMENSIONS.map((d) => [d, count(d)]));
   return {
     views: hits.length,
     uniques: new Set(hits.map((e) => e.visitor)).size,

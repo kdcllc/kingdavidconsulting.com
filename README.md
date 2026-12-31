@@ -9,7 +9,7 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 - **Frontend**: React 19 + TypeScript + Vite
 - **Contact**: contact form on `/contact` posting to `POST /api/contact` (after fetching a quick-check question from `GET /api/challenge`), a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel. The form also sends first-touch attribution when there is any (`utm_*` values, external referrer, landing path), and the email shows it
 - **Pages**: 19 routes: home, services, pricing, work, about, contact, six service pages (Azure migration and modernization, Microsoft Copilot consulting, AI agent development on Azure, .NET modernization, ministries, Azure cost optimization) and `/ai-strategy-roadmap`, a free self-assessment (five readiness stages, five value drivers, self-check, FAQ), `/agent-kit` (Agent Kit offers and waitlist, see [docs/waitlist.md](docs/waitlist.md)), `/forward-deployed-engineer`, `/fde-vs-staff-augmentation`, `/sample-deliverables`, `/for-microsoft-partners` and `/privacy`. The old `/case-studies`, `/projects` and `/clients` URLs 301 to `/work`
-- **Analytics**: Microsoft Clarity, plus our own cookieless page-view counts for the site and the blog, shown in the admin's Analytics tab
+- **Analytics**: Microsoft Clarity, plus our own cookieless page-view counts for the site and the blog, shown in the admin's Analytics tab. The blog uses its own Clarity project
 - **Blog**: `https://tech.kingdavidconsulting.com`, a static generator in `blog/` with its own Static Web App (see [docs/blog-self-hosting.md](docs/blog-self-hosting.md))
 - **Hosting**: Azure Static Web Apps
 - **Infrastructure**: Bicep + Azure Developer CLI (Static Web App, a second Free Static Web App for the blog, Azure Communication Services Email, Storage)
@@ -55,7 +55,7 @@ kingdavidconsulting.com/
 │   ├── playwright.config.ts
 │   └── package.json
 ├── api/                        # Azure Functions (TypeScript, v4): /api/contact, /api/challenge, /api/waitlist, /api/hit and the private /api/outreach/*
-│   ├── scripts/                # update-geoip.mjs (builds the gitignored data/geoip-country.bin.gz at deploy)
+│   ├── scripts/                # update-geoip.mjs (builds the gitignored data/geoip-city.bin.gz at deploy)
 │   ├── src/                    # index.ts, lib/ (lib/outreach/ admin API, lib/waitlist/, lib/oauth/ connector sign-in, lib/analytics/ page views, lib/github/ GitHub App access), mcp/ (Claude lead connector and blog tools), shared/ (includes waitlist.ts, analytics.ts)
 │   ├── local.settings.example.json
 │   └── package.json
@@ -422,7 +422,9 @@ To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 Site analytics use Microsoft Clarity, which is not started on the private `/admin` page. It is tagged with `utm_source` and `utm_campaign` when the visit has them.
 
-The site and the blog also count page views without cookies: a beacon posts to `POST /api/hit`, and the API stores the hits and daily totals in Azure Table Storage. The IP address is not stored, the visitor code changes daily, and individual hit records are deleted after 90 days. The main site skips `/admin`, automated browsers and unknown paths. Signed-in admins see the totals in the Analytics tab of `/admin`. Countries come from DB-IP Lite (CC BY 4.0), fetched at deploy.
+The site and the blog also count page views without cookies: a beacon posts to `POST /api/hit`, and the API stores the hits and daily totals in Azure Table Storage. The IP address is not stored, the visitor code changes daily, and individual hit records are deleted after 90 days. The main site skips `/admin`, automated browsers and unknown paths. Signed-in admins see the totals in the Analytics tab of `/admin`, with a world map, top countries and cities, a blog article table and AI assistant referrals. The all-time figure includes blog views imported from Hashnode (through 2026-12-31). Approximate location (country, region and city) comes from DB-IP's IP to City Lite database (CC BY 4.0), fetched at deploy.
+
+The blog's beacon `/b.js` also starts its own Microsoft Clarity project (`ukfbb7ttam`), only on `tech.kingdavidconsulting.com` and not in automated browsers.
 
 No Application Insights or Log Analytics resources are provisioned.
 
