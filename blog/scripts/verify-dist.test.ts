@@ -267,11 +267,23 @@ describe('verifyDist on a fixture build', () => {
     const index = 'search-index.json';
     expect(await failuresWithout(index)).toEqual([fail(index, 'missing')]);
     expect(await failuresAfter(index, /^[\s\S]*$/, '{}')).toEqual([fail(index, 'does not parse as a JSON array')]);
-    expect(await failuresAfter(index, /^[\s\S]*$/, '[{}]')).toEqual([fail(index, 'has 1 entries, expected one per post page (2)')]);
+    expect(await failuresAfter(index, /^[\s\S]*$/, '[{"minutes":1}]')).toEqual([
+      fail(index, 'has 1 entries, expected one per post page (2)'),
+    ]);
+  });
+
+  it('search index: every entry needs a positive integer minutes', async () => {
+    const index = 'search-index.json';
+    const bad = (n: number) => fail(index, `entry ${n} has no positive integer "minutes"`);
+    const run = (second: string) => failuresAfter(index, /^[\s\S]*$/, `[{"minutes":1},${second}]`);
+    expect(await run('{"minutes":1}')).toEqual([]);
+    for (const second of ['{}', 'null', '{"minutes":0}', '{"minutes":-1}', '{"minutes":1.5}', '{"minutes":"2"}']) {
+      expect(await run(second), second).toEqual([bad(2)]);
+    }
   });
 
   it('search index: is at most 300000 gzip bytes', async () => {
-    const big = JSON.stringify([{ text: randomBytes(400_000).toString('base64') }, {}]);
+    const big = JSON.stringify([{ text: randomBytes(400_000).toString('base64'), minutes: 1 }, { minutes: 1 }]);
     expect(await failuresAfter('search-index.json', /^[\s\S]*$/, big)).toEqual([
       fail('search-index.json', `is ${gzipSync(big).length} gzip bytes, at most 300000`),
     ]);
@@ -431,12 +443,13 @@ describe('staticwebapp.config.json', () => {
   const load = async () => JSON.parse(await readFile(path.join(blogDir, 'staticwebapp.config.json'), 'utf8')) as Config;
 
   // Enforced here, with the style-src of the main site's report-only policy.
-  it('enforces a CSP with self-only scripts, inline styles and the beacon endpoint', async () => {
+  it('enforces a CSP with self and Clarity scripts, inline styles and the beacon endpoint', async () => {
     const csp = (await load()).globalHeaders['Content-Security-Policy'];
     const directives = csp?.split('; ');
-    expect(directives).toContain("script-src 'self'");
+    expect(directives).toContain("script-src 'self' https://www.clarity.ms https://scripts.clarity.ms");
+    expect(directives).toContain("img-src 'self' data: https://*.clarity.ms https://c.bing.com");
     expect(directives).toContain("style-src 'self' 'unsafe-inline'");
-    expect(directives).toContain("connect-src 'self' https://kingdavidconsulting.com");
+    expect(directives).toContain("connect-src 'self' https://kingdavidconsulting.com https://*.clarity.ms");
   });
 
   it('has no /api routes', async () => {

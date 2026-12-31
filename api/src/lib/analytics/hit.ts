@@ -1,6 +1,6 @@
 // POST /api/hit: one anonymous page view from either site. The IP and user agent are hashed, never stored or logged.
 import { createHash, randomBytes } from 'node:crypto';
-import { dayKey, deviceForWidth, parseHitPayload, siteForHost, type HitEntity, type Site } from '../../shared/analytics.js';
+import { dayKey, deviceForWidth, parseHitPayload, siteForHost, type GeoInfo, type HitEntity, type Site } from '../../shared/analytics.js';
 import { clientIp, type Req, type Res } from '../http.js';
 import type { Limiter } from '../ratelimit.js';
 import type { AnalyticsStore } from './store.js';
@@ -8,7 +8,7 @@ import { isBot, parseUa } from './ua.js';
 
 export interface HitDeps {
   store: AnalyticsStore;
-  geo: (ip: string) => string;
+  geo: (ip: string) => GeoInfo;
   salt: (day: string) => Promise<string>;
   limiter: Limiter;
   now(): number;
@@ -64,6 +64,7 @@ async function record(req: Req, deps: HitDeps): Promise<void> {
   }
 
   const referrer = hostname(payload.r);
+  const { country, region, city, lat, lon } = deps.geo(ip);
   const entity: HitEntity = {
     partitionKey: `${site}-${day}`,
     rowKey: `${String(NEWEST_FIRST - time).padStart(13, '0')}-${randomBytes(4).toString('hex')}`,
@@ -72,7 +73,11 @@ async function record(req: Req, deps: HitDeps): Promise<void> {
     utmSource: payload.us ?? '',
     utmMedium: payload.um ?? '',
     utmCampaign: payload.uc ?? '',
-    country: deps.geo(ip),
+    country,
+    region,
+    city,
+    ...(lat !== null && { lat }),
+    ...(lon !== null && { lon }),
     device: deviceForWidth(payload.w),
     ...parseUa(ua),
     visitor: sha256(`${salt}|${site}|${ip}|${ua}`),

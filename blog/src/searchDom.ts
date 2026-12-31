@@ -21,6 +21,8 @@ export interface SearchDoc {
   slugs?: string[];
   headings: string[];
   text: string;
+  /** `readingMinutes(words)` of the rendered body: the post page's "N min read". */
+  minutes: number;
   /** `YYYY-MM-DD`. */
   date: string;
   cover?: { src: string; alt: string };

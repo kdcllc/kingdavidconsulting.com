@@ -614,8 +614,138 @@
   fill: var(--primary-color, #3c2f2a);
 }
 
-.admin-page .admin-analytics__chart rect:hover {
-  fill: var(--accent-color, #c7a66a);
+.admin-page .admin-analytics__imported {
+  fill: #9a7434;
+}
+
+.admin-page .admin-analytics__bar:hover rect {
+  opacity: 0.7;
+}
+
+.admin-page .admin-analytics__note {
+  margin: -0.75rem 0 1.5rem;
+}
+
+.admin-page .admin-analytics__articles {
+  margin-bottom: 1.5rem;
+}
+
+.admin-page .admin-analytics__post {
+  display: block;
+  max-width: min(32rem, 45vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-page .admin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.admin-page .admin-legend__swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin: 0 0.15rem;
+  border: 1px solid rgba(60, 47, 42, 0.5);
+  vertical-align: -0.1rem;
+}
+
+.admin-page .admin-legend__swatch--views {
+  background: var(--primary-color, #3c2f2a);
+}
+
+.admin-page .admin-legend__swatch--imported {
+  background: #9a7434;
+}
+
+.admin-page .admin-legend__swatch--bubble {
+  border-radius: 50%;
+  background: #1f5f8b;
+}
+
+/* World map: shade 0 is "no views", 1 to 5 run light to dark. */
+.admin-page .admin-map {
+  position: relative;
+}
+
+.admin-page .admin-map__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.admin-page .admin-map__country {
+  fill: #e6e2dc;
+  stroke: #6e5b51;
+  stroke-width: 0.5;
+}
+
+.admin-page .admin-map__shade-0 {
+  background: #e6e2dc;
+}
+
+.admin-page .admin-map__shade-1 {
+  fill: #f3dda4;
+  background: #f3dda4;
+}
+
+.admin-page .admin-map__shade-2 {
+  fill: #deb866;
+  background: #deb866;
+}
+
+.admin-page .admin-map__shade-3 {
+  fill: #bd8c38;
+  background: #bd8c38;
+}
+
+.admin-page .admin-map__shade-4 {
+  fill: #8c611f;
+  background: #8c611f;
+}
+
+.admin-page .admin-map__shade-5 {
+  fill: #573a10;
+  background: #573a10;
+}
+
+.admin-page .admin-map__bubble {
+  fill: #1f5f8b;
+  fill-opacity: 0.75;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.admin-page .admin-map__country:focus-visible,
+.admin-page .admin-map__bubble:focus-visible {
+  outline: none;
+  stroke: #000;
+  stroke-width: 3;
+}
+
+.admin-page .admin-map__tooltip {
+  position: absolute;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  background: var(--primary-color, #3c2f2a);
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+/* Bridges the 8px gap to the anchor, so the pointer can move onto the tooltip. */
+.admin-page .admin-map__tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 8px;
 }
 
 .admin-page .admin-analytics__tables {

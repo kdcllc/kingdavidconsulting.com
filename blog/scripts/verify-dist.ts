@@ -302,6 +302,12 @@ function checkSearchIndex(data: Buffer, posts: string[], report: Report): void {
   }
   if (!Array.isArray(docs)) report('does not parse as a JSON array');
   else if (docs.length !== posts.length) report(`has ${docs.length} entries, expected one per post page (${posts.length})`);
+  if (Array.isArray(docs)) {
+    docs.forEach((doc, index) => {
+      const minutes = (doc as { minutes?: unknown } | null)?.minutes;
+      if (!Number.isInteger(minutes) || (minutes as number) < 1) report(`entry ${index + 1} has no positive integer "minutes"`);
+    });
+  }
   const bytes = gzipSync(data).length;
   if (bytes > MAX_SEARCH_INDEX_GZIP_BYTES) report(`is ${bytes} gzip bytes, at most ${MAX_SEARCH_INDEX_GZIP_BYTES}`);
 }

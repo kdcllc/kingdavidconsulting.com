@@ -13,9 +13,23 @@ const makeReport = (overrides: Partial<AnalyticsReport> = {}): AnalyticsReport =
   to: TODAY,
   totals: { views: 42, uniques: 17 },
   days: [
-    { date: '2026-12-11', views: 30, uniques: 12 },
-    { date: TODAY, views: 12, uniques: 5 },
+    { date: '2026-12-11', views: 30, uniques: 12, imported: 10 },
+    { date: TODAY, views: 12, uniques: 5, imported: 0 },
   ],
+  windows: { last7: 1234, last30: 2345, allTime: 3456 },
+  cities: [
+    { key: 'US|Texas|Austin|30.27|-97.74', views: 5 },
+    { key: 'US|Ohio|Nowhere||', views: 2 },
+  ],
+  aiReferrers: [
+    { key: 'ChatGPT', views: 1000 },
+    { key: 'Claude', views: 3 },
+  ],
+  posts: [
+    { slug: 'first-post', title: 'First post', minutes: 4, views: 7, allTime: 1500, imported: 1400 },
+    { slug: 'second-post', title: 'Second post', minutes: null, views: 1, allTime: 2, imported: 0 },
+  ],
+  baseline: { source: 'hashnode', through: '2026-12-31', allTime: 1883 },
   paths: Array.from({ length: 12 }, (_, i) => ({ key: `/page-${i}`, views: 20 - i })),
   referrers: [{ key: '', views: 9 }],
   countries: [{ key: '', views: 8 }],
@@ -68,34 +82,45 @@ describe('AnalyticsPanel', () => {
   });
 
   it('shows the empty state when there are no views', async () => {
-    setup(async () => makeReport({ totals: { views: 0, uniques: 0 } }));
+    setup(async () =>
+      makeReport({ totals: { views: 0, uniques: 0 }, windows: { last7: 0, last30: 0, allTime: 0 }, posts: [], baseline: null }),
+    );
     expect(await screen.findByText('No page views in this range')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
   });
 
-  it('renders totals, the chart, seven tables with fallbacks, Show all and the footnote', async () => {
+  it('renders cards, the chart, the tables with fallbacks, Show all and the footnote', async () => {
     setup(async () => makeReport());
-    const chart = await screen.findByRole('img');
+    const chart = await screen.findByRole('img', { name: /^Page views per day/ });
     expect(chart).toHaveAccessibleName('Page views per day from 2026-12-11 to 2026-12-12: 42 views in total');
-    expect([...chart.querySelectorAll('rect > title')].map((t) => t.textContent)).toEqual(['2026-12-11: 30 views', '2026-12-12: 12 views']);
+    expect([...chart.querySelectorAll('g > title')].map((t) => t.textContent)).toEqual([
+      '2026-12-11: 30 views, 10 imported from Hashnode',
+      '2026-12-12: 12 views',
+    ]);
+    expect(chart.querySelectorAll('.admin-analytics__imported')).toHaveLength(1);
+    expect(screen.getByText('Imported from Hashnode')).toBeInTheDocument();
     const totals = screen.getByRole('list', { name: 'Analytics totals' });
     expect(
       within(totals)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['42Views', '17Daily uniques (summed)']);
+    ).toEqual(['1,234Views, last 7 days', '2,345Views, last 30 days', '3,456All-time views', '17Unique visitors, last 30 days']);
+    expect(screen.getByText(/^Includes/)).toHaveTextContent('Includes 1,883 views imported from Hashnode (through Dec 31, 2026).');
     expect(screen.getAllByRole('table').map((t) => t.querySelector('caption')?.textContent)).toEqual([
+      'Articles',
+      'Top countries',
+      'Top cities',
+      'AI assistants',
       'Top pages',
       'Referrers',
-      'Countries',
       'Devices',
       'Browsers',
       'Operating systems',
       'UTM sources',
     ]);
     expect(within(table('Referrers')).getByRole('rowheader')).toHaveTextContent('Direct / none');
-    expect(within(table('Countries')).getByRole('rowheader')).toHaveTextContent('Unknown');
+    expect(within(table('Top countries')).getByRole('rowheader')).toHaveTextContent('Unknown');
 
     expect(within(table('Top pages')).getAllByRole('rowheader')).toHaveLength(10);
     fireEvent.click(screen.getByRole('button', { name: 'Show all Top pages' }));
@@ -104,22 +129,125 @@ describe('AnalyticsPanel', () => {
     expect(within(table('Top pages')).getAllByRole('rowheader')).toHaveLength(10);
     expect(screen.getAllByRole('button')).toHaveLength(1);
 
-    expect(screen.getByText(/Country data/)).toHaveTextContent('Country data: IP geolocation by DB-IP (db-ip.com), CC BY 4.0.');
+    expect(screen.getByText(/Location data/)).toHaveTextContent(
+      'Location data: IP geolocation by DB-IP (db-ip.com), CC BY 4.0. Map: Natural Earth.',
+    );
   });
 
   it('refetches when the site or range changes', async () => {
     const { client } = setup(async () => makeReport());
-    await screen.findByRole('img');
+    await screen.findByRole('img', { name: /^Page views per day/ });
     expect(client.report).toHaveBeenLastCalledWith({ site: 'all', from: '2026-11-13', to: TODAY });
 
     fireEvent.change(screen.getByLabelText('Site'), { target: { value: 'blog' } });
     expect(screen.getByRole('status')).toHaveTextContent('Loading analytics…');
-    await screen.findByRole('img');
+    await screen.findByRole('img', { name: /^Page views per day/ });
     expect(client.report).toHaveBeenLastCalledWith({ site: 'blog', from: '2026-11-13', to: TODAY });
 
     fireEvent.change(screen.getByLabelText('Range'), { target: { value: '7' } });
-    await screen.findByRole('img');
+    await screen.findByRole('img', { name: /^Page views per day/ });
     expect(client.report).toHaveBeenLastCalledWith({ site: 'blog', from: '2026-12-06', to: TODAY });
     expect(client.report).toHaveBeenCalledTimes(3);
+  });
+
+  it('offers the three ranges and labels the unique visitors card with the selected one', async () => {
+    setup(async () => makeReport());
+    await screen.findByRole('img', { name: /^Page views per day/ });
+    const range = screen.getByLabelText('Range');
+    expect(
+      within(range)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days']);
+    expect(range).toHaveValue('30');
+    fireEvent.change(range, { target: { value: '90' } });
+    expect(await screen.findByText('Unique visitors, last 90 days')).toBeInTheDocument();
+  });
+
+  it('lists articles in API order with links, read time and both view counts', async () => {
+    setup(async () => makeReport());
+    const rows = within(await screen.findByRole('table', { name: 'Articles' })).getAllByRole('row');
+    expect(rows.slice(1).map((r) => [...r.children].map((c) => c.textContent))).toEqual([
+      ['First post', '4 min read', '7', '1,500'],
+      ['Second post', '—', '1', '2'],
+    ]);
+    const link = screen.getByRole('link', { name: 'First post' });
+    expect(link).toHaveAttribute('href', 'https://tech.kingdavidconsulting.com/first-post');
+    expect(link).toHaveAttribute('title', 'First post');
+    expect(link).not.toHaveAttribute('target');
+  });
+
+  it('omits the articles table and the Hashnode note when there are none', async () => {
+    setup(async () => makeReport({ posts: [], baseline: null }));
+    await screen.findByRole('img', { name: /^Page views per day/ });
+    expect(screen.queryByRole('table', { name: 'Articles' })).toBeNull();
+    expect(screen.queryByText(/^Includes/)).toBeNull();
+  });
+
+  it('keeps the fixed-window cards and articles when the range has no views', async () => {
+    setup(async () => makeReport({ totals: { views: 0, uniques: 0 } }));
+    expect(await screen.findByText('No page views in this range')).toBeInTheDocument();
+    expect(screen.getByText('All-time views')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Articles' })).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('totals and lists AI assistant referrals', async () => {
+    setup(async () => makeReport());
+    const list = await screen.findByRole('table', { name: 'AI assistants' });
+    expect(
+      within(list)
+        .getAllByRole('rowheader')
+        .map((c) => c.textContent),
+    ).toEqual(['ChatGPT', 'Claude']);
+    expect(screen.getByRole('list', { name: 'AI assistant totals' })).toHaveTextContent('1,003AI assistant referrals');
+  });
+
+  it('shows the AI empty state', async () => {
+    setup(async () => makeReport({ aiReferrers: [] }));
+    expect(await screen.findByText('No AI assistant referrals in this range')).toBeInTheDocument();
+  });
+
+  it('shows a bubble tooltip on focus and hides it on Escape', async () => {
+    setup(async () => makeReport());
+    const bubble = await screen.findByLabelText('Austin, Texas, United States — 5 views');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.focus(bubble);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Austin, Texas, United States — 5 views');
+    fireEvent.keyDown(bubble, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('shades countries with views, shows their tooltip and skips bubbles without coordinates', async () => {
+    setup(async () =>
+      makeReport({
+        countries: [
+          { key: 'US', views: 100 },
+          { key: 'DE', views: 5 },
+          { key: 'FR', views: 1 },
+        ],
+      }),
+    );
+    const map = await screen.findByRole('group', { name: /^World map/ });
+    const us = screen.getByLabelText('United States — 100 views');
+    expect(us).toHaveClass('admin-map__shade-5');
+    expect(screen.getByLabelText('Germany — 5 views')).toHaveClass('admin-map__shade-2');
+    expect(screen.getByLabelText('France — 1 view')).toHaveClass('admin-map__shade-1');
+    expect(map.querySelectorAll('circle')).toHaveLength(1);
+    expect(map.querySelector('circle')).toHaveAttribute('r', '18');
+    fireEvent.mouseEnter(us);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('United States — 100 views');
+    fireEvent.mouseLeave(us);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    const countries = within(table('Top countries')).getAllByRole('rowheader');
+    expect(countries.map((c) => c.textContent)).toEqual(['United States', 'Germany', 'France']);
+    expect(within(table('Top cities')).getByRole('row', { name: 'Austin Texas United States 5' })).toBeInTheDocument();
+  });
+
+  it('draws no bubbles and says so when there are no cities', async () => {
+    setup(async () => makeReport({ cities: [] }));
+    const map = await screen.findByRole('group', { name: /^World map/ });
+    expect(map.querySelectorAll('circle')).toHaveLength(0);
+    expect(within(table('Top cities')).getByRole('cell')).toHaveTextContent('No data');
   });
 });

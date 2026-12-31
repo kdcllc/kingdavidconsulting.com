@@ -10,7 +10,7 @@ const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
 export function searchDoc(card: PostCard, html: string): SearchDoc {
   const root = parse(html);
   for (const element of root.querySelectorAll('pre, script, style, svg')) element.remove();
-  const { slug, title, description, tags, datePublished, cover } = card;
+  const { slug, title, description, tags, datePublished, cover, minutes } = card;
   const labels = tags.map(tagLabel);
   // Queries split on `-`, so a label covers a slug whether its words are joined by spaces or hyphens.
   const searched = normalize(labels.join(' ')).replaceAll('-', ' ');
@@ -24,6 +24,7 @@ export function searchDoc(card: PostCard, html: string): SearchDoc {
     headings: root.querySelectorAll('h2, h3').map((heading) => collapse(heading.textContent)),
     text: collapse(root.textContent),
     date: datePublished,
+    minutes,
     ...(cover ? { cover: { src: cover.src, alt: cover.alt } } : {}),
   };
 }

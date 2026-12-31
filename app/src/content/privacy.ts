@@ -28,8 +28,8 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     heading: 'Website analytics',
     paragraphs: [
       'We count page views on kingdavidconsulting.com and tech.kingdavidconsulting.com with our own service on Microsoft Azure. It uses no cookies and no local storage.',
-      'For each page view we store the page path, the referring site, campaign tags, approximate country, device type, browser and operating system, and a visitor code. The code is derived from your IP address and browser with a secret that changes daily and is deleted after two days, so visits cannot be linked across days.',
-      'The IP address itself is not stored. Individual page-view records are deleted automatically once they are 90 days old, by a daily clean-up. Only daily totals, with no visitor codes, are kept longer.',
+      'For each page view we store the page path, the referring site, campaign tags, approximate location (country, region and city, from a database lookup of your IP address; the IP address itself is not stored), device type, browser and operating system, and a visitor code. The code is derived from your IP address and browser with a secret that changes daily and is deleted after two days, so visits cannot be linked across days.',
+      'Individual page-view records are deleted automatically once they are 90 days old, by a daily clean-up. Only daily totals, with no visitor codes, are kept longer.',
       'IP geolocation by DB-IP (https://db-ip.com), licensed under CC BY 4.0.',
     ],
   },
@@ -49,6 +49,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     paragraphs: [
       'Data is stored with Microsoft in the United States.',
       'We use Microsoft services to send email and to measure how the site is used.',
+      'The usage-measurement service is Microsoft Clarity, on both kingdavidconsulting.com and tech.kingdavidconsulting.com. It records clicks, scrolling and page interactions, and may set cookies.',
     ],
   },
   {

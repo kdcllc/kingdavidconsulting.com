@@ -62,6 +62,7 @@ describe('searchDom', () => {
       headings: ['H'],
       text: 'T',
       date: '2026-01-01',
+      minutes: 1,
       cover: { src: cover.src, alt: cover.alt },
     };
     expect(doc.url).toBe('/a');

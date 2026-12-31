@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import type { HitEntity } from '../../shared/analytics.js';
+import { EMPTY_GEO, type GeoInfo, type HitEntity } from '../../shared/analytics.js';
 import { createRateLimiter, type TableLike as RateTable } from '../ratelimit.js';
 import { handleHit, type HitDeps } from './hit.js';
 import { createAnalyticsStore, type TableLike } from './store.js';
@@ -10,18 +10,22 @@ const IP = '203.0.113.7';
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const FIELDS = [
   'browser',
+  'city',
   'country',
   'device',
   'os',
   'partitionKey',
   'path',
   'refHost',
+  'region',
   'rowKey',
   'utmCampaign',
   'utmMedium',
   'utmSource',
   'visitor',
 ];
+
+const GEO: GeoInfo = { country: 'US', region: 'Illinois', city: 'Chicago', lat: 41.88, lon: -87.63 };
 
 function setup(day = '2026-12-10') {
   const written: HitEntity[] = [];
@@ -30,7 +34,7 @@ function setup(day = '2026-12-10') {
   const clock = { time: Date.parse(`${day}T12:00:00Z`) };
   const deps = {
     store: createAnalyticsStore({ hits, daily: hits }),
-    geo: vi.fn(() => 'US'),
+    geo: vi.fn((_ip: string) => GEO),
     salt: vi.fn(() => Promise.resolve('salt')),
     limiter: { check: vi.fn((_key: string) => Promise.resolve(true)) },
     now: () => clock.time,
@@ -55,7 +59,7 @@ describe('handleHit', () => {
     expect(await handleHit(request({}, body), deps)).toEqual(NO_CONTENT);
     expect(written).toHaveLength(1);
     const entity = written[0]!;
-    expect(Object.keys(entity).sort()).toEqual(FIELDS);
+    expect(Object.keys(entity).sort()).toEqual([...FIELDS, 'lat', 'lon'].sort());
     expect(entity).toMatchObject({
       partitionKey: 'main-20261210',
       path: '/a',
@@ -73,6 +77,18 @@ describe('handleHit', () => {
     expect(JSON.stringify(entity)).not.toContain(IP);
     expect(JSON.stringify(entity)).not.toContain('Mozilla');
     expect(deps.limiter.check).toHaveBeenCalledWith(`h:${sha(`salt|ip|${IP}`)}`);
+  });
+
+  it('stores the city location, omitting unknown coordinates, and never the address', async () => {
+    const { deps, written } = setup();
+    await handleHit(request(), deps);
+    expect(deps.geo).toHaveBeenCalledWith(IP);
+    expect(written[0]).toMatchObject(GEO);
+    expect(JSON.stringify(written)).not.toContain(IP);
+    deps.geo.mockReturnValueOnce(EMPTY_GEO);
+    await handleHit(request(), deps);
+    expect(Object.keys(written[1]!).sort()).toEqual(FIELDS);
+    expect(written[1]).toMatchObject({ country: '', region: '', city: '' });
   });
 
   it.each([
