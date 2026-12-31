@@ -14,6 +14,9 @@ import ImportPanel from './ImportPanel';
 import WaitlistPanel from './WaitlistPanel';
 import { createWaitlistClient } from './waitlistApi';
 import type { WaitlistClient } from './waitlistApi';
+import AnalyticsPanel from './AnalyticsPanel';
+import { createAnalyticsClient } from './analyticsApi';
+import type { AnalyticsClient } from './analyticsApi';
 import './admin.css';
 
 export interface AdminPageProps {
@@ -23,6 +26,8 @@ export interface AdminPageProps {
   today?: string;
   /** Injected in tests; defaults to a client using the global fetch. */
   waitlistClient?: WaitlistClient;
+  /** Injected in tests; defaults to a client using the global fetch. */
+  analyticsClient?: AnalyticsClient;
 }
 
 /** Byte-order mark so spreadsheet apps read the export as UTF-8. */
@@ -34,6 +39,7 @@ type AuthProblem = 'forbidden' | 'signed_out' | 'unconfirmed';
 const TABS = [
   { id: 'leads', label: 'Outreach leads' },
   { id: 'waitlist', label: 'Waitlist' },
+  { id: 'analytics', label: 'Analytics' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -45,10 +51,16 @@ const authProblemFor = (err: unknown): AuthProblem | null => {
   return null;
 };
 
-const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitlistClientProp }: AdminPageProps) => {
+const AdminPage = ({
+  client: clientProp,
+  today: todayProp,
+  waitlistClient: waitlistClientProp,
+  analyticsClient: analyticsClientProp,
+}: AdminPageProps) => {
   const uid = useId();
   const client = useMemo(() => clientProp ?? createOutreachClient(), [clientProp]);
   const waitlistClient = useMemo(() => waitlistClientProp ?? createWaitlistClient(), [waitlistClientProp]);
+  const analyticsClient = useMemo(() => analyticsClientProp ?? createAnalyticsClient(), [analyticsClientProp]);
   const today = todayProp ?? todayLocal();
   const [tab, setTab] = useState<TabId>('leads');
   const [leadsState, setLeadsState] = useState<LeadsState>('loading');
@@ -342,6 +354,9 @@ const AdminPage = ({ client: clientProp, today: todayProp, waitlistClient: waitl
         {tab === 'waitlist' ? (
           <WaitlistPanel client={waitlistClient} today={today} onAuthError={handleError} onPromoted={refreshLeads} />
         ) : null}
+      </div>
+      <div id={`${uid}-panel-analytics`} role="tabpanel" aria-labelledby={`${uid}-tab-analytics`} hidden={tab !== 'analytics'}>
+        {tab === 'analytics' ? <AnalyticsPanel client={analyticsClient} today={todayProp} onAuthError={handleError} /> : null}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import './index.css';
 import App from './App.tsx';
 import { isPrefetching, preloadRoute, reloadOnce, startRoute } from './routeModules';
 import { RouteHead } from './utils/seo.tsx';
+import { PageViewTracker } from './site/pageView';
 import Clarity from '@microsoft/clarity';
 import { registerSW } from 'virtual:pwa-register';
 import { isAdminPath, shouldTrack } from './site/routes';
@@ -41,6 +42,7 @@ const app = (
     {/* Urgent location updates: App defers them itself, so it can show that the next page is loading. */}
     <BrowserRouter useTransitions={false}>
       <RouteHead />
+      <PageViewTracker />
       <App />
     </BrowserRouter>
   </StrictMode>

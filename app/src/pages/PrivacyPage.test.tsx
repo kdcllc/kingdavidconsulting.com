@@ -59,3 +59,11 @@ describe('PrivacyPage', () => {
     expect(screen.getByText(/For any privacy question, use the/).textContent).toBe('For any privacy question, use the contact form.');
   });
 });
+
+describe('PrivacyPage website analytics', () => {
+  it('renders the section heading and the DB-IP attribution', () => {
+    renderPage();
+    expect(screen.getByRole('heading', { level: 2, name: 'Website analytics' })).toBeInTheDocument();
+    expect(screen.getByText('IP geolocation by DB-IP (https://db-ip.com), licensed under CC BY 4.0.')).toBeInTheDocument();
+  });
+});

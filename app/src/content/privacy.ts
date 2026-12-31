@@ -8,7 +8,7 @@ export type PrivacySection = {
 /** Paragraph text rendered as a link to /contact on the privacy page. */
 export const PRIVACY_CONTACT_LINK_TEXT = 'contact form';
 
-export const PRIVACY_UPDATED = '2026-12-25';
+export const PRIVACY_UPDATED = '2026-12-31';
 
 export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   {
@@ -22,6 +22,15 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
       'How you found us: referral and campaign tags in the link you followed.',
       'Technical data: a salted hash of your IP address, used for abuse prevention and rate limiting, and usage analytics.',
       'Business contact details we hold for outreach: name, work email and organization. Each outreach email carries an unsubscribe link.',
+    ],
+  },
+  {
+    heading: 'Website analytics',
+    paragraphs: [
+      'We count page views on kingdavidconsulting.com and tech.kingdavidconsulting.com with our own service on Microsoft Azure. It uses no cookies and no local storage.',
+      'For each page view we store the page path, the referring site, campaign tags, approximate country, device type, browser and operating system, and a visitor code. The code is derived from your IP address and browser with a secret that changes daily and is deleted after two days, so visits cannot be linked across days.',
+      'The IP address itself is not stored. Individual page-view records are deleted automatically once they are 90 days old, by a daily clean-up. Only daily totals, with no visitor codes, are kept longer.',
+      'IP geolocation by DB-IP (https://db-ip.com), licensed under CC BY 4.0.',
     ],
   },
   {
