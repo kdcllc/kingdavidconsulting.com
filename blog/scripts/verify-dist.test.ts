@@ -165,8 +165,7 @@ describe('verifyDist on a fixture build', () => {
   });
 
   it('site: requires each page in the sitemap exactly once', async () => {
-    const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const entry = new RegExp(`<url><loc>${escaped}/page/about</loc>.*?</url>`);
+    const entry = /<url><loc>[^<]*\/page\/about<\/loc>.*?<\/url>/;
     expect(await failuresAfter('sitemap.xml', entry, '')).toEqual([fail('sitemap.xml', `lists ${origin}/page/about 0 times, expected 1`)]);
     const twice = `<url><loc>${origin}/page/about</loc></url></urlset>`;
     expect(await failuresAfter('sitemap.xml', '</urlset>', twice)).toEqual([
