@@ -9,8 +9,8 @@ the storage account, in [contact-setup.md](contact-setup.md).
 
 ## What the admin does
 
-The page has two tabs, **Outreach leads** and **Waitlist**. Apart from the **Waitlist tab** item, the list
-below describes the Outreach leads tab.
+The page has three tabs, **Outreach leads**, **Waitlist** and **Analytics**. Apart from the **Waitlist tab**
+and **Analytics tab** items, the list below describes the Outreach leads tab.
 
 - **Waitlist tab**: lists the sign-ups from the `/agent-kit` waitlist form, with counts per tier (hot, warm,
   cool) and for the ministry tag. Filter by tier, status or ministry only, and search by name, email or goal.
@@ -20,6 +20,10 @@ below describes the Outreach leads tab.
   email), no new lead is made. **Delete** removes an entry permanently after you confirm on the page; an
   outreach lead copied from it is kept. The tab still works when the outreach leads list fails to load.
   Retention is manual; see [waitlist.md](waitlist.md).
+- **Analytics tab**: page views of the main site and the blog, from the site's own cookieless counter. Choose
+  All, Main site or Blog and the last 7, 30 or 90 days (UTC). It shows total views, daily uniques (summed), a
+  views-per-day chart, and tables of top pages, referrers, countries, devices, browsers, operating systems and
+  UTM sources. Country data is from [DB-IP](https://db-ip.com) (CC BY 4.0).
 - **Dashboard**: a count of leads per status and a "Follow-ups due" count (leads whose next follow-up date
   is today or earlier and whose status is not won, lost or do not contact).
 - **Lead table**: organization, type, contact, country, status, last contacted and next follow-up. Filter by
@@ -38,7 +42,7 @@ below describes the Outreach leads tab.
   <message>" (cut to 2000 characters). Otherwise a lead is created first, with source `contact form` and
   status `new`, and gets the same note. Its organization is the company given, or else the email domain.
   When the form has `utm_*` values, a new lead's source is `contact form · <source / medium / campaign
-  (content, term)>` (cut to 120 characters; an existing lead keeps its source) and the note ends with
+(content, term)>` (cut to 120 characters; an existing lead keeps its source) and the note ends with
   `[via <the same values>]`.
   Inquiries with the privacy topic are not recorded. The form waits at most 2 seconds for this, and a
   failure is only logged: it never changes what the visitor sees.
@@ -59,28 +63,29 @@ below describes the Outreach leads tab.
 - The page shows the signed-in account (from `/.auth/me`) and a Sign out link
   (`/.auth/logout?post_logout_redirect_uri=/`).
 - The page is never indexed: it is served with a `noindex` head and the `X-Robots-Tag: noindex, nofollow`
-  header, it is not in the sitemap, the llms files or the markdown copies, and Microsoft Clarity does not
-  record it.
+  header, it is not in the sitemap, the llms files or the markdown copies, Microsoft Clarity does not
+  record it, and the page-view beacon skips it.
 
 ## Routes
 
-| Path | Method | Purpose |
-|------|--------|---------|
-| `/admin` (and `/admin/*`) | GET | The admin page. |
-| `/api/outreach/leads` | GET | List leads (newest update first). |
-| `/api/outreach/leads` | POST | Create a lead → `201`. |
-| `/api/outreach/leads/{id}` | PUT | Update a lead. |
-| `/api/outreach/leads/{id}` | DELETE | Delete a lead and its outreach log → `204`. |
-| `/api/outreach/leads/{id}/activities` | GET | List a lead's outreach log (newest first). |
-| `/api/outreach/leads/{id}/activities` | POST | Add an outreach entry → `201` with the entry and the updated lead. |
-| `/api/outreach/import` | POST | Import one batch of up to 50 rows (and at most 24 KiB of JSON). |
-| `/api/outreach/leads/{id}/email/preview` | POST | Build the exact email (from, to, reply-to, subject, full text) without sending. |
-| `/api/outreach/leads/{id}/email` | POST | Send that email to the lead and log it → `201` with the log entry and the updated lead. |
-| `/api/outreach/waitlist` | GET | List waitlist sign-ups (newest first). |
-| `/api/outreach/waitlist/{id}` | PATCH | Update an entry's status, outcome or notes. |
-| `/api/outreach/waitlist/{id}` | DELETE | Delete an entry → `200` `{ ok: true }`. A copied lead is kept. |
-| `/api/outreach/waitlist/{id}/promote` | POST | Copy an entry to the outreach leads → `201` with `created: true`, or `200` with the existing lead and `created: false`. |
-| `/api/unsubscribe?t=<token>` | GET, POST | Public unsubscribe page (no sign-in). GET asks to confirm; POST marks the lead do not contact. |
+| Path                                     | Method    | Purpose                                                                                                                 |
+| ---------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `/admin` (and `/admin/*`)                | GET       | The admin page.                                                                                                         |
+| `/api/outreach/leads`                    | GET       | List leads (newest update first).                                                                                       |
+| `/api/outreach/leads`                    | POST      | Create a lead → `201`.                                                                                                  |
+| `/api/outreach/leads/{id}`               | PUT       | Update a lead.                                                                                                          |
+| `/api/outreach/leads/{id}`               | DELETE    | Delete a lead and its outreach log → `204`.                                                                             |
+| `/api/outreach/leads/{id}/activities`    | GET       | List a lead's outreach log (newest first).                                                                              |
+| `/api/outreach/leads/{id}/activities`    | POST      | Add an outreach entry → `201` with the entry and the updated lead.                                                      |
+| `/api/outreach/import`                   | POST      | Import one batch of up to 50 rows (and at most 24 KiB of JSON).                                                         |
+| `/api/outreach/leads/{id}/email/preview` | POST      | Build the exact email (from, to, reply-to, subject, full text) without sending.                                         |
+| `/api/outreach/leads/{id}/email`         | POST      | Send that email to the lead and log it → `201` with the log entry and the updated lead.                                 |
+| `/api/outreach/waitlist`                 | GET       | List waitlist sign-ups (newest first).                                                                                  |
+| `/api/outreach/waitlist/{id}`            | PATCH     | Update an entry's status, outcome or notes.                                                                             |
+| `/api/outreach/waitlist/{id}`            | DELETE    | Delete an entry → `200` `{ ok: true }`. A copied lead is kept.                                                          |
+| `/api/outreach/waitlist/{id}/promote`    | POST      | Copy an entry to the outreach leads → `201` with `created: true`, or `200` with the existing lead and `created: false`. |
+| `/api/outreach/analytics/report`         | GET       | Page-view totals (admin role); optional `site` (`all`, `main`, `blog`), `from`, `to` (`YYYY-MM-DD`).                    |
+| `/api/unsubscribe?t=<token>`             | GET, POST | Public unsubscribe page (no sign-in). GET asks to confirm; POST marks the lead do not contact.                          |
 
 The Functions routes live under `outreach/...` because the Functions host reserves the `admin` prefix.
 The shared request and response shapes are in [`api/src/shared/outreach.ts`](../api/src/shared/outreach.ts). The API parses request bodies through valibot
@@ -107,10 +112,10 @@ The waitlist has its own `waitlist` table in the same Storage account, also crea
 creates them on first use. Proposal emails add one Azure resource and some app settings; see
 [Proposal emails](#proposal-emails).
 
-| Table | PartitionKey | RowKey | Holds |
-|-------|--------------|--------|-------|
-| `outreachleads` | `lead` | lead id (UUID) | One entity per lead. |
-| `outreachactivities` | lead id | `<YYYY-MM-DD>_<UUID>` | One entity per outreach log entry. |
+| Table                | PartitionKey | RowKey                | Holds                              |
+| -------------------- | ------------ | --------------------- | ---------------------------------- |
+| `outreachleads`      | `lead`       | lead id (UUID)        | One entity per lead.               |
+| `outreachactivities` | lead id      | `<YYYY-MM-DD>_<UUID>` | One entity per outreach log entry. |
 
 An import batch (up to 50 leads) is one Table Storage transaction. Deleting a lead removes its log entries in
 transactions of up to 100 and the lead row last, so a delete that fails partway can be run again. Writes that
@@ -121,19 +126,19 @@ and then updating the lead, unsubscribing (lead status, then note), and copying 
 
 The first row must be a header row. Header names are matched case-insensitively; any of these names work:
 
-| Field | Accepted headers |
-|-------|------------------|
-| organization (required) | `organization`, `organisation`, `org`, `ministry`, `company`, `name` |
-| type | `type`, `lead type`, `category` |
-| contactName | `contact`, `contact name`, `contactname`, `contact person` |
-| email | `email`, `e-mail`, `email address` |
-| website | `website`, `url`, `site`, `web` |
-| country | `country`, `location` |
-| status | `status`, `stage` |
-| notes | `notes`, `note`, `comments` |
-| lastContactedAt | `last contacted`, `last contact`, `last contacted at`, `lastcontactedat` |
-| nextFollowUpAt | `next follow-up`, `next follow up`, `follow up`, `follow-up`, `next follow-up at`, `nextfollowupat` |
-| source | `source`, `lead source` |
+| Field                   | Accepted headers                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| organization (required) | `organization`, `organisation`, `org`, `ministry`, `company`, `name`                                |
+| type                    | `type`, `lead type`, `category`                                                                     |
+| contactName             | `contact`, `contact name`, `contactname`, `contact person`                                          |
+| email                   | `email`, `e-mail`, `email address`                                                                  |
+| website                 | `website`, `url`, `site`, `web`                                                                     |
+| country                 | `country`, `location`                                                                               |
+| status                  | `status`, `stage`                                                                                   |
+| notes                   | `notes`, `note`, `comments`                                                                         |
+| lastContactedAt         | `last contacted`, `last contact`, `last contacted at`, `lastcontactedat`                            |
+| nextFollowUpAt          | `next follow-up`, `next follow up`, `follow up`, `follow-up`, `next follow-up at`, `nextfollowupat` |
+| source                  | `source`, `lead source`                                                                             |
 
 - Type and status accept their key or label in any case (for example `Do not contact`); a blank type uses
   the default type picked on the page, a blank status becomes `new`.
@@ -179,14 +184,14 @@ will not email the lead. Invalid tokens show the same done page and change nothi
 **Settings.** The API reads these Static Web App app settings. While any of the first five is missing,
 Preview and Send answer "not set up" and nothing is sent.
 
-| Setting | Set by | Holds |
-|---------|--------|-------|
-| `OUTREACH_MAIL_FROM` | Infrastructure workflow, from the `OUTREACH_SENDER_USERNAME` secret | The sender address on the email domain. |
-| `OUTREACH_SENDER_NAME` | Infrastructure workflow, from the `OUTREACH_SENDER_DISPLAY_NAME` secret | The sender's display name and footer name. |
-| `OUTREACH_REPLY_TO` | Infrastructure workflow, from the `OUTREACH_REPLY_TO` secret | Where replies go. |
-| `OUTREACH_POSTAL_ADDRESS` | Infrastructure workflow, from the `OUTREACH_POSTAL_ADDRESS` secret | The postal address in the footer. |
-| `UNSUBSCRIBE_SECRET` | Infrastructure workflow, generated once (never overwritten) | Signs unsubscribe links. Rotating it breaks links already sent. |
-| `SITE_ORIGIN` | optional | Origin for unsubscribe links (default `https://kingdavidconsulting.com`). |
+| Setting                   | Set by                                                                  | Holds                                                                     |
+| ------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `OUTREACH_MAIL_FROM`      | Infrastructure workflow, from the `OUTREACH_SENDER_USERNAME` secret     | The sender address on the email domain.                                   |
+| `OUTREACH_SENDER_NAME`    | Infrastructure workflow, from the `OUTREACH_SENDER_DISPLAY_NAME` secret | The sender's display name and footer name.                                |
+| `OUTREACH_REPLY_TO`       | Infrastructure workflow, from the `OUTREACH_REPLY_TO` secret            | Where replies go.                                                         |
+| `OUTREACH_POSTAL_ADDRESS` | Infrastructure workflow, from the `OUTREACH_POSTAL_ADDRESS` secret      | The postal address in the footer.                                         |
+| `UNSUBSCRIBE_SECRET`      | Infrastructure workflow, generated once (never overwritten)             | Signs unsubscribe links. Rotating it breaks links already sent.           |
+| `SITE_ORIGIN`             | optional                                                                | Origin for unsubscribe links (default `https://kingdavidconsulting.com`). |
 
 The sender, reply-to and postal details live only in production environment secrets, never in this public
 repository, and the workflow masks them in its logs.
@@ -203,9 +208,16 @@ connector is an MCP server that runs on its own small Function App; Claude signs
 - **What Claude can do:** `find_leads` (search by organization, contact, email, website, country or notes,
   with an optional status), `get_lead` (one lead with its latest activity), `add_leads` (up to 50 per call,
   `source` defaults to `Claude`, duplicates skipped exactly as in the CSV import) and `add_note` (a note in
-  the lead's activity log; it does not count as contact). **No tool sends email, edits a lead's details or
+  the lead's activity log; it does not count as contact). **No lead tool sends email, edits a lead's details or
   deletes anything.** Proposal emails are still sent only from the admin, after a preview. An `add_leads`
   batch is saved all or nothing; if it cannot be saved, the tool returns an error and no lead is added.
+- **Blog tools:** the same connector, with the same sign-in and `leads` scope, edits the blog through pull
+  requests: `list_posts`, `get_post`, `draft_post`, `add_post_image` and `publish_post` (merges the post's pull
+  request once every check has succeeded, then removes its branch). They work through a GitHub App and need the
+  Function App settings `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`,
+  `GITHUB_REPO_OWNER` and `GITHUB_REPO_NAME`; while any is empty, they answer that blog publishing is not set
+  up. See [`connector/README.md`](../connector/README.md) for the tools and settings, and
+  [blog-self-hosting.md](blog-self-hosting.md) for the owner setup.
 - **Where it runs:** the Function App `func-mcp-<suffix>` (Flex Consumption, Linux, Node 22) from
   [`infra/mcp-connector.bicep`](../infra/mcp-connector.bicep). The Deploy workflow creates it on the first
   deploy after this change and updates it on every deploy after that (see `deploy.yml`). Its URL, ending in
@@ -279,6 +291,7 @@ admin routes require a role, so public pages never produce a `401`.
 
    Open the generated invitation link in your browser and sign in with that Microsoft account to accept it.
    The role is assigned to that account on that domain.
+
 3. **Check the page.** Open `https://kingdavidconsulting.com/admin`. You should be sent to Microsoft sign-in
    and then back to the admin page, with your account shown in the header. A different account (or a
    private window signed in with another account) should get the `403` page.

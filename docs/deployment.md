@@ -15,6 +15,7 @@ This document covers the deployment configuration for the site and its contact A
 ### Azure Resources (Auto-provisioned)
 
 - Azure Static Web App, plus the contact-form resources. `infra/main.bicep` (`targetScope = 'resourceGroup'`) references the existing Static Web App (an `existing` resource, never redeployed, so it must already exist) and provisions an Azure Communication Services Email service with the custom domain `kingdavidconsulting.com` (domain management `CustomerManaged`), a Communication Service, and a Storage account (StorageV2, `Standard_LRS`, TLS 1.2) used for the rate-limit table (`ratelimits`) and the challenge nonce table (`challengenonces`). `azure.yaml` still defines a single `web` service, so `azd deploy` ships only the frontend, not the API (the Deploy workflow does).
+- A second, Free-tier Static Web App for the tech blog (`swa-blog-<environment_name>`), also provisioned by `infra/main.bicep`. The Deploy workflow uploads `blog/dist` to it; the custom domain is bound by hand (see the [blog self-hosting runbook](blog-self-hosting.md)).
 - The Standard SKU is kept (owner decision).
 
 The contact form needs an Entra app registration for GitHub OIDC (used by the Infrastructure workflow) and six Static Web App application settings (see [Contact API app settings](#contact-api-app-settings)). The step-by-step owner setup is in [Infrastructure workflow](#infrastructure-workflow) and [Contact form setup](contact-setup.md).
@@ -87,7 +88,7 @@ az staticwebapp hostname set -n swa-kdcllc-prod -g rg-kdcllc-prod --hostname www
 
 ### Site and API (primary path)
 
-Merge to `master`. The [Deploy workflow](#github-deployment) lints, tests and builds `app/` and `api/` and ships both the site and the API to the Static Web App. This is the only path that ships the API.
+Merge to `master`. The [Deploy workflow](#github-deployment) lints, tests and builds `app/`, `api/` and `blog/`, ships both the site and the API to the Static Web App, and ships the blog to its own Static Web App. This is the only path that ships the API.
 
 ### Infrastructure changes
 
@@ -131,12 +132,13 @@ After successful provisioning, the Bicep template outputs:
 - `AZURE_STATIC_WEB_APP_NAME` - Name of the Static Web App
 - `AZURE_STATIC_WEB_APP_URL` - URL of your website
 - `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN` - the deployment token (secure output)
+- `AZURE_BLOG_STATIC_WEB_APP_NAME` - Name of the blog Static Web App
 - `communicationServiceName` - Name of the Communication Service
 - `storageAccountName` - Name of the Storage account
 - `mailFrom` - Sender address (`DoNotReply@<emailDomainName>`)
 - `emailDomainVerificationRecords` - DNS records needed to verify the email domain
 
-Template parameters: `emailDomainName` (default `kingdavidconsulting.com`), `dataLocation` (default `United States`), and `linkEmailDomain` (default `false` in the template; `infra/main.parameters.json` sets it from `AZURE_LINK_EMAIL_DOMAIN`, default `true`, for azd).
+Template parameters: `blogLocation` (region of the blog Static Web App, default `eastus2`), `emailDomainName` (default `kingdavidconsulting.com`), `dataLocation` (default `United States`), and `linkEmailDomain` (default `false` in the template; `infra/main.parameters.json` sets it from `AZURE_LINK_EMAIL_DOMAIN`, default `true`, for azd).
 
 ## Infrastructure workflow
 
@@ -168,17 +170,18 @@ Until the domain is verified and linked, the form returns `server` and shows "Yo
 Three workflows live in `.github/workflows/`:
 
 - `CI` (`ci.yml`) runs on `pull_request` to `master`/`main` and on `workflow_dispatch`. It has `contents: read` permissions and uses no secrets.
-  - Job `build` first runs the step "Reject tracked PDFs outside app/public" at the repository root, which fails if any tracked PDF exists outside `app/public/` or if `git ls-files` fails. It then runs the step "Check design layout" (layer placement, directory naming and test location per `design/layout.txt`; see [the architecture ADR](../design/adr/0001-architecture.md)), and then the shared local composite action `.github/actions/verify/action.yml` (also used by Deploy), which sets up Node from `.nvmrc` (22, with `check-latest: true`) and runs, in `app/`: `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`; then, in `api/`: `npm ci`, lint, `format:check`, `arch`, `deadcode`, typecheck, `test:coverage` and build, and checks that `api/dist/mcp/main.js` was built; then, in `app/`, `npm run build` (typecheck and build) and `npm run verify:dist`. Last, it compiles `infra/main.bicep` and `infra/mcp-connector.bicep` with `az bicep build` (no Azure sign-in).
+  - Job `build` first runs the step "Reject tracked PDFs outside app/public" at the repository root, which fails if any tracked PDF exists outside `app/public/` or if `git ls-files` fails. It then runs the step "Check design layout" (layer placement, directory naming and test location per `design/layout.txt`; see [the architecture ADR](../design/adr/0001-architecture.md)), and then the shared local composite action `.github/actions/verify/action.yml` (also used by Deploy), which sets up Node from `.nvmrc` (22, with `check-latest: true`) and runs, in `app/`: `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage`; then, in `api/`: `npm ci`, lint, `format:check`, `arch`, `deadcode`, typecheck, `test:coverage` and build, and checks that `api/dist/mcp/main.js` was built; then, in `app/`, `npm run build` (typecheck and build) and `npm run verify:dist`; then, in `blog/`, lint, `format:check`, typecheck, `test:coverage`, build and `verify:dist` (the blog's `npm ci` runs earlier, before the `api/` checks, because the `api/` dead-code check covers the whole repository). Last, it compiles `infra/main.bicep` and `infra/mcp-connector.bicep` with `az bicep build` (no Azure sign-in).
   - Job `dependency-review` runs on pull requests only, with `contents: read`, and uses `actions/dependency-review-action` with `fail-on-severity: high`.
   - Job `secret-scan`: gitleaks v8.30.1 (container image, pinned by sha256 digest) with `.gitleaks.toml`, `--redact --no-banner`. On a pull request it scans the PR commit range; on a manual run it scans the full history.
   - `build`, `secret-scan` and `dependency-review` are the status checks branch protection requires on `master`.
 - `Deploy` (`deploy.yml`) runs on push to `master`/`main` and on `workflow_dispatch`. It is not triggered by pull requests.
   - Concurrency group `deploy-production`; environment `production` (url `https://kingdavidconsulting.com`).
-  - It runs the same `Verify` composite action as CI (lint, format, architecture, dead-code, coverage-enforced tests, typecheck and builds for `app/` and `api/`, plus `verify:dist`), prunes API dev dependencies (`npm prune --omit=dev`), packages the connector (below), and checks that `app/dist/staticwebapp.config.json` exists.
+  - It runs the same `Verify` composite action as CI (lint, format, architecture, dead-code, coverage-enforced tests, typecheck and builds for `app/`, `api/` and `blog/`, plus `verify:dist`), fetches the GeoIP country data (`node api/scripts/update-geoip.mjs`, which writes `api/data/geoip-country.bin.gz` so it ships with the API; it continues on error with a 5-minute timeout, and a failure only leaves visitor countries blank), prunes API dev dependencies (`npm prune --omit=dev`), packages the connector (below), and checks that `app/dist/staticwebapp.config.json` exists.
   - It packages the Claude lead connector (the built `api/dist` and production `node_modules`, plus `connector/host.json` and `connector/package.json`) into a zip outside `api/`.
   - It fails if the deployment token secret is empty, then deploys with `Azure/static-web-apps-deploy` (pinned to the v1 commit SHA; action `upload`, `app_location: app/dist`, `api_location: api`, `skip_app_build`, `skip_api_build`).
   - Right after the site upload, the `Notify IndexNow` step runs `node app/scripts/indexnow.mjs`, which submits the URLs in `app/dist/sitemap.xml` to IndexNow using the public key in `app/public/indexnow-key.txt` (served at `/indexnow-key.txt`), after polling the live `/sitemap.xml` up to 12 times, 10 s apart, until it matches `app/dist/sitemap.xml`, and then checking that the key file is live; it warns and skips otherwise. It uses no secrets, continues on error and has a 5-minute timeout, and the script exits 0 with a `::warning::` on any failure, so it never fails the deploy.
-  - Before the site upload, it signs in to Azure by OIDC (`id-token: write`, production secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`), deploys `infra/mcp-connector.bicep` to the Static Web App's resource group (repository variable `AZURE_RESOURCE_GROUP` overrides the lookup; `MCP_LOCATION` overrides the region, which defaults to the storage account's), and sets the site setting `MCP_RESOURCE_URL`, so the site's API starts with it (Static Web Apps managed functions pick up settings when the site is deployed). After the upload it zip-deploys the connector and checks that `/api/oauth/authorize` no longer answers 503. These connector steps continue on error so the site always ships, and a final step marks the run failed if they did. This creates the connector's Function App on the first run. See [Claude connector](outreach-admin.md#claude-connector-add-leads-from-claude).
+  - Before the site upload, it signs in to Azure by OIDC (`id-token: write`, production secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`), deploys `infra/mcp-connector.bicep` (passing the connector's blog-publishing GitHub App settings from the repository variables `BLOG_GITHUB_APP_ID` and `BLOG_GITHUB_APP_INSTALLATION_ID` and the secret `BLOG_GITHUB_APP_PRIVATE_KEY`; see the [connector README](../connector/README.md#blog-tools)) to the Static Web App's resource group (repository variable `AZURE_RESOURCE_GROUP` overrides the lookup; `MCP_LOCATION` overrides the region, which defaults to the storage account's), and sets the site setting `MCP_RESOURCE_URL`, so the site's API starts with it (Static Web Apps managed functions pick up settings when the site is deployed). After the upload it zip-deploys the connector and checks that `/api/oauth/authorize` no longer answers 503. These connector steps continue on error so the site always ships, and a final step marks the run failed if they did. This creates the connector's Function App on the first run. See [Claude connector](outreach-admin.md#claude-connector-add-leads-from-claude).
+  - After the site upload and IndexNow, it checks that `blog/dist/staticwebapp.config.json` exists, reads the blog app's deployment token through the same OIDC sign-in (the `BLOG_SWA_NAME` repository variable, else the first `swa-blog-*` app in the resource group) and uploads `blog/dist`. This needs the connector infrastructure step to have succeeded. If the blog app does not exist yet, it warns and skips the upload; a failed token read or upload marks the run failed at the end. See the [blog self-hosting runbook](blog-self-hosting.md).
 - Secret: `AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN`. There is no fallback to the legacy secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
 - `Infrastructure` (`infra.yml`) is described in [Infrastructure workflow](#infrastructure-workflow).
 - All workflow actions are pinned to full commit SHAs with a version comment (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `actions/dependency-review-action` v5.0.1, `Azure/static-web-apps-deploy` v1, `azure/login` v3.1.1; the local `./.github/actions/verify` composite is referenced by path), and every checkout sets `persist-credentials: false`.
@@ -220,5 +223,6 @@ This removes the Static Web App and the other resources `azd` provisioned for th
 ## Additional Resources
 
 - [Contact form setup](contact-setup.md)
+- [Blog self-hosting runbook](blog-self-hosting.md)
 - [Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/)
 - [Azure Developer CLI (azd)](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/)

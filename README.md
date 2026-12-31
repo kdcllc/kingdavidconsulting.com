@@ -9,9 +9,10 @@ This app is a Progressive Web App (PWA) that is installable via `vite-plugin-pwa
 - **Frontend**: React 19 + TypeScript + Vite
 - **Contact**: contact form on `/contact` posting to `POST /api/contact` (after fetching a quick-check question from `GET /api/challenge`), a TypeScript Azure Functions API in `api/` (Static Web Apps managed Functions) that sends mail through Azure Communication Services Email; the site publishes no email address, so the form is the only contact channel. The form also sends first-touch attribution when there is any (`utm_*` values, external referrer, landing path), and the email shows it
 - **Pages**: 19 routes: home, services, pricing, work, about, contact, six service pages (Azure migration and modernization, Microsoft Copilot consulting, AI agent development on Azure, .NET modernization, ministries, Azure cost optimization) and `/ai-strategy-roadmap`, a free self-assessment (five readiness stages, five value drivers, self-check, FAQ), `/agent-kit` (Agent Kit offers and waitlist, see [docs/waitlist.md](docs/waitlist.md)), `/forward-deployed-engineer`, `/fde-vs-staff-augmentation`, `/sample-deliverables`, `/for-microsoft-partners` and `/privacy`. The old `/case-studies`, `/projects` and `/clients` URLs 301 to `/work`
-- **Analytics**: Microsoft Clarity
+- **Analytics**: Microsoft Clarity, plus our own cookieless page-view counts for the site and the blog, shown in the admin's Analytics tab
+- **Blog**: `https://tech.kingdavidconsulting.com`, a static generator in `blog/` with its own Static Web App (see [docs/blog-self-hosting.md](docs/blog-self-hosting.md))
 - **Hosting**: Azure Static Web Apps
-- **Infrastructure**: Bicep + Azure Developer CLI (Static Web App, Azure Communication Services Email, Storage)
+- **Infrastructure**: Bicep + Azure Developer CLI (Static Web App, a second Free Static Web App for the blog, Azure Communication Services Email, Storage)
 - **CI/CD**: GitHub Actions
 - **Styling**: CSS3 with custom properties
 - **PWA**: Installable app manifest; asset precaching via Workbox (not the share images; no offline page browsing)
@@ -53,14 +54,19 @@ kingdavidconsulting.com/
 │   ├── vite.config.ts
 │   ├── playwright.config.ts
 │   └── package.json
-├── api/                        # Azure Functions (TypeScript, v4): /api/contact, /api/challenge, /api/waitlist and the private /api/outreach/*
-│   ├── src/                    # index.ts, lib/ (lib/outreach/ admin API, lib/waitlist/, lib/oauth/ connector sign-in), mcp/ (Claude lead connector), shared/ (includes waitlist.ts)
+├── api/                        # Azure Functions (TypeScript, v4): /api/contact, /api/challenge, /api/waitlist, /api/hit and the private /api/outreach/*
+│   ├── scripts/                # update-geoip.mjs (builds the gitignored data/geoip-country.bin.gz at deploy)
+│   ├── src/                    # index.ts, lib/ (lib/outreach/ admin API, lib/waitlist/, lib/oauth/ connector sign-in, lib/analytics/ page views, lib/github/ GitHub App access), mcp/ (Claude lead connector and blog tools), shared/ (includes waitlist.ts, analytics.ts)
 │   ├── local.settings.example.json
+│   └── package.json
+├── blog/                       # Tech blog static generator (see blog/README.md)
+│   ├── content/                # posts/, pages/ and images/
+│   ├── src/, scripts/          # Generator, page-view beacon, build and verify scripts
 │   └── package.json
 ├── infra/                      # Bicep infrastructure
 │   ├── main.bicep             # Resource group-scoped deployment
 │   ├── main.json              # Compiled ARM template of main.bicep (generated; do not hand-edit)
-│   ├── mcp-connector.bicep    # Claude lead connector Function App (deployed by the Deploy workflow)
+│   ├── mcp-connector.bicep    # Claude lead connector Function App, which also publishes blog posts (deployed by the Deploy workflow)
 │   └── abbreviations.json     # Resource naming conventions
 ├── connector/                  # host.json and package.json for the lead connector's Function App package
 ├── docs/                       # Project documentation
@@ -71,6 +77,7 @@ kingdavidconsulting.com/
 │   ├── waitlist.md
 │   ├── outreach-admin.md
 │   ├── blog-and-attribution.md
+│   ├── blog-self-hosting.md
 │   └── image-prompts.md
 ├── .github/
 │   ├── CODEOWNERS
@@ -84,9 +91,9 @@ kingdavidconsulting.com/
 ├── SECURITY.md
 ├── .gitleaks.toml
 ├── .nvmrc                      # Node version for CI
-├── knip.json                   # Dead-code config (workspaces ., app, api)
+├── knip.json                   # Dead-code config (workspaces ., app, api, blog)
 ├── package.json                # Root, `deadcode` script only
-├── .prettierrc.json, .prettierignore   # Prettier config (app/ and api/)
+├── .prettierrc.json, .prettierignore   # Prettier config (app/, api/ and blog/)
 ├── .git-blame-ignore-revs      # Prettier reformat commit, skipped by git blame
 ├── azure.yaml                  # Azure Developer CLI config
 ├── staticwebapp.config.json
@@ -100,6 +107,7 @@ kingdavidconsulting.com/
 - [docs/contact-setup.md](./docs/contact-setup.md) - owner one-time setup for the contact form (OIDC, secrets, Infrastructure workflow, DNS, domain verification)
 - [docs/waitlist.md](./docs/waitlist.md) - Agent Kit waitlist: scoring, sign-up API, emails, admin review, app settings
 - [docs/blog-and-attribution.md](./docs/blog-and-attribution.md) - blog cross-links and UTM attribution
+- [docs/blog-self-hosting.md](./docs/blog-self-hosting.md) - owner runbook for the self-hosted blog: infrastructure, GitHub App, domain cutover, writing posts, rollback
 - [docs/README.md](./docs/README.md) - index of the docs folder
 
 ## 🚀 Basic Contribution
@@ -132,9 +140,10 @@ Contributions go through a branch and a pull request to `master`. The site deplo
 ```bash
 npm --prefix app install   # or: cd app && npm install
 npm --prefix api install   # or: cd api && npm install (contact API)
+npm --prefix blog install  # or: cd blog && npm install (blog)
 ```
 
-**Note:** `app/` and `api/` each have their own `package.json` and are installed separately. The root `package.json` only holds a `deadcode` script.
+**Note:** `app/`, `api/` and `blog/` each have their own `package.json` and are installed separately. The root `package.json` only holds a `deadcode` script.
 
 ### 2. Start Development Server
 
@@ -208,7 +217,7 @@ cd app && npm run build
    npm --prefix app run e2e        # Playwright, local only; builds the site first
    ```
 
-   `api/` has the same `format:check`, `arch` and `deadcode` scripts; its `deadcode` checks both `app/` and `api/`, and the root `npm run deadcode` runs it. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
+   `api/` has the same `format:check`, `arch` and `deadcode` scripts; its `deadcode` checks the whole repository (`app/`, `api/` and `blog/`, so install all three first), and the root `npm run deadcode` runs it. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. For `blog/` it runs `npm ci`, lint, `format:check`, `typecheck`, `test:coverage`, `build` and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
 
 3. **Start the dev server** and verify locally
 
@@ -239,7 +248,7 @@ Production is the Static Web App `swa-kdcllc-prod` in resource group `rg-kdcllc-
 
 The primary path is GitHub Actions, not `azd`:
 
-- **Site and API**: merge to `master`. The `Deploy` workflow builds and ships both the site and the API (see [Method 2](#method-2-github-actions-automatic)).
+- **Site and API**: merge to `master`. The `Deploy` workflow builds and ships the site and the API, and the blog to its own Static Web App (see [Method 2](#method-2-github-actions-automatic)).
 - **Infrastructure**: run the `Infrastructure` workflow (see [Contact form](#-contact-form)), or `azd provision`.
 
 `azd provision` and `azd up` read `infra/main.parameters.json`, which maps `environmentName` to `${AZURE_ENV_NAME}`, `location` to `${AZURE_LOCATION}` and `linkEmailDomain` to `${AZURE_LINK_EMAIL_DOMAIN=true}`, so a verified email domain stays linked by default. On a brand-new environment the domain is not verified yet: run `azd env set AZURE_LINK_EMAIL_DOMAIN false` before the first provision, then set it back to `true` after the domain is verified.
@@ -293,7 +302,7 @@ azd deploy
    az group create --name rg-kingdavidconsulting --location eastus2
    ```
 
-2. **Deploy Bicep Template** (this also provisions ACS Email, the Communication Service and a Storage account; the template's `linkEmailDomain` defaults to `false`, so a manual deploy without `linkEmailDomain=true` unlinks a verified domain. Prefer the `Infrastructure` workflow, see [Contact form](#-contact-form))
+2. **Deploy Bicep Template** (this also provisions ACS Email, the Communication Service, a Storage account and the blog's Free Static Web App; the template's `linkEmailDomain` defaults to `false`, so a manual deploy without `linkEmailDomain=true` unlinks a verified domain. Prefer the `Infrastructure` workflow, see [Contact form](#-contact-form))
 
    ```bash
    az deployment group create \
@@ -411,11 +420,17 @@ To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## 📈 Monitoring & Analytics
 
-Site analytics use Microsoft Clarity, which is not started on the private `/admin` page. It is tagged with `utm_source` and `utm_campaign` when the visit has them. No Application Insights or Log Analytics resources are provisioned.
+Site analytics use Microsoft Clarity, which is not started on the private `/admin` page. It is tagged with `utm_source` and `utm_campaign` when the visit has them.
+
+The site and the blog also count page views without cookies: a beacon posts to `POST /api/hit`, and the API stores the hits and daily totals in Azure Table Storage. The IP address is not stored, the visitor code changes daily, and individual hit records are deleted after 90 days. The main site skips `/admin`, automated browsers and unknown paths. Signed-in admins see the totals in the Analytics tab of `/admin`. Countries come from DB-IP Lite (CC BY 4.0), fetched at deploy.
+
+No Application Insights or Log Analytics resources are provisioned.
 
 ## 💰 Cost Estimate
 
 - **Static Web App**: Standard SKU (kept by owner decision); the contact API runs as a managed function
+- **Blog Static Web App**: Free SKU
+- **Page views**: stored in Azure Table Storage
 
 ## 🐛 Troubleshooting
 
