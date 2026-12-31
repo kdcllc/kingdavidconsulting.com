@@ -1,7 +1,15 @@
 // Azure Functions v4 entry: wires real clients to the SDK-free handlers.
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { EmailClient } from '@azure/communication-email';
 import { TableClient } from '@azure/data-tables';
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
+import { createGeoLookup } from './lib/analytics/geoip.js';
+import { handleHit, type HitDeps } from './lib/analytics/hit.js';
+import { handleReport } from './lib/analytics/report.js';
+import { runRetention } from './lib/analytics/retention.js';
+import { createSaltProvider } from './lib/analytics/salt.js';
+import { createAnalyticsStore, type AnalyticsStore } from './lib/analytics/store.js';
 import { fail, handleChallenge, handleContact, type ContactDeps } from './lib/handlers.js';
 import { json, parseBody, redirect, toReq, toResponse, wantsJson } from './lib/http.js';
 import { createMailer, type EmailClientLike } from './lib/mailer.js';
@@ -27,6 +35,7 @@ import { ensureTable } from './lib/tables.js';
 import { handleWaitlistEntry, handleWaitlistList, handleWaitlistPromote, type WaitlistAdminHandler } from './lib/waitlist/admin.js';
 import { handleWaitlist, type WaitlistDeps } from './lib/waitlist/signup.js';
 import { createWaitlistStore, WAITLIST_TABLE, type WaitlistStore } from './lib/waitlist/store.js';
+import { DAILY_TABLE, dayKey, HITS_TABLE, REPORT_PATH, SALTS_TABLE } from './shared/analytics.js';
 import { STATUS } from './shared/contract.js';
 import { OUTREACH_FUNCTION_ROUTES } from './shared/outreach.js';
 import { WAITLIST_ENTRY_METHODS, WAITLIST_FUNCTION_ROUTES } from './shared/waitlist.js';
@@ -420,3 +429,115 @@ app.http('oauth-authorize', {
   handler: oauthFunction(handleAuthorize),
 });
 app.http('oauth-token', { methods: ['POST'], authLevel: 'anonymous', route: OAUTH_ROUTES.token, handler: oauthFunction(handleToken) });
+
+// --- Page-view analytics (/api/hit anonymous; report under /api/outreach/*) --------
+// Uses STORAGE_CONNECTION_STRING only. The promises are cached, as for the outreach store above.
+let analyticsStore: Promise<AnalyticsStore> | undefined;
+async function getAnalyticsStore(cs: string, log: Log): Promise<AnalyticsStore> {
+  const open = async (): Promise<AnalyticsStore> => {
+    const hits = await openTable(cs, HITS_TABLE, log);
+    const daily = await openTable(cs, DAILY_TABLE, log);
+    return createAnalyticsStore({ hits, daily });
+  };
+  analyticsStore ??= open().catch((err: unknown) => {
+    analyticsStore = undefined;
+    throw err;
+  });
+  return analyticsStore;
+}
+
+// The country database is added at deploy time; without it countries are blank.
+function loadGeo(log: Log): (ip: string) => string {
+  let data: Buffer | null = null;
+  try {
+    data = readFileSync(new URL('../data/geoip-country.bin.gz', import.meta.url));
+  } catch (err) {
+    log('geoip database not loaded', (err as { code?: string }).code);
+  }
+  return createGeoLookup(data, (message) => log(message));
+}
+
+type HitBase = Pick<HitDeps, 'store' | 'salt' | 'geo'> & { limits: TableLike };
+
+let hitBase: Promise<HitBase> | undefined;
+async function getHitBase(cs: string, log: Log): Promise<HitBase> {
+  const open = async (): Promise<HitBase> => {
+    const store = await getAnalyticsStore(cs, log);
+    const salts = await openTable(cs, SALTS_TABLE, log);
+    const limits = await openTable(cs, 'ratelimits', log);
+    const salt = createSaltProvider(
+      salts,
+      () => Date.now(),
+      () => randomBytes(32).toString('hex'),
+      log,
+    );
+    return { store, salt, limits, geo: loadGeo(log) };
+  };
+  hitBase ??= open().catch((err: unknown) => {
+    hitBase = undefined;
+    throw err;
+  });
+  return hitBase;
+}
+
+let hitStorageWarned = false;
+async function hitHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+  const log: Log = (...a) => context.log(...a);
+  const ignored = { status: 204, headers: { 'Cache-Control': 'no-store' } };
+  const cs = process.env.STORAGE_CONNECTION_STRING;
+  if (!cs) {
+    if (!hitStorageWarned) log('missing app setting(s): STORAGE_CONNECTION_STRING');
+    hitStorageWarned = true;
+    return ignored;
+  }
+  try {
+    const req = { ...(await toReq(request)), method: request.method };
+    const { store, salt, geo, limits } = await getHitBase(cs, log);
+    const now = () => Date.now();
+    return toResponse(
+      await handleHit(req, {
+        store,
+        salt,
+        geo,
+        limiter: createRateLimiter({ table: limits, now, limit: 600, windowMs: 3600000, log }),
+        now,
+        log,
+        retention: async () => {
+          await runRetention(store, dayKey(now()), undefined, log);
+        },
+      }),
+    );
+  } catch (err) {
+    const e = err as { statusCode?: number; code?: string; name?: string };
+    log('hit failed', e?.statusCode ?? e?.code ?? e?.name);
+    return ignored;
+  }
+}
+
+async function reportHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+  const log: Log = (...a) => context.log(...a);
+  const headers = Object.fromEntries(request.headers);
+  return toResponse(
+    await handleReport(
+      { method: request.method, headers, query: new URLSearchParams([...request.query]) },
+      {
+        getStore: async () => {
+          const cs = process.env.STORAGE_CONNECTION_STRING;
+          if (cs) return getAnalyticsStore(cs, log);
+          log('missing app setting(s): STORAGE_CONNECTION_STRING');
+          return null;
+        },
+        now: () => Date.now(),
+        log,
+      },
+    ),
+  );
+}
+
+app.http('hit', { methods: ['POST'], authLevel: 'anonymous', route: 'hit', handler: hitHandler });
+app.http('analytics-report', {
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  route: REPORT_PATH.replace('/api/', ''),
+  handler: reportHandler,
+});

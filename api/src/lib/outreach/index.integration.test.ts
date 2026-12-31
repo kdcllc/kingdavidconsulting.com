@@ -36,6 +36,10 @@ async function load(): Promise<void> {
           if (!e) return Promise.reject(Object.assign(new Error('nf'), { statusCode: 404 }));
           return Promise.resolve({ ...e });
         },
+        createEntity(e: Record<string, unknown> & { partitionKey: string; rowKey: string }) {
+          rows.set(`${table}|${e.partitionKey}|${e.rowKey}`, { ...e });
+          return Promise.resolve();
+        },
         upsertEntity(e: Record<string, unknown> & { partitionKey: string; rowKey: string }) {
           rows.set(`${table}|${e.partitionKey}|${e.rowKey}`, { ...e });
           return Promise.resolve();
@@ -57,7 +61,8 @@ async function load(): Promise<void> {
         },
         async *listEntities({ queryOptions: { filter } }: { queryOptions: { filter: string } }) {
           await Promise.resolve();
-          const pk = /PartitionKey eq '([^']*)'/.exec(filter)![1];
+          const pk = /PartitionKey eq '([^']*)'/.exec(filter)?.[1];
+          if (pk === undefined) return; // range queries (retention) find nothing here
           for (const [k, e] of rows) if (k.startsWith(`${table}|${pk}|`)) yield { ...e };
         },
       }),
@@ -129,6 +134,8 @@ describe('outreach function wiring', () => {
       'oauth-register',
       'oauth-authorize',
       'oauth-token',
+      'hit',
+      'analytics-report',
     ]);
     const r = (n: string) => ({
       methods: registrations.get(n)!.methods,
@@ -156,6 +163,8 @@ describe('outreach function wiring', () => {
     expect(r('oauth-token')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'oauth/token' });
     expect(r('contact')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'contact' });
     expect(r('challenge')).toEqual({ methods: ['GET'], authLevel: 'anonymous', route: 'challenge' });
+    expect(r('hit')).toEqual({ methods: ['POST'], authLevel: 'anonymous', route: 'hit' });
+    expect(r('analytics-report')).toEqual({ methods: ['GET'], authLevel: 'anonymous', route: 'outreach/analytics/report' });
     for (const route of Object.values(OUTREACH_FUNCTION_ROUTES)) expect(route.startsWith('admin')).toBe(false);
   });
 
@@ -258,6 +267,22 @@ describe('proposal email wiring', () => {
     const consent = await call('oauth-authorize', authorize(ADMIN));
     expect(consent.status).toBe(200);
     expect(tablesCreated).toEqual(['mcpauth']);
+  });
+
+  it('creates the analytics tables lazily and reports a recorded hit', async () => {
+    expect(tablesCreated).toEqual([]);
+    const beacon = {
+      method: 'POST',
+      headers: new Headers({ origin: 'https://kingdavidconsulting.com', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0' }),
+      text: () => Promise.resolve('{"p":"/"}'),
+    };
+    expect((await call('hit', beacon)).status).toBe(204);
+    expect(tablesCreated).toEqual(['Hits', 'HitsDaily', 'HitSalts', 'ratelimits']);
+    const today = new Date().toISOString().slice(0, 10);
+    const query = new URLSearchParams({ site: 'main', from: today, to: today });
+    const res = await call('analytics-report', { ...request('GET'), query });
+    expect(res).toMatchObject({ status: 200, jsonBody: { site: 'main', from: today, to: today, totals: { views: 1, uniques: 1 } } });
+    expect(tablesCreated).toHaveLength(4);
   });
 
   it('never registers the MCP server itself on the site API', () => {
