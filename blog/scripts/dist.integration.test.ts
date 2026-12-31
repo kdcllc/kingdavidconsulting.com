@@ -33,7 +33,7 @@ beforeAll(async () => {
   files = new Map(
     await Promise.all(names.map(async (n) => [path.relative(dist, n).split(path.sep).join('/'), await readFile(n)] as const)),
   );
-  posts = [...files.keys()].filter((f) => /^(?!page\/)[^/]+\/index\.html$/.test(f));
+  posts = [...files.keys()].filter((f) => /^(?!(?:page|tag|tags|archive|search)\/)[^/]+\/index\.html$/.test(f));
 }, 180_000);
 
 afterAll(async () => {

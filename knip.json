@@ -11,7 +11,7 @@
       "ignoreBinaries": ["func"]
     },
     "blog": {
-      "entry": ["scripts/*.ts", "src/beacon.ts"],
+      "entry": ["scripts/*.ts", "src/beacon.ts", "src/search.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "*.ts", "*.js"],
       "ignore": ["content/**", "scripts/__fixtures__/**"],
       "ignoreDependencies": ["shiki"]

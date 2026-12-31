@@ -1,0 +1,22 @@
+// Browser-safe search contract shared by the build and the search page script: no dependencies.
+
+export const SEARCH_PATH = '/search';
+export const SEARCH_INDEX_PATH = '/search-index.json';
+export const SEARCH_SCRIPT_PATH = '/search.js';
+
+export const SEARCH_IDS = { form: 'search-form', input: 'search-q', status: 'search-status', results: 'search-results' } as const;
+export const SEARCH_PARAM = 'q';
+
+export interface SearchDoc {
+  /** Root-relative, such as `/why-i-built-agent-kit`. */
+  url: string;
+  title: string;
+  description: string;
+  /** Display labels. */
+  tags: string[];
+  headings: string[];
+  text: string;
+  /** `YYYY-MM-DD`. */
+  date: string;
+  cover?: { src: string; alt: string };
+}

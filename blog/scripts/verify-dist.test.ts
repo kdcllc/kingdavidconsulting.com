@@ -67,7 +67,7 @@ function scriptOfGzipSize(size: number): Buffer {
 
 describe('verifyDist on a fixture build', () => {
   it('passes', async () => {
-    expect(await verifyDist(built)).toEqual({ failures: [], pages: 4 });
+    expect(await verifyDist(built)).toEqual({ failures: [], pages: 9 });
   });
 
   it('1: requires exactly one h1', async () => {
@@ -139,10 +139,14 @@ describe('verifyDist on a fixture build', () => {
     const run = async (size: number) => {
       const dist = await copyDist();
       await writeFile(path.join(dist, 'b.js'), scriptOfGzipSize(size));
+      // The search page adds its own script; its budget has a separate test.
+      const search = path.join(dist, 'search/index.html');
+      await writeFile(search, (await readFile(search, 'utf8')).replace('<script src="/search.js" defer></script>', ''));
       return (await verifyDist(dist)).failures;
     };
     expect(await run(4096)).toEqual([]);
-    const pages = [post, about, 'second-post/index.html', 'index.html'].sort();
+    const others = ['archive', 'search', 'second-post', 'tag/azure', 'tag/dotnet', 'tags'].map((dir) => `${dir}/index.html`);
+    const pages = [post, about, 'index.html', ...others].sort();
     expect(await run(4097)).toEqual(pages.map((file) => fail(file, 'JavaScript is 4097 gzip bytes, at most 4096')));
   });
 
@@ -193,7 +197,104 @@ describe('verifyDist on a fixture build', () => {
   });
 
   it.each(['sitemap.xml', 'rss.xml', 'robots.txt'])('site: requires %s', async (file) => {
-    expect(await failuresWithout(file)).toEqual([fail(file, 'missing')]);
+    // Every page links to the feed, so removing it also breaks those links.
+    const failures = (await failuresWithout(file)).filter((failure) => !failure.includes('link "/rss.xml"'));
+    expect(failures).toEqual([fail(file, 'missing')]);
+  });
+
+  const loc = (route: string) => `<url><loc>${origin}${route}</loc></url></urlset>`;
+
+  it('noindex: a noindex page must not be in the sitemap', async () => {
+    expect(await failuresAfter('sitemap.xml', '</urlset>', loc('/search'))).toEqual([
+      fail('sitemap.xml', `lists ${origin}/search, which is noindex`),
+    ]);
+    expect(await failuresAfter(about, /<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex">')).toEqual([
+      fail('sitemap.xml', `lists ${origin}/page/about, which is noindex`),
+    ]);
+  });
+
+  it('sitemap: every loc has an HTML file', async () => {
+    expect(await failuresAfter('sitemap.xml', '</urlset>', loc('/nowhere'))).toEqual([
+      fail('sitemap.xml', `lists ${origin}/nowhere, which has no HTML file`),
+    ]);
+  });
+
+  it.each([
+    ['<title>', /<title>[^<]*<\/title>/, /<title>([^<]*)<\/title>/],
+    ['meta description', /<meta name="description" content="[^"]*">/, /<meta name="description" content="([^"]*)">/],
+  ])('unique: reports a duplicate %s once', async (label, element, value) => {
+    const other = await readFile(path.join(built, 'second-post/index.html'), 'utf8');
+    expect(await failuresAfter(about, element, element.exec(other)![0])).toEqual([
+      fail(about, `duplicate ${label} "${value.exec(other)![1]}", also on second-post/index.html`),
+    ]);
+  });
+
+  it.each([post, '404.html'])('links: rejects a broken root-relative link on %s', async (file) => {
+    expect(await failuresAfter(file, ...inBody('<a href="/gone?x=1#top">x</a>'))).toEqual([
+      fail(file, 'link "/gone?x=1#top" is not a file in dist'),
+    ]);
+  });
+
+  it('links: checks prev and next, and accepts files, folders, queries and fragments', async () => {
+    expect(await failuresAfter(post, ...inBody(`<link rel="next" href="${origin}/page/9">`))).toEqual([
+      fail(post, 'link "/page/9" is not a file in dist'),
+    ]);
+    const valid = ['/', '/rss.xml', '/first-post.md', '/search?q=azure', '/tags#main', '#main', '//example.com/x'];
+    expect(await failuresAfter(post, ...inBody(valid.map((href) => `<a href="${href}">x</a>`).join('')))).toEqual([]);
+  });
+
+  it.each([
+    ['max-image-preview:large', 'max-image-preview:large', 'max-image-preview:none', 'robots meta lacks max-image-preview:large'],
+    ['og:locale', 'property="og:locale"', 'property="og:other"', 'missing og:locale'],
+    ['article:published_time', 'article:published_time', 'article:other', 'missing article:published_time'],
+  ])('meta: requires %s', async (_name, search, replacement, message) => {
+    expect(await failuresAfter(post, search, replacement)).toEqual([fail(post, message)]);
+  });
+
+  it.each([post, 'index.html', '404.html'])('json-ld: rejects a nested Person node on %s', async (file) => {
+    const script = '<script type="application/ld+json">{"@graph":[{"author":{"@type":"Person"}}]}</script>';
+    expect(await failuresAfter(file, ...inBody(script))).toEqual([fail(file, 'JSON-LD has a Person node')]);
+  });
+
+  it('json-ld: requires the organization as the post author', async () => {
+    const author = '"author":{"@type":"Organization","@id":"https://kingdavidconsulting.com/#';
+    expect(await failuresAfter(post, `${author}organization"`, `${author}someone"`)).toEqual([
+      fail(post, 'BlogPosting author is not https://kingdavidconsulting.com/#organization'),
+    ]);
+  });
+
+  it('search index: must exist and be an array with one entry per post', async () => {
+    const index = 'search-index.json';
+    expect(await failuresWithout(index)).toEqual([fail(index, 'missing')]);
+    expect(await failuresAfter(index, /^[\s\S]*$/, '{}')).toEqual([fail(index, 'does not parse as a JSON array')]);
+    expect(await failuresAfter(index, /^[\s\S]*$/, '[{}]')).toEqual([fail(index, 'has 1 entries, expected one per post page (2)')]);
+  });
+
+  it('search index: is at most 300000 gzip bytes', async () => {
+    const big = JSON.stringify([{ text: randomBytes(400_000).toString('base64') }, {}]);
+    expect(await failuresAfter('search-index.json', /^[\s\S]*$/, big)).toEqual([
+      fail('search-index.json', `is ${gzipSync(big).length} gzip bytes, at most 300000`),
+    ]);
+  });
+
+  it('llms.txt: must exist and list every post', async () => {
+    expect(await failuresWithout('llms.txt')).toEqual([fail('llms.txt', 'missing')]);
+    expect(await failuresAfter('llms.txt', `(${origin}/first-post.md)`, '()')).toEqual([
+      fail('llms.txt', `missing post ${origin}/first-post.md`),
+    ]);
+  });
+
+  it('robots: requires the Content-Signal line', async () => {
+    expect(await failuresAfter('robots.txt', 'Content-Signal:', '# Content-Signal:')).toEqual([
+      fail('robots.txt', 'missing line "Content-Signal: search=yes, ai-input=yes, ai-train=yes"'),
+    ]);
+  });
+
+  it('javascript budget: counts search.js on the search page', async () => {
+    const dist = await copyDist();
+    await writeFile(path.join(dist, 'search.js'), scriptOfGzipSize(4096));
+    const total = 4096 + gzipSync(await readFile(path.join(dist, 'b.js'))).length;
+    expect((await verifyDist(dist)).failures).toEqual([fail('search/index.html', `JavaScript is ${total} gzip bytes, at most 4096`)]);
   });
 
   it('fails on a directory that does not exist', async () => {
@@ -214,7 +315,7 @@ describe('verify-dist CLI', () => {
   });
 
   it('prints ok with the page count and exits 0', async () => {
-    await expect(run(built)).resolves.toMatchObject({ stdout: 'verify-dist: ok 4 pages\n' });
+    await expect(run(built)).resolves.toMatchObject({ stdout: 'verify-dist: ok 9 pages\n' });
   });
 
   it('prints every failure and exits 1', async () => {

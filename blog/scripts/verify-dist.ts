@@ -16,6 +16,11 @@ const MAX_DESCRIPTION = 160;
 const MAX_JS_GZIP_BYTES = 4096;
 const BANNED_HOSTS = ['cdn.hashnode.com', 'hashnode.dev'];
 const SITEMAP_LINE = `Sitemap: ${BLOG_ORIGIN}/sitemap.xml`;
+const CONTENT_SIGNAL_LINE = 'Content-Signal: search=yes, ai-input=yes, ai-train=yes';
+const MAX_SEARCH_INDEX_GZIP_BYTES = 300_000;
+const ORG_ID = `${SITE_ORIGIN}/#organization`;
+/** Top-level folders whose `index.html` is not a post page. */
+const NON_POST_DIRS = new Set(['page', 'tag', 'tags', 'archive', 'search']);
 
 type Report = (message: string) => void;
 
@@ -37,10 +42,10 @@ function pageUrl(file: string): string {
   return `${BLOG_ORIGIN}/${route}`;
 }
 
-/** The slug of `<slug>/index.html`; `page/` holds static pages, not posts. */
+/** The slug of `<slug>/index.html`; static, tag, topic, archive and search pages are not posts. */
 function postSlug(file: string): string | undefined {
   const slug = /^([^/]+)\/index\.html$/.exec(file)?.[1];
-  return slug === 'page' ? undefined : slug;
+  return slug === undefined || NON_POST_DIRS.has(slug) ? undefined : slug;
 }
 
 // `pre` is left out of blockTextElements so that elements inside it are checked too.
@@ -64,11 +69,30 @@ function checkInlineScripts(root: HTMLElement, report: Report): void {
   if (inline) report('inline script');
 }
 
-function isBlogPosting(value: unknown): boolean {
-  if (Array.isArray(value)) return value.some(isBlogPosting);
-  if (value === null || typeof value !== 'object') return false;
+/** Every parsed JSON-LD script; one that does not parse is left out. */
+function jsonLd(root: HTMLElement): unknown[] {
+  return root.querySelectorAll('script[type="application/ld+json"]').flatMap((script) => {
+    try {
+      return [JSON.parse(script.rawText) as unknown];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** The BlogPosting nodes at the top level or in an `@graph`. */
+function blogPostings(value: unknown): Record<string, unknown>[] {
+  if (Array.isArray(value)) return value.flatMap(blogPostings);
+  if (value === null || typeof value !== 'object') return [];
   const node = value as Record<string, unknown>;
-  return node['@type'] === 'BlogPosting' || isBlogPosting(node['@graph']);
+  return node['@type'] === 'BlogPosting' ? [node] : blogPostings(node['@graph']);
+}
+
+/** Whether any node, however deeply nested, is a Person. */
+function hasPerson(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if ([(value as Record<string, unknown>)['@type']].flat().includes('Person')) return true;
+  return Object.values(value).some(hasPerson);
 }
 
 function checkPost(root: HTMLElement, report: Report): void {
@@ -79,17 +103,46 @@ function checkPost(root: HTMLElement, report: Report): void {
   });
   if (!linksService) report('no link to a service page');
 
-  const hasPosting = root.querySelectorAll('script[type="application/ld+json"]').some((script) => {
-    try {
-      return isBlogPosting(JSON.parse(script.rawText));
-    } catch {
-      return false;
-    }
-  });
-  if (!hasPosting) report('no BlogPosting JSON-LD that parses');
+  const postings = blogPostings(jsonLd(root));
+  if (postings.length === 0) report('no BlogPosting JSON-LD that parses');
+  const author = (posting: Record<string, unknown>) => (posting.author as Record<string, unknown> | undefined)?.['@id'];
+  if (postings.some((posting) => author(posting) !== ORG_ID)) report(`BlogPosting author is not ${ORG_ID}`);
+  if (!root.querySelector('meta[property="article:published_time"]')) report('missing article:published_time');
 }
 
-function checkPage(file: string, root: HTMLElement, files: ReadonlyMap<string, Buffer>, report: Report): void {
+/** A root-relative link, without its query and fragment, must reach a file or a folder's index.html. */
+function checkLinks(root: HTMLElement, files: ReadonlyMap<string, Buffer>, report: Report): void {
+  const hrefs = [
+    ...root.querySelectorAll('a').map((a) => a.getAttribute('href') ?? ''),
+    // The pagination hints are written as absolute URLs of this blog.
+    ...root.querySelectorAll('link[rel="prev"], link[rel="next"]').map((link) => {
+      const href = link.getAttribute('href') ?? '';
+      return href.startsWith(`${BLOG_ORIGIN}/`) ? href.slice(BLOG_ORIGIN.length) : href;
+    }),
+  ];
+  for (const href of new Set(hrefs)) {
+    if (!href.startsWith('/') || href.startsWith('//')) continue;
+    const target = distPath(href.replace(/[?#].*$/, ''), 'index.html');
+    const found = target !== undefined && (files.has(target) || files.has(path.posix.join(target, 'index.html')));
+    if (!found) report(`link "${href}" is not a file in dist`);
+  }
+}
+
+function checkPersons(root: HTMLElement, report: Report): void {
+  if (hasPerson(jsonLd(root))) report('JSON-LD has a Person node');
+}
+
+interface PageHead {
+  file: string;
+  noindex: boolean;
+  title: string;
+  description: string;
+}
+
+function checkPage(file: string, root: HTMLElement, files: ReadonlyMap<string, Buffer>, report: Report): PageHead {
+  const robots = root.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '';
+  const noindex = robots.includes('noindex');
+
   const h1s = root.querySelectorAll('h1');
   if (h1s.length !== 1) report(`expected exactly one <h1>, found ${h1s.length}`);
   for (const h1 of h1s) {
@@ -97,11 +150,15 @@ function checkPage(file: string, root: HTMLElement, files: ReadonlyMap<string, B
     if (words > MAX_H1_WORDS) report(`<h1> has ${words} words, at most ${MAX_H1_WORDS}`);
   }
 
-  const canonicals = root.querySelectorAll('link[rel="canonical"]');
-  if (canonicals.length !== 1) report(`expected exactly one canonical link, found ${canonicals.length}`);
-  else {
-    const href = canonicals[0]!.getAttribute('href') ?? '';
-    if (href !== pageUrl(file)) report(`canonical is "${href}", expected "${pageUrl(file)}"`);
+  if (!noindex) {
+    const canonicals = root.querySelectorAll('link[rel="canonical"]');
+    if (canonicals.length !== 1) report(`expected exactly one canonical link, found ${canonicals.length}`);
+    else {
+      const href = canonicals[0]!.getAttribute('href') ?? '';
+      if (href !== pageUrl(file)) report(`canonical is "${href}", expected "${pageUrl(file)}"`);
+    }
+    if (!robots.includes('max-image-preview:large')) report('robots meta lacks max-image-preview:large');
+    if (!root.querySelector('meta[property="og:locale"]')) report('missing og:locale');
   }
 
   const title = root.querySelector('title')?.text.trim() ?? '';
@@ -118,6 +175,8 @@ function checkPage(file: string, root: HTMLElement, files: ReadonlyMap<string, B
 
   if (postSlug(file)) checkPost(root, report);
   checkInlineScripts(root, report);
+  checkPersons(root, report);
+  checkLinks(root, files, report);
 
   let jsBytes = 0;
   for (const script of root.querySelectorAll('script')) {
@@ -133,6 +192,7 @@ function checkPage(file: string, root: HTMLElement, files: ReadonlyMap<string, B
     const missing = ['width', 'height', 'alt'].filter((name) => !img.getAttribute(name)?.trim());
     if (missing.length > 0) report(`<img src="${img.getAttribute('src') ?? ''}"> is missing ${missing.join(', ')}`);
   }
+  return { file, noindex, title, description };
 }
 
 const XML_TOKEN =
@@ -160,7 +220,34 @@ function isWellFormedXml(xml: string): boolean {
   return roots === 1 && open.length === 0;
 }
 
-function checkSite(files: ReadonlyMap<string, Buffer>, pages: string[], report: (file: string, message: string) => void): void {
+type FileReport = (file: string, message: string) => void;
+
+/** Reports each group of indexable pages that share a value once, on its first page. */
+function checkUnique(heads: PageHead[], key: 'title' | 'description', label: string, report: FileReport): void {
+  const groups = new Map<string, string[]>();
+  for (const head of heads) {
+    if (head.noindex || !head[key]) continue;
+    groups.set(head[key], [...(groups.get(head[key]) ?? []), head.file]);
+  }
+  for (const [value, [first, ...others]] of groups) {
+    if (others.length > 0) report(first!, `duplicate ${label} "${value}", also on ${others.join(', ')}`);
+  }
+}
+
+function checkSearchIndex(data: Buffer, posts: string[], report: Report): void {
+  let docs: unknown;
+  try {
+    docs = JSON.parse(data.toString('utf8'));
+  } catch {
+    docs = undefined;
+  }
+  if (!Array.isArray(docs)) report('does not parse as a JSON array');
+  else if (docs.length !== posts.length) report(`has ${docs.length} entries, expected one per post page (${posts.length})`);
+  const bytes = gzipSync(data).length;
+  if (bytes > MAX_SEARCH_INDEX_GZIP_BYTES) report(`is ${bytes} gzip bytes, at most ${MAX_SEARCH_INDEX_GZIP_BYTES}`);
+}
+
+function checkSite(files: ReadonlyMap<string, Buffer>, heads: PageHead[], report: FileReport): void {
   const text = (file: string) => {
     const data = files.get(file);
     if (!data) report(file, 'missing');
@@ -170,9 +257,17 @@ function checkSite(files: ReadonlyMap<string, Buffer>, pages: string[], report: 
   const sitemap = text('sitemap.xml');
   if (sitemap !== undefined) {
     const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]!.trim());
-    for (const url of pages.map(pageUrl)) {
+    for (const { file, noindex } of heads) {
+      const url = pageUrl(file);
       const count = locs.filter((loc) => loc === url).length;
-      if (count !== 1) report('sitemap.xml', `lists ${url} ${count} times, expected 1`);
+      if (noindex) {
+        if (count > 0) report('sitemap.xml', `lists ${url}, which is noindex`);
+      } else if (count !== 1) report('sitemap.xml', `lists ${url} ${count} times, expected 1`);
+    }
+    for (const loc of new Set(locs)) {
+      const route = loc.startsWith(`${BLOG_ORIGIN}/`) ? loc.slice(BLOG_ORIGIN.length + 1) : undefined;
+      const file = route === '' ? 'index.html' : `${route}/index.html`;
+      if (route === undefined || !files.has(file)) report('sitemap.xml', `lists ${loc}, which has no HTML file`);
     }
   }
 
@@ -180,12 +275,32 @@ function checkSite(files: ReadonlyMap<string, Buffer>, pages: string[], report: 
   if (rss !== undefined && !isWellFormedXml(rss)) report('rss.xml', 'does not parse as XML');
 
   const robots = text('robots.txt');
-  if (robots !== undefined && !robots.split(/\r?\n/).includes(SITEMAP_LINE)) report('robots.txt', `missing line "${SITEMAP_LINE}"`);
-
-  for (const file of pages) {
-    const slug = postSlug(file);
-    if (slug && !files.has(`${slug}.md`)) report(file, `missing sibling ${slug}.md`);
+  if (robots !== undefined) {
+    const lines = robots.split(/\r?\n/);
+    for (const line of [SITEMAP_LINE, CONTENT_SIGNAL_LINE]) {
+      if (!lines.includes(line)) report('robots.txt', `missing line "${line}"`);
+    }
   }
+
+  const posts = heads.flatMap(({ file }) => postSlug(file) ?? []);
+  for (const slug of posts) {
+    if (!files.has(`${slug}.md`)) report(`${slug}/index.html`, `missing sibling ${slug}.md`);
+  }
+
+  const index = files.get('search-index.json');
+  if (index) checkSearchIndex(index, posts, (message) => report('search-index.json', message));
+  else report('search-index.json', 'missing');
+
+  const llms = text('llms.txt');
+  if (llms !== undefined) {
+    for (const slug of posts) {
+      const url = `${BLOG_ORIGIN}/${slug}.md`;
+      if (!llms.includes(`(${url})`)) report('llms.txt', `missing post ${url}`);
+    }
+  }
+
+  checkUnique(heads, 'title', '<title>', report);
+  checkUnique(heads, 'description', 'meta description', report);
 }
 
 async function readDist(dist: string): Promise<Map<string, Buffer>> {
@@ -209,16 +324,18 @@ export async function verifyDist(dist: string): Promise<VerifyResult> {
     return { failures, pages: 0 };
   }
 
-  const pages: string[] = [];
+  const heads: PageHead[] = [];
   for (const [file, data] of files) {
     const reportFile: Report = (message) => report(file, message);
     if (file === '404.html') {
-      checkInlineScripts(parseHtml(data.toString('utf8')), reportFile);
+      const root = parseHtml(data.toString('utf8'));
+      checkInlineScripts(root, reportFile);
+      checkPersons(root, reportFile);
+      checkLinks(root, files, reportFile);
       continue;
     }
     if (file.endsWith('.html')) {
-      pages.push(file);
-      checkPage(file, parseHtml(data.toString('utf8')), files, reportFile);
+      heads.push(checkPage(file, parseHtml(data.toString('utf8')), files, reportFile));
     }
     if (/\.(html|md|xml)$/.test(file)) {
       const content = data.toString('utf8');
@@ -226,9 +343,9 @@ export async function verifyDist(dist: string): Promise<VerifyResult> {
     }
   }
   // An empty or wrong directory must not pass.
-  if (pages.length === 0) report(dist, 'no HTML pages');
-  checkSite(files, pages, report);
-  return { failures, pages: pages.length };
+  if (heads.length === 0) report(dist, 'no HTML pages');
+  checkSite(files, heads, report);
+  return { failures, pages: heads.length };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
