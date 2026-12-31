@@ -1,0 +1,81 @@
+# King David Consulting tech blog
+
+A static generator for `https://tech.kingdavidconsulting.com`. Posts are Markdown files; the only
+client JavaScript is the page-view beacon `/b.js`.
+
+## Authoring
+
+- Posts: `blog/content/posts/<slug>.md`, served at `/<slug>`.
+- Pages: `blog/content/pages/<slug>.md`, served at `/page/<slug>`.
+
+Frontmatter sits between `---` lines, one `key: value` per line, and **every value is JSON**
+(strings in double quotes, lists in brackets, `true`/`false`):
+
+```
+---
+title: "Running agents on Azure"
+description: "What we learned running agent workloads on Azure for a client, with code."
+slug: "running-agents-on-azure"
+datePublished: "2026-01-15"
+tags: ["Azure", "AI"]
+relatedServices: ["/ai-agent-development-azure"]
+---
+```
+
+Any other key is rejected, as is a duplicate key.
+
+| Key               | Required                           | Rule                                                                                       |
+| ----------------- | ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| `title`           | yes                                | 1-110 characters, at most 20 words                                                         |
+| `seoTitle`        | when `title` is over 65 characters | 1-65 characters; used for `<title>`                                                        |
+| `description`     | yes                                | 50-160 characters                                                                          |
+| `slug`            | yes                                | lowercase letters, digits and single hyphens, at most 120 characters; equals the file name |
+| `datePublished`   | yes                                | a real date, `YYYY-MM-DD`                                                                  |
+| `dateModified`    | no                                 | a real date, not before `datePublished` (default: `datePublished`)                         |
+| `tags`            | no                                 | at most 8 entries of 1-40 characters                                                       |
+| `cover`           | no                                 | a `/images/…` path ending in `.webp`, `.avif`, `.png`, `.jpg` or `.svg`, without `..`      |
+| `coverAlt`        | with `cover`                       | non-empty text                                                                             |
+| `relatedServices` | yes                                | 1-3 of the service paths below                                                             |
+| `draft`           | no                                 | `true` or `false` (default `false`)                                                        |
+
+Service paths: `/for-ministries`, `/microsoft-copilot-consulting`, `/agent-kit`,
+`/ai-agent-development-azure`, `/azure-cost-optimization`, `/dotnet-modernization`,
+`/azure-migration-modernization`, `/forward-deployed-engineer`.
+
+Body: GitHub-flavored Markdown. Raw HTML is dropped. If the body uses `#`, all its headings move
+down one level, because the title is the page's only `<h1>`.
+
+## Drafts
+
+`draft: true` leaves a post (or page) out of every generated page and feed. It is still validated.
+Files in `content/images` are all published, including images only a draft uses.
+
+## Images
+
+Put files in `blog/content/images/` and reference them as `/images/<file>`. External and relative
+image links, and missing files, fail the build. Width and height are read from the file.
+
+## Build and preview
+
+```
+npm --prefix blog run build
+npx serve blog/dist
+```
+
+The build takes `--content <dir>` and `--out <dir>` (emptied first); relative paths resolve against
+the repository root:
+
+```
+npm --prefix blog run build -- --content blog/content/fixtures --out blog/dist
+```
+
+## CI and publishing
+
+The shared Verify action, used by CI and Deploy, runs these blog gates after `npm ci`: lint, format
+check (`format:check`), typecheck, tests with coverage (`test:coverage`), `build` and `verify:dist`.
+
+Posts can also be drafted from claude.ai through the
+[connector](../connector/README.md#blog-tools): `draft_post` opens a pull request on `blog/<slug>`,
+and after you review it, `publish_post` merges it once every check has succeeded.
+
+Deployment and hosting: see [`docs/blog-self-hosting.md`](../docs/blog-self-hosting.md).

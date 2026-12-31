@@ -3,6 +3,7 @@ node_modules/
 package-lock.json
 !app/package-lock.json
 !api/package-lock.json
+!blog/package-lock.json
 
 # SWA CLI
 .swa/

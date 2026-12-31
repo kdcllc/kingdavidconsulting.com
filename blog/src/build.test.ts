@@ -1,0 +1,259 @@
+import { mkdtemp, readdir, readFile, rm, stat, writeFile, mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { parse } from 'node-html-parser';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SERVICE_PATHS } from '../../api/src/shared/blogPost';
+import { buildSite, parseBuildArgs } from './build';
+import { HOME_DESCRIPTION, SERVICE_NAMES } from './templates';
+
+const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), '../content/fixtures');
+let tmp: string;
+let out: string;
+let files: string[];
+
+const read = (file: string) => readFile(path.join(out, file), 'utf8');
+const html = async (file: string) => parse(await read(file));
+const listFiles = async (dir: string) =>
+  (await readdir(dir, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
+    .sort();
+
+beforeAll(async () => {
+  tmp = await mkdtemp(path.join(tmpdir(), 'blog-test-'));
+  out = path.join(tmp, 'a');
+  await buildSite({ content: fixtures, out });
+  files = await listFiles(out);
+});
+
+afterAll(() => rm(tmp, { recursive: true, force: true }));
+
+describe('fixture build', () => {
+  it('writes the expected files', () => {
+    expect(files).toEqual(
+      expect.arrayContaining([
+        'index.html',
+        '404.html',
+        'rss.xml',
+        'sitemap.xml',
+        'robots.txt',
+        'b.js',
+        'styles.css',
+        'first-post/index.html',
+        'first-post.md',
+        'second-post/index.html',
+        'second-post.md',
+        'page/about/index.html',
+        'images/pixel.png',
+        'og/first-post.png',
+        'og/second-post.png',
+        'og/page-about.png',
+        'og/home.png',
+      ]),
+    );
+  });
+
+  it('leaves the draft out of every output', async () => {
+    for (const file of files) {
+      const text = `${file}\n${await read(file)}`;
+      for (const marker of ['hidden-draft', 'Secret unpublished', 'Zanzibar', 'secret-tag']) expect(text, file).not.toContain(marker);
+    }
+  });
+
+  it('has no inline executable script and only b.js as a script file', async () => {
+    for (const file of files.filter((f) => f.endsWith('.html'))) {
+      const scripts = (await html(file)).querySelectorAll('script');
+      // 404.html has its own beacon assertion below.
+      if (file !== '404.html') expect(scripts.filter((s) => s.getAttribute('src')).map((s) => s.getAttribute('src'))).toEqual(['/b.js']);
+      for (const script of scripts.filter((s) => !s.getAttribute('src'))) {
+        expect(script.getAttribute('type'), file).toBe('application/ld+json');
+      }
+    }
+  });
+
+  it('loads the page-view beacon on the home and post pages but not on 404.html', async () => {
+    expect((await html('404.html')).querySelectorAll('script[src]')).toHaveLength(0);
+    const posts = files.filter((f) => /^(?!page\/)[^/]+\/index\.html$/.test(f));
+    expect(posts).toEqual(['first-post/index.html', 'second-post/index.html']);
+    for (const file of ['index.html', ...posts]) {
+      const page = await html(file);
+      expect(page.querySelectorAll('script[src]'), file).toHaveLength(1);
+      expect(page.querySelectorAll('script[src="/b.js"]'), file).toHaveLength(1);
+    }
+  });
+
+  it('keeps one h1 and demotes body headings only when the body has an h1', async () => {
+    const first = await html('first-post/index.html');
+    expect(first.querySelectorAll('h1').map((h) => h.text)).toEqual(['Fixture post about <agents> & "tools"']);
+    expect(first.querySelector('h2#heading')?.text).toBe('Heading');
+    expect(first.querySelector('h3#sub')?.text).toBe('Sub');
+    expect((await html('second-post/index.html')).querySelector('h2#only-sub-headings')?.text).toBe('Only sub-headings');
+  });
+
+  it('escapes interpolated values and drops raw HTML', async () => {
+    const page = await read('first-post/index.html');
+    expect(page).toContain('<h1>Fixture post about &lt;agents&gt; &amp; &quot;tools&quot;</h1>');
+    expect(page).not.toContain('<agents>');
+    expect(page).not.toContain('raw html');
+  });
+
+  it('renders dates, tags, services, call to action, images and links', async () => {
+    const post = await html('first-post/index.html');
+    expect(post.querySelectorAll('time').map((t) => t.getAttribute('datetime'))).toEqual(['2026-01-10', '2026-02-01']);
+    expect(post.querySelector('.meta')?.text).toContain('1 min read');
+    expect(post.querySelector('.tags')?.text).toBe('Tags: Azure, .NET');
+    expect(post.querySelector('.related a')?.getAttribute('href')).toBe('https://kingdavidconsulting.com/agent-kit');
+    expect(post.querySelector('.cta a')?.getAttribute('href')).toBe(
+      'https://kingdavidconsulting.com/contact?utm_source=blog&utm_medium=referral&utm_campaign=first-post',
+    );
+    const [cover, inline] = post.querySelectorAll('img');
+    expect(cover?.attributes).toMatchObject({ width: '40', height: '20', fetchpriority: 'high' });
+    expect(cover?.getAttribute('loading')).toBeUndefined();
+    expect(inline?.attributes).toMatchObject({ width: '40', height: '20', loading: 'lazy', decoding: 'async' });
+    expect(post.querySelector('a[href="https://example.com/docs"]')?.getAttribute('rel')).toBe('noopener');
+    expect(post.querySelector('article a[href="https://kingdavidconsulting.com/work"]')?.getAttribute('rel')).toBe('noopener');
+    expect(post.querySelector('pre')?.getAttribute('style')).toContain('background-color:#24292e');
+  });
+
+  it('sets the head of each page, with no trailing slash on canonicals', async () => {
+    const cases = [
+      ['index.html', 'https://tech.kingdavidconsulting.com/', 'og/home.png'],
+      ['first-post/index.html', 'https://tech.kingdavidconsulting.com/first-post', 'og/first-post.png'],
+      ['page/about/index.html', 'https://tech.kingdavidconsulting.com/page/about', 'og/page-about.png'],
+    ] as const;
+    for (const [file, canonical, image] of cases) {
+      const page = await html(file);
+      expect(page.querySelector('html')?.getAttribute('lang')).toBe('en');
+      expect(page.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(canonical);
+      expect(page.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
+        `https://tech.kingdavidconsulting.com/${image}`,
+      );
+      expect(page.querySelector('link[type="application/rss+xml"]')?.getAttribute('href')).toBe('/rss.xml');
+    }
+    const about = await html('page/about/index.html');
+    expect(about.querySelectorAll('time')).toHaveLength(0);
+    expect(about.querySelector('.related')).not.toBeNull();
+  });
+
+  it('lists posts newest first on the home page', async () => {
+    const home = await html('index.html');
+    expect(home.querySelectorAll('.post-list h2 a').map((a) => a.getAttribute('href'))).toEqual(['/second-post', '/first-post']);
+    expect(home.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(HOME_DESCRIPTION);
+    expect(HOME_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
+    expect(HOME_DESCRIPTION.length).toBeLessThanOrEqual(160);
+  });
+
+  it('carries the JSON-LD fields', async () => {
+    const ld = async (file: string) =>
+      (await html(file))
+        .querySelectorAll('script[type="application/ld+json"]')
+        .map((s) => JSON.parse(s.rawText) as Record<string, unknown>);
+    const [posting, crumbs] = await ld('first-post/index.html');
+    expect(posting).toMatchObject({
+      '@type': 'BlogPosting',
+      headline: 'Fixture post about <agents> & "tools"',
+      datePublished: '2026-01-10',
+      dateModified: '2026-02-01',
+      author: { '@type': 'Person', url: 'https://kingdavidconsulting.com' },
+      publisher: { '@type': 'Organization', name: 'King David Consulting', url: 'https://kingdavidconsulting.com' },
+      image: 'https://tech.kingdavidconsulting.com/og/first-post.png',
+      mainEntityOfPage: 'https://tech.kingdavidconsulting.com/first-post',
+      keywords: 'Azure, .NET',
+    });
+    expect(posting).toHaveProperty('description');
+    expect(crumbs?.['@type']).toBe('BreadcrumbList');
+    expect((await ld('index.html'))[0]?.['@type']).toBe('Blog');
+  });
+
+  it('writes RSS, sitemap, robots and Markdown copies', async () => {
+    const feed = await read('rss.xml');
+    expect(feed).toContain('<rss version="2.0"');
+    expect(feed).toContain('<link>https://tech.kingdavidconsulting.com/second-post</link>');
+    expect(feed).toContain('<pubDate>Thu, 05 Mar 2026 00:00:00 GMT</pubDate>');
+    expect(feed.indexOf('second-post')).toBeLessThan(feed.indexOf('first-post'));
+    const map = await read('sitemap.xml');
+    expect(map.match(/<loc>/g)).toHaveLength(4);
+    expect(map).toContain('<loc>https://tech.kingdavidconsulting.com/first-post</loc><lastmod>2026-02-01</lastmod>');
+    expect(map).toContain('<loc>https://tech.kingdavidconsulting.com/page/about</loc><lastmod>2026-01-01</lastmod>');
+    expect(await read('robots.txt')).toBe('User-agent: *\nAllow: /\n\nSitemap: https://tech.kingdavidconsulting.com/sitemap.xml\n');
+    const copy = await read('first-post.md');
+    expect(copy.startsWith('# Fixture post about <agents> & "tools"\n\n# Heading\n')).toBe(true);
+    expect(copy).not.toContain('datePublished');
+  });
+
+  it('writes 1200x630 share images under 200 KiB and a small beacon', async () => {
+    for (const file of files.filter((f) => f.startsWith('og/'))) {
+      expect(await sharp(path.join(out, file)).metadata()).toMatchObject({ width: 1200, height: 630 });
+      expect((await stat(path.join(out, file))).size).toBeLessThan(200 * 1024);
+    }
+    expect(gzipSync(await readFile(path.join(out, 'b.js'))).length).toBeLessThanOrEqual(2048);
+  });
+
+  it('is deterministic', async () => {
+    const second = path.join(tmp, 'b');
+    await buildSite({ content: fixtures, out: second });
+    expect(await listFiles(second)).toEqual(files);
+    for (const file of files) {
+      expect((await readFile(path.join(second, file))).equals(await readFile(path.join(out, file))), file).toBe(true);
+    }
+  });
+});
+
+describe('failures', () => {
+  const frontmatter = (slug: string, extra = '') =>
+    `---\ntitle: "T"\ndescription: "${'d'.repeat(60)}"\nslug: "${slug}"\ndatePublished: "2026-01-01"\nrelatedServices: ["/agent-kit"]\n${extra}---\n\n`;
+  const buildWith = async (name: string, text: string) => {
+    const content = await mkdtemp(path.join(tmp, 'content-'));
+    await mkdir(path.join(content, 'posts'));
+    await writeFile(path.join(content, 'posts', name), text);
+    return buildSite({ content, out: path.join(tmp, 'failed') });
+  };
+
+  it('reports a validation error by file and field', async () => {
+    await expect(buildWith('bad.md', frontmatter('bad').replace('2026-01-01', 'soon'))).rejects.toThrow(
+      /bad\.md: datePublished: must be a real YYYY-MM-DD date/,
+    );
+  });
+
+  it('reports a parse failure', async () => {
+    await expect(buildWith('bad.md', 'no frontmatter')).rejects.toThrow(/bad\.md: frontmatter: line 1/);
+  });
+
+  it('reports a slug that differs from the file name', async () => {
+    await expect(buildWith('one.md', frontmatter('two'))).rejects.toThrow(/one\.md: slug: must equal the file name/);
+  });
+
+  it.each(['/images/none.png', '/images/../secret.png', 'https://example.com/a.png'])('fails on the image %s', async (src) => {
+    await expect(buildWith('img.md', `${frontmatter('img')}![x](${src})\n`)).rejects.toThrow(/img\.md: image: cannot read/);
+  });
+
+  it('fails on a missing cover', async () => {
+    await expect(buildWith('c.md', frontmatter('c', 'cover: "/images/none.png"\ncoverAlt: "x"\n'))).rejects.toThrow(/image: cannot read/);
+  });
+
+  it('fails on a slug that claims another share image', async () => {
+    await expect(buildWith('home.md', frontmatter('home'))).rejects.toThrow(/reserved/);
+  });
+
+  it('fails on a missing content directory and refuses to empty the sources', async () => {
+    await expect(buildSite({ content: path.join(tmp, 'absent'), out: path.join(tmp, 'x') })).rejects.toThrow(/directory not found/);
+    await expect(buildSite({ content: fixtures, out: path.dirname(fixtures) })).rejects.toThrow(/would delete/);
+  });
+});
+
+describe('options and names', () => {
+  const repo = path.resolve(fixtures, '../../..');
+
+  it('resolves relative paths against the repo root', () => {
+    expect(parseBuildArgs([])).toEqual({ content: path.join(repo, 'blog/content'), out: path.join(repo, 'blog/dist') });
+    expect(parseBuildArgs(['--content', 'blog/content/fixtures', '--out', '/tmp/x'])).toEqual({ content: fixtures, out: '/tmp/x' });
+  });
+
+  it('names every service path', () => {
+    expect(Object.keys(SERVICE_NAMES).sort()).toEqual([...SERVICE_PATHS].sort());
+  });
+});

@@ -1,0 +1,89 @@
+// Builds the real blog/content with the build CLI, gates it with the verify-dist CLI, then checks
+// what a visitor and a crawler would get. Local only: nothing here touches the network.
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'node-html-parser';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SERVICE_PATHS, SITE_ORIGIN } from '../../api/src/shared/blogPost';
+
+const BLOG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const run = (script: string, args: string[]) =>
+  spawnSync(process.execPath, ['--import', 'tsx', path.join(BLOG_DIR, 'scripts', script), ...args], {
+    cwd: BLOG_DIR,
+    encoding: 'utf8',
+  });
+
+let dist: string;
+let files: Map<string, Buffer>;
+let posts: string[];
+
+const read = (file: string): string => files.get(file)?.toString('utf8') ?? '';
+
+beforeAll(async () => {
+  dist = await mkdtemp(path.join(tmpdir(), 'blog-dist-'));
+  const build = run('build.ts', ['--out', dist]);
+  expect(build.status, build.stderr).toBe(0);
+
+  const entries = await readdir(dist, { recursive: true, withFileTypes: true });
+  const names = entries.filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name));
+  files = new Map(
+    await Promise.all(names.map(async (n) => [path.relative(dist, n).split(path.sep).join('/'), await readFile(n)] as const)),
+  );
+  posts = [...files.keys()].filter((f) => /^(?!page\/)[^/]+\/index\.html$/.test(f));
+}, 180_000);
+
+afterAll(async () => {
+  await rm(dist, { recursive: true, force: true });
+});
+
+describe('the real blog content', () => {
+  it('passes every verify-dist gate', () => {
+    const result = run('verify-dist.ts', ['--dist', dist]);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('verify-dist: ok');
+  });
+
+  it('has 16 post pages and the about and sponsor pages', () => {
+    expect(posts).toHaveLength(16);
+    expect(files.has('page/about/index.html')).toBe(true);
+    expect(files.has('page/sponsor/index.html')).toBe(true);
+  });
+
+  it('lists 16 items in the RSS feed', () => {
+    expect(read('rss.xml').match(/<item>/g)).toHaveLength(16);
+  });
+
+  it('gives every post a BlogPosting headline equal to its h1 and a service link', () => {
+    for (const file of posts) {
+      const root = parse(read(file));
+      const h1 = root.querySelector('h1')?.text.trim();
+      const headlines = root
+        .querySelectorAll('script[type="application/ld+json"]')
+        .flatMap((s) => {
+          const data = JSON.parse(s.rawText) as Record<string, unknown>;
+          return (Array.isArray(data['@graph']) ? data['@graph'] : [data]) as Record<string, unknown>[];
+        })
+        .filter((node) => node['@type'] === 'BlogPosting')
+        .map((node) => node.headline);
+      expect(h1, file).toBeTruthy();
+      expect(headlines, file).toEqual([h1]);
+
+      const hrefs = root.querySelectorAll('a').map((a) => (a.getAttribute('href') ?? '').split(/[?#]/)[0]);
+      expect(
+        hrefs.some((href) => SERVICE_PATHS.some((p) => href === SITE_ORIGIN + p)),
+        `${file} links to a service page`,
+      ).toBe(true);
+    }
+  });
+
+  it('refers to Hashnode in no file', () => {
+    expect(files.size).toBeGreaterThan(posts.length);
+    const offenders = [...files].filter(([, data]) => data.includes('cdn.hashnode.com') || data.includes('hashnode.dev'));
+    expect(offenders.map(([name]) => name)).toEqual([]);
+  });
+});

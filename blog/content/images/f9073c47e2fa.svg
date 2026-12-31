@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 644" width="760" height="644" font-family="Inter, 'DejaVu Sans', sans-serif" font-size="13">
+  <defs>
+    <marker id="kit-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8A8F9C"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="644" fill="#FFFFFF"/>
+
+  <text x="24" y="28" font-size="15" font-weight="600" fill="#1A1D26">The orchestrator delegates; a separate evaluator gates every phase</text>
+
+  <!-- connectors -->
+  <g fill="none" stroke="#8A8F9C" stroke-width="1.25">
+    <path d="M120 88H152" marker-end="url(#kit-arrow)"/>
+    <path d="M436 88H468" marker-end="url(#kit-arrow)"/>
+    <path d="M152 140H80V196" marker-start="url(#kit-arrow)" marker-end="url(#kit-arrow)"/>
+    <path d="M260 156V204" marker-end="url(#kit-arrow)"/>
+    <path d="M330 204V156" marker-end="url(#kit-arrow)"/>
+    <path d="M448 388V412" marker-end="url(#kit-arrow)"/>
+    <path d="M448 468V488H242V508" marker-end="url(#kit-arrow)"/>
+    <path d="M448 468V508" marker-end="url(#kit-arrow)"/>
+    <path d="M448 468V488H646V508" marker-end="url(#kit-arrow)"/>
+  </g>
+
+  <!-- You -->
+  <rect x="24" y="60" width="96" height="56" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="72" y="84" text-anchor="middle" font-weight="600" fill="#1A1D26">You</text>
+  <text x="72" y="100" text-anchor="middle" font-size="11.5" fill="#5F6572">run /feature</text>
+
+  <!-- Orchestrator -->
+  <rect x="152" y="52" width="284" height="104" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="168" y="76" font-weight="600" fill="#1A1D26">Orchestrator (main session)</text>
+  <text x="168" y="92" font-size="11.5" fill="#1A1D26">Frontier tier, runs the /feature flow</text>
+  <text x="168" y="108" font-size="11.5" fill="#1A1D26">Recalls _memory/, plans goal and tasks</text>
+  <text x="168" y="124" font-size="11.5" fill="#1A1D26">Spawns workers with a context package</text>
+  <text x="168" y="140" font-size="11.5" fill="#1A1D26">Never grades its own work</text>
+
+  <!-- Skills -->
+  <rect x="468" y="52" width="268" height="136" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="484" y="76" font-weight="600" fill="#1A1D26">Skills it loads</text>
+  <text x="484" y="92" font-size="11.5" fill="#1A1D26">feature: the 7-phase workflow</text>
+  <text x="484" y="108" font-size="11.5" fill="#1A1D26">research: research, then plan</text>
+  <text x="484" y="124" font-size="11.5" fill="#1A1D26">goal / task / qa-criteria checklists</text>
+  <text x="484" y="140" font-size="11.5" fill="#1A1D26">test-ladder: which tests, when</text>
+  <text x="484" y="156" font-size="11.5" fill="#1A1D26">align-docs, ship-pr, auto-loop</text>
+  <text x="484" y="172" font-size="11.5" fill="#1A1D26">memory-capture: session summaries</text>
+
+  <!-- Memory -->
+  <rect x="24" y="196" width="112" height="104" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="40" y="220" font-weight="600" fill="#1A1D26">_memory/</text>
+  <text x="40" y="236" font-size="11.5" fill="#1A1D26">git-tracked</text>
+  <text x="40" y="252" font-size="11.5" fill="#1A1D26">recall before</text>
+  <text x="40" y="268" font-size="11.5" fill="#1A1D26">planning,</text>
+  <text x="40" y="284" font-size="11.5" fill="#1A1D26">archive at close</text>
+
+  <text x="250" y="184" text-anchor="end" font-size="11.5" fill="#5F6572">spawn + context package</text>
+  <text x="340" y="184" font-size="11.5" fill="#5F6572">report back</text>
+
+  <!-- Subagents container -->
+  <rect x="152" y="204" width="584" height="184" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="168" y="228" font-weight="600" fill="#1A1D26">Subagents: a fresh context each, model passed explicitly</text>
+
+  <!-- Frontier tier (accent) -->
+  <rect x="168" y="236" width="172" height="136" rx="8" fill="#2F6FED" fill-opacity="0.12" stroke="#2F6FED" stroke-width="2"/>
+  <text x="184" y="260" font-weight="600" fill="#1A1D26">Frontier tier</text>
+  <text x="184" y="276" font-size="11.5" font-weight="600" fill="#1A1D26">evaluator</text>
+  <text x="184" y="292" font-size="11.5" font-weight="600" fill="#1A1D26">qa-evaluator</text>
+  <text x="184" y="308" font-size="11.5" font-weight="600" fill="#1A1D26">diagnostician</text>
+  <text x="184" y="324" font-size="11.5" fill="#1A1D26">Verify claims against</text>
+  <text x="184" y="340" font-size="11.5" fill="#1A1D26">the code; root cause</text>
+  <text x="184" y="356" font-size="11.5" fill="#1A1D26">after fix cycles fail</text>
+
+  <!-- Light tier -->
+  <rect x="358" y="236" width="172" height="136" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="374" y="260" font-weight="600" fill="#1A1D26">Light tier</text>
+  <text x="374" y="276" font-size="11.5" font-weight="600" fill="#1A1D26">implementer</text>
+  <text x="374" y="292" font-size="11.5" font-weight="600" fill="#1A1D26">test-writer</text>
+  <text x="374" y="308" font-size="11.5" font-weight="600" fill="#1A1D26">evidence-collector</text>
+  <text x="374" y="324" font-size="11.5" fill="#1A1D26">Do the work from a</text>
+  <text x="374" y="340" font-size="11.5" fill="#1A1D26">checklist; gather QA</text>
+  <text x="374" y="356" font-size="11.5" fill="#1A1D26">evidence, no verdicts</text>
+
+  <!-- Fast tier -->
+  <rect x="548" y="236" width="172" height="136" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="564" y="260" font-weight="600" fill="#1A1D26">Fast tier</text>
+  <text x="564" y="276" font-size="11.5" font-weight="600" fill="#1A1D26">terminal</text>
+  <text x="564" y="292" font-size="11.5" fill="#1A1D26">Runs the exact command</text>
+  <text x="564" y="308" font-size="11.5" fill="#1A1D26">it was given; returns</text>
+  <text x="564" y="324" font-size="11.5" fill="#1A1D26">only the result asked</text>
+  <text x="564" y="340" font-size="11.5" fill="#1A1D26">for, so logs stay out</text>
+  <text x="564" y="356" font-size="11.5" fill="#1A1D26">of the frontier session</text>
+
+  <!-- Verdict -->
+  <polygon points="392,440 448,412 504,440 448,468" fill="#F1F2F5" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="448" y="444" text-anchor="middle" font-weight="600" fill="#1A1D26">Verdict?</text>
+
+  <!-- Outcomes -->
+  <rect x="152" y="508" width="180" height="88" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="168" y="532" font-weight="600" fill="#1A1D26">PASS</text>
+  <text x="168" y="548" font-size="11.5" fill="#1A1D26">Advance to the next</text>
+  <text x="168" y="564" font-size="11.5" fill="#1A1D26">task or phase</text>
+
+  <rect x="358" y="508" width="180" height="88" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="374" y="532" font-weight="600" fill="#1A1D26">NEEDS FIXES</text>
+  <text x="374" y="548" font-size="11.5" fill="#1A1D26">Fix, then re-evaluate;</text>
+  <text x="374" y="564" font-size="11.5" fill="#1A1D26">3 cycles max, model</text>
+  <text x="374" y="580" font-size="11.5" fill="#1A1D26">rotated each cycle</text>
+
+  <rect x="556" y="508" width="180" height="88" rx="8" fill="none" stroke="#8A8F9C" stroke-width="1.25"/>
+  <text x="572" y="532" font-weight="600" fill="#1A1D26">Still failing</text>
+  <text x="572" y="548" font-size="11.5" fill="#1A1D26">diagnostician finds the</text>
+  <text x="572" y="564" font-size="11.5" fill="#1A1D26">root cause; ladder,</text>
+  <text x="572" y="580" font-size="11.5" fill="#1A1D26">then escalate to you</text>
+
+  <text x="24" y="620" font-size="11.5" fill="#5F6572">Model IDs for all three tiers live in one file, models.map.md; change it when a provider renames a model.</text>
+</svg>
