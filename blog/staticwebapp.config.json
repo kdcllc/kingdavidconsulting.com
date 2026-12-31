@@ -9,6 +9,8 @@
       "redirect": "https://kingdavidconsulting.com/forward-deployed-engineer",
       "statusCode": 301
     },
+    { "route": "/page/about", "redirect": "https://kingdavidconsulting.com/about", "statusCode": 301 },
+    { "route": "/page/about.md", "redirect": "https://kingdavidconsulting.com/about.md", "statusCode": 301 },
     { "route": "/page/1", "redirect": "/", "statusCode": 301 },
     { "route": "/newsletter", "redirect": "/", "statusCode": 301 },
     { "route": "/series/*", "redirect": "/", "statusCode": 301 },

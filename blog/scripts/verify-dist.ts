@@ -19,6 +19,19 @@ const SITEMAP_LINE = `Sitemap: ${BLOG_ORIGIN}/sitemap.xml`;
 const CONTENT_SIGNAL_LINE = 'Content-Signal: search=yes, ai-input=yes, ai-train=yes';
 const MAX_SEARCH_INDEX_GZIP_BYTES = 300_000;
 const ORG_ID = `${SITE_ORIGIN}/#organization`;
+/** Built files that are read for email addresses; everything else is treated as binary. */
+const TEXT_FILE = /\.(html|md|txt|xml|json|webmanifest)$/;
+// The lookbehind and lookahead make a match the whole address, never a shorter part of one.
+const EMAIL = /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+([a-z]{2,})(?![a-z0-9-]|\.[a-z0-9])/gi;
+/**
+ * Final labels that make `name@2x.png` a file name rather than an address. None is a top-level domain
+ * in practice except `.md` (Moldova): missing an address there is an accepted trade-off.
+ */
+const FILE_EXTENSIONS = new Set(
+  'png jpg jpeg webp svg gif avif ico bmp tif tiff js mjs cjs ts tsx css map json md mdx txt xml yml yaml html woff woff2'.split(' '),
+);
+/** The HTML spellings of `@`, decoded before addresses are matched. */
+const AT_ENTITY = /&(?:#0*64|#x0*40|commat);/gi;
 /** Top-level folders whose `index.html` is not a post page. */
 const NON_POST_DIRS = new Set(['page', 'tag', 'tags', 'archive', 'search']);
 
@@ -80,12 +93,12 @@ function jsonLd(root: HTMLElement): unknown[] {
   });
 }
 
-/** The BlogPosting nodes at the top level or in an `@graph`. */
-function blogPostings(value: unknown): Record<string, unknown>[] {
-  if (Array.isArray(value)) return value.flatMap(blogPostings);
+/** The nodes of one type at the top level or in an `@graph`. */
+function nodesOfType(value: unknown, type: string): Record<string, unknown>[] {
+  if (Array.isArray(value)) return value.flatMap((item) => nodesOfType(item, type));
   if (value === null || typeof value !== 'object') return [];
   const node = value as Record<string, unknown>;
-  return node['@type'] === 'BlogPosting' ? [node] : blogPostings(node['@graph']);
+  return node['@type'] === type ? [node] : nodesOfType(node['@graph'], type);
 }
 
 /** Whether any node, however deeply nested, is a Person. */
@@ -103,7 +116,7 @@ function checkPost(root: HTMLElement, report: Report): void {
   });
   if (!linksService) report('no link to a service page');
 
-  const postings = blogPostings(jsonLd(root));
+  const postings = nodesOfType(jsonLd(root), 'BlogPosting');
   if (postings.length === 0) report('no BlogPosting JSON-LD that parses');
   const author = (posting: Record<string, unknown>) => (posting.author as Record<string, unknown> | undefined)?.['@id'];
   if (postings.some((posting) => author(posting) !== ORG_ID)) report(`BlogPosting author is not ${ORG_ID}`);
@@ -123,9 +136,54 @@ function checkLinks(root: HTMLElement, files: ReadonlyMap<string, Buffer>, repor
   for (const href of new Set(hrefs)) {
     if (!href.startsWith('/') || href.startsWith('//')) continue;
     const target = distPath(href.replace(/[?#].*$/, ''), 'index.html');
-    const found = target !== undefined && (files.has(target) || files.has(path.posix.join(target, 'index.html')));
-    if (!found) report(`link "${href}" is not a file in dist`);
+    if (!inDist(target, files)) report(`link "${href}" is not a file in dist`);
   }
+}
+
+/** Whether a dist path is a file, or a folder with an index.html. */
+function inDist(target: string | undefined, files: ReadonlyMap<string, Buffer>): boolean {
+  return target !== undefined && (files.has(target) || files.has(path.posix.join(target, 'index.html')));
+}
+
+/** The links a visitor sees in the list that a CollectionPage describes, as absolute URLs. */
+function visibleList(file: string, root: HTMLElement): string[] {
+  const selector = root.querySelector('ul.topic-list')
+    ? 'ul.topic-list li > a'
+    : root.querySelector('ul.archive-list')
+      ? 'ul.archive-list li > a'
+      : 'article.card .card-title a';
+  return root.querySelectorAll(selector).map((a) => new URL(a.getAttribute('href') ?? '', pageUrl(file)).href);
+}
+
+/** The ItemList of a CollectionPage must be well numbered, reach dist and match the page. */
+function checkItemList(file: string, root: HTMLElement, files: ReadonlyMap<string, Buffer>, report: Report): void {
+  for (const page of nodesOfType(jsonLd(root), 'CollectionPage')) {
+    const list = page.mainEntity as Record<string, unknown> | undefined;
+    if (list?.['@type'] !== 'ItemList') continue;
+    const items = [list.itemListElement ?? []].flat() as { position?: unknown; url?: unknown }[];
+    if (list.numberOfItems !== items.length) {
+      report(`ItemList numberOfItems is ${String(list.numberOfItems)}, but it has ${items.length} items`);
+    }
+    if (items.some((item, index) => item.position !== index + 1)) report(`ItemList positions are not 1..${items.length} in order`);
+    const urls = items.map((item) => String(item.url));
+    for (const url of urls) {
+      if (!url.startsWith(`${BLOG_ORIGIN}/`)) report(`ItemList url "${url}" is not an absolute URL of this blog`);
+      else if (!inDist(distPath(url, file), files)) report(`ItemList url "${url}" is not a file in dist`);
+    }
+    const visible = visibleList(file, root);
+    if (visible.length !== urls.length || visible.some((url, index) => url !== urls[index])) {
+      report('ItemList differs from the visible list');
+    }
+  }
+}
+
+function checkEmails(content: string, report: Report): void {
+  const addresses = [...content.replace(AT_ENTITY, '@').matchAll(EMAIL)].filter(
+    // `git@host` is an SSH remote, not a mailbox.
+    (match) => !FILE_EXTENSIONS.has(match[1]!.toLowerCase()) && !/^git@/i.test(match[0]),
+  );
+  for (const address of new Set(addresses.map((match) => match[0]))) report(`contains an email address "${address}"`);
+  if (/mailto:/i.test(content)) report('contains a mailto: link');
 }
 
 function checkPersons(root: HTMLElement, report: Report): void {
@@ -177,6 +235,7 @@ function checkPage(file: string, root: HTMLElement, files: ReadonlyMap<string, B
   checkInlineScripts(root, report);
   checkPersons(root, report);
   checkLinks(root, files, report);
+  checkItemList(file, root, files, report);
 
   let jsBytes = 0;
   for (const script of root.querySelectorAll('script')) {
@@ -327,6 +386,7 @@ export async function verifyDist(dist: string): Promise<VerifyResult> {
   const heads: PageHead[] = [];
   for (const [file, data] of files) {
     const reportFile: Report = (message) => report(file, message);
+    if (TEXT_FILE.test(file)) checkEmails(data.toString('utf8'), reportFile);
     if (file === '404.html') {
       const root = parseHtml(data.toString('utf8'));
       checkInlineScripts(root, reportFile);

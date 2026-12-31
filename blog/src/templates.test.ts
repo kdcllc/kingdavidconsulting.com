@@ -35,7 +35,7 @@ function post(n: number, extra: Partial<PostCard> = {}): PostCard {
 
 const cards = [post(1), post(2), post(3, { cover: undefined })];
 const listing = (page = 1, pages = 1, basePath = '/'): ListingView => ({ cards, page, pages, basePath });
-const tag: TagSummary = { slug: 'net', label: '.NET', count: 3 };
+const tag: TagSummary = { slug: 'dotnet', label: '.NET', count: 3 };
 const topTags: TagSummary[] = [
   ...Array.from({ length: TOP_TAGS + 2 }, (_, i) => ({ slug: `t${i}`, label: `T${i}`, count: 2 })),
   { slug: 'once', label: 'Once', count: 1 },
@@ -68,8 +68,8 @@ const body = { html: '<p>Body</p>', words: 900 };
 const pageKinds: Record<string, string> = {
   home: homePage(listing(1, 3), topTags),
   homePage2: homePage(listing(2, 3), topTags),
-  tag: tagPage(tag, listing(1, 1, '/tag/net')),
-  tagPage2: tagPage(tag, listing(2, 3, '/tag/net')),
+  tag: tagPage(tag, listing(1, 1, '/tag/dotnet')),
+  tagPage2: tagPage(tag, listing(2, 3, '/tag/dotnet')),
   topics: tagsIndexPage(topTags),
   archive: archivePage([{ year: '2026', cards }]),
   search: searchPage(),
@@ -108,8 +108,8 @@ describe('headings and head', () => {
   it.each([
     ['home', '/'],
     ['homePage2', '/page/2'],
-    ['tag', '/tag/net'],
-    ['tagPage2', '/tag/net/page/2'],
+    ['tag', '/tag/dotnet'],
+    ['tagPage2', '/tag/dotnet/page/2'],
     ['topics', '/tags'],
     ['archive', '/archive'],
     ['post', '/a-post'],
@@ -257,7 +257,7 @@ describe('post page', () => {
     expect(metaContent(pageKinds.post!, 'meta[property="article:published_time"]')).toBe('2026-03-01');
     expect(metaContent(pageKinds.post!, 'meta[property="article:modified_time"]')).toBe('2026-04-02');
     expect(root.querySelectorAll('meta[property="article:tag"]').map((m) => m.getAttribute('content'))).toEqual(['.NET', 'Azure']);
-    expect(root.querySelector('.post-header a.chip')?.getAttribute('href')).toBe('/tag/net');
+    expect(root.querySelector('.post-header a.chip')?.getAttribute('href')).toBe('/tag/dotnet');
     expect(root.querySelector('.post-header .meta')?.text).toContain('Updated Apr 2, 2026');
     expect(root.querySelectorAll('nav[aria-label="More posts"] a').map((a) => a.text)).toEqual([
       '← Newer: Post number 1',
@@ -296,6 +296,33 @@ describe('post page', () => {
     ].join('');
     expect(html).not.toContain('<script>alert');
     expect(html).toContain('&lt;script&gt;alert');
+  });
+});
+
+describe('layout header and footer', () => {
+  it('links the brand back to the main site with a decorative arrow', () => {
+    const brand = dom('home').querySelector('header a.brand')!;
+    expect(brand.getAttribute('href')).toBe('https://kingdavidconsulting.com');
+    expect(brand.text).toBe('← Back to main site');
+    const arrow = brand.querySelector('[aria-hidden="true"]')!;
+    expect(arrow.text).toBe('←');
+    arrow.remove();
+    expect(brand.text.trim()).toBe('Back to main site');
+  });
+
+  it('points About and Contact in the footer at the main site', () => {
+    const links = new Map(
+      dom('home')
+        .querySelectorAll('.site-footer a')
+        .map((a) => [a.text, a.getAttribute('href')]),
+    );
+    expect(links.get('About')).toBe('https://kingdavidconsulting.com/about');
+    expect(links.get('Contact')).toBe('https://kingdavidconsulting.com/contact?utm_source=blog&utm_medium=referral&utm_campaign=footer');
+    expect(dom('home').querySelector('.copyright')?.text).toBe('© King David Consulting LLC');
+  });
+
+  it('renders no mailto link on any page kind', () => {
+    for (const [name, html] of Object.entries(pageKinds)) expect(html, name).not.toContain('mailto:');
   });
 });
 

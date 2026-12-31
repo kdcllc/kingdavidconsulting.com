@@ -3,6 +3,9 @@
 export const SEARCH_PATH = '/search';
 export const SEARCH_INDEX_PATH = '/search-index.json';
 export const SEARCH_SCRIPT_PATH = '/search.js';
+/** Fallback destinations offered when search has nothing to show; a test keeps them equal to site.ts `routes`. */
+export const TOPICS_PATH = '/tags';
+export const ARCHIVE_PATH = '/archive';
 
 export const SEARCH_IDS = { form: 'search-form', input: 'search-q', status: 'search-status', results: 'search-results' } as const;
 export const SEARCH_PARAM = 'q';
@@ -14,6 +17,8 @@ export interface SearchDoc {
   description: string;
   /** Display labels. */
   tags: string[];
+  /** Tag slugs that no label contains, such as `dotnet` for `.NET`: searched, never displayed. */
+  slugs?: string[];
   headings: string[];
   text: string;
   /** `YYYY-MM-DD`. */

@@ -144,7 +144,7 @@ ${tags.join('\n')}
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
-<a class="brand" href="${e(SITE_ORIGIN)}">${e(BRAND)}</a>
+<a class="brand" href="${e(SITE_ORIGIN)}"><span aria-hidden="true">←</span> Back to main site</a>
 <a class="home-link" href="/">Tech Blog</a>
 <nav class="primary-nav" aria-label="Primary">
 ${nav}
@@ -157,10 +157,11 @@ ${main}
 <footer class="site-footer">
 <a href="${routes.tags}">Topics</a>
 <a href="${routes.archive}">Archive</a>
-<a href="${routes.staticPage('about')}">About</a>
+<a href="${e(SITE_ORIGIN)}/about">About</a>
+<a href="${e(SITE_ORIGIN)}/contact?utm_source=blog&amp;utm_medium=referral&amp;utm_campaign=footer">Contact</a>
 <a href="/rss.xml">RSS</a>
 <a href="${e(SITE_ORIGIN)}/privacy">Privacy</a>
-<p class="copyright">© ${e(BRAND)}</p>
+<p class="copyright">© ${e(BRAND)} LLC</p>
 </footer>
 </body>
 </html>

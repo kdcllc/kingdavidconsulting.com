@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createLoader, dateLabel, normalize, queryUrl, search, statusText, tokenize } from './searchCore';
-import type { SearchDoc } from './searchDom';
+import { createLoader, dateLabel, normalize, queryUrl, search, statusParts, statusText, tokenize } from './searchCore';
+import { ARCHIVE_PATH, TOPICS_PATH, type SearchDoc } from './searchDom';
 import { searchDoc, searchIndexJson } from './searchIndex';
-import type { PostCard } from './site';
+import { routes, type PostCard } from './site';
 
 const doc = (url: string, fields: Partial<SearchDoc> = {}): SearchDoc => ({
   url,
@@ -44,10 +44,33 @@ describe('searchIndex', () => {
       title: 'A post',
       description: 'About it',
       tags: ['AI', '.NET'],
+      slugs: ['dotnet'],
       headings: ['First heading', 'Second inline'],
       text: 'First heading Fish & chips <now> Second inline Deep',
       date: '2026-02-03',
     });
+  });
+
+  it.each(['dotnet', '.net', 'dotnetcore'])('finds a post whose only .NET mention is the tag %s', (tag) => {
+    const docs = [searchDoc({ ...card, tags: [tag] }, '<p>Nothing else</p>')];
+    for (const query of ['.net', '.NET', 'dotnet']) expect(urls(docs, query), query).toEqual(['/a-post']);
+  });
+
+  it('indexes only the slugs a label does not already contain, apart from the displayed tags', () => {
+    expect(searchDoc({ ...card, tags: ['ai'] }, '')).not.toHaveProperty('slugs');
+    const built = searchDoc({ ...card, tags: ['dotnet', 'dotnetcore'] }, '');
+    expect([built.tags, built.slugs]).toEqual([
+      ['.NET', '.NET Core'],
+      ['dotnet', 'dotnetcore'],
+    ]);
+    // Label and slug are one field, so a tag is not weighted twice.
+    expect(search([doc('/a', { tags: ['Zed'], slugs: ['zed'] })], 'zed')[0]?.score).toBe(6);
+  });
+
+  it.each(['agentic ai', 'agentic-ai'])('stores no slug that the label of the tag "%s" already covers', (tag) => {
+    const built = searchDoc({ ...card, tags: [tag] }, '');
+    expect(built).not.toHaveProperty('slugs');
+    expect(urls([built], 'agentic-ai')).toEqual(['/a-post']);
   });
 
   it('keeps only the cover source and alt', () => {
@@ -121,6 +144,47 @@ describe('search', () => {
   });
 });
 
+describe('.net and dotnet', () => {
+  const queries = ['.net', '.NET', 'dotnet'];
+
+  it('returns the same hits and scores for both spellings', () => {
+    const docs = [
+      doc('/body', { text: 'Built on ASP.NET today' }),
+      doc('/word', { text: 'the dotnet CLI' }),
+      doc('/other', { text: 'the internet and network' }),
+    ];
+    for (const query of queries) {
+      expect(
+        search(docs, query).map((hit) => [hit.doc.url, hit.score]),
+        query,
+      ).toEqual([
+        ['/body', 1],
+        ['/word', 1],
+      ]);
+    }
+  });
+
+  it.each([
+    [{ title: 'Why .NET' }, 15],
+    [{ title: 'Why dotnet' }, 15],
+    [{ tags: ['.NET'] }, 6],
+    [{ headings: ['dotnet'] }, 4],
+    [{ description: 'On .NET' }, 3],
+    [{ text: '.net dotnet' }, 2],
+    [{ text: '.net dotnet '.repeat(3) }, 5],
+  ])('scores %o the same for both spellings', (fields, score) => {
+    for (const query of queries) expect(search([doc('/a', fields)], query)[0]?.score, query).toBe(score);
+  });
+
+  it('highlights the earliest occurrence of either spelling', () => {
+    const match = (text: string, query: string) => search([doc('/a', { text })], query)[0]?.snippet?.match;
+    expect(match('Use ASP.NET here', 'dotnet')).toBe('.NET');
+    expect(match('Use Dotnet here', '.net')).toBe('Dotnet');
+    expect(match('.NET then dotnet', 'dotnet')).toBe('.NET');
+    expect(match('dotnet then .NET', '.net')).toBe('dotnet');
+  });
+});
+
 describe('snippet', () => {
   const snippet = (fields: Partial<SearchDoc>, query: string) => search([doc('/a', fields)], query)[0]?.snippet;
 
@@ -147,12 +211,22 @@ describe('page helpers', () => {
   it('words every status', () => {
     expect(statusText({ kind: 'idle' })).toBe('Type to search all posts.');
     expect(statusText({ kind: 'loading' })).toBe('Loading the search index…');
-    expect(statusText({ kind: 'error' })).toBe('Search is unavailable right now. Browse topics or the archive instead.');
+    expect(statusText({ kind: 'error' })).toBe('Search is unavailable right now. Browse Topics or the Archive instead.');
     expect(statusText({ kind: 'done', query: 'x', count: 1 })).toBe('1 result for “x”');
     expect(statusText({ kind: 'done', query: 'x', count: 2 })).toBe('2 results for “x”');
     expect(statusText({ kind: 'done', query: 'x', count: 0 })).toBe(
-      'No posts match “x”. Try fewer words, or browse topics or the archive.',
+      'No posts match “x”. Try fewer words, or browse Topics or the Archive.',
     );
+  });
+
+  it('links Topics and Archive to the site routes', () => {
+    expect([TOPICS_PATH, ARCHIVE_PATH]).toEqual([routes.tags, routes.archive]);
+    for (const state of [{ kind: 'error' }, { kind: 'done', query: 'Topics', count: 0 }] as const) {
+      expect(statusParts(state).filter((part) => typeof part !== 'string')).toEqual([
+        { href: routes.tags, text: 'Topics' },
+        { href: routes.archive, text: 'Archive' },
+      ]);
+    }
   });
 
   it('builds the query URL and date label', () => {
@@ -191,7 +265,14 @@ describe('page helpers', () => {
 
 /** Just enough of an element for search.ts. */
 class FakeElement {
-  textContent = '';
+  private text = '';
+  get textContent(): string {
+    return this.text + this.children.map((child) => child.textContent).join('');
+  }
+  set textContent(text: string) {
+    this.text = text;
+    this.children = [];
+  }
   className = '';
   value = '';
   href = '';
@@ -203,6 +284,7 @@ class FakeElement {
     this.children.push(...nodes);
   }
   replaceChildren(...nodes: FakeElement[]) {
+    this.text = '';
     this.children = nodes;
   }
   addEventListener(type: string, listener: (event: { preventDefault(): void }) => void) {
@@ -303,6 +385,21 @@ describe('search page script', () => {
     expect(status()).toContain('Search is unavailable');
     await type('ze');
     expect(status()).toBe('1 result for “ze”');
+  });
+
+  it.each([
+    ['no results', 'No posts match “<b>Topics</b>”. Try fewer words, or browse Topics or the Archive.'],
+    ['error', 'Search is unavailable right now. Browse Topics or the Archive instead.'],
+  ])('renders two links in the %s status, with the query as text', async (kind, message) => {
+    if (kind === 'error') fetchMock.mockResolvedValue({ ok: false, status: 500 });
+    await load();
+    await type('<b>Topics</b>');
+    expect(status()).toBe(message);
+    const elements = page['search-status']!.children.filter((node) => node.tag !== '#text');
+    expect(elements.map((node) => [node.tag, node.href, node.textContent])).toEqual([
+      ['a', '/tags', 'Topics'],
+      ['a', '/archive', 'Archive'],
+    ]);
   });
 
   it('never writes markup as HTML', () => {

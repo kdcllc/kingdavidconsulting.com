@@ -82,7 +82,7 @@ BLOG=swa-blog-kdcllc-prod
      ```
 
    - Verify from the repository root. Every slug and `/rss.xml` must print 200, and
-     `/page/forward-deployed-engineering` must print 301:
+     `/page/forward-deployed-engineering` and `/page/about` must print 301:
 
      ```bash
      SITE=https://tech.kingdavidconsulting.com
@@ -90,7 +90,7 @@ BLOG=swa-blog-kdcllc-prod
        slug=$(basename "$file" .md)
        echo "$(curl -s -o /dev/null -w '%{http_code}' "$SITE/$slug") /$slug"
      done
-     for path in /page/forward-deployed-engineering /rss.xml; do
+     for path in /page/forward-deployed-engineering /page/about /rss.xml; do
        echo "$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path") $path"
      done
      ```

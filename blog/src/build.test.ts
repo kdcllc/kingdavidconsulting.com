@@ -104,6 +104,35 @@ describe('fixture build', () => {
     }
   });
 
+  it('gives every page the back link, main-site footer links and copyright, and no mailto', async () => {
+    const pages = files.filter((f) => f.endsWith('.html'));
+    expect(pages).toEqual(expect.arrayContaining(['index.html', '404.html', 'search/index.html', 'page/about/index.html']));
+    for (const file of pages) {
+      const page = await html(file);
+      const brand = page.querySelectorAll('header a.brand');
+      expect(brand, file).toHaveLength(1);
+      expect(brand[0]!.getAttribute('href'), file).toBe('https://kingdavidconsulting.com');
+      // The accessible name leaves out the decorative arrow.
+      brand[0]!.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+      expect(brand[0]!.text.trim(), file).toBe('Back to main site');
+
+      const footer = page.querySelector('footer.site-footer')!;
+      const link = (text: string) =>
+        footer
+          .querySelectorAll('a')
+          .filter((a) => a.text === text)
+          .map((a) => a.getAttribute('href'));
+      expect(link('About'), file).toEqual(['https://kingdavidconsulting.com/about']);
+      expect(link('Contact'), file).toEqual([
+        'https://kingdavidconsulting.com/contact?utm_source=blog&utm_medium=referral&utm_campaign=footer',
+      ]);
+      expect(footer.querySelector('.copyright')?.text, file).toBe('© King David Consulting LLC');
+
+      const mail = page.querySelectorAll('[href]').filter((node) => /^\s*mailto:/i.test(node.getAttribute('href')!));
+      expect(mail, file).toEqual([]);
+    }
+  });
+
   it('loads the page-view beacon on the home and post pages but not on 404.html', async () => {
     expect((await html('404.html')).querySelectorAll('script[src]')).toHaveLength(0);
     const posts = files.filter((f) => /^(?!(?:page|tag|tags|archive|search)\/)[^/]+\/index\.html$/.test(f));

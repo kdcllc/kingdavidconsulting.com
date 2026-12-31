@@ -1,6 +1,6 @@
 // Bundled to /search.js: the DOM layer of the search page. Logic lives in searchCore.ts.
 
-import { createLoader, dateLabel, queryUrl, search, statusText, type Hit, type SearchState } from './searchCore';
+import { createLoader, dateLabel, queryUrl, search, statusParts, type Hit, type SearchState, type StatusPart } from './searchCore';
 import { SEARCH_IDS, SEARCH_INDEX_PATH, SEARCH_PARAM, type SearchDoc } from './searchDom';
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
@@ -8,6 +8,13 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', class
   node.textContent = text;
   if (className) node.className = className;
   return node;
+}
+
+function statusNode(part: StatusPart): Node {
+  if (typeof part === 'string') return document.createTextNode(part);
+  const link = element('a', part.text);
+  link.href = part.href;
+  return link;
 }
 
 function item({ doc, snippet }: Hit): HTMLLIElement {
@@ -39,7 +46,7 @@ function start(form: HTMLElement, input: HTMLInputElement, status: HTMLElement, 
   let latest = 0;
 
   const show = (state: SearchState, hits: Hit[] = []): void => {
-    status.textContent = statusText(state);
+    status.replaceChildren(...statusParts(state).map(statusNode));
     results.replaceChildren(...hits.map(item));
   };
 
