@@ -44,7 +44,7 @@ describe('markdown', () => {
       'a <script>x</script> <b>x</b> <br onclick="x"> z\n\n| h |\n| - |\n| <b>x</b><br onclick="x"> |',
       context,
     );
-    expect(html).not.toMatch(/<script|<b>|<br|onclick/);
+    expect(html).not.toMatch(/<script|<b>|<br|onclick/i);
   });
 
   it('wraps tables in focusable regions labelled by position and heading', async () => {

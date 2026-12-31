@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parsePost, serializePost, validateFrontmatter } from '../../api/src/shared/blogPost';
-import { runImport, seoTitleFor, trimDescription, type ImportOptions } from './import-hashnode';
+import { isSvg, runImport, seoTitleFor, trimDescription, type ImportOptions } from './import-hashnode';
 
 const FIXTURES = fileURLToPath(new URL('./__fixtures__/hashnode', import.meta.url));
 const ORIGIN = 'https://tech.kingdavidconsulting.com';
@@ -252,6 +252,27 @@ describe('runImport', () => {
 
   it('reports an --only slug that the sitemap lacks', async () => {
     expect((await run({ only: 'missing' })).errors).toEqual([expect.stringContaining('nothing to import')]);
+  });
+});
+
+describe('isSvg', () => {
+  const sniff = (text: string) => isSvg({ type: 'application/octet-stream', bytes: Buffer.from(text) });
+
+  it('skips a declaration, comments and a doctype in any case', () => {
+    expect(sniff(' \n<!-- one -->\n<!-- two -->\n<svg>')).toBe(true);
+    expect(sniff('<?XML version="1.0"?>\n<!-- a > b -->\n<!DocType SVG PUBLIC "x" "y">\n<SVG\n>')).toBe(true);
+  });
+
+  it('rejects other content and unterminated or late markup', () => {
+    for (const text of ['<html><svg></svg></html>', '<svgx>', '<!-- <svg>', 'plain text', `${' '.repeat(1000)}<svg>`]) {
+      expect(sniff(text), text).toBe(false);
+    }
+  });
+
+  it('returns quickly on a long run of comment delimiters', () => {
+    const started = performance.now();
+    expect(sniff(`<!--${'--><!--'.repeat(143)}`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
 

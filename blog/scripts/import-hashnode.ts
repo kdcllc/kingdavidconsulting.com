@@ -128,9 +128,30 @@ export function seoTitleFor(headline: string, pageTitle: string, publication: st
 
 // --- images -----------------------------------------------------------------
 
-const isSvg = (response: Response20): boolean =>
-  response.type.includes('svg') ||
-  /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(response.bytes.toString('utf8', 0, 1000));
+/** Linear scan for an `<svg` root after an optional XML declaration, comments and doctype. */
+function startsWithSvgTag(head: string): boolean {
+  const text = head.toLowerCase();
+  const space = /\s*/y;
+  const skipSpace = (from: number): number => {
+    space.lastIndex = from;
+    space.test(text);
+    return space.lastIndex;
+  };
+  /** The index after the construct at `at` and its trailing space, or `at` when there is none. */
+  const skip = (at: number, open: string, close: string): number => {
+    if (!text.startsWith(open, at)) return at;
+    const end = text.indexOf(close, at + open.length);
+    return end === -1 ? at : skipSpace(end + close.length);
+  };
+
+  let at = skip(skipSpace(0), '<?xml', '>');
+  for (let next = skip(at, '<!--', '-->'); next !== at; next = skip(at, '<!--', '-->')) at = next;
+  at = skip(at, '<!doctype svg', '>');
+  return /^<svg[\s>]/.test(text.slice(at));
+}
+
+export const isSvg = (response: Pick<Response20, 'type' | 'bytes'>): boolean =>
+  response.type.includes('svg') || startsWithSvgTag(response.bytes.toString('utf8', 0, 1000));
 
 /** Download and convert one image; nothing is written until the whole entry succeeds. */
 async function image(run: Run, url: string): Promise<string> {

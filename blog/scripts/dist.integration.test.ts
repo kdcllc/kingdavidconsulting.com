@@ -83,7 +83,9 @@ describe('the real blog content', () => {
 
   it('refers to Hashnode in no file', () => {
     expect(files.size).toBeGreaterThan(posts.length);
-    const offenders = [...files].filter(([, data]) => data.includes('cdn.hashnode.com') || data.includes('hashnode.dev'));
+    // A whole-host match (also after an encoded slash or before a sentence's full stop), not a substring one.
+    const hashnodeHost = /(?:^|[^a-z0-9.-]|%2f)(?:[a-z0-9-]+\.)*(?:cdn\.hashnode\.com|hashnode\.dev)(?![a-z0-9-]|\.[a-z0-9])/i;
+    const offenders = [...files].filter(([, data]) => hashnodeHost.test(data.toString('latin1')));
     expect(offenders.map(([name]) => name)).toEqual([]);
   });
 });
