@@ -21,9 +21,15 @@ and **Analytics tab** items, the list below describes the Outreach leads tab.
   outreach lead copied from it is kept. The tab still works when the outreach leads list fails to load.
   Retention is manual; see [waitlist.md](waitlist.md).
 - **Analytics tab**: page views of the main site and the blog, from the site's own cookieless counter. Choose
-  All, Main site or Blog and the last 7, 30 or 90 days (UTC). It shows total views, daily uniques (summed), a
-  views-per-day chart, and tables of top pages, referrers, countries, devices, browsers, operating systems and
-  UTM sources. Country data is from [DB-IP](https://db-ip.com) (CC BY 4.0).
+  All, Main site or Blog and the last 7, 30 (default) or 90 days (UTC). Cards show views for the last 7 days,
+  the last 30 days and all time, plus daily unique visitors (summed) over the chosen range. All and Blog
+  include the Hashnode history (1,883 views through 2026-12-31): a note says so, and the views-per-day chart
+  stacks the imported views. For All and Blog, an **Articles** table lists each post's title, read time, views
+  in the range and all-time views. A world map shades countries and adds city bubbles, with tooltips on hover
+  or keyboard focus. Below it are **Top countries** and **Top cities** tables, AI assistant referrals (ChatGPT,
+  Perplexity, Gemini, Claude and Copilot, from the referrer), and tables of top pages, referrers, devices,
+  browsers, operating systems and UTM sources. Location data: IP geolocation by DB-IP
+  ([db-ip.com](https://db-ip.com)), CC BY 4.0. Map: Natural Earth.
 - **Dashboard**: a count of leads per status and a "Follow-ups due" count (leads whose next follow-up date
   is today or earlier and whose status is not won, lost or do not contact).
 - **Lead table**: organization, type, contact, country, status, last contacted and next follow-up. Filter by
@@ -88,6 +94,8 @@ and **Analytics tab** items, the list below describes the Outreach leads tab.
 | `/api/unsubscribe?t=<token>`             | GET, POST | Public unsubscribe page (no sign-in). GET asks to confirm; POST marks the lead do not contact.                          |
 
 The Functions routes live under `outreach/...` because the Functions host reserves the `admin` prefix.
+The analytics report includes `windows` (`last7`, `last30`, `allTime`), `days[].imported`, `cities`,
+`aiReferrers`, `posts` and `baseline` (see [`api/src/shared/analytics.ts`](../api/src/shared/analytics.ts)).
 The shared request and response shapes are in [`api/src/shared/outreach.ts`](../api/src/shared/outreach.ts). The API parses request bodies through valibot
 schemas in [`api/src/shared/schemas.ts`](../api/src/shared/schemas.ts) (API only; the JSON body of a CSV import is
 checked for a `leads` array); the field rules stay in `outreach.ts`.
