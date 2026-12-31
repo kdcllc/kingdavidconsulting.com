@@ -87,6 +87,7 @@ async function harness(grant: { resource?: string; expiresAt?: number } = {}) {
     resourceMetadataUrl: META,
     getAuth: () => Promise.resolve(auth),
     getStore: () => Promise.resolve(leads.store),
+    getBlog: () => Promise.resolve(null),
     now: () => NOW,
     log: (...a) => logs.push(a),
   };
@@ -148,6 +149,8 @@ describe('auth', () => {
   it('points protected resource metadata at the site', () => {
     expect(protectedResourceMetadata(RESOURCE, 'https://kingdavidconsulting.com')).toMatchObject({
       resource: RESOURCE,
+      resource_name: 'King David Consulting LLC leads and blog',
+      scopes_supported: ['leads'],
       authorization_servers: ['https://kingdavidconsulting.com'],
     });
   });
@@ -175,12 +178,40 @@ describe('protocol', () => {
     expect(bad.jsonBody).toMatchObject({ error: { code: -32700 } });
   });
 
-  it('lists four tools, none of which sends or deletes', async () => {
+  it('lists the lead and blog tools, none of which sends or deletes', async () => {
     const { deps } = await harness();
     const r = await call(deps, rpc('tools/list'));
     const names = (r.jsonBody as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
-    expect(names).toEqual(['find_leads', 'get_lead', 'add_leads', 'add_note']);
+    expect(names).toEqual([
+      'find_leads',
+      'get_lead',
+      'add_leads',
+      'add_note',
+      'list_posts',
+      'get_post',
+      'draft_post',
+      'add_post_image',
+      'publish_post',
+    ]);
     expect(TOOLS.every((t) => !/send|delete|remove/i.test(t.name))).toBe(true);
+  });
+
+  it('names the server for leads and blog, keeping its id', async () => {
+    const { deps } = await harness();
+    expect((await call(deps, rpc('initialize'))).jsonBody).toMatchObject({
+      result: { serverInfo: { name: 'kdc-outreach-leads', title: 'King David Consulting LLC leads and blog' } },
+    });
+  });
+
+  it('runs blog tools without opening the leads store, and logs only the tool and status when they fail', async () => {
+    const { deps, logs } = await harness();
+    deps.getStore = () => Promise.reject(new Error('must not be opened'));
+    const off = await tool(deps, 'list_posts', {});
+    expect(off).toMatchObject({ isError: true, text: 'Blog publishing is not set up on this connector.' });
+    deps.getBlog = () => Promise.reject(Object.assign(new Error('secret detail'), { statusCode: 401 }));
+    const failed = await tool(deps, 'list_posts', {});
+    expect(failed).toMatchObject({ isError: true, text: 'The blog connector could not finish this. Try again in a moment.' });
+    expect(logs).toEqual([['mcp: list_posts failed', 401]]);
   });
 
   it('answers an unknown tool with invalid params', async () => {

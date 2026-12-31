@@ -1,4 +1,5 @@
 // Connector entry tests: Azure SDKs mocked, no network, env restored after each test.
+import { generateKeyPairSync } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_TABLE } from '../lib/oauth/store.js';
 
@@ -50,6 +51,7 @@ beforeEach(() => {
   delete process.env.STORAGE_CONNECTION_STRING;
   delete process.env.SITE_ORIGIN;
   delete process.env.MCP_RESOURCE_URL;
+  for (const name of Object.keys(process.env)) if (name.startsWith('GITHUB_')) delete process.env[name];
 });
 afterEach(() => {
   process.env = { ...savedEnv };
@@ -192,6 +194,62 @@ describe('outreach store cache', () => {
     expect(JSON.stringify(await find())).toMatch(/isError|server_error/);
     expectOk(await find());
     expect(tables()).toEqual([AUTH_TABLE, 'outreachleads', 'outreachleads', 'outreachactivities']);
+  });
+});
+
+describe('blog settings', () => {
+  const grant = { userId: 'u', clientId: 'c', resource: 'https://mcp.example.test/mcp', scope: 'leads', expiresAt: Date.now() + 60_000 };
+  const settings = {
+    GITHUB_APP_ID: '1',
+    GITHUB_APP_INSTALLATION_ID: '2',
+    GITHUB_REPO_OWNER: 'o',
+    GITHUB_REPO_NAME: 'r',
+  };
+  const run = async (name: string) => {
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } });
+    const res = await registered
+      .get('mcp')!
+      .handler({ ...request('POST', { authorization: 'Bearer abc' }), text: () => Promise.resolve(body) }, ctx);
+    return (res.jsonBody as { result: { content: { text: string }[]; isError?: boolean } }).result;
+  };
+
+  beforeEach(async () => {
+    process.env.STORAGE_CONNECTION_STRING = 'x';
+    process.env.MCP_RESOURCE_URL = 'https://mcp.example.test/mcp';
+    getEntity.mockResolvedValue({ data: JSON.stringify(grant) });
+    await load();
+  });
+  afterEach(() => {
+    getEntity.mockReset().mockRejectedValue({ statusCode: 404 });
+    vi.unstubAllGlobals();
+  });
+
+  it('says blog publishing is not set up when a setting is missing, and keeps lead tools working', async () => {
+    Object.assign(process.env, settings); // no private key
+    expect(await run('list_posts')).toMatchObject({
+      isError: true,
+      content: [{ text: 'Blog publishing is not set up on this connector.' }],
+    });
+    expect((await run('find_leads')).isError).toBeUndefined();
+  });
+
+  it('signs with a key stored with literal \\n sequences and reuses the installation token', async () => {
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    });
+    Object.assign(process.env, settings, { GITHUB_APP_PRIVATE_KEY: privateKey.replaceAll('\n', '\\n') });
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => {
+      urls.push(url);
+      const body = url.endsWith('/access_tokens') ? { token: 't', expires_at: new Date(Date.now() + 3_600_000).toISOString() } : [];
+      return Promise.resolve(Response.json(body));
+    });
+    expect((await run('list_posts')).isError).toBeUndefined();
+    expect((await run('list_posts')).isError).toBeUndefined();
+    expect(urls.filter((u) => u.endsWith('/access_tokens'))).toEqual(['https://api.github.com/app/installations/2/access_tokens']);
+    expect(urls).toContain('https://api.github.com/repos/o/r/contents/blog/content/posts?ref=master');
   });
 });
 

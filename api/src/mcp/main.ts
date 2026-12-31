@@ -4,13 +4,17 @@
 //
 // App settings (set by infra/mcp-connector.bicep): STORAGE_CONNECTION_STRING. Optional: SITE_ORIGIN
 // (the authorization server, default https://kingdavidconsulting.com) and MCP_RESOURCE_URL
-// (default https://$WEBSITE_HOSTNAME/mcp).
+// (default https://$WEBSITE_HOSTNAME/mcp). Blog tools need GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY,
+// GITHUB_APP_INSTALLATION_ID, GITHUB_REPO_OWNER and GITHUB_REPO_NAME.
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { TableClient } from '@azure/data-tables';
+import { createInstallationTokenProvider } from '../lib/github/app.js';
+import { createRepoClient } from '../lib/github/repo.js';
 import { toReq } from '../lib/http.js';
 import { AUTH_TABLE, createAuthStore, type AuthStore } from '../lib/oauth/store.js';
 import { ACTIVITIES_TABLE, createOutreachStore, LEADS_TABLE, type OutreachStore } from '../lib/outreach/store.js';
 import { ensureTable } from '../lib/tables.js';
+import type { BlogDeps } from './blogTools.js';
 import { handleMcp, protectedResourceMetadata } from './server.js';
 
 type Log = (...a: unknown[]) => void;
@@ -58,6 +62,29 @@ async function getStore(log: Log): Promise<OutreachStore | null> {
   return outreachStore;
 }
 
+// Cached so the installation token is reused between requests.
+let blogDeps: BlogDeps | undefined;
+function getBlog(): BlogDeps | null {
+  if (blogDeps) return blogDeps;
+  const {
+    GITHUB_APP_ID: appId,
+    GITHUB_APP_PRIVATE_KEY: key,
+    GITHUB_APP_INSTALLATION_ID: installationId,
+    GITHUB_REPO_OWNER: owner,
+    GITHUB_REPO_NAME: repo,
+  } = process.env;
+  if (!appId || !key || !installationId || !owner || !repo) return null;
+  const token = createInstallationTokenProvider({
+    appId,
+    privateKey: key.replaceAll('\\n', '\n'),
+    installationId,
+    fetch,
+    now: () => Date.now(),
+  });
+  blogDeps = { repo: createRepoClient({ owner, repo, base: 'master', token, fetch }), fetch };
+  return blogDeps;
+}
+
 export async function mcpHandler(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
   const log: Log = (...a) => context.log(...a);
   try {
@@ -67,6 +94,7 @@ export async function mcpHandler(request: HttpRequest, context: InvocationContex
       resourceMetadataUrl: metadataUrl(),
       getAuth: () => getAuth(log),
       getStore: () => getStore(log),
+      getBlog: () => Promise.resolve(getBlog()),
       now: () => Date.now(),
       log,
     });

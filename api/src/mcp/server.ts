@@ -5,7 +5,8 @@
 //   GET/DELETE  405 (no server-sent stream, no sessions)
 //
 // Every request needs a Bearer access token issued by the site's /api/oauth/token for this
-// server's URL. Tools: find_leads, get_lead, add_leads, add_note. Nothing sends email or deletes.
+// server's URL. Lead tools: find_leads, get_lead, add_leads, add_note. Blog tools (blogTools.ts): list_posts,
+// get_post, draft_post, add_post_image, publish_post. Nothing sends email, and nothing deletes.
 // Logs carry only operation names and status codes: never tokens or lead data.
 import { IMPORT_MAX_ROWS, LEAD_STATUSES, LEAD_TYPES, isIsoDate, validateActivity, type Activity, type Lead } from '../shared/outreach.js';
 import { safeParse } from 'valibot';
@@ -13,6 +14,7 @@ import { rpcBodySchema, rpcMessageSchema, type RpcBody } from '../shared/schemas
 import { importLeadRows } from '../lib/outreach/leadImport.js';
 import type { OutreachStore } from '../lib/outreach/store.js';
 import type { AuthStore } from '../lib/oauth/store.js';
+import { BLOG_TOOLS, callBlogTool, type BlogDeps } from './blogTools.js';
 
 export const MCP_SOURCE = 'Claude';
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] as const;
@@ -43,6 +45,8 @@ export interface McpDeps {
   resourceMetadataUrl: string;
   getAuth(): Promise<AuthStore | null>;
   getStore(): Promise<OutreachStore | null>;
+  /** `null` when blog publishing is not set up. */
+  getBlog(): Promise<BlogDeps | null>;
   now(): number;
   log(...a: unknown[]): void;
 }
@@ -54,7 +58,7 @@ export function protectedResourceMetadata(resource: string, issuer: string) {
     authorization_servers: [issuer],
     bearer_methods_supported: ['header'],
     scopes_supported: ['leads'],
-    resource_name: 'King David Consulting LLC outreach leads',
+    resource_name: 'King David Consulting LLC leads and blog',
   };
 }
 
@@ -277,26 +281,29 @@ async function handleMessage(msg: unknown, store: () => Promise<OutreachStore>, 
         result: {
           protocolVersion,
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'kdc-outreach-leads', title: 'King David Consulting LLC leads', version: '1.0.0' },
+          serverInfo: { name: 'kdc-outreach-leads', title: 'King David Consulting LLC leads and blog', version: '1.0.0' },
           instructions:
-            'Outreach leads for King David Consulting LLC. Use find_leads before add_leads to avoid duplicates. These tools never send email or delete leads.',
+            'Outreach leads for King David Consulting LLC. Use find_leads before add_leads to avoid duplicates. These tools never send email or delete leads. Blog tools draft posts as pull requests; publish only when the user asks.',
         },
       };
     }
     case 'ping':
       return { jsonrpc: '2.0', id, result: {} };
     case 'tools/list':
-      return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
+      return { jsonrpc: '2.0', id, result: { tools: [...TOOLS, ...BLOG_TOOLS] } };
     case 'tools/call': {
       const name = typeof params.name === 'string' ? params.name : '';
       const args = isObj(params.arguments) ? params.arguments : {};
-      if (!TOOLS.some((t) => t.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);
+      const isLead = TOOLS.some((t) => t.name === name);
+      if (!isLead && !BLOG_TOOLS.some((t) => t.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);
       try {
-        const result = await runTool(name, args, await store(), deps);
+        // Blog tools never open the leads store.
+        const result = isLead ? await runTool(name, args, await store(), deps) : await callBlogTool(name, args, await deps.getBlog());
         return { jsonrpc: '2.0', id, result: result ?? toolError('Unknown tool.') };
       } catch (err) {
         deps.log(`mcp: ${name} failed`, errorStatus(err));
-        return { jsonrpc: '2.0', id, result: toolError('The leads store could not finish this. Try again in a moment.') };
+        const failed = isLead ? 'The leads store' : 'The blog connector';
+        return { jsonrpc: '2.0', id, result: toolError(`${failed} could not finish this. Try again in a moment.`) };
       }
     }
     default:
