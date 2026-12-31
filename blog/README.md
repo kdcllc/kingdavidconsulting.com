@@ -9,6 +9,15 @@ JavaScript is the page-view beacon `/b.js` (every page except 404) and `/search.
 - Posts: `blog/content/posts/<slug>.md`, served at `/<slug>`.
 - Pages: `blog/content/pages/<slug>.md`, served at `/page/<slug>`.
 
+The blog has no About page of its own: `/page/about` and `/page/about.md` redirect (301) to
+`https://kingdavidconsulting.com/about` and `https://kingdavidconsulting.com/about.md`. Do not add `pages/about.md`.
+
+The public blog shows no email address or `mailto:` link; link to
+`https://kingdavidconsulting.com/contact` instead. `verify:dist` fails on either one in a built HTML,
+Markdown, text, XML, JSON or web manifest file, code samples included, and also reads HTML-entity
+spellings of `@`. It allows `git@host` SSH remotes and file names such as `logo@2x.png`, so write
+example addresses another way.
+
 Frontmatter sits between `---` lines, one `key: value` per line, and **every value is JSON**
 (strings in double quotes, lists in brackets, `true`/`false`):
 
@@ -52,6 +61,10 @@ down one level, because the title is the page's only `<h1>`.
 
 ## Generated pages and navigation
 
+Every page's header has a "← Back to main site" link to `https://kingdavidconsulting.com`. The footer
+links Topics, Archive and RSS on the blog, and About, Contact and Privacy on the main site, and reads
+"© King David Consulting LLC".
+
 - `/` and `/page/<n>`: post listings, newest first, 12 per page. The first page shows the newest post
   as a hero card, a tag bar (up to 8 tags used by at least 2 posts, plus "All topics") and a card
   grid.
@@ -68,7 +81,10 @@ Display labels fix acronyms (AI, API, .NET, C#). A tag with no URL-safe characte
 
 Every page except `/search` has a search form in its header that goes to `/search?q=`, so a search
 URL can be shared. Search reads `/search-index.json` (title, description, tags, headings and body
-text without code blocks). Without JavaScript, `/search` links to `/tags` and `/archive`.
+text without code blocks). The index stores tag labels, plus a tag's slug when the label does not
+already contain it, and `.net` and `dotnet` match each other. When nothing matches, or search fails,
+the message links to Topics and the Archive. Without JavaScript, `/search` links to `/tags` and
+`/archive`.
 
 The build also writes `search-index.json`, `search.js` and `llms.txt`. The sitemap includes the
 listing pages, tag pages, `/tags`, `/archive` and post cover images. `robots.txt` carries
@@ -103,7 +119,9 @@ npm --prefix blog run build -- --content blog/content/fixtures --out blog/dist
 The shared Verify action, used by CI and Deploy, runs these blog gates after `npm ci`: lint, format
 check (`format:check`), typecheck, tests with coverage (`test:coverage`), `build` and `verify:dist`.
 `verify:dist` also checks the sitemap, unique titles and descriptions, internal links, social and
-author metadata, the search index, `llms.txt`, `robots.txt` and the JavaScript size budget.
+author metadata, the search index, `llms.txt`, `robots.txt` and the JavaScript size budget. It fails
+on an email address or `mailto:` link, and when the `ItemList` structured data of a collection page
+(paged listings, topic pages, `/tags`, `/archive`) does not match the list on the page.
 
 Posts can also be drafted from claude.ai through the
 [connector](../connector/README.md#blog-tools): `draft_post` opens a pull request on `blog/<slug>`,
