@@ -48,10 +48,16 @@ describe('the real blog content', () => {
     expect(result.stdout).toContain('verify-dist: ok');
   });
 
-  it('has 16 post pages and the about and sponsor pages', () => {
+  it('has 16 post pages, the sponsor page and no about page', () => {
     expect(posts).toHaveLength(16);
-    expect(files.has('page/about/index.html')).toBe(true);
+    expect(files.has('page/about/index.html')).toBe(false);
     expect(files.has('page/sponsor/index.html')).toBe(true);
+  });
+
+  it('has no mailto: link in any text file', () => {
+    const text = [...files.keys()].filter((file) => /\.(html|md|txt|xml|json|webmanifest)$/.test(file));
+    expect(text.length).toBeGreaterThan(posts.length);
+    expect(text.filter((file) => /mailto:/i.test(read(file)))).toEqual([]);
   });
 
   it('lists 16 items in the RSS feed', () => {

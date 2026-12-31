@@ -1,10 +1,18 @@
 // Browser-safe search logic: pure functions with no DOM or Node APIs.
 
-import type { SearchDoc } from './searchDom';
+import { ARCHIVE_PATH, TOPICS_PATH, type SearchDoc } from './searchDom';
 
 const MAX_TOKENS = 8;
 const MAX_OCCURRENCES = 5;
 const CONTEXT = 80;
+// Two spellings of one term.
+const EQUIVALENTS: Record<string, string> = { '.net': 'dotnet', dotnet: '.net' };
+
+/** The token and, when it has one, its other spelling. */
+const spellings = (token: string): string[] => {
+  const other = Object.hasOwn(EQUIVALENTS, token) ? EQUIVALENTS[token] : undefined;
+  return other ? [token, other] : [token];
+};
 
 export function normalize(text: string): string {
   return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
@@ -26,33 +34,37 @@ export interface Hit {
   snippet: { before: string; match: string; after: string } | null;
 }
 
+function startsWord(text: string, term: string): boolean {
+  for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) {
+    if (!/[a-z0-9]/.test(text.charAt(at - 1))) return true;
+  }
+  return false;
+}
+
 function scoreDoc(doc: SearchDoc, tokens: string[]): number | null {
   const title = normalize(doc.title);
   const flat: [string, number][] = [
     [title, 10],
-    [normalize(doc.tags.join(' ')), 6],
+    [normalize([...doc.tags, ...(doc.slugs ?? [])].join(' ')), 6],
     [normalize(doc.headings.join(' ')), 4],
     [normalize(doc.description), 3],
   ];
   const text = normalize(doc.text);
   let score = 0;
   for (const token of tokens) {
+    const terms = spellings(token);
     let gained = 0;
-    for (const [field, weight] of flat) if (field.includes(token)) gained += weight;
-    gained += Math.min(text.split(token).length - 1, MAX_OCCURRENCES);
+    for (const [field, weight] of flat) if (terms.some((term) => field.includes(term))) gained += weight;
+    const occurrences = terms.reduce((sum, term) => sum + text.split(term).length - 1, 0);
+    gained += Math.min(occurrences, MAX_OCCURRENCES);
     if (gained === 0) return null;
-    for (let at = title.indexOf(token); at >= 0; at = title.indexOf(token, at + 1)) {
-      if (!/[a-z0-9]/.test(title.charAt(at - 1))) {
-        gained += 5;
-        break;
-      }
-    }
+    if (terms.some((term) => startsWord(title, term))) gained += 5;
     score += gained;
   }
   return score;
 }
 
-/** The original-text range of the earliest token; normalizing can change lengths, so offsets are mapped back. */
+/** The original-text range of the earliest token in either spelling; normalizing can change lengths, so offsets are mapped back. */
 function locate(text: string, tokens: string[]): [number, number] | null {
   let normalized = '';
   const starts: number[] = [];
@@ -68,7 +80,7 @@ function locate(text: string, tokens: string[]): [number, number] | null {
     offset += char.length;
   }
   let first: { at: number; length: number } | undefined;
-  for (const token of tokens) {
+  for (const token of tokens.flatMap(spellings)) {
     const at = normalized.indexOf(token);
     if (at >= 0 && (!first || at < first.at)) first = { at, length: token.length };
   }
@@ -115,13 +127,25 @@ export function search(docs: SearchDoc[], query: string, limit = 50): Hit[] {
 
 export type SearchState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'done'; query: string; count: number };
 
-export function statusText(state: SearchState): string {
-  if (state.kind === 'idle') return 'Type to search all posts.';
-  if (state.kind === 'loading') return 'Loading the search index…';
-  if (state.kind === 'error') return 'Search is unavailable right now. Browse topics or the archive instead.';
+export type StatusPart = string | { href: string; text: string };
+
+const TOPICS: StatusPart = { href: TOPICS_PATH, text: 'Topics' };
+const ARCHIVE: StatusPart = { href: ARCHIVE_PATH, text: 'Archive' };
+
+/** The status message as plain text and links, so the page never has to find links inside the query. */
+export function statusParts(state: SearchState): StatusPart[] {
+  if (state.kind === 'idle') return ['Type to search all posts.'];
+  if (state.kind === 'loading') return ['Loading the search index…'];
+  if (state.kind === 'error') return ['Search is unavailable right now. Browse ', TOPICS, ' or the ', ARCHIVE, ' instead.'];
   const { query, count } = state;
-  if (count === 0) return `No posts match “${query}”. Try fewer words, or browse topics or the archive.`;
-  return `${count} ${count === 1 ? 'result' : 'results'} for “${query}”`;
+  if (count === 0) return [`No posts match “${query}”. Try fewer words, or browse `, TOPICS, ' or the ', ARCHIVE, '.'];
+  return [`${count} ${count === 1 ? 'result' : 'results'} for “${query}”`];
+}
+
+export function statusText(state: SearchState): string {
+  return statusParts(state)
+    .map((part) => (typeof part === 'string' ? part : part.text))
+    .join('');
 }
 
 /** The page URL with the query parameter set, or removed when the query is empty. */

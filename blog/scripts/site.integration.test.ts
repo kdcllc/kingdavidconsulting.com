@@ -297,6 +297,50 @@ describe('search', () => {
   });
 });
 
+describe('main-site alignment', () => {
+  const MAIN_SITE = 'https://kingdavidconsulting.com';
+
+  it('permanently redirects the old about page and its Markdown copy to the main site, and builds neither', async () => {
+    const config = JSON.parse(await readFile(path.join(BLOG_DIR, 'staticwebapp.config.json'), 'utf8')) as {
+      routes: { route: string; redirect?: string; statusCode?: number }[];
+    };
+    for (const [route, redirect] of [
+      ['/page/about', `${MAIN_SITE}/about`],
+      ['/page/about.md', `${MAIN_SITE}/about.md`],
+    ]) {
+      expect(
+        config.routes.filter((r) => r.route === route),
+        route,
+      ).toEqual([{ route, redirect, statusCode: 301 }]);
+    }
+    expect(files.has(outFile('/page/about'))).toBe(false);
+    expect(files.has('page/about.md')).toBe(false);
+  });
+
+  it.each(['.net', '.NET', 'dotnet'])('finds every post tagged .NET or .NET Core when searching %s', (query) => {
+    const tags = expectedTags();
+    const expected = [...new Set([...(tags.get('dotnet') ?? []), ...(tags.get('dotnetcore') ?? [])])];
+    expect(expected.length).toBeGreaterThan(0);
+    const found = search(docs, query, docs.length).map((hit) => hit.doc.url);
+    expect(found).toEqual(expect.arrayContaining(expected));
+  });
+
+  it('links back to the main site without any mailto on the home, a post, a tag page and search', () => {
+    const tag = [...expectedTags().keys()][0]!;
+    for (const urlPath of ['/', routes.post(posts[0]!.slug), routes.tag(tag), routes.search]) {
+      const root = page(urlPath);
+      const brand = root.querySelector('header a.brand')!;
+      expect(brand.getAttribute('href'), urlPath).toBe(MAIN_SITE);
+      brand.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+      expect(brand.text.trim(), urlPath).toBe('Back to main site');
+      expect(
+        hrefs(root, '[href]').filter((href) => /^\s*mailto:/i.test(href)),
+        urlPath,
+      ).toEqual([]);
+    }
+  });
+});
+
 describe('SEO', () => {
   it('gives every indexable page a unique title and description of sensible length', () => {
     const titles: string[] = [];

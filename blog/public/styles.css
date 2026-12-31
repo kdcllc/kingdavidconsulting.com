@@ -183,6 +183,8 @@ img {
   font-family: var(--font-head);
   font-weight: 700;
   color: var(--ink);
+  gap: 0.25em;
+  white-space: nowrap;
 }
 
 .home-link {

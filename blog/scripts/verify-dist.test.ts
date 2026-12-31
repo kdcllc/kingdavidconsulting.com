@@ -297,6 +297,100 @@ describe('verifyDist on a fixture build', () => {
     expect((await verifyDist(dist)).failures).toEqual([fail('search/index.html', `JavaScript is ${total} gzip bytes, at most 4096`)]);
   });
 
+  it.each([post, '404.html', 'first-post.md', 'llms.txt', 'rss.xml'])('email: rejects a mailto: link in %s', async (file) => {
+    const failures = await failuresAfter(file, /$/, '\n<!-- MailTo: -->');
+    expect(failures).toContain(fail(file, 'contains a mailto: link'));
+  });
+
+  it('email: rejects an address in an HTML page and in search-index.json', async () => {
+    const address = 'someone@example.com';
+    const message = `contains an email address "${address}"`;
+    expect(await failuresAfter(post, ...inBody(`<p>Write to ${address}.</p>`))).toEqual([fail(post, message)]);
+    expect(await failuresAfter('search-index.json', '[{', `[{"note":"${address}",`)).toEqual([fail('search-index.json', message)]);
+  });
+
+  it('email: allows image names, npm scopes and versions', async () => {
+    const text = '<p>logo@2x.png icon@3x.webp @azure/identity npm i @azure/identity vitest@5.1.2</p>';
+    expect(await failuresAfter(post, ...inBody(text))).toEqual([]);
+  });
+
+  it.each([
+    'git@github.com:org/repo.git',
+    'ssh://git@github.com/x',
+    'Git@github.com:org/repo.git',
+    'notes@v2.md',
+    'img@2x.ico',
+    'user@host.ts',
+  ])('email: allows %s', async (text) => {
+    expect(await failuresAfter(post, ...inBody(`<pre>${text}</pre>`))).toEqual([]);
+  });
+
+  it.each([
+    ['info@github.com', 'info@github.com'],
+    ['info&#64;example.com', 'info@example.com'],
+    ['info&#064;example.com', 'info@example.com'],
+    ['info&#x40;example.com', 'info@example.com'],
+    ['info&#X040;example.com', 'info@example.com'],
+    ['info&commat;example.com', 'info@example.com'],
+  ])('email: rejects %s', async (text, address) => {
+    expect(await failuresAfter(post, ...inBody(`<p>${text}</p>`))).toEqual([fail(post, `contains an email address "${address}"`)]);
+  });
+
+  const tagPage = 'tag/azure/index.html';
+
+  it('item list: rejects a wrong numberOfItems', async () => {
+    expect(await failuresAfter('archive/index.html', '"numberOfItems":2', '"numberOfItems":3')).toEqual([
+      fail('archive/index.html', 'ItemList numberOfItems is 3, but it has 2 items'),
+    ]);
+  });
+
+  it('item list: rejects a skipped position', async () => {
+    expect(await failuresAfter('archive/index.html', '"position":2', '"position":3')).toEqual([
+      fail('archive/index.html', 'ItemList positions are not 1..2 in order'),
+    ]);
+  });
+
+  it.each([
+    [`${origin}/gone`, 'is not a file in dist'],
+    ['/first-post', 'is not an absolute URL of this blog'],
+  ])('item list: rejects the item url %s', async (url, message) => {
+    const failures = await failuresAfter('archive/index.html', `"url":"${origin}/first-post"`, `"url":"${url}"`);
+    expect(failures).toContain(fail('archive/index.html', `ItemList url "${url}" ${message}`));
+  });
+
+  it.each([
+    [tagPage, /(class="card-title"><a href=")[^"]*/],
+    ['tags/index.html', /(class="topic-list">\s*<li><a href=")[^"]*/],
+    ['archive/index.html', /(class="archive-list">\s*<li>.*?<a href=")[^"]*/],
+  ])('item list: rejects a visible list that differs on %s', async (file, link) => {
+    const dist = await copyDist();
+    const target = path.join(dist, file);
+    const before = await readFile(target, 'utf8');
+    const after = before.replace(link, '$1/search');
+    expect(after).not.toBe(before);
+    await writeFile(target, after);
+    expect((await verifyDist(dist)).failures).toEqual([fail(file, 'ItemList differs from the visible list')]);
+  });
+
+  it('item list: picks the visible list from the markup on a paged topic index', async () => {
+    const dist = await copyDist();
+    const paged = 'tags/page/2/index.html';
+    const target = path.join(dist, paged);
+    await cp(path.join(dist, 'tags/index.html'), target);
+    const differs = fail(paged, 'ItemList differs from the visible list');
+
+    const copied = (await verifyDist(dist)).failures;
+    // The page is checked: its canonical still names /tags.
+    expect(copied).toContain(fail(paged, `canonical is "${origin}/tags", expected "${origin}/tags/page/2"`));
+    expect(copied).not.toContain(differs);
+
+    const before = await readFile(target, 'utf8');
+    const after = before.replace(/(class="topic-list">\s*<li><a href=")[^"]*/, '$1/search');
+    expect(after).not.toBe(before);
+    await writeFile(target, after);
+    expect((await verifyDist(dist)).failures).toContain(differs);
+  });
+
   it('fails on a directory that does not exist', async () => {
     const { failures } = await verifyDist(path.join(tmp, 'nowhere'));
     expect(failures).toHaveLength(1);

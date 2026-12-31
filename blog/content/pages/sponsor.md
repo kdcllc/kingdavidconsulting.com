@@ -241,9 +241,9 @@ We welcome relevant sponsorship proposals, technical content partnerships, and c
 
 **King David Consulting LLC**
 
-**Email:** [info@kingdavidconsulting.com](mailto:info@kingdavidconsulting.com)
+**Contact:** [Send us a message](https://kingdavidconsulting.com/contact?utm_source=blog&utm_medium=referral&utm_campaign=sponsor)
 
-**Subject:** Technology Publication Sponsorship Inquiry
+Please mention "Technology Publication Sponsorship Inquiry" in your message.
 
 **Company website:** [https://kingdavidconsulting.com](https://kingdavidconsulting.com)
 
@@ -262,7 +262,7 @@ When contacting us, please include:
 
 Whether you are launching a new developer platform, building enterprise AI infrastructure, supporting Azure modernization, or introducing an innovative engineering solution, we are interested in partnerships that provide genuine value to the technical community.
 
-**[Contact King David Consulting About Sponsorship](mailto:info@kingdavidconsulting.com?subject=Technology%20Publication%20Sponsorship%20Inquiry)**
+**[Contact King David Consulting About Sponsorship](https://kingdavidconsulting.com/contact?utm_source=blog&utm_medium=referral&utm_campaign=sponsor)**
 
 ---
 
