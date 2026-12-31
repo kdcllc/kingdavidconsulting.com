@@ -95,6 +95,18 @@ BLOG=swa-blog-kdcllc-prod
      done
      ```
 
+   - In the same shell, check the listing and search routes. `/tags`, `/archive`, `/search` and
+     `/tag/agentic-ai` (an example tag) must print 200, `/page/1` must print 301 with a redirect to
+     `/`, and the last command must print an `X-Robots-Tag: noindex` header:
+
+     ```bash
+     for path in /tags /archive /search /tag/agentic-ai; do
+       echo "$(curl -s -o /dev/null -w '%{http_code}' "$SITE$path") $path"
+     done
+     curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$SITE/page/1"
+     curl -sI "$SITE/search-index.json" | grep -i '^x-robots-tag'
+     ```
+
 5. **Search Console and Bing:** in Google Search Console and Bing Webmaster Tools, confirm the
    property covers `tech.kingdavidconsulting.com`, submit
    `https://tech.kingdavidconsulting.com/sitemap.xml`, and URL-inspect 3 posts.

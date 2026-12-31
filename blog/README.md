@@ -1,7 +1,8 @@
 # King David Consulting tech blog
 
-A static generator for `https://tech.kingdavidconsulting.com`. Posts are Markdown files; the only
-client JavaScript is the page-view beacon `/b.js`.
+A static generator for `https://tech.kingdavidconsulting.com`. Posts are Markdown files. Client
+JavaScript is the page-view beacon `/b.js` (every page except 404) and `/search.js` (only on
+`/search`).
 
 ## Authoring
 
@@ -42,8 +43,36 @@ Service paths: `/for-ministries`, `/microsoft-copilot-consulting`, `/agent-kit`,
 `/ai-agent-development-azure`, `/azure-cost-optimization`, `/dotnet-modernization`,
 `/azure-migration-modernization`, `/forward-deployed-engineer`.
 
+Some slugs are reserved, and the build fails on them. A post slug may not be `page`, `tag`, `tags`,
+`archive`, `search`, `images`, `og`, `rss`, `sitemap`, `robots`, `llms`, `404` or `search-index`. A
+page slug may not be all digits.
+
 Body: GitHub-flavored Markdown. Raw HTML is dropped. If the body uses `#`, all its headings move
 down one level, because the title is the page's only `<h1>`.
+
+## Generated pages and navigation
+
+- `/` and `/page/<n>`: post listings, newest first, 12 per page. The first page shows the newest post
+  as a hero card, a tag bar (up to 8 tags used by at least 2 posts, plus "All topics") and a card
+  grid.
+- `/tag/<slug>` and `/tag/<slug>/page/<n>`: posts with that tag.
+- `/tags`: all tags with post counts. `/archive`: posts by year.
+- `/search`: full-text search, marked `noindex`.
+
+Post pages have breadcrumbs (Tech Blog, the first tag, the post), tag links, newer and older links,
+and up to 3 related posts.
+
+A tag's URL slug is the tag after NFKD normalization, lowercased, with `#` as `sharp`, `+` as `plus`,
+`.net` as `dotnet`, and other runs of non-alphanumerics as `-`. Tags with equal slugs share one page.
+Display labels fix acronyms (AI, API, .NET, C#). A tag with no URL-safe characters fails the build.
+
+Every page except `/search` has a search form in its header that goes to `/search?q=`, so a search
+URL can be shared. Search reads `/search-index.json` (title, description, tags, headings and body
+text without code blocks). Without JavaScript, `/search` links to `/tags` and `/archive`.
+
+The build also writes `search-index.json`, `search.js` and `llms.txt`. The sitemap includes the
+listing pages, tag pages, `/tags`, `/archive` and post cover images. `robots.txt` carries
+`Content-Signal: search=yes, ai-input=yes, ai-train=yes`.
 
 ## Drafts
 
@@ -73,6 +102,8 @@ npm --prefix blog run build -- --content blog/content/fixtures --out blog/dist
 
 The shared Verify action, used by CI and Deploy, runs these blog gates after `npm ci`: lint, format
 check (`format:check`), typecheck, tests with coverage (`test:coverage`), `build` and `verify:dist`.
+`verify:dist` also checks the sitemap, unique titles and descriptions, internal links, social and
+author metadata, the search index, `llms.txt`, `robots.txt` and the JavaScript size budget.
 
 Posts can also be drafted from claude.ai through the
 [connector](../connector/README.md#blog-tools): `draft_post` opens a pull request on `blog/<slug>`,
