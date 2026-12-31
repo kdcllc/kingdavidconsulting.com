@@ -9,14 +9,15 @@
       "redirect": "https://kingdavidconsulting.com/forward-deployed-engineer",
       "statusCode": 301
     },
-    { "route": "/archive", "redirect": "/", "statusCode": 301 },
+    { "route": "/page/1", "redirect": "/", "statusCode": 301 },
     { "route": "/newsletter", "redirect": "/", "statusCode": 301 },
-    { "route": "/tag/*", "redirect": "/", "statusCode": 301 },
     { "route": "/series/*", "redirect": "/", "statusCode": 301 },
     { "route": "/members", "redirect": "/", "statusCode": 301 },
     { "route": "/badges", "redirect": "/", "statusCode": 301 },
     { "route": "/b.js", "headers": { "Cache-Control": "public, max-age=3600" } },
     { "route": "/styles.css", "headers": { "Cache-Control": "public, max-age=3600" } },
+    { "route": "/search.js", "headers": { "Cache-Control": "public, max-age=3600" } },
+    { "route": "/search-index.json", "headers": { "Cache-Control": "public, max-age=3600", "X-Robots-Tag": "noindex" } },
     { "route": "/images/*", "headers": { "Cache-Control": "public, max-age=31536000, immutable" } },
     { "route": "/og/*", "headers": { "Cache-Control": "public, max-age=31536000, immutable" } }
   ],

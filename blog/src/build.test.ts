@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, stat, writeFile, mkdir } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, readFile, rm, stat, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,7 @@ import { parse } from 'node-html-parser';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SERVICE_PATHS } from '../../api/src/shared/blogPost';
+import { verifyDist } from '../scripts/verify-dist';
 import { buildSite, parseBuildArgs } from './build';
 import { HOME_DESCRIPTION, SERVICE_NAMES } from './templates';
 
@@ -53,8 +54,35 @@ describe('fixture build', () => {
         'og/second-post.png',
         'og/page-about.png',
         'og/home.png',
+        'tag/azure/index.html',
+        'tag/dotnet/index.html',
+        'tags/index.html',
+        'archive/index.html',
+        'search/index.html',
+        'search-index.json',
+        'search.js',
+        'llms.txt',
       ]),
     );
+    expect(files).not.toContain('page/2/index.html');
+  });
+
+  it('indexes each post once for search, without code blocks', async () => {
+    const docs = JSON.parse(await read('search-index.json')) as { url: string; text: string }[];
+    expect(docs.map((doc) => doc.url)).toEqual(['/second-post', '/first-post']);
+    expect(docs.map((doc) => doc.text).join(' ')).not.toMatch(/const answer|x = 1/);
+  });
+
+  it('links posts to their neighbours, topics and breadcrumbs', async () => {
+    const [first, second] = [await html('first-post/index.html'), await html('second-post/index.html')];
+    const hrefs = (page: typeof first, selector: string) => page.querySelectorAll(selector).map((a) => a.getAttribute('href'));
+    expect(hrefs(first, '.more-posts a')).toEqual(['/second-post']);
+    expect(hrefs(second, '.more-posts a')).toEqual(['/first-post']);
+    expect(first.querySelector('.more-posts a')?.text).toContain('Newer:');
+    expect(second.querySelector('.more-posts a')?.text).toContain('Older:');
+    expect(hrefs(first, '.crumbs a')).toEqual(['/', '/tag/azure']);
+    expect(hrefs(second, '.crumbs a')).toEqual(['/']);
+    expect(hrefs(first, '.post-header .chip')).toEqual(['/tag/azure', '/tag/dotnet']);
   });
 
   it('leaves the draft out of every output', async () => {
@@ -64,11 +92,12 @@ describe('fixture build', () => {
     }
   });
 
-  it('has no inline executable script and only b.js as a script file', async () => {
+  it('has no inline executable script and only b.js, plus search.js on the search page', async () => {
     for (const file of files.filter((f) => f.endsWith('.html'))) {
       const scripts = (await html(file)).querySelectorAll('script');
       // 404.html has its own beacon assertion below.
-      if (file !== '404.html') expect(scripts.filter((s) => s.getAttribute('src')).map((s) => s.getAttribute('src'))).toEqual(['/b.js']);
+      const expected = file === 'search/index.html' ? ['/b.js', '/search.js'] : ['/b.js'];
+      if (file !== '404.html') expect(scripts.filter((s) => s.getAttribute('src')).map((s) => s.getAttribute('src'))).toEqual(expected);
       for (const script of scripts.filter((s) => !s.getAttribute('src'))) {
         expect(script.getAttribute('type'), file).toBe('application/ld+json');
       }
@@ -77,7 +106,7 @@ describe('fixture build', () => {
 
   it('loads the page-view beacon on the home and post pages but not on 404.html', async () => {
     expect((await html('404.html')).querySelectorAll('script[src]')).toHaveLength(0);
-    const posts = files.filter((f) => /^(?!page\/)[^/]+\/index\.html$/.test(f));
+    const posts = files.filter((f) => /^(?!(?:page|tag|tags|archive|search)\/)[^/]+\/index\.html$/.test(f));
     expect(posts).toEqual(['first-post/index.html', 'second-post/index.html']);
     for (const file of ['index.html', ...posts]) {
       const page = await html(file);
@@ -105,7 +134,7 @@ describe('fixture build', () => {
     const post = await html('first-post/index.html');
     expect(post.querySelectorAll('time').map((t) => t.getAttribute('datetime'))).toEqual(['2026-01-10', '2026-02-01']);
     expect(post.querySelector('.meta')?.text).toContain('1 min read');
-    expect(post.querySelector('.tags')?.text).toBe('Tags: Azure, .NET');
+    expect(post.querySelectorAll('.post-header .chip').map((chip) => chip.text)).toEqual(['Azure', '.NET']);
     expect(post.querySelector('.related a')?.getAttribute('href')).toBe('https://kingdavidconsulting.com/agent-kit');
     expect(post.querySelector('.cta a')?.getAttribute('href')).toBe(
       'https://kingdavidconsulting.com/contact?utm_source=blog&utm_medium=referral&utm_campaign=first-post',
@@ -141,7 +170,9 @@ describe('fixture build', () => {
 
   it('lists posts newest first on the home page', async () => {
     const home = await html('index.html');
-    expect(home.querySelectorAll('.post-list h2 a').map((a) => a.getAttribute('href'))).toEqual(['/second-post', '/first-post']);
+    expect(home.querySelectorAll('.card.hero')).toHaveLength(1);
+    expect(home.querySelector('.card.hero a')?.getAttribute('href')).toBe('/second-post');
+    expect(home.querySelectorAll('.card-title a').map((a) => a.getAttribute('href'))).toEqual(['/second-post', '/first-post']);
     expect(home.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(HOME_DESCRIPTION);
     expect(HOME_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
     expect(HOME_DESCRIPTION.length).toBeLessThanOrEqual(160);
@@ -158,9 +189,9 @@ describe('fixture build', () => {
       headline: 'Fixture post about <agents> & "tools"',
       datePublished: '2026-01-10',
       dateModified: '2026-02-01',
-      author: { '@type': 'Person', url: 'https://kingdavidconsulting.com' },
+      author: { '@type': 'Organization', '@id': 'https://kingdavidconsulting.com/#organization' },
       publisher: { '@type': 'Organization', name: 'King David Consulting', url: 'https://kingdavidconsulting.com' },
-      image: 'https://tech.kingdavidconsulting.com/og/first-post.png',
+      image: ['https://tech.kingdavidconsulting.com/images/pixel.png', 'https://tech.kingdavidconsulting.com/og/first-post.png'],
       mainEntityOfPage: 'https://tech.kingdavidconsulting.com/first-post',
       keywords: 'Azure, .NET',
     });
@@ -176,10 +207,15 @@ describe('fixture build', () => {
     expect(feed).toContain('<pubDate>Thu, 05 Mar 2026 00:00:00 GMT</pubDate>');
     expect(feed.indexOf('second-post')).toBeLessThan(feed.indexOf('first-post'));
     const map = await read('sitemap.xml');
-    expect(map.match(/<loc>/g)).toHaveLength(4);
+    const locs = [...map.matchAll(/<url><loc>([^<]*)<\/loc>/g)].map((m) => m[1]!.replace('https://tech.kingdavidconsulting.com', ''));
+    expect(locs.sort()).toEqual(['/', '/archive', '/first-post', '/page/about', '/second-post', '/tag/azure', '/tag/dotnet', '/tags']);
+    expect(map).toContain('<loc>https://tech.kingdavidconsulting.com/tags</loc><lastmod>2026-03-05</lastmod>');
+    expect(map).toContain('<loc>https://tech.kingdavidconsulting.com/tag/azure</loc><lastmod>2026-02-01</lastmod>');
     expect(map).toContain('<loc>https://tech.kingdavidconsulting.com/first-post</loc><lastmod>2026-02-01</lastmod>');
     expect(map).toContain('<loc>https://tech.kingdavidconsulting.com/page/about</loc><lastmod>2026-01-01</lastmod>');
-    expect(await read('robots.txt')).toBe('User-agent: *\nAllow: /\n\nSitemap: https://tech.kingdavidconsulting.com/sitemap.xml\n');
+    expect(await read('robots.txt')).toBe(
+      'User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\n\nSitemap: https://tech.kingdavidconsulting.com/sitemap.xml\n',
+    );
     const copy = await read('first-post.md');
     expect(copy.startsWith('# Fixture post about <agents> & "tools"\n\n# Heading\n')).toBe(true);
     expect(copy).not.toContain('datePublished');
@@ -200,6 +236,42 @@ describe('fixture build', () => {
     for (const file of files) {
       expect((await readFile(path.join(second, file))).equals(await readFile(path.join(out, file))), file).toBe(true);
     }
+  });
+});
+
+describe('a build with more than one page of posts', () => {
+  it('paginates home and tag pages, lists them in the sitemap and passes verify-dist', async () => {
+    const content = path.join(tmp, 'many');
+    const dist = path.join(tmp, 'many-dist');
+    await mkdir(path.join(content, 'posts'), { recursive: true });
+    await cp(path.join(fixtures, 'pages'), path.join(content, 'pages'), { recursive: true });
+    for (let n = 1; n <= 13; n += 1) {
+      const id = String(n).padStart(2, '0');
+      await writeFile(
+        path.join(content, 'posts', `post-${id}.md`),
+        `---\ntitle: "Generated post ${id}"\ndescription: "Generated post number ${id}, used to check the listing pagination."\nslug: "post-${id}"\ndatePublished: "2026-01-${id}"\ntags: ["Azure"]\nrelatedServices: ["/agent-kit"]\n---\n\nBody.\n`,
+      );
+    }
+    await buildSite({ content, out: dist });
+
+    const cards = async (file: string) =>
+      parse(await readFile(path.join(dist, file), 'utf8'))
+        .querySelectorAll('.card-title a')
+        .map((a) => a.getAttribute('href'));
+    expect(await cards('index.html')).toHaveLength(12);
+    expect(await cards('page/2/index.html')).toEqual(['/post-01']);
+    expect(await cards('tag/azure/page/2/index.html')).toEqual(['/post-01']);
+    const map = await readFile(path.join(dist, 'sitemap.xml'), 'utf8');
+    for (const [route, date] of [
+      ['/page/2', '2026-01-01'],
+      ['/tag/azure/page/2', '2026-01-01'],
+      ['/tag/azure', '2026-01-13'],
+      ['/archive', '2026-01-13'],
+    ]) {
+      expect(map.split(`<loc>https://tech.kingdavidconsulting.com${route}</loc><lastmod>${date}</lastmod>`), route).toHaveLength(2);
+    }
+    expect(map).not.toContain('/search</loc>');
+    expect((await verifyDist(dist)).failures).toEqual([]);
   });
 });
 
@@ -237,6 +309,20 @@ describe('failures', () => {
 
   it('fails on a slug that claims another share image', async () => {
     await expect(buildWith('home.md', frontmatter('home'))).rejects.toThrow(/reserved/);
+  });
+
+  it('fails on a post slug reserved for a generated page', async () => {
+    await expect(buildWith('tags.md', frontmatter('tags'))).rejects.toThrow('slug: "tags" is reserved for a generated page');
+  });
+
+  it('fails on a static page slug that is all digits', async () => {
+    const content = await mkdtemp(path.join(tmp, 'content-'));
+    await mkdir(path.join(content, 'posts'));
+    await mkdir(path.join(content, 'pages'));
+    await writeFile(path.join(content, 'posts', 'one.md'), frontmatter('one'));
+    await writeFile(path.join(content, 'pages', '2.md'), frontmatter('2'));
+    await expect(buildSite({ content, out: path.join(tmp, 'numeric') })).rejects.toThrow('slug: "2" would clash with /page/<n> pagination');
+    await expect(stat(path.join(tmp, 'numeric'))).rejects.toThrow();
   });
 
   it('fails on a missing content directory and refuses to empty the sources', async () => {

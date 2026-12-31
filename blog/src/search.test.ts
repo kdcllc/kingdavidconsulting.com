@@ -1,0 +1,312 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createLoader, dateLabel, normalize, queryUrl, search, statusText, tokenize } from './searchCore';
+import type { SearchDoc } from './searchDom';
+import { searchDoc, searchIndexJson } from './searchIndex';
+import type { PostCard } from './site';
+
+const doc = (url: string, fields: Partial<SearchDoc> = {}): SearchDoc => ({
+  url,
+  title: 'Untitled',
+  description: '',
+  tags: [],
+  headings: [],
+  text: '',
+  date: '2026-01-01',
+  ...fields,
+});
+const urls = (docs: SearchDoc[], query: string, limit?: number) => search(docs, query, limit).map((hit) => hit.doc.url);
+
+const card: PostCard = {
+  slug: 'a-post',
+  title: 'A post',
+  description: 'About it',
+  datePublished: '2026-02-03',
+  dateModified: '2026-03-04',
+  tags: ['ai', '.net'],
+  words: 10,
+  minutes: 1,
+};
+
+describe('searchIndex', () => {
+  const html = [
+    '<h2 id="one"><a href="#one">First  heading</a></h2>',
+    '<p>Fish &amp; chips &lt;now&gt;</p>',
+    '<pre class="shiki"><code><span>secretCode()</span></code></pre>',
+    '<script>var hidden = 1;</script><style>.x{}</style><svg><text>drawing</text></svg>',
+    '<h3>Second <code>inline</code></h3>\n<h4>Deep</h4>',
+    '<pre><h2>not a heading</h2></pre>',
+  ].join('\n');
+
+  it('builds a doc from the card and the rendered HTML', () => {
+    expect(searchDoc(card, html)).toEqual({
+      url: '/a-post',
+      title: 'A post',
+      description: 'About it',
+      tags: ['AI', '.NET'],
+      headings: ['First heading', 'Second inline'],
+      text: 'First heading Fish & chips <now> Second inline Deep',
+      date: '2026-02-03',
+    });
+  });
+
+  it('keeps only the cover source and alt', () => {
+    const cover = { src: '/images/a.png', alt: 'A', width: 2, height: 1 };
+    expect(searchDoc({ ...card, cover }, '').cover).toEqual({ src: '/images/a.png', alt: 'A' });
+  });
+
+  it('serializes compactly in the given order', () => {
+    const docs = [doc('/b'), doc('/a')];
+    expect(searchIndexJson(docs)).toBe(JSON.stringify(docs));
+    expect((JSON.parse(searchIndexJson(docs)) as SearchDoc[]).map((d) => d.url)).toEqual(['/b', '/a']);
+    expect(searchIndexJson(docs)).not.toContain('\n');
+  });
+});
+
+describe('normalize and tokenize', () => {
+  it('folds case, compatibility forms and diacritics', () => {
+    expect(normalize('Café ﬁle')).toBe('cafe file');
+    expect(urls([doc('/a', { text: 'a café' })], 'cafe')).toEqual(['/a']);
+    expect(urls([doc('/a', { text: 'a cafe' })], 'Café')).toEqual(['/a']);
+  });
+
+  it('splits, trims dots, drops short tokens and de-duplicates', () => {
+    expect(tokenize('C#, c++ node.js... a 7 x C#')).toEqual(['c#', 'c++', 'node.js', '7']);
+    // A leading dot stays on a name; other leading dots, and a lone dot, are stripped.
+    expect(tokenize('.NET')).toEqual(['.net']);
+    expect(tokenize('.net... ..net . .7 .node.js')).toEqual(['.net', 'net', '7', 'node.js']);
+    expect(urls([doc('/a', { title: 'Why .NET' })], '.net')).toEqual(['/a']);
+    expect(urls([doc('/a', { title: 'ASP.NET' })], '.net')).toEqual(['/a']);
+    expect(urls([doc('/a', { text: 'the internet and network' })], '.net')).toEqual([]);
+  });
+
+  it('keeps at most 8 tokens', () => {
+    expect(tokenize('t1 t2 t3 t4 t5 t6 t7 t8 t9')).toEqual(['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8']);
+  });
+});
+
+describe('search', () => {
+  it('returns nothing for an empty token list', () => {
+    expect(search([doc('/a', { text: 'a' })], ' a ')).toEqual([]);
+  });
+
+  it('requires every token in at least one field', () => {
+    const docs = [doc('/both', { title: 'alpha', text: 'beta' }), doc('/one', { title: 'alpha' })];
+    expect(urls(docs, 'alpha beta')).toEqual(['/both']);
+  });
+
+  it('weights each field and the title word start', () => {
+    const score = (fields: Partial<SearchDoc>) => search([doc('/a', fields)], 'zed')[0]?.score;
+    expect(score({ title: 'a zed' })).toBe(15);
+    expect(score({ title: 'azed' })).toBe(10);
+    expect(score({ tags: ['zed'] })).toBe(6);
+    expect(score({ headings: ['zed'] })).toBe(4);
+    expect(score({ description: 'zed' })).toBe(3);
+    expect(score({ text: 'zed' })).toBe(1);
+    expect(score({ text: 'zed '.repeat(5) })).toBe(5);
+    expect(score({ text: 'zed '.repeat(6) })).toBe(5);
+    expect(urls([doc('/body', { text: 'zed zed' }), doc('/title', { title: 'zed' })], 'zed')).toEqual(['/title', '/body']);
+  });
+
+  it('breaks ties by newest date, then url, and honors the limit', () => {
+    const docs = [doc('/c', { text: 'zed' }), doc('/b', { text: 'zed' }), doc('/new', { text: 'zed', date: '2026-02-01' })];
+    expect(urls(docs, 'zed')).toEqual(['/new', '/b', '/c']);
+    expect(urls(docs, 'zed', 2)).toEqual(['/new', '/b']);
+    expect(
+      search(
+        Array.from({ length: 60 }, (_, i) => doc(`/${i}`, { text: 'zed' })),
+        'zed',
+      ),
+    ).toHaveLength(50);
+  });
+});
+
+describe('snippet', () => {
+  const snippet = (fields: Partial<SearchDoc>, query: string) => search([doc('/a', fields)], query)[0]?.snippet;
+
+  it('cuts both sides at word boundaries with ellipses', () => {
+    const words = 'lorem '.repeat(30);
+    const found = snippet({ text: `${words}Café ${words}` }, 'cafe');
+    expect(found?.match).toBe('Café');
+    expect(found?.before).toBe(`…${'lorem '.repeat(13)}`);
+    expect(found?.after).toBe(`${' lorem'.repeat(13)}…`);
+  });
+
+  it('keeps short text whole and maps decomposed marks back', () => {
+    expect(snippet({ text: 'Un cafe\u0301 noir' }, 'cafe')).toEqual({ before: 'Un ', match: 'cafe\u0301', after: ' noir' });
+  });
+
+  it('uses the earliest token, falls back to the description, else null', () => {
+    expect(snippet({ text: 'beta then alpha' }, 'alpha beta')?.match).toBe('beta');
+    expect(snippet({ description: 'On Zed', tags: ['zed'] }, 'zed')).toEqual({ before: 'On ', match: 'Zed', after: '' });
+    expect(snippet({ tags: ['zed'] }, 'zed')).toBeNull();
+  });
+});
+
+describe('page helpers', () => {
+  it('words every status', () => {
+    expect(statusText({ kind: 'idle' })).toBe('Type to search all posts.');
+    expect(statusText({ kind: 'loading' })).toBe('Loading the search index…');
+    expect(statusText({ kind: 'error' })).toBe('Search is unavailable right now. Browse topics or the archive instead.');
+    expect(statusText({ kind: 'done', query: 'x', count: 1 })).toBe('1 result for “x”');
+    expect(statusText({ kind: 'done', query: 'x', count: 2 })).toBe('2 results for “x”');
+    expect(statusText({ kind: 'done', query: 'x', count: 0 })).toBe(
+      'No posts match “x”. Try fewer words, or browse topics or the archive.',
+    );
+  });
+
+  it('builds the query URL and date label', () => {
+    expect(queryUrl('/search', '', 'q', 'a b')).toBe('/search?q=a+b');
+    expect(queryUrl('/search', '?q=a', 'q', '')).toBe('/search');
+    expect(dateLabel('2026-02-03')).toBe('Feb 3, 2026');
+    expect(dateLabel('soon')).toBe('soon');
+  });
+
+  it('does not spend the retry on a failed prefetch', async () => {
+    const fetchDocs = vi.fn<() => Promise<SearchDoc[]>>().mockRejectedValue(new Error('down'));
+    const loader = createLoader(fetchDocs);
+    loader.prefetch();
+    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve));
+    loader.prefetch();
+    expect(fetchDocs).toHaveBeenCalledTimes(1);
+    for (const calls of [2, 3, 3]) {
+      await expect(loader.load()).rejects.toThrow('down');
+      expect(fetchDocs).toHaveBeenCalledTimes(calls);
+    }
+  });
+
+  it('loads once and retries a failure only once', async () => {
+    const fetchDocs = vi.fn<() => Promise<SearchDoc[]>>().mockRejectedValue(new Error('down'));
+    const loader = createLoader(fetchDocs);
+    await expect(loader.load()).rejects.toThrow('down');
+    loader.prefetch();
+    expect(fetchDocs).toHaveBeenCalledTimes(1);
+    await expect(loader.load()).rejects.toThrow('down');
+    await expect(loader.load()).rejects.toThrow('down');
+    expect(fetchDocs).toHaveBeenCalledTimes(2);
+    expect(loader.isLoaded()).toBe(false);
+  });
+});
+
+/** Just enough of an element for search.ts. */
+class FakeElement {
+  textContent = '';
+  className = '';
+  value = '';
+  href = '';
+  dateTime = '';
+  children: FakeElement[] = [];
+  listeners: Record<string, (event: { preventDefault(): void }) => void> = {};
+  constructor(readonly tag = '') {}
+  append(...nodes: FakeElement[]) {
+    this.children.push(...nodes);
+  }
+  replaceChildren(...nodes: FakeElement[]) {
+    this.children = nodes;
+  }
+  addEventListener(type: string, listener: (event: { preventDefault(): void }) => void) {
+    this.listeners[type] = listener;
+  }
+}
+
+describe('search page script', () => {
+  const ids = ['search-form', 'search-q', 'search-status', 'search-results'];
+  let page: Record<string, FakeElement>;
+  const replaceState = vi.fn();
+  const fetchMock = vi.fn();
+
+  async function load(query = '', present = ids) {
+    vi.resetModules();
+    page = Object.fromEntries(present.map((id) => [id, new FakeElement()]));
+    vi.stubGlobal('document', {
+      getElementById: (id: string) => page[id] ?? null,
+      createElement: (tag: string) => new FakeElement(tag),
+      createTextNode: (text: string) => Object.assign(new FakeElement('#text'), { textContent: text }),
+    });
+    vi.stubGlobal('location', { pathname: '/search', search: query });
+    vi.stubGlobal('history', { replaceState });
+    vi.stubGlobal('fetch', fetchMock);
+    await import('./search');
+  }
+  const type = async (value: string) => {
+    page['search-q']!.value = value;
+    page['search-q']!.listeners.input!({ preventDefault: () => undefined });
+    await vi.advanceTimersByTimeAsync(150);
+  };
+  const status = () => page['search-status']!.textContent;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    replaceState.mockReset();
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve([doc('/a', { title: 'Zed', text: 'a zed b', tags: ['AI'] })]) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('does nothing when an element is missing', async () => {
+    await load('?q=zed', ids.slice(1));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('runs the query from the URL and renders the hit', async () => {
+    await load('?q=zed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page['search-q']!.value).toBe('zed');
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/search-index.json', { credentials: 'same-origin' });
+    expect(status()).toBe('1 result for “zed”');
+    const [hit] = page['search-results']!.children;
+    const [link, meta, excerpt] = hit!.children;
+    expect([hit!.tag, hit!.className, link!.href, link!.textContent]).toEqual(['li', 'search-hit', '/a', 'Zed']);
+    expect(meta!.children.map((node) => [node.tag, node.textContent, node.dateTime])).toEqual([
+      ['time', 'Jan 1, 2026', '2026-01-01'],
+      ['span', 'AI', ''],
+    ]);
+    expect(excerpt!.children.map((node) => [node.tag, node.textContent])).toEqual([
+      ['#text', 'a '],
+      ['mark', 'zed'],
+      ['#text', ' b'],
+    ]);
+  });
+
+  it('shows only the first 3 tags of a hit', async () => {
+    const tags = ['t1', 't2', 't3', 't4', 't5'];
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve([doc('/a', { title: 'Zed', tags })]) });
+    await load('?q=zed');
+    await vi.advanceTimersByTimeAsync(0);
+    const [, meta] = page['search-results']!.children[0]!.children;
+    expect(meta!.children.filter((node) => node.className === 'search-tag').map((node) => node.textContent)).toEqual(['t1', 't2', 't3']);
+  });
+
+  it('debounces input, fetches once, and handles submit and clearing', async () => {
+    await load();
+    page['search-q']!.listeners.focus!({ preventDefault: () => undefined });
+    await type('zed');
+    expect(replaceState).toHaveBeenLastCalledWith(null, '', '/search?q=zed');
+    const preventDefault = vi.fn();
+    page['search-form']!.listeners.submit!({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledOnce();
+    await type('');
+    expect(replaceState).toHaveBeenLastCalledWith(null, '', '/search');
+    expect(status()).toBe('Type to search all posts.');
+    expect(page['search-results']!.children).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failed fetch and retries on later input', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 500 });
+    await load();
+    await type('zed');
+    expect(status()).toContain('Search is unavailable');
+    await type('ze');
+    expect(status()).toBe('1 result for “ze”');
+  });
+
+  it('never writes markup as HTML', () => {
+    const source = readFileSync(new URL('./search.ts', import.meta.url), 'utf8');
+    for (const banned of ['innerHTML', 'insertAdjacentHTML', 'outerHTML', 'eval(', 'new Function']) expect(source).not.toContain(banned);
+  });
+});
