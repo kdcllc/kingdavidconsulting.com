@@ -21,11 +21,14 @@ Keep a **modular monolith per deployable**: one `api` package with internal laye
 
 ## Bounded contexts
 
-| Context  | Responsibility                                                          | Public API (the only thing others may use)                |
-| -------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
-| Contact  | Contact form intake, spam checks, challenge/nonces, rate limiting, mail | `api/src/shared/contract.ts`, `api/src/shared/schemas.ts` |
-| Outreach | Lead records, email composing, OAuth-protected admin and MCP access     | `api/src/shared/outreach.ts`                              |
-| Site     | Public pages and admin UI                                               | none (leaf client)                                        |
+| Context   | Responsibility                                                          | Public API (the only thing others may use)                |
+| --------- | ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| Contact   | Contact form intake, spam checks, challenge/nonces, rate limiting, mail | `api/src/shared/contract.ts`, `api/src/shared/schemas.ts` |
+| Outreach  | Lead records, email composing, OAuth-protected admin and MCP access     | `api/src/shared/outreach.ts`                              |
+| Site      | Public pages and admin UI                                               | none (leaf client)                                        |
+| Analytics | Cookieless page-view hits and reports; consumers: app, api, blog        | `api/src/shared/analytics.ts`                             |
+| Blog      | Post format, validation and publishing paths; consumers: api, blog      | `api/src/shared/blogPost.ts`                              |
+| Waitlist  | Sign-up contract, validation and scoring; consumers: app, api           | `api/src/shared/waitlist.ts`                              |
 
 ## Allowed dependencies
 

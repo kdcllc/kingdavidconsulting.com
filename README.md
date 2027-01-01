@@ -214,10 +214,10 @@ cd app && npm run build
    cd app && npm test              # vitest, watch mode
    cd app && npm test -- --run     # single run
    cd app && npm run test:coverage # with coverage
-   npm --prefix app run e2e        # Playwright, local only; builds the site first
+   npm --prefix app run e2e        # Playwright, local only; builds the site and blog first
    ```
 
-   `api/` has the same `format:check`, `arch` and `deadcode` scripts; its `deadcode` checks the whole repository (`app/`, `api/` and `blog/`, so install all three first), and the root `npm run deadcode` runs it. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. For `blog/` it runs `npm ci`, lint, `format:check`, `typecheck`, `test:coverage`, `build` and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
+   `api/` has the same `format:check`, `arch` and `deadcode` scripts; its `deadcode` checks the whole repository (`app/`, `api/` and `blog/`, so install all three first), and the root `npm run deadcode` runs it. The `CI` workflow runs the shared `Verify` composite action (`.github/actions/verify/action.yml`, also used by `Deploy`): for `app/` and `api/` it runs `npm ci`, lint, `format:check`, `arch`, `deadcode` and `test:coverage` (which enforces coverage thresholds), plus the `api/` typecheck and build, the app build and `verify:dist`. For `blog/` it runs `npm ci`, lint, `format:check`, `arch`, `typecheck`, `test:coverage`, `build` and `verify:dist`. On pull requests it also runs a `dependency-review` job and a gitleaks secret scan.
 
 3. **Start the dev server** and verify locally
 
@@ -420,7 +420,7 @@ To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## 📈 Monitoring & Analytics
 
-Site analytics use Microsoft Clarity, which is not started on the private `/admin` page. It is tagged with `utm_source` and `utm_campaign` when the visit has them.
+Site analytics use Microsoft Clarity, which is started only on the production hosts and never on the private `/admin` page. It is tagged with `utm_source` and `utm_campaign` when the visit has them.
 
 The site and the blog also count page views without cookies: a beacon posts to `POST /api/hit`, and the API stores the hits and daily totals in Azure Table Storage. The IP address is not stored, the visitor code changes daily, and individual hit records are deleted after 90 days. The main site skips `/admin`, automated browsers and unknown paths. Signed-in admins see the totals in the Analytics tab of `/admin`, with a world map, top countries and cities, a blog article table and AI assistant referrals. The all-time figure includes blog views imported from Hashnode (through 2026-12-31). Approximate location (country, region and city) comes from DB-IP's IP to City Lite database (CC BY 4.0), fetched at deploy.
 

@@ -92,4 +92,4 @@ The waitlist needs no new settings or infrastructure.
 npm --prefix app run e2e
 ```
 
-Playwright builds the site, serves `app/dist` on port 4318 and runs `app/e2e/` in a desktop and a Pixel 7 viewport, with the API mocked, including `admin-waitlist.spec.ts` (admin delete and the sign-in loop guard). It runs locally only, not in CI.
+Playwright builds the site and the blog, serves `app/dist` on port 4318 and `blog/dist` on port 4319 (`analytics-beacon.spec.ts` maps the production hosts to these two servers), and runs `app/e2e/` in a desktop and a Pixel 7 viewport, with the API mocked, including `admin-waitlist.spec.ts` (admin delete and the sign-in loop guard). It runs locally only, not in CI.

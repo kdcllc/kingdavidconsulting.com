@@ -24,12 +24,15 @@ and **Analytics tab** items, the list below describes the Outreach leads tab.
   All, Main site or Blog and the last 7, 30 (default) or 90 days (UTC). Cards show views for the last 7 days,
   the last 30 days and all time, plus daily unique visitors (summed) over the chosen range. All and Blog
   include the Hashnode history (1,883 views through 2026-12-31): a note says so, and the views-per-day chart
-  stacks the imported views. For All and Blog, an **Articles** table lists each post's title, read time, views
-  in the range and all-time views. A world map shades countries and adds city bubbles, with tooltips on hover
-  or keyboard focus. Below it are **Top countries** and **Top cities** tables, AI assistant referrals (ChatGPT,
-  Perplexity, Gemini, Claude and Copilot, from the referrer), and tables of top pages, referrers, devices,
-  browsers, operating systems and UTM sources. Location data: IP geolocation by DB-IP
-  ([db-ip.com](https://db-ip.com)), CC BY 4.0. Map: Natural Earth.
+  stacks the imported views. The chart has y-axis gridlines, its bars can be moved through with the arrow,
+  Home and End keys and show the day's count, and a screen-reader-only table holds the same data. For All
+  and Blog, an **Articles** table lists each post's title, read time, views in the range and all-time views;
+  its rows are the posts in the Deploy workflow's post list and the Hashnode history, not other viewed paths
+  (viewed paths are listed only when that post list is empty). A world map shades countries and adds city
+  bubbles, with tooltips on hover or keyboard focus. Below it are **Top countries** and **Top cities**
+  tables, AI assistant referrals (ChatGPT, Perplexity, Gemini, Claude and Copilot, from the referrer), and
+  tables of top pages, referrers, devices, browsers, operating systems and UTM sources. Location data: IP
+  geolocation by DB-IP ([db-ip.com](https://db-ip.com)), CC BY 4.0. Map: Natural Earth.
 - **Dashboard**: a count of leads per status and a "Follow-ups due" count (leads whose next follow-up date
   is today or earlier and whose status is not won, lost or do not contact).
 - **Lead table**: organization, type, contact, country, status, last contacted and next follow-up. Filter by
@@ -221,7 +224,8 @@ connector is an MCP server that runs on its own small Function App; Claude signs
   batch is saved all or nothing; if it cannot be saved, the tool returns an error and no lead is added.
 - **Blog tools:** the same connector, with the same sign-in and `leads` scope, edits the blog through pull
   requests: `list_posts`, `get_post`, `draft_post`, `add_post_image` and `publish_post` (merges the post's pull
-  request once every check has succeeded, then removes its branch). They work through a GitHub App and need the
+  request once every check has succeeded, then removes its branch; it refuses changes outside `blog/content/`,
+  and updates a branch that is behind `master` so you can publish again after the checks). They work through a GitHub App and need the
   Function App settings `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`,
   `GITHUB_REPO_OWNER` and `GITHUB_REPO_NAME`; while any is empty, they answer that blog publishing is not set
   up. See [`connector/README.md`](../connector/README.md) for the tools and settings, and

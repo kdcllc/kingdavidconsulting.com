@@ -51,8 +51,10 @@ BLOG=swa-blog-kdcllc-prod
    - Branch protection on `master` requires the status checks `build`, `secret-scan` and
      `dependency-review`, with `strict: true` and 0 required reviews. The App can therefore merge
      without a review bypass, but only once those checks pass. A `blog/<slug>` branch that is behind
-     `master` must be updated first with the "Update branch" button on its pull request. Running
-     `draft_post` again commits to the existing branch and does not bring it up to date.
+     `master` is updated by `publish_post`, only after its file-scope check and the status checks
+     pass, and then asks you to publish again once the re-run checks pass. If the update fails (for
+     example, a conflict), update it on the pull request. Running `draft_post` again commits to the
+     existing branch and does not bring it up to date.
 
 3. **Before cutover on Hashnode:**
    - Set each post's canonical / "original URL" (post editor > post settings) to
@@ -141,7 +143,15 @@ BLOG=swa-blog-kdcllc-prod
 
 8. **Writing posts:** in VS Code (see [blog/README.md](../blog/README.md)), or from claude.ai with the
    connector: `draft_post` > review the pull request > `publish_post`. `publish_post` merges only when
-   every check has succeeded and the branch meets the rules in step 2.
+   every check has succeeded and the branch meets the rules in step 2, and it refuses a pull request that
+   changes files outside `blog/content/` (or 300 or more files).
+
+   The build copies only images that published posts and pages reference, and fails on a missing one.
+   `verify:dist` also rejects an off-origin `og:image`, the Hashnode hosts `cdn.hashnode.com` and `hashnode.dev` (`404.html` included), email addresses
+   and `mailto:` links (HTML entities decoded), and a collection page without an `ItemList`.
+
+   The blog and lead connector deploys are independent: a failure in one does not skip the other, and the
+   run still fails.
 
 9. **Rollback:** point the `tech` CNAME back to Hashnode and add the custom domain in Hashnode again.
    This works only while the Hashnode publication still exists.
