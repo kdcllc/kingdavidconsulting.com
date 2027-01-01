@@ -144,9 +144,11 @@ BLOG=swa-blog-kdcllc-prod
 8. **Writing posts:** in VS Code (see [blog/README.md](../blog/README.md)), or from claude.ai with the
    connector: `draft_post` > review the pull request > `publish_post`. `publish_post` merges only when
    every check has succeeded and the branch meets the rules in step 2, and it refuses a pull request that
-   changes files outside `blog/content/` (or 300 or more files).
+   changes files outside `blog/content/` (or 300 or more files). It also refuses symlinks, submodules and other
+   non-regular (non-blob) entries. The changed files are compared from the base branch; if GitHub returns no
+   file list, or the repository tree is too large to check, nothing is merged and the tool says so.
 
-   The build copies only images that published posts and pages reference, and fails on a missing one.
+   The build copies only the images and other `/images/` files that published posts and pages reference, and fails on a missing one.
    `verify:dist` also rejects an off-origin `og:image`, the Hashnode hosts `cdn.hashnode.com` and `hashnode.dev` (`404.html` included), email addresses
    and `mailto:` links (HTML entities decoded), and a collection page without an `ItemList`.
 

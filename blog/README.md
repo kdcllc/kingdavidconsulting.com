@@ -98,12 +98,12 @@ The Deploy workflow also copies `search-index.json` into the site's API as
 
 `draft: true` leaves a post (or page) out of every generated page and feed. It is still validated.
 Only images that published posts and pages reference (cover, shown or linked) are copied to the output, so an
-image only a draft uses is not published.
+image only a draft uses is not published. A linked file under `/images/` that is not an image is copied as it is.
 
 ## Images
 
 Put files in `blog/content/images/` and reference them as `/images/<file>`. External and relative
-image links, and missing files, fail the build. Width and height are read from the file.
+image links, and missing files, fail the build. Width and height are read from image files.
 
 ## Build and preview
 
@@ -134,7 +134,8 @@ the page.
 Posts can also be drafted from claude.ai through the
 [connector](../connector/README.md#blog-tools): `draft_post` opens a pull request on `blog/<slug>`,
 and after you review it, `publish_post` merges it once every check has succeeded. It refuses a pull
-request that changes files outside `blog/content/`. If the branch is behind `master`, it updates the
+request that changes files outside `blog/content/`, or that changes a symlink, submodule or other entry that
+is not a regular file. If the branch is behind `master`, it updates the
 branch and asks you to publish again after the checks.
 
 Deployment and hosting: see [`docs/blog-self-hosting.md`](../docs/blog-self-hosting.md).
