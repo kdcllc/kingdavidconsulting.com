@@ -20,3 +20,9 @@ Subagents must never run on a Fable model. Do not pass a `fable` model to the Ag
 and do not use `subagent_type: "fork"` when the session runs on Fable (forks inherit the parent model).
 Enforced by `.claude/hooks/no-fable-subagents.sh`; subagents without a pinned model default to `sonnet` via
 `CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`.
+
+## Browser testing
+
+Use Playwright for every browser check — the e2e suite (`npm --prefix app run e2e`) or a Playwright script.
+Never use the Claude in Chrome extension (`mcp__claude-in-chrome__*`). The site beacons skip
+`navigator.webdriver`, so a real-visitor check launches Chromium with `--disable-blink-features=AutomationControlled`.
