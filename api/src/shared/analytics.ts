@@ -31,6 +31,8 @@ export interface HitPayload {
   us?: string;
   um?: string;
   uc?: string;
+  /** The `ref`, else `source`, query parameter of the link: the referral when there is no referrer. */
+  rf?: string;
   /** Viewport width in CSS px, an integer from 0 to 10000. */
   w?: number;
 }
@@ -52,7 +54,7 @@ export function parseHitPayload(text: string): { ok: true; value: HitPayload } |
     return { ok: false };
   }
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false };
-  const { p, r, us, um, uc, w } = raw as Record<string, unknown>;
+  const { p, r, us, um, uc, rf, w } = raw as Record<string, unknown>;
   if (!isText(p, HIT_LIMITS.path) || !p.startsWith('/') || p.includes('//') || p.includes('..')) return { ok: false };
 
   const value: HitPayload = { p: p.split(/[?#]/)[0] ?? p };
@@ -60,6 +62,7 @@ export function parseHitPayload(text: string): { ok: true; value: HitPayload } |
   if (isText(us, HIT_LIMITS.utm)) value.us = us;
   if (isText(um, HIT_LIMITS.utm)) value.um = um;
   if (isText(uc, HIT_LIMITS.utm)) value.uc = uc;
+  if (isText(rf, HIT_LIMITS.utm)) value.rf = rf;
   if (isWidth(w)) value.w = w;
   return { ok: true, value };
 }
@@ -82,7 +85,7 @@ export interface HitEntity {
   partitionKey: string;
   rowKey: string;
   path: string;
-  /** Lowercased referrer host; '' for none or same-site. */
+  /** Lowercased referrer host, else the link's `ref`/`source` value; '' for none or same-site. */
   refHost: string;
   /** The utm values are '' when absent. */
   utmSource: string;
@@ -99,7 +102,7 @@ export interface HitEntity {
    */
   lat?: number;
   lon?: number;
-  /** device, browser and os are 'other' when unknown. */
+  /** When unknown, device is 'unknown' and browser and os are 'other'. */
   device: string;
   browser: string;
   os: string;
@@ -315,9 +318,11 @@ export function sendPageView(opts: {
   const source = params.get('utm_source');
   const medium = params.get('utm_medium');
   const campaign = params.get('utm_campaign');
+  const ref = params.get('ref') || params.get('source');
   if (source) payload.us = source;
   if (medium) payload.um = medium;
   if (campaign) payload.uc = campaign;
+  if (ref) payload.rf = ref;
   if (isWidth(opts.width)) payload.w = opts.width;
   return opts.send(opts.endpoint, JSON.stringify(payload));
 }

@@ -123,6 +123,11 @@ export function validateFrontmatter(
     'relatedServices',
     `must be 1-${SERVICES_MAX} service paths`,
   );
+  check(
+    !Array.isArray(relatedServices) || new Set(relatedServices).size === relatedServices.length,
+    'relatedServices',
+    'must not list the same service twice',
+  );
   if (draft !== undefined) check(typeof draft === 'boolean', 'draft', 'must be true or false');
 
   if (errors.length > 0) return { ok: false, errors };

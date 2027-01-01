@@ -404,6 +404,68 @@ describe('search page script', () => {
     ]);
   });
 
+  const failingPrefetch = async () => {
+    let fail!: (error: Error) => void;
+    fetchMock.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    await load();
+    page['search-q']!.listeners.focus!({ preventDefault: () => undefined });
+    // The search joins the prefetch while it is still in flight.
+    await type('zed');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fail(new Error('down'));
+    await vi.advanceTimersByTimeAsync(0);
+  };
+
+  it('fetches again for a search that joined a failing prefetch', async () => {
+    await failingPrefetch();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(status()).toBe('1 result for “zed”');
+  });
+
+  it('stops at 3 fetches when a joined prefetch and every retry fail', async () => {
+    fetchMock.mockRejectedValue(new Error('down'));
+    await failingPrefetch();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(status()).toContain('Search is unavailable');
+    await type('ze');
+    await type('z');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(status()).toContain('Search is unavailable');
+  });
+
+  const unsafe = [
+    'javascript:alert(1)',
+    'https://evil.example',
+    '//evil.example',
+    '/\\evil.example',
+    '/\t/evil.example',
+    'relative',
+    '',
+    ['/a'],
+  ];
+
+  it.each(unsafe)('renders a hit with the url %j as text', async (url) => {
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve([{ ...doc('/a', { title: 'Zed' }), url }]) });
+    await load('?q=zed');
+    await vi.advanceTimersByTimeAsync(0);
+    const [title] = page['search-results']!.children[0]!.children;
+    expect([title!.tag, title!.textContent, title!.href]).toEqual(['#text', 'Zed', '']);
+  });
+
+  it.each(unsafe)('renders a status link to %j as text', async (href) => {
+    vi.doMock('./searchCore', async (original) => ({
+      ...(await original<object>()),
+      statusParts: () => [{ href, text: 'Topics' }],
+    }));
+    try {
+      await load('?q=zed');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(page['search-status']!.children.map((node) => [node.tag, node.textContent, node.href])).toEqual([['#text', 'Topics', '']]);
+    } finally {
+      vi.doUnmock('./searchCore');
+    }
+  });
+
   it('never writes markup as HTML', () => {
     const source = readFileSync(new URL('./search.ts', import.meta.url), 'utf8');
     for (const banned of ['innerHTML', 'insertAdjacentHTML', 'outerHTML', 'eval(', 'new Function']) expect(source).not.toContain(banned);

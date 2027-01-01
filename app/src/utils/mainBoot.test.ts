@@ -24,6 +24,13 @@ vi.mock('./attribution', async (importOriginal) => {
   return { ...actual, captureAttribution: vi.fn(actual.captureAttribution) };
 });
 
+// pushState cannot change the host, so ask jsdom to. Clarity only runs on a production host.
+const setOrigin = (origin: string) =>
+  (globalThis as unknown as { jsdom: { reconfigure(options: { url: string }): void } }).jsdom.reconfigure({
+    url: `${origin}/`,
+  });
+const onProductionHost = () => setOrigin('https://kingdavidconsulting.com');
+
 const boot = async (url: string) => {
   window.history.pushState({}, '', url);
   await import('../main');
@@ -32,6 +39,7 @@ const boot = async (url: string) => {
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  setOrigin('http://localhost:3000');
   mocks.preloadRoute.mockResolvedValue(undefined);
   window.sessionStorage.clear();
   document.body.innerHTML = '<div id="root"><h1>Prerendered</h1></div>';
@@ -46,6 +54,7 @@ const captured = async () => vi.mocked((await import('./attribution')).captureAt
 
 describe('main.tsx boot', () => {
   it('captures attribution once on a public path and tags source and campaign', async () => {
+    onProductionHost();
     await boot('/pricing?utm_source=nuget&utm_campaign=cron');
     expect(await captured()).toHaveBeenCalledTimes(1);
     expect(mocks.init).toHaveBeenCalledTimes(1);
@@ -56,8 +65,18 @@ describe('main.tsx boot', () => {
   });
 
   it('tags only the values that are present', async () => {
+    onProductionHost();
     await boot('/?utm_campaign=cron&utm_medium=readme');
     expect(mocks.setTag.mock.calls).toEqual([['utm_campaign', 'cron']]);
+  });
+
+  it('captures attribution but does not initialize Clarity on localhost', async () => {
+    expect(window.location.hostname).toBe('localhost');
+    await boot('/pricing?utm_source=nuget&utm_campaign=cron');
+    expect(await captured()).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem('kdc_attribution')).not.toBeNull();
+    expect(mocks.init).not.toHaveBeenCalled();
+    expect(mocks.setTag).not.toHaveBeenCalled();
   });
 
   it('sets no tag without attribution', async () => {

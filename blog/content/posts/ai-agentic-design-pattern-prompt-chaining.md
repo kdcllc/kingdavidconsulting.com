@@ -41,7 +41,7 @@ Assigning a distinct role to each step (e.g., Market Analyst, Trend Analyst, Doc
 
 ---
 
-![Figure 1: AI Agentic Design Pattern - Prompt Chaining](/images/592ef1d05991.webp)
+![Three chained C# agent steps: Summarize the findings, Extract top trends as JSON, then Compose an email to marketing](/images/592ef1d05991.webp)
 
 ## C# Code Sample: Agent Framework Sequential Chain
 

@@ -66,7 +66,7 @@ By following these steps, you'll be able to set up a simple project for Semantic
 
 The following is the SK Agents at work:
 
-![Figure 1: Streamline Your Dev Workflow with Azure AI CLI and AI Agents: Boost Productivity and Cut Costs](/images/78e1fcb6af42.webp)
+![Terminal run: a CopyWriter agent writes a Psalm 2 poem, an ArtDirector critiques it, then approves the revision](/images/78e1fcb6af42.webp)
 
 **Conclusion**
 

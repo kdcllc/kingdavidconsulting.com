@@ -4,11 +4,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { build as esbuild } from 'esbuild';
+import { parse as parseHtml } from 'node-html-parser';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { BLOG_ORIGIN } from '../../api/src/shared/blogPost';
 import { BuildError, loadContent, type Entry } from './content';
 import { llmsTxt, robots, rss, sitemap, type SitemapEntry } from './feeds';
 import { BLOG_NAME } from './jsonld';
 import { ogImage } from './og';
-import { imageSize, renderMarkdown } from './markdown';
+import { imageSize, type ImageContext, renderMarkdown } from './markdown';
 import { SEARCH_INDEX_PATH, SEARCH_SCRIPT_PATH } from './searchDom';
 import { searchDoc, searchIndexJson } from './searchIndex';
 import {
@@ -67,6 +71,58 @@ function assertImageNames(posts: Entry[], pages: Entry[]): void {
   if (clash) throw new BuildError(`${clash.file}: slug: is reserved by another page's share image`);
 }
 
+/** The `/images/…` files a rendered body shows (`img src`) or links to on this blog (`a href`). */
+function imageReferences(html: string): string[] {
+  const root = parseHtml(html);
+  const shown = root.querySelectorAll('img').flatMap((img) => img.getAttribute('src') ?? []);
+  const linked = root.querySelectorAll('a').flatMap((a) => {
+    const url = URL.parse(a.getAttribute('href') ?? '', BLOG_ORIGIN);
+    return url?.origin === BLOG_ORIGIN && url.pathname.startsWith('/images/') ? [url.pathname] : [];
+  });
+  return [...shown, ...linked];
+}
+
+interface MdNode {
+  type: string;
+  depth?: number;
+  position?: { start: { offset?: number }; end: { offset?: number } };
+  children?: MdNode[];
+}
+
+/**
+ * The `.md` copy of a post: the title is its only h1. As in the HTML, a body that has an h1 gets every
+ * heading moved down one level.
+ */
+function markdownCopy(title: string, body: string): string {
+  const headings: MdNode[] = [];
+  const walk = (node: MdNode): void => {
+    if (node.type === 'heading') headings.push(node);
+    node.children?.forEach(walk);
+  };
+  walk(unified().use(remarkParse).parse(body));
+
+  let text = body;
+  if (headings.some((heading) => heading.depth === 1)) {
+    // Last first, so the earlier offsets stay valid.
+    for (const { depth = 1, position } of headings.reverse()) {
+      const start = position!.start.offset!;
+      const end = position!.end.offset!;
+      const marks = '#'.repeat(Math.min(depth + 1, 6));
+      const source = text.slice(start, end);
+      // ATX (`# x`) or setext (`x` underlined with `=` or `-`), which is rewritten as ATX.
+      const heading = source.startsWith('#')
+        ? `${marks}${source.slice(depth)}`
+        : `${marks} ${source
+            .split('\n')
+            .slice(0, -1)
+            .map((line) => line.replace(/^[\s>]+/, '').trim())
+            .join(' ')}`;
+      text = text.slice(0, start) + heading + text.slice(end);
+    }
+  }
+  return `# ${title}\n\n${text}`;
+}
+
 /** A minified browser bundle of one file in `src`. */
 async function browserScript(entry: string): Promise<Uint8Array> {
   const result = await esbuild({
@@ -118,9 +174,15 @@ export async function buildSite(options: BuildOptions): Promise<void> {
   };
 
   await cp(path.join(BLOG_DIR, 'public'), options.out, { recursive: true });
-  if (existsSync(imagesDir)) await cp(imagesDir, path.join(options.out, 'images'), { recursive: true });
   const swaConfig = path.join(BLOG_DIR, 'staticwebapp.config.json');
   if (existsSync(swaConfig)) await cp(swaConfig, path.join(options.out, 'staticwebapp.config.json'));
+
+  // Only what published posts and pages reference is copied, so draft-only images are never public.
+  const images = new Set<string>();
+  const useImage = async (src: string, context: ImageContext) => {
+    await imageSize(src, context); // Fails the build, naming the file and `src`, unless it is a readable image.
+    images.add(decodeURIComponent(src.slice('/images/'.length).split(/[?#]/)[0]!));
+  };
 
   // Each body is rendered once; the cards need every word count before any post page is written.
   const rendered = [];
@@ -131,6 +193,7 @@ export async function buildSite(options: BuildOptions): Promise<void> {
       ? { src: fm.cover, alt: fm.coverAlt ?? '', ...(await imageSize(fm.cover, context)) }
       : undefined;
     const html = await renderMarkdown(body, context);
+    for (const src of [...(fm.cover ? [fm.cover] : []), ...imageReferences(html.html)]) await useImage(src, context);
     rendered.push({ post, html, cover, card: postCard(post, html.words, cover) });
   }
   const cards = rendered.map(({ card }) => card);
@@ -147,13 +210,21 @@ export async function buildSite(options: BuildOptions): Promise<void> {
       tags: ownTags(fm.tags, tagsBySlug),
     };
     await write(outFile(routes.post(fm.slug)), postPage(post, html, nav));
-    await write(`${fm.slug}.md`, `# ${fm.title}\n\n${body}`);
+    await write(`${fm.slug}.md`, markdownCopy(fm.title, body));
     await write(ogPath.post(fm.slug), await ogImage(fm.title));
   }
   for (const page of pages) {
     const { fm, body, file } = page;
-    await write(outFile(routes.staticPage(fm.slug)), staticPage(page, await renderMarkdown(body, { imagesDir, file })));
+    const context = { imagesDir, file };
+    const html = await renderMarkdown(body, context);
+    for (const src of [...(fm.cover ? [fm.cover] : []), ...imageReferences(html.html)]) await useImage(src, context);
+    await write(outFile(routes.staticPage(fm.slug)), staticPage(page, html));
     await write(ogPath.page(fm.slug), await ogImage(fm.title));
+  }
+
+  for (const image of [...images].sort()) {
+    await mkdir(path.dirname(path.join(options.out, 'images', image)), { recursive: true });
+    await cp(path.join(imagesDir, image), path.join(options.out, 'images', image));
   }
 
   const listed: SitemapEntry[] = [];

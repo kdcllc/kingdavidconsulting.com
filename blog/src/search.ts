@@ -10,16 +10,23 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', class
   return node;
 }
 
+/** A link only for a same-origin, root-relative path; anything else is plain text. */
+function linkNode(href: unknown, text: string): Node {
+  // One leading `/` not followed by `/` or `\`; no tab or newline, which URL parsing strips.
+  if (typeof href === 'string' && /^\/(?:[^/\\\t\n\r][^\t\n\r]*)?$/.test(href)) {
+    const link = element('a', text);
+    link.href = href;
+    return link;
+  }
+  return document.createTextNode(text);
+}
+
 function statusNode(part: StatusPart): Node {
-  if (typeof part === 'string') return document.createTextNode(part);
-  const link = element('a', part.text);
-  link.href = part.href;
-  return link;
+  return typeof part === 'string' ? document.createTextNode(part) : linkNode(part.href, part.text);
 }
 
 function item({ doc, snippet }: Hit): HTMLLIElement {
-  const link = element('a', doc.title);
-  link.href = doc.url;
+  const link = linkNode(doc.url, doc.title);
   const time = element('time', dateLabel(doc.date));
   time.dateTime = doc.date;
   const meta = element('p', '', 'search-meta');

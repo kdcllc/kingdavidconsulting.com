@@ -45,6 +45,13 @@ const fields = (data: unknown): string[] => {
 
 const words = (n: number) => Array.from({ length: n }, () => 'a').join(' ');
 
+describe('relatedServices duplicates', () => {
+  it('names the problem', () => {
+    const result = validateFrontmatter({ ...minimal, relatedServices: ['/agent-kit', '/for-ministries', '/agent-kit'] });
+    expect(result).toEqual({ ok: false, errors: [{ field: 'relatedServices', message: 'must not list the same service twice' }] });
+  });
+});
+
 describe('constants and paths', () => {
   it('freezes the contract values', () => {
     expect([BLOG_ORIGIN, SITE_ORIGIN]).toEqual(['https://tech.kingdavidconsulting.com', 'https://kingdavidconsulting.com']);
@@ -129,6 +136,7 @@ describe('validateFrontmatter', () => {
     ['relatedServices', { relatedServices: [] }],
     ['relatedServices', { relatedServices: SERVICE_PATHS.slice(0, 4) }],
     ['relatedServices', { relatedServices: ['/pricing'] }],
+    ['relatedServices', { relatedServices: ['/agent-kit', '/agent-kit'] }],
     ['draft', { draft: 'yes' }],
     ['canonical', { canonical: 'https://example.com' }],
     ['extra', { extra: 1 }],

@@ -46,7 +46,7 @@ Any other key is rejected, as is a duplicate key.
 | `tags`            | no                                 | at most 8 entries of 1-40 characters                                                       |
 | `cover`           | no                                 | a `/images/…` path ending in `.webp`, `.avif`, `.png`, `.jpg` or `.svg`, without `..`      |
 | `coverAlt`        | with `cover`                       | non-empty text                                                                             |
-| `relatedServices` | yes                                | 1-3 of the service paths below                                                             |
+| `relatedServices` | yes                                | 1-3 distinct service paths from the list below                                             |
 | `draft`           | no                                 | `true` or `false` (default `false`)                                                        |
 
 Service paths: `/for-ministries`, `/microsoft-copilot-consulting`, `/agent-kit`,
@@ -97,7 +97,8 @@ The Deploy workflow also copies `search-index.json` into the site's API as
 ## Drafts
 
 `draft: true` leaves a post (or page) out of every generated page and feed. It is still validated.
-Files in `content/images` are all published, including images only a draft uses.
+Only images that published posts and pages reference (cover, shown or linked) are copied to the output, so an
+image only a draft uses is not published.
 
 ## Images
 
@@ -121,14 +122,19 @@ npm --prefix blog run build -- --content blog/content/fixtures --out blog/dist
 ## CI and publishing
 
 The shared Verify action, used by CI and Deploy, runs these blog gates after `npm ci`: lint, format
-check (`format:check`), typecheck, tests with coverage (`test:coverage`), `build` and `verify:dist`.
-`verify:dist` also checks the sitemap, unique titles and descriptions, internal links, social and
-author metadata, the search index, `llms.txt`, `robots.txt` and the JavaScript size budget. It fails
-on an email address or `mailto:` link, and when the `ItemList` structured data of a collection page
-(paged listings, topic pages, `/tags`, `/archive`) does not match the list on the page.
+check (`format:check`), architecture rules (`arch`, dependency-cruiser), typecheck, tests with
+coverage (`test:coverage`), `build` and `verify:dist`. `verify:dist` also checks the sitemap, unique
+titles and descriptions, internal links, social and author metadata, the search index, `llms.txt`,
+`robots.txt` and the JavaScript size budget. It fails on an `og:image` that is not on the blog's own
+origin, on `cdn.hashnode.com` or `hashnode.dev` (`404.html` included), on an email address or
+`mailto:` link, on a collection page without an `ItemList`, and when the `ItemList` structured data
+of a collection page (paged listings, topic pages, `/tags`, `/archive`) does not match the list on
+the page.
 
 Posts can also be drafted from claude.ai through the
 [connector](../connector/README.md#blog-tools): `draft_post` opens a pull request on `blog/<slug>`,
-and after you review it, `publish_post` merges it once every check has succeeded.
+and after you review it, `publish_post` merges it once every check has succeeded. It refuses a pull
+request that changes files outside `blog/content/`. If the branch is behind `master`, it updates the
+branch and asks you to publish again after the checks.
 
 Deployment and hosting: see [`docs/blog-self-hosting.md`](../docs/blog-self-hosting.md).

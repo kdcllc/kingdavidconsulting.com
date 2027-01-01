@@ -163,7 +163,7 @@ export function dateLabel(date: string): string {
   return parsed.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-/** Fetches the index once and caches it; a failed load is retried by the next call, one time only. A prefetch is not counted. */
+/** Fetches the index once and caches it; a failed load is retried by the next call, one time only. A prefetch is not counted, and a call that joined a failing one fetches again. */
 export function createLoader(fetchDocs: () => Promise<SearchDoc[]>) {
   let pending: Promise<SearchDoc[]> | undefined;
   let attempts = 0;
@@ -181,7 +181,8 @@ export function createLoader(fetchDocs: () => Promise<SearchDoc[]>) {
     return request;
   };
   const load = (): Promise<SearchDoc[]> => {
-    if (pending) return pending;
+    // No attempts yet means `pending` is the prefetch; its rejection has already cleared it here.
+    if (pending) return attempts === 0 ? pending.catch(load) : pending;
     attempts++;
     return start();
   };

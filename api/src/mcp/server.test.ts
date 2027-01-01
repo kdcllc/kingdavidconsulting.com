@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Activity, ActivityInput, Lead, LeadInput } from '../shared/outreach.js';
 import type { OutreachStore } from '../lib/outreach/store.js';
 import { createAuthStore, type AuthTableLike } from '../lib/oauth/store.js';
+import { BLOG_TOOLS } from './blogTools.js';
 import { DEFAULT_PROTOCOL_VERSION, handleMcp, protectedResourceMetadata, TOOLS, type McpDeps, type McpRes } from './server.js';
 
 const RESOURCE = 'https://func-mcp.example.test/mcp';
@@ -193,7 +194,7 @@ describe('protocol', () => {
       'add_post_image',
       'publish_post',
     ]);
-    expect(TOOLS.every((t) => !/send|delete|remove/i.test(t.name))).toBe(true);
+    expect([...TOOLS, ...BLOG_TOOLS].every((t) => !/send|delete|remove/i.test(t.name))).toBe(true);
   });
 
   it('names the server for leads and blog, keeping its id', async () => {

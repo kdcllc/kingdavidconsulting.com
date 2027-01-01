@@ -25,6 +25,7 @@ const pr = (number: number, ref: string, fullName: string | null = 'o/r') => ({
   number,
   html_url: `https://github.test/pull/${number}`,
   head: { ref, sha: `sha${number}`, repo: fullName ? { full_name: fullName } : null },
+  base: { sha: 'base-sha' },
 });
 
 describe('checksOk', () => {
@@ -144,11 +145,36 @@ describe('reads', () => {
     expect(await repo.findOpenPr('blog/a')).toEqual(one);
     expect(await repo.findOpenPr('blog/zz')).toBeNull();
     expect(await repo.listOpenPrs()).toEqual([one]);
-    expect(await repo.getPr(1)).toEqual(one);
+    expect(await repo.getPr(1)).toEqual({ ...one, baseSha: 'base-sha' });
     expect((await repo.createPr('blog/n', 't', 'b')).number).toBe(9);
     await repo.updatePr(1, 't2', 'b2');
     expect(calls()[0]?.path).toBe('/pulls?state=open&base=master&per_page=100&head=o%3Ablog%2Fa');
     expect(calls().at(-1)).toEqual({ method: 'PATCH', path: '/pulls/1', body: { title: 't2', body: 'b2' } });
+  });
+
+  it('lists the files changed between two commits, with the old path of a rename', async () => {
+    const { repo, calls } = client(() =>
+      Response.json({
+        files: [
+          { filename: 'a', status: 'added', patch: '@@' },
+          { filename: 'new', previous_filename: 'old', status: 'renamed' },
+        ],
+      }),
+    );
+    expect(await repo.compareFiles('base-sha', 'head-sha')).toEqual([
+      { filename: 'a', status: 'added' },
+      { filename: 'new', previous_filename: 'old', status: 'renamed' },
+    ]);
+    expect(calls()).toEqual([{ method: 'GET', path: '/compare/base-sha...head-sha' }]);
+  });
+
+  it('updates a branch pinned to its head, and reports the mergeable state', async () => {
+    const { repo, calls } = client((_path, method) =>
+      method === 'PUT' ? Response.json({}, { status: 202 }) : Response.json({ ...pr(1, 'blog/a'), mergeable_state: 'behind' }),
+    );
+    await repo.updateBranch(7, 'head');
+    expect(calls()).toEqual([{ method: 'PUT', path: '/pulls/7/update-branch', body: { expected_head_sha: 'head' } }]);
+    expect((await repo.getPr(1)).mergeableState).toBe('behind');
   });
 
   it('fails with only the status', async () => {

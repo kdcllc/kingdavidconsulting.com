@@ -117,6 +117,15 @@ describe('verifyDist on a fixture build', () => {
     expect(await failuresAfter(post, `property="og:image" content="${origin}/`, 'property="og:image" content="/')).toEqual([]);
   });
 
+  it('4: requires og:image on the blog origin', async () => {
+    const onOrigin = (host: string) =>
+      failuresAfter(post, `property="og:image" content="${origin}/`, `property="og:image" content="${host}/`);
+    for (const host of ['https://example.com', '//example.com']) {
+      expect(await onOrigin(host)).toEqual([fail(post, `og:image "${host}/og/first-post.png" is not on ${origin}`)]);
+    }
+    expect(await onOrigin('')).toEqual([]);
+  });
+
   it('5: requires a service link and BlogPosting JSON-LD on posts', async () => {
     const dist = await copyDist();
     const file = path.join(dist, post);
@@ -166,6 +175,11 @@ describe('verifyDist on a fixture build', () => {
     expect(await failuresAfter(post, ...inBody(`<p>${host}</p>`))).toEqual([fail(post, `contains ${host}`)]);
     expect(await failuresAfter('first-post.md', /^# /, `# ${host} `)).toEqual([fail('first-post.md', `contains ${host}`)]);
     expect(await failuresAfter('rss.xml', '<language>en', `<language>${host}`)).toEqual([fail('rss.xml', `contains ${host}`)]);
+  });
+
+  it.each(['cdn.hashnode.com', 'hashnode.dev'])('9: rejects %s on 404.html', async (host) => {
+    expect(await failuresAfter('404.html', ...inBody(`<p>${host}</p>`))).toEqual([fail('404.html', `contains ${host}`)]);
+    expect(await failuresAfter('404.html', ...inBody('<p>example.com</p>'))).toEqual([]);
   });
 
   it('site: requires each page in the sitemap exactly once', async () => {
@@ -348,7 +362,37 @@ describe('verifyDist on a fixture build', () => {
     expect(await failuresAfter(post, ...inBody(`<p>${text}</p>`))).toEqual([fail(post, `contains an email address "${address}"`)]);
   });
 
+  it.each([
+    ['info&#64example.com', 'info@example.com'],
+    ['info&#x40;example&#46com', 'info@example.com'],
+    ['info&#x40-host&period;com', 'info@-host.com'],
+    ['&#105;nfo&#64;example.com', 'info@example.com'],
+  ])('email: decodes references before matching %s', async (text, address) => {
+    expect(await failuresAfter(post, ...inBody(`<p>${text}</p>`))).toEqual([fail(post, `contains an email address "${address}"`)]);
+  });
+
+  it.each(['mailto&#58;', 'mailto&#58x', 'mailto&#x3a;', 'mailto&colon;', '&#109;ailto:'])(
+    'email: rejects an obfuscated mailto link %s',
+    async (link) => {
+      expect(await failuresAfter(post, ...inBody(`<a href="${link}">x</a>`))).toContain(fail(post, 'contains a mailto: link'));
+    },
+  );
+
+  it('email: allows decoded false-positive escapes and harmless references', async () => {
+    const text = '<pre>git&#64github.com logo&#x40;2x.png &amp;#64; mailto&#59; &#99999999; &#x110000</pre>';
+    expect(await failuresAfter(post, ...inBody(text))).toEqual([]);
+  });
+
   const tagPage = 'tag/azure/index.html';
+
+  it('item list: requires a mainEntity ItemList on a CollectionPage', async () => {
+    const missing = fail('archive/index.html', 'CollectionPage has no mainEntity ItemList');
+    expect(await failuresAfter('archive/index.html', '"mainEntity"', '"other"')).toEqual([missing]);
+    expect(await failuresAfter('archive/index.html', '"ItemList"', '"Thing"')).toEqual([missing]);
+    // A page with no CollectionPage needs no ItemList.
+    const plain = '<script type="application/ld+json">{"@type":"WebPage"}</script>';
+    expect(await failuresAfter(about, ...inBody(plain))).toEqual([]);
+  });
 
   it('item list: rejects a wrong numberOfItems', async () => {
     expect(await failuresAfter('archive/index.html', '"numberOfItems":2', '"numberOfItems":3')).toEqual([

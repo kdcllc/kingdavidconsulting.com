@@ -79,7 +79,7 @@ test('an admin reads the analytics and filters them to the blog', async ({ page 
 
   await expect(views(page)).toHaveText('12Views, last 30 days');
   await expect(page.locator('[data-stat="analytics-uniques"]')).toHaveText('9Unique visitors, last 30 days');
-  await expect(panel.locator('.admin-analytics__chart g title').first()).toHaveText('2026-12-01: 11 views');
+  await expect(panel.locator('.admin-analytics__bar').first()).toHaveAttribute('aria-label', '2026-12-01: 11 views');
   await expect(panel.getByRole('table', { name: 'Referrers' }).getByRole('row', { name: 'Direct / none 12' })).toBeVisible();
   expect(queries.at(-1)?.get('site')).toBe('all');
 
@@ -99,7 +99,7 @@ test('the analytics view is structured for assistive technology', async ({ page 
   await expect(page.getByRole('tab', { name: 'Analytics' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { selected: true })).toHaveCount(1);
 
-  await expect(panel.getByRole('img', { name: /^Page views per day/ })).toHaveAttribute(
+  await expect(panel.getByRole('group', { name: /^Page views per day/ })).toHaveAttribute(
     'aria-label',
     'Page views per day from 2026-12-01 to 2026-12-02: 12 views in total',
   );
@@ -108,8 +108,9 @@ test('the analytics view is structured for assistive technology', async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
   const tables = panel.getByRole('table');
-  await expect(tables).toHaveCount(10);
+  await expect(tables).toHaveCount(11);
   await expect(tables.locator('caption')).toHaveText([
+    'Views per day',
     'Articles',
     'Top countries',
     'Top cities',

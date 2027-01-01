@@ -94,9 +94,9 @@ first run; later runs keep the existing `CONTACT_TO` app setting if the secret i
 
 ### 4. Merge the pull request
 
-Merging to `master` runs the Deploy workflow, which lints, builds and tests `api/` and ships the
-form and the API. Note that `azd deploy` and `azd up` do **not** ship the API; see
-[Warnings](#warnings).
+Merging to `master` runs the Deploy workflow, which verifies the app, the API and the blog (lint,
+format, arch, tests, builds) via the shared verify action, and ships the form, the API and the blog.
+Note that `azd deploy` and `azd up` do **not** ship the API; see [Warnings](#warnings).
 
 Until step 5 has created `CHALLENGE_SECRET`, both endpoints return `500` and the form shows "We could
 not load the quick check." with a disabled submit. **Dispatch the Infrastructure workflow on `master`

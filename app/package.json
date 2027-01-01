@@ -62,7 +62,7 @@
     "@rollup/plugin-terser": "1.0.0",
     "serialize-javascript": "7.1.4",
     "ejs": "7.0.2",
-    "glob": "14.0.9",
+    "glob": "15.0.21",
     "minimatch": "11.0.28"
   }
 }

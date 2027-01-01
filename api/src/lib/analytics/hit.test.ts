@@ -106,9 +106,9 @@ describe('handleHit', () => {
     expect(deps.retention).not.toHaveBeenCalled();
   });
 
-  it('falls back to the Referer host and blanks own-site referrers', async () => {
+  it('falls back to the Referer host and blanks same-site referrers', async () => {
     const { deps, written } = setup();
-    const req = request({ referer: 'https://tech.kingdavidconsulting.com/post' }, { p: '/', r: 'https://www.kingdavidconsulting.com/' });
+    const req = request({ referer: 'https://tech.kingdavidconsulting.com/post' }, { p: '/', r: 'https://tech.kingdavidconsulting.com/' });
     delete (req.headers as Record<string, string>).origin;
     await handleHit(req, deps);
     await handleHit(request({}, { p: '/', r: 'not a url' }), deps);
@@ -116,6 +116,27 @@ describe('handleHit', () => {
       ['blog-20261210', '', 'unknown'],
       ['main-20261210', '', 'unknown'],
     ]);
+  });
+
+  const MAIN = 'https://kingdavidconsulting.com';
+  const BLOG = 'https://tech.kingdavidconsulting.com';
+
+  it.each<[string, string, Record<string, string>, string]>([
+    ['same-site main', MAIN, { r: 'https://www.kingdavidconsulting.com/x' }, ''],
+    ['blog from the main site', BLOG, { r: `${MAIN}/` }, 'kingdavidconsulting.com'],
+    ['blog from www', BLOG, { r: 'https://www.kingdavidconsulting.com/' }, 'kingdavidconsulting.com'],
+    ['main from the blog', MAIN, { r: `${BLOG}/post` }, 'tech.kingdavidconsulting.com'],
+    ['rf without a referrer', MAIN, { rf: ' News.Example-1 ' }, 'news.example-1'],
+    ['rf with a same-site referrer', MAIN, { r: `${MAIN}/x`, rf: 'news' }, 'news'],
+    ['an external referrer over rf', MAIN, { r: 'https://example.com/', rf: 'news' }, 'example.com'],
+    ['our other site over rf', BLOG, { r: `${MAIN}/`, rf: 'news' }, 'kingdavidconsulting.com'],
+    ['an rf with a space', MAIN, { rf: 'two words' }, ''],
+    ['an rf with a slash', MAIN, { rf: 'https://example.com' }, ''],
+    ['an oversized rf', MAIN, { rf: 'a'.repeat(101) }, ''],
+  ])('stores the referrer host for %s', async (_name, origin, body, refHost) => {
+    const { deps, written } = setup();
+    await handleHit(request({ origin }, { p: '/a', ...body }), deps);
+    expect(written.map((e) => e.refHost)).toEqual([refHost]);
   });
 
   it('answers 405 to other methods', async () => {

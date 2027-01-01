@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import AnalyticsPanel from './AnalyticsPanel';
 import type { AnalyticsClient } from './analyticsApi';
 import type { AnalyticsReport } from './analyticsContract';
-import { ApiError, NotAuthorizedError } from './api';
+import { ApiError, NotAuthorizedError, SignedOutError } from './api';
 
 const TODAY = '2026-12-12';
 
@@ -81,25 +81,141 @@ describe('AnalyticsPanel', () => {
     expect(onAuthError).toHaveBeenCalledWith(error);
   });
 
+  it('passes a signed-out error up', async () => {
+    const error = new SignedOutError();
+    const { onAuthError } = setup(async () => {
+      throw error;
+    });
+    await screen.findByRole('alert');
+    expect(onAuthError).toHaveBeenCalledWith(error);
+  });
+
+  const daysOf = (...views: number[]) => views.map((v, i) => ({ date: `2026-12-0${i + 1}`, views: v, uniques: 0, imported: 0 }));
+  const chartOf = () => screen.findByRole('group', { name: /^Page views per day/ });
+  const ticksOf = (chart: Element) => [...chart.parentElement!.querySelectorAll('.admin-analytics__tick')].map((t) => t.textContent);
+
+  it.each([
+    [37, ['0', '20', '40']],
+    [60, ['0', '20', '40', '60']],
+    [61, ['0', '25', '50', '75']],
+    [1, ['0', '1', '2']],
+    [1201, ['0', '500', '1,000', '1,500']],
+  ])('labels the gridlines for a highest day of %i', async (max, labels) => {
+    setup(async () => makeReport({ days: daysOf(3 > max ? 0 : 3, max) }));
+    const chart = await chartOf();
+    expect(ticksOf(chart)).toEqual(labels);
+    expect(chart.querySelectorAll('.admin-analytics__gridline')).toHaveLength(labels.length);
+  });
+
+  it('draws a 0 axis and no NaN geometry when every day is zero', async () => {
+    setup(async () => makeReport({ days: daysOf(0, 0) }));
+    const chart = await chartOf();
+    expect(ticksOf(chart)).toEqual(['0']);
+    expect(chart.outerHTML).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('is one tab stop whose arrow, Home and End keys move between bars and show the count', async () => {
+    setup(async () => makeReport({ days: daysOf(1, 1500, 0) }));
+    const chart = await chartOf();
+    const bars = within(chart).getAllByRole('img');
+    const readout = () => chart.closest('figure')!.querySelector('.admin-analytics__readout')!.textContent;
+    const stops = () => bars.map((b) => b.getAttribute('tabindex'));
+    expect(bars.map((b) => b.getAttribute('aria-label'))).toEqual(['2026-12-01: 1 view', '2026-12-02: 1,500 views', '2026-12-03: 0 views']);
+    expect(stops()).toEqual(['0', '-1', '-1']);
+
+    act(() => bars[0]!.focus());
+    expect(readout()).toBe('2026-12-01: 1 view');
+    expect(chart.querySelector('.admin-analytics__ring')).toHaveAttribute('x', '0');
+    fireEvent.keyDown(bars[0]!, { key: 'ArrowRight' });
+    expect(bars[1]).toHaveFocus();
+    expect(readout()).toBe('2026-12-02: 1,500 views');
+    expect(stops()).toEqual(['-1', '0', '-1']);
+    fireEvent.keyDown(bars[1]!, { key: 'End' });
+    expect(bars[2]).toHaveFocus();
+    fireEvent.keyDown(bars[2]!, { key: 'ArrowRight' });
+    expect(bars[2]).toHaveFocus();
+    fireEvent.keyDown(bars[2]!, { key: 'Home' });
+    expect(bars[0]).toHaveFocus();
+
+    fireEvent.mouseEnter(bars[1]!);
+    expect(readout()).toBe('2026-12-02: 1,500 views');
+    fireEvent.mouseLeave(chart);
+    expect(readout()).toBe('2026-12-01: 1 view');
+    act(() => bars[0]!.blur());
+    expect(readout()).toMatch(/^Point at or tap a bar/);
+    expect(chart.querySelector('.admin-analytics__ring')).toBeNull();
+  });
+
+  it('ring only for keyboard focus', async () => {
+    setup(async () => makeReport());
+    const chart = await screen.findByRole('group', { name: /^Page views per day/ });
+    const bars = within(chart).getAllByRole('img');
+    const ring = () => chart.querySelector('.admin-analytics__ring');
+
+    // Tab: focus arrives with no mouse down.
+    act(() => bars[0]!.focus());
+    expect(ring()).toHaveAttribute('x', '0');
+    act(() => bars[0]!.blur());
+
+    // Pointer: mouse down, then the focus it causes.
+    fireEvent.mouseDown(bars[0]!);
+    act(() => bars[0]!.focus());
+    fireEvent.mouseUp(bars[0]!);
+    expect(bars[0]).toHaveFocus();
+    expect(ring()).toBeNull();
+
+    // Window switch and back: the clicked bar stays the active element, and still has no ring.
+    fireEvent.blur(bars[0]!);
+    fireEvent.focus(bars[0]!);
+    expect(bars[0]).toHaveFocus();
+    expect(ring()).toBeNull();
+
+    // Arrow keys from a clicked bar.
+    fireEvent.keyDown(bars[0]!, { key: 'ArrowRight' });
+    expect(ring()).toHaveAttribute('x', '10');
+
+    // A click on the keyboard-focused bar drops the ring; a key that does not move brings it back.
+    fireEvent.mouseDown(bars[1]!);
+    expect(ring()).toBeNull();
+    fireEvent.mouseUp(bars[1]!);
+    fireEvent.keyDown(bars[1]!, { key: 'End' });
+    expect(ring()).toHaveAttribute('x', '10');
+  });
+
+  it('mirrors the chart in a visually hidden table', async () => {
+    setup(async () => makeReport({ days: daysOf(1500, 12) }));
+    const mirror = await screen.findByRole('table', { name: 'Views per day' });
+    expect(mirror.parentElement).toHaveClass('admin-sr-only');
+    expect(
+      within(mirror)
+        .getAllByRole('row')
+        .map((r) => [...r.children].map((c) => c.textContent)),
+    ).toEqual([
+      ['Date', 'Views'],
+      ['2026-12-01', '1,500'],
+      ['2026-12-02', '12'],
+    ]);
+  });
+
   it('shows the empty state when there are no views', async () => {
     setup(async () =>
       makeReport({ totals: { views: 0, uniques: 0 }, windows: { last7: 0, last30: 0, allTime: 0 }, posts: [], baseline: null }),
     );
     expect(await screen.findByText('No page views in this range')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('group', { name: /^Page views per day/ })).toBeNull();
   });
 
   it('renders cards, the chart, the tables with fallbacks, Show all and the footnote', async () => {
     setup(async () => makeReport());
-    const chart = await screen.findByRole('img', { name: /^Page views per day/ });
+    const chart = await screen.findByRole('group', { name: /^Page views per day/ });
     expect(chart).toHaveAccessibleName('Page views per day from 2026-12-11 to 2026-12-12: 42 views in total');
-    expect([...chart.querySelectorAll('g > title')].map((t) => t.textContent)).toEqual([
+    expect([...chart.querySelectorAll('.admin-analytics__bar')].map((b) => b.getAttribute('aria-label'))).toEqual([
       '2026-12-11: 30 views, 10 imported from Hashnode',
       '2026-12-12: 12 views',
     ]);
     expect(chart.querySelectorAll('.admin-analytics__imported')).toHaveLength(1);
-    expect(screen.getByText('Imported from Hashnode')).toBeInTheDocument();
+    expect(screen.getByText('Imported from Hashnode', { selector: 'figcaption > span' })).toBeInTheDocument();
     const totals = screen.getByRole('list', { name: 'Analytics totals' });
     expect(
       within(totals)
@@ -108,6 +224,7 @@ describe('AnalyticsPanel', () => {
     ).toEqual(['1,234Views, last 7 days', '2,345Views, last 30 days', '3,456All-time views', '17Unique visitors, last 30 days']);
     expect(screen.getByText(/^Includes/)).toHaveTextContent('Includes 1,883 views imported from Hashnode (through Dec 31, 2026).');
     expect(screen.getAllByRole('table').map((t) => t.querySelector('caption')?.textContent)).toEqual([
+      'Views per day',
       'Articles',
       'Top countries',
       'Top cities',
@@ -136,23 +253,23 @@ describe('AnalyticsPanel', () => {
 
   it('refetches when the site or range changes', async () => {
     const { client } = setup(async () => makeReport());
-    await screen.findByRole('img', { name: /^Page views per day/ });
+    await screen.findByRole('group', { name: /^Page views per day/ });
     expect(client.report).toHaveBeenLastCalledWith({ site: 'all', from: '2026-11-13', to: TODAY });
 
     fireEvent.change(screen.getByLabelText('Site'), { target: { value: 'blog' } });
     expect(screen.getByRole('status')).toHaveTextContent('Loading analytics…');
-    await screen.findByRole('img', { name: /^Page views per day/ });
+    await screen.findByRole('group', { name: /^Page views per day/ });
     expect(client.report).toHaveBeenLastCalledWith({ site: 'blog', from: '2026-11-13', to: TODAY });
 
     fireEvent.change(screen.getByLabelText('Range'), { target: { value: '7' } });
-    await screen.findByRole('img', { name: /^Page views per day/ });
+    await screen.findByRole('group', { name: /^Page views per day/ });
     expect(client.report).toHaveBeenLastCalledWith({ site: 'blog', from: '2026-12-06', to: TODAY });
     expect(client.report).toHaveBeenCalledTimes(3);
   });
 
   it('offers the three ranges and labels the unique visitors card with the selected one', async () => {
     setup(async () => makeReport());
-    await screen.findByRole('img', { name: /^Page views per day/ });
+    await screen.findByRole('group', { name: /^Page views per day/ });
     const range = screen.getByLabelText('Range');
     expect(
       within(range)
@@ -179,7 +296,7 @@ describe('AnalyticsPanel', () => {
 
   it('omits the articles table and the Hashnode note when there are none', async () => {
     setup(async () => makeReport({ posts: [], baseline: null }));
-    await screen.findByRole('img', { name: /^Page views per day/ });
+    await screen.findByRole('group', { name: /^Page views per day/ });
     expect(screen.queryByRole('table', { name: 'Articles' })).toBeNull();
     expect(screen.queryByText(/^Includes/)).toBeNull();
   });
@@ -189,7 +306,7 @@ describe('AnalyticsPanel', () => {
     expect(await screen.findByText('No page views in this range')).toBeInTheDocument();
     expect(screen.getByText('All-time views')).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Articles' })).toBeInTheDocument();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('group', { name: /^Page views per day/ })).toBeNull();
   });
 
   it('totals and lists AI assistant referrals', async () => {

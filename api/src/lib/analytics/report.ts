@@ -21,7 +21,7 @@ import { DIMENSIONS, type AnalyticsStore, type Dimension, type Rollup } from './
 
 const DAY_MS = 86_400_000;
 const PARALLEL_DAYS = 16;
-/** Single-segment blog pages that are not articles. */
+/** Single-segment blog pages that are not articles. Only the fallback for when there is no post manifest. */
 const NOT_POSTS = new Set(['archive', 'search', 'tags']);
 
 export interface ReportDeps {
@@ -78,7 +78,9 @@ function postRows(manifest: readonly BlogPostMeta[], blog: ReadonlyMap<string, R
   const ever = slugViews(blog.values());
   const baseline: Readonly<Record<string, number>> = HASHNODE_BASELINE.posts;
   const meta = new Map(manifest.map((post) => [post.slug, post]));
-  const slugs = new Set([...meta.keys(), ...Object.keys(baseline), ...ever.keys()]);
+  // With a manifest, other viewed paths (a mistyped URL, a non-article page) are not articles.
+  const viewed = manifest.length > 0 ? [] : ever.keys();
+  const slugs = new Set([...meta.keys(), ...Object.keys(baseline), ...viewed]);
   return Array.from(slugs, (slug) => {
     const imported = Object.hasOwn(baseline, slug) ? (baseline[slug] ?? 0) : 0;
     return {

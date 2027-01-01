@@ -1,6 +1,15 @@
 // POST /api/hit: one anonymous page view from either site. The IP and user agent are hashed, never stored or logged.
 import { createHash, randomBytes } from 'node:crypto';
-import { dayKey, deviceForWidth, parseHitPayload, siteForHost, type GeoInfo, type HitEntity, type Site } from '../../shared/analytics.js';
+import {
+  dayKey,
+  deviceForWidth,
+  parseHitPayload,
+  SITE_HOSTS,
+  siteForHost,
+  type GeoInfo,
+  type HitEntity,
+  type Site,
+} from '../../shared/analytics.js';
 import { clientIp, type Req, type Res } from '../http.js';
 import type { Limiter } from '../ratelimit.js';
 import type { AnalyticsStore } from './store.js';
@@ -44,6 +53,20 @@ function siteOf(headers: Record<string, string>): Site | null {
 const isPrefetch = (headers: Record<string, string>): boolean =>
   [headers.purpose, headers['sec-purpose']].some((v) => v?.toLowerCase().includes('prefetch'));
 
+const REF_PARAM = /^[a-z0-9.-]{1,100}$/;
+
+/**
+ * Blank for a referrer on the hit's own site; our other site is kept under its canonical host. Without a
+ * referrer from elsewhere, a valid `rf` link value stands in.
+ */
+function refHostFor(site: Site, referrer: string, rf = ''): string {
+  const from = siteForHost(referrer);
+  if (from !== null && from !== site) return SITE_HOSTS[from][0] ?? referrer;
+  if (from === null && referrer) return referrer;
+  const value = rf.trim().toLowerCase();
+  return REF_PARAM.test(value) ? value : '';
+}
+
 async function record(req: Req, deps: HitDeps): Promise<void> {
   const { headers } = req;
   const ua = headers['user-agent'] ?? '';
@@ -69,7 +92,7 @@ async function record(req: Req, deps: HitDeps): Promise<void> {
     partitionKey: `${site}-${day}`,
     rowKey: `${String(NEWEST_FIRST - time).padStart(13, '0')}-${randomBytes(4).toString('hex')}`,
     path: payload.p,
-    refHost: siteForHost(referrer) ? '' : referrer,
+    refHost: refHostFor(site, referrer, payload.rf),
     utmSource: payload.us ?? '',
     utmMedium: payload.um ?? '',
     utmCampaign: payload.uc ?? '',

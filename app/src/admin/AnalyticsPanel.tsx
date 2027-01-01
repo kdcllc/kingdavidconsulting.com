@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { NotAuthorizedError, SignedOutError } from './api';
 import type { AnalyticsClient } from './analyticsApi';
 import { CHART_RANGES, SITES, parseCityKey } from './analyticsContract';
@@ -118,40 +119,159 @@ const DataTable = ({ caption, columns, rows, empty = 'No data' }: DataTableProps
   );
 };
 
+/** 0 up to a round number at or above `max`, in 2 or 3 equal whole steps; only 0 when there is nothing to scale. */
+const yTicks = (max: number): number[] => {
+  if (max <= 0) return [0];
+  for (let scale = 1; ; scale *= 10) {
+    for (const step of [1, 2, 2.5, 5].map((n) => n * scale)) {
+      if (Number.isInteger(step) && step * 3 >= max) {
+        return Array.from({ length: Math.max(2, Math.ceil(max / step)) + 1 }, (_, i) => i * step);
+      }
+    }
+  }
+};
+
+const dayText = (d: AnalyticsReport['days'][number]): string =>
+  `${d.date}: ${num(d.views)} ${d.views === 1 ? 'view' : 'views'}${d.imported > 0 ? `, ${num(d.imported)} imported from Hashnode` : ''}`;
+
+/** The bars are one tab stop (roving tabindex): Left and Right arrows, Home and End move between days. */
 const DayChart = ({ report }: { report: AnalyticsReport }) => {
-  const max = Math.max(1, ...report.days.map((d) => d.views));
+  const [tabStop, setTabStop] = useState(0);
+  // Hover and focus are tracked apart, so ending one never drops the other's label.
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focused, setFocused] = useState<number | null>(null);
+  // The ring is for keyboard users: a click or tap focuses the bar too, but does not draw it.
+  const [byKeyboard, setByKeyboard] = useState(false);
+  const pointerDown = useRef(false);
+  // A window switch blurs the bar but leaves it the active element; the modality carries over.
+  const leftWindow = useRef(false);
+  const ticks = yTicks(Math.max(0, ...report.days.map((d) => d.views)));
+  const top = ticks[ticks.length - 1] || 1;
   const hasImported = report.days.some((d) => d.imported > 0);
+  const width = report.days.length * BAR_STEP;
+  const shown = report.days[hovered ?? focused ?? -1];
+
+  const onKeyDown = (e: KeyboardEvent<SVGGElement>, i: number) => {
+    const last = report.days.length - 1;
+    pointerDown.current = false;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const next = { ArrowLeft: Math.max(0, i - 1), ArrowRight: Math.min(last, i + 1), Home: 0, End: last }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setByKeyboard(true);
+    e.currentTarget.parentElement?.querySelectorAll<SVGGElement>('.admin-analytics__bar')[next]?.focus();
+  };
+
   return (
     <figure className="admin-analytics__figure">
-      <svg
-        className="admin-analytics__chart"
-        role="img"
-        aria-label={`Page views per day from ${report.from} to ${report.to}: ${report.totals.views} views in total`}
-        viewBox={`0 0 ${report.days.length * BAR_STEP} ${CHART_HEIGHT}`}
-        preserveAspectRatio="none"
-      >
-        {report.days.map((d, i) => {
-          const height = (d.views / max) * CHART_HEIGHT;
-          const importedHeight = (d.imported / max) * CHART_HEIGHT;
-          const x = i * BAR_STEP + 1;
-          const note = d.imported > 0 ? `, ${num(d.imported)} imported from Hashnode` : '';
-          return (
-            <g key={d.date} className="admin-analytics__bar">
-              <title>{`${d.date}: ${num(d.views)} views${note}`}</title>
-              <rect x={x} y={CHART_HEIGHT - height} width={BAR_STEP - 2} height={height - importedHeight} />
-              {d.imported > 0 ? (
-                <rect
-                  className="admin-analytics__imported"
-                  x={x}
-                  y={CHART_HEIGHT - importedHeight}
-                  width={BAR_STEP - 2}
-                  height={importedHeight}
-                />
-              ) : null}
-            </g>
-          );
-        })}
-      </svg>
+      {/* Each bar already carries this text as its name, so the visible copy is hidden from screen readers. */}
+      <p className="admin-analytics__readout" aria-hidden="true">
+        {shown ? dayText(shown) : 'Point at or tap a bar, or focus one and use the arrow keys, to see its count.'}
+      </p>
+      <div className="admin-analytics__plot">
+        <div className="admin-analytics__axis" style={{ width: `${num(top).length}ch` }} aria-hidden="true">
+          {ticks.map((t) => (
+            <span key={t} className="admin-analytics__tick" style={{ top: `${(1 - t / top) * 100}%` }}>
+              {num(t)}
+            </span>
+          ))}
+        </div>
+        <svg
+          className="admin-analytics__chart"
+          role="group"
+          aria-label={`Page views per day from ${report.from} to ${report.to}: ${report.totals.views} views in total`}
+          viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
+          preserveAspectRatio="none"
+          onMouseLeave={() => setHovered(null)}
+        >
+          {ticks.map((t) => {
+            const y = CHART_HEIGHT - (t / top) * CHART_HEIGHT;
+            return <line key={t} className="admin-analytics__gridline" x1={0} x2={width} y1={y} y2={y} aria-hidden="true" />;
+          })}
+          {report.days.map((d, i) => {
+            const height = (d.views / top) * CHART_HEIGHT;
+            const importedHeight = (d.imported / top) * CHART_HEIGHT;
+            const x = i * BAR_STEP + 1;
+            return (
+              <g
+                key={d.date}
+                className="admin-analytics__bar"
+                role="img"
+                aria-label={dayText(d)}
+                tabIndex={i === tabStop ? 0 : -1}
+                onMouseEnter={() => setHovered(i)}
+                // Mouse down (also sent after a tap) comes before the focus it causes.
+                onMouseDown={() => {
+                  pointerDown.current = true;
+                  setByKeyboard(false);
+                }}
+                onMouseUp={() => {
+                  pointerDown.current = false;
+                }}
+                // The latest interaction wins: focus replaces a resting pointer's label.
+                onFocus={() => {
+                  setHovered(null);
+                  setFocused(i);
+                  setTabStop(i);
+                  if (!leftWindow.current) setByKeyboard(!pointerDown.current);
+                  leftWindow.current = false;
+                }}
+                onBlur={(e) => {
+                  leftWindow.current = document.activeElement === e.currentTarget;
+                  pointerDown.current = false;
+                  setFocused(null);
+                }}
+                onKeyDown={(e) => onKeyDown(e, i)}
+              >
+                {/* The whole column answers the pointer, so short and empty days can be reached too. */}
+                <rect className="admin-analytics__hit" x={i * BAR_STEP} y={0} width={BAR_STEP} height={CHART_HEIGHT} />
+                <rect x={x} y={CHART_HEIGHT - height} width={BAR_STEP - 2} height={height - importedHeight} />
+                {d.imported > 0 ? (
+                  <rect
+                    className="admin-analytics__imported"
+                    x={x}
+                    y={CHART_HEIGHT - importedHeight}
+                    width={BAR_STEP - 2}
+                    height={importedHeight}
+                  />
+                ) : null}
+              </g>
+            );
+          })}
+          {/* Drawn after every bar, so no neighbour covers it. */}
+          {focused === null || !byKeyboard ? null : (
+            <rect
+              className="admin-analytics__ring"
+              x={focused * BAR_STEP}
+              y={0}
+              width={BAR_STEP}
+              height={CHART_HEIGHT}
+              aria-hidden="true"
+            />
+          )}
+        </svg>
+      </div>
+      <div className="admin-sr-only">
+        <table>
+          <caption>Views per day</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Views</th>
+              {hasImported ? <th scope="col">Imported from Hashnode</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {report.days.map((d) => (
+              <tr key={d.date}>
+                <th scope="row">{d.date}</th>
+                <td>{num(d.views)}</td>
+                {hasImported ? <td>{num(d.imported)}</td> : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <figcaption className="admin-hint admin-legend">
         <span>
           {report.from} to {report.to}

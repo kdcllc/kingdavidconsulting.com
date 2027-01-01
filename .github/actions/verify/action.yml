@@ -2,7 +2,7 @@ name: Verify
 description: >
   Shared verification for CI and Deploy. Installs Node from .nvmrc, then for the app and the api runs
   npm ci, lint, format check, arch, deadcode, tests with coverage, the api typecheck, both builds, verify:dist and
-  the lead connector entry check, and for the blog npm ci, lint, format check, typecheck, tests with coverage,
+  the lead connector entry check, and for the blog npm ci, lint, format check, arch, typecheck, tests with coverage,
   build and verify:dist. The caller checks out the repository first. No inputs.
 
 runs:
@@ -123,6 +123,11 @@ runs:
       shell: bash
       working-directory: blog
       run: npm run format:check
+
+    - name: Architecture rules blog
+      shell: bash
+      working-directory: blog
+      run: npm run arch
 
     - name: Typecheck blog
       shell: bash

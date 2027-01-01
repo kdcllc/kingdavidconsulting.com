@@ -263,7 +263,7 @@ describe('fixture build', () => {
       'User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\n\nSitemap: https://tech.kingdavidconsulting.com/sitemap.xml\n',
     );
     const copy = await read('first-post.md');
-    expect(copy.startsWith('# Fixture post about <agents> & "tools"\n\n# Heading\n')).toBe(true);
+    expect(copy.startsWith('# Fixture post about <agents> & "tools"\n\n## Heading\n')).toBe(true);
     expect(copy).not.toContain('datePublished');
   });
 
@@ -321,6 +321,73 @@ describe('a build with more than one page of posts', () => {
   });
 });
 
+describe('published images and Markdown copies', () => {
+  const post = (slug: string, body: string, extra = '') =>
+    `---\ntitle: "Title ${slug}"\ndescription: "${'d'.repeat(60)}"\nslug: "${slug}"\ndatePublished: "2026-01-01"\ntags: ["Azure"]\nrelatedServices: ["/agent-kit"]\n${extra}---\n\n${body}`;
+  const fenced = '```sh\n# a shell comment\n```';
+  let dist: string;
+
+  /** The lines that start `# ` outside code fences. */
+  const h1Lines = (markdown: string) => {
+    let open = false;
+    return markdown.split('\n').filter((line) => {
+      if (line.startsWith('```')) open = !open;
+      return !open && line.startsWith('# ');
+    });
+  };
+
+  beforeAll(async () => {
+    const content = path.join(tmp, 'images-content');
+    dist = path.join(tmp, 'images-dist');
+    for (const dir of ['posts', 'pages', 'images/nested']) await mkdir(path.join(content, dir), { recursive: true });
+    const pixel = path.join(fixtures, 'images', 'pixel.png');
+    for (const name of ['cover', 'inline', 'nested/with space', 'linked', 'page', 'draft-inline', 'draft-cover', 'unused']) {
+      await cp(pixel, path.join(content, 'images', `${name}.png`));
+    }
+    const files = {
+      'posts/shown.md': post(
+        'shown',
+        `# Lead\n\n## Sub\n\n${fenced}\n\n![a](/images/inline.png?v=1)\n\n![b](</images/nested/with space.png>)\n\n[full size](/images/linked.png)\n\nSetext\n===\n`,
+        'cover: "/images/cover.png"\ncoverAlt: "x"\n',
+      ),
+      'posts/plain.md': post('plain', `## Only sub\n\n${fenced}\n`),
+      'posts/hidden.md': post(
+        'hidden',
+        '![d](/images/draft-inline.png)\n\n![m](/images/no-such.png)\n',
+        'draft: true\ncover: "/images/draft-cover.png"\ncoverAlt: "x"\n',
+      ),
+      'pages/extra.md': post('extra', '![p](/images/page.png)\n'),
+    };
+    for (const [name, text] of Object.entries(files)) await writeFile(path.join(content, name), text);
+    await buildSite({ content, out: dist });
+  });
+
+  it('copies exactly the images published posts and pages reference, never a draft-only one', async () => {
+    expect(await listFiles(path.join(dist, 'images'))).toEqual([
+      'cover.png',
+      'inline.png',
+      'linked.png',
+      'nested/with space.png',
+      'page.png',
+    ]);
+  });
+
+  it('gives a body that starts with an h1 a copy with one h1, keeping the heading hierarchy', async () => {
+    const copy = await readFile(path.join(dist, 'shown.md'), 'utf8');
+    expect(h1Lines(copy)).toEqual(['# Title shown']);
+    expect(copy).toContain('\n\n## Lead\n\n### Sub\n');
+    expect(copy).toContain('\n## Setext\n');
+    expect(copy).toContain(fenced);
+  });
+
+  it('gives a body without an h1 the title h1 and leaves the body as written', async () => {
+    const copy = await readFile(path.join(dist, 'plain.md'), 'utf8');
+    expect(copy.startsWith(`# Title plain\n\n`)).toBe(true);
+    expect(h1Lines(copy)).toEqual(['# Title plain']);
+    expect(copy).toContain(`## Only sub\n\n${fenced}`);
+  });
+});
+
 describe('failures', () => {
   const frontmatter = (slug: string, extra = '') =>
     `---\ntitle: "T"\ndescription: "${'d'.repeat(60)}"\nslug: "${slug}"\ndatePublished: "2026-01-01"\nrelatedServices: ["/agent-kit"]\n${extra}---\n\n`;
@@ -347,6 +414,12 @@ describe('failures', () => {
 
   it.each(['/images/none.png', '/images/../secret.png', 'https://example.com/a.png'])('fails on the image %s', async (src) => {
     await expect(buildWith('img.md', `${frontmatter('img')}![x](${src})\n`)).rejects.toThrow(/img\.md: image: cannot read/);
+  });
+
+  it('fails on a link to a missing image, naming the post and the path', async () => {
+    await expect(buildWith('link.md', `${frontmatter('link')}[x](/images/gone.png)\n`)).rejects.toThrow(
+      /link\.md: image: cannot read \/images\/gone\.png/,
+    );
   });
 
   it('fails on a missing cover', async () => {

@@ -1,11 +1,13 @@
-// Dependency-free static server for app/dist mirroring Azure Static Web Apps behavior:
+// Dependency-free static server for app/dist (or `--dir <path>`) mirroring Azure Static Web Apps behavior:
 // folder index files, 301 for non-root trailing slash, 404.html with status 404, no SPA fallback.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const dirArg = process.argv.indexOf('--dir');
+const dist =
+  dirArg > -1 ? path.resolve(process.argv[dirArg + 1]) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const portArg = process.argv.indexOf('--port');
 const port = portArg > -1 ? Number(process.argv[portArg + 1]) : 4173;
 

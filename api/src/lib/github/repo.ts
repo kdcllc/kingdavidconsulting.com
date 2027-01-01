@@ -4,6 +4,8 @@ import { GITHUB_API, GITHUB_HEADERS } from './app.js';
 
 const WRITABLE = [`${POSTS_DIR}/`, `${IMAGES_DIR}/`];
 const PAGE_SIZE = 100;
+/** GitHub lists at most this many changed files of a commit comparison, with no total count. */
+export const COMPARE_FILES_MAX = 300;
 
 export interface PullRequest {
   number: number;
@@ -12,6 +14,15 @@ export interface PullRequest {
   head: string;
   /** Head commit. */
   sha: string;
+  /** GitHub's `mergeable_state`; only `getPr` reports it. */
+  mergeableState?: string;
+}
+
+export interface ChangedFile {
+  filename: string;
+  status: string;
+  /** The old path of a renamed file. */
+  previous_filename?: string;
 }
 
 export interface RepoClient {
@@ -26,7 +37,11 @@ export interface RepoClient {
   listOpenPrs(): Promise<PullRequest[]>;
   createPr(head: string, title: string, body: string): Promise<PullRequest>;
   updatePr(number: number, title: string, body: string): Promise<void>;
-  getPr(number: number): Promise<PullRequest>;
+  getPr(number: number): Promise<PullRequest & { baseSha: string }>;
+  /** The files changed on `head` since its merge base with `base`. A list of `COMPARE_FILES_MAX` may be cut off. */
+  compareFiles(base: string, head: string): Promise<ChangedFile[]>;
+  /** Merges the base branch into the pull request's branch, if its head is still `sha`. */
+  updateBranch(number: number, sha: string): Promise<void>;
   checksOk(sha: string): Promise<boolean>;
   /** Why `checksOk` is false: the pending or failed checks. Empty when it is true. */
   pendingChecks(sha: string): Promise<string[]>;
@@ -38,6 +53,7 @@ interface RawPr {
   number: number;
   html_url: string;
   head: { ref: string; sha: string; repo: { full_name: string } | null };
+  mergeable_state?: string;
 }
 
 interface CheckRun {
@@ -46,7 +62,13 @@ interface CheckRun {
   conclusion: string | null;
 }
 
-const toPr = (p: RawPr): PullRequest => ({ number: p.number, url: p.html_url, head: p.head.ref, sha: p.head.sha });
+const toPr = (p: RawPr): PullRequest => ({
+  number: p.number,
+  url: p.html_url,
+  head: p.head.ref,
+  sha: p.head.sha,
+  ...(p.mergeable_state === undefined ? {} : { mergeableState: p.mergeable_state }),
+});
 const encodePath = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 
 function assertWritable(path: string): void {
@@ -154,7 +176,20 @@ export function createRepoClient(options: {
       await call('PATCH', `/pulls/${number}`, { title, body });
     },
     async getPr(number) {
-      return toPr(await call<RawPr>('GET', `/pulls/${number}`));
+      const raw = await call<RawPr & { base: { sha: string } }>('GET', `/pulls/${number}`);
+      return { ...toPr(raw), baseSha: raw.base.sha };
+    },
+    async compareFiles(base, head) {
+      // Every changed file is on the first page; later pages only add commits.
+      const { files } = await call<{ files: ChangedFile[] }>('GET', `/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`);
+      return files.map(({ filename, status, previous_filename }) => ({
+        filename,
+        status,
+        ...(previous_filename === undefined ? {} : { previous_filename }),
+      }));
+    },
+    async updateBranch(number, sha) {
+      await call('PUT', `/pulls/${number}/update-branch`, { expected_head_sha: sha });
     },
     async checksOk(sha) {
       return (await pendingChecks(sha)).length === 0;
