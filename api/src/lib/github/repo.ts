@@ -25,6 +25,13 @@ export interface ChangedFile {
   previous_filename?: string;
 }
 
+export interface TreeEntry {
+  path: string;
+  /** Git file mode: `120000` is a symlink, `160000` a submodule. */
+  mode: string;
+  type: string;
+}
+
 export interface RepoClient {
   readonly base: string;
   listDir(path: string, ref: string): Promise<{ name: string; path: string }[]>;
@@ -37,9 +44,12 @@ export interface RepoClient {
   listOpenPrs(): Promise<PullRequest[]>;
   createPr(head: string, title: string, body: string): Promise<PullRequest>;
   updatePr(number: number, title: string, body: string): Promise<void>;
-  getPr(number: number): Promise<PullRequest & { baseSha: string }>;
+  getPr(number: number): Promise<PullRequest & { baseRef: string }>;
   /** The files changed on `head` since its merge base with `base`. A list of `COMPARE_FILES_MAX` may be cut off. */
-  compareFiles(base: string, head: string): Promise<ChangedFile[]>;
+  /** `null` when the answer has no file list. */
+  compareFiles(base: string, head: string): Promise<ChangedFile[] | null>;
+  /** Every entry of the commit's tree; `null` when GitHub did not list all of it. */
+  getTree(sha: string): Promise<TreeEntry[] | null>;
   /** Merges the base branch into the pull request's branch, if its head is still `sha`. */
   updateBranch(number: number, sha: string): Promise<void>;
   checksOk(sha: string): Promise<boolean>;
@@ -176,17 +186,26 @@ export function createRepoClient(options: {
       await call('PATCH', `/pulls/${number}`, { title, body });
     },
     async getPr(number) {
-      const raw = await call<RawPr & { base: { sha: string } }>('GET', `/pulls/${number}`);
-      return { ...toPr(raw), baseSha: raw.base.sha };
+      const raw = await call<RawPr & { base: { ref: string } }>('GET', `/pulls/${number}`);
+      return { ...toPr(raw), baseRef: raw.base.ref };
     },
     async compareFiles(base, head) {
       // Every changed file is on the first page; later pages only add commits.
-      const { files } = await call<{ files: ChangedFile[] }>('GET', `/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`);
+      const { files } = await call<{ files?: ChangedFile[] }>('GET', `/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`);
+      if (!Array.isArray(files)) return null;
       return files.map(({ filename, status, previous_filename }) => ({
         filename,
         status,
         ...(previous_filename === undefined ? {} : { previous_filename }),
       }));
+    },
+    async getTree(sha) {
+      const { tree, truncated } = await call<{ tree?: TreeEntry[]; truncated?: boolean }>(
+        'GET',
+        `/git/trees/${encodeURIComponent(sha)}?recursive=1`,
+      );
+      if (truncated || !Array.isArray(tree)) return null;
+      return tree.map(({ path, mode, type }) => ({ path, mode, type }));
     },
     async updateBranch(number, sha) {
       await call('PUT', `/pulls/${number}/update-branch`, { expected_head_sha: sha });

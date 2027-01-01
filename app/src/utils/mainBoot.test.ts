@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   createRoot: vi.fn(() => ({ render: vi.fn() })),
 }));
 
+vi.mock('../site/routes', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../site/routes')>();
+  return { ...actual, isAdminPath: vi.fn(actual.isAdminPath) };
+});
 vi.mock('@microsoft/clarity', () => ({ default: { init: mocks.init, setTag: mocks.setTag } }));
 vi.mock('virtual:pwa-register', () => ({ registerSW: vi.fn(() => vi.fn()) }));
 vi.mock('react-dom/client', () => ({ createRoot: mocks.createRoot, hydrateRoot: mocks.hydrateRoot }));
@@ -62,6 +66,13 @@ describe('main.tsx boot', () => {
       ['utm_source', 'nuget'],
       ['utm_campaign', 'cron'],
     ]);
+  });
+
+  it.each(['/services', '/admin'])('checks for the admin area once while booting %s', async (path) => {
+    await boot(path);
+    // vi.resetModules() gives main.tsx a fresh routes module, so read the mock it actually imported.
+    const { isAdminPath } = await import('../site/routes');
+    expect(vi.mocked(isAdminPath).mock.calls).toEqual([[path]]);
   });
 
   it('tags only the values that are present', async () => {

@@ -335,6 +335,27 @@ function fileScopeError(files: ChangedFile[]): string | null {
   return `Not published, nothing was merged. The pull request changes files outside ${CONTENT_PREFIX}: ${outside.slice(0, OUTSIDE_SHOWN).join(', ')}${more}.`;
 }
 
+/** Why a listed entry keeps the pull request from being merged, or `null` when all are regular files. */
+async function entryTypeError(repo: RepoClient, files: ChangedFile[], sha: string): Promise<string | null> {
+  const tree = await repo.getTree(sha);
+  if (!tree) return 'Not published, nothing was merged. The repository file tree is too large to check.';
+  const entries = new Map(tree.map((e) => [e.path, e]));
+  const bad = files.flatMap((f) =>
+    [f.filename, f.previous_filename].flatMap((path) => {
+      if (path === undefined) return [];
+      const entry = entries.get(path);
+      // A removed file and the old path of a rename are expected to be gone; any other file must be there to be checked.
+      if (!entry) return path === f.filename && f.status !== 'removed' ? [`${path} (not found)`] : [];
+      if (entry.mode === '120000') return [`${path} (symlink)`];
+      if (entry.mode === '160000') return [`${path} (submodule)`];
+      return entry.type === 'blob' ? [] : [`${path} (${entry.type})`];
+    }),
+  );
+  if (bad.length === 0) return null;
+  const more = bad.length > OUTSIDE_SHOWN ? ` and ${bad.length - OUTSIDE_SHOWN} more` : '';
+  return `Not published, nothing was merged. The pull request changes entries that are not regular files: ${bad.slice(0, OUTSIDE_SHOWN).join(', ')}${more}.`;
+}
+
 /** For a branch that is behind the base: brings it up to date. Never merges. */
 async function updateBehindBranch(repo: RepoClient, number: number, sha: string): Promise<ToolResult> {
   try {
@@ -361,9 +382,12 @@ async function publishPost(args: Record<string, unknown>, { repo }: BlogDeps): P
   const branch = `${BRANCH_PREFIX}${slug}`;
   const open = await repo.findOpenPr(branch);
   if (!open) return toolError('There is no open pull request for that post. Call draft_post first.');
-  const { number, sha, baseSha, mergeableState } = await repo.getPr(open.number);
+  const { number, sha, baseRef, mergeableState } = await repo.getPr(open.number);
   // The files are read for `sha` itself, the commit the merge is pinned to, however the head moves.
-  const refused = fileScopeError(await repo.compareFiles(baseSha, sha));
+  // The base is the branch name: the three-dot compare then starts at its current merge base with `sha`.
+  const files = await repo.compareFiles(baseRef, sha);
+  if (!files) return toolError('GitHub returned no file list for this pull request; nothing was merged.');
+  const refused = fileScopeError(files) ?? (await entryTypeError(repo, files, sha));
   if (refused) return toolError(refused);
   if (!(await repo.checksOk(sha))) {
     const names = await repo.pendingChecks(sha);

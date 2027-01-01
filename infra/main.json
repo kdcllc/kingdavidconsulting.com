@@ -6,7 +6,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "2651916148826941258"
+      "templateHash": "3227703320208561909"
     }
   },
   "parameters": {
@@ -69,6 +69,20 @@
       "metadata": {
         "description": "Display name recipients see for the outreach sender. Set from the OUTREACH_SENDER_DISPLAY_NAME production secret, never committed."
       }
+    },
+    "dataReaderPrincipalId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Object id of the principal granted read-only access to the storage tables (analytics data). Empty creates no role assignment."
+      }
+    },
+    "dataReaderPrincipalType": {
+      "type": "string",
+      "defaultValue": "User",
+      "metadata": {
+        "description": "Principal type of dataReaderPrincipalId (User, Group or ServicePrincipal)."
+      }
     }
   },
   "variables": {
@@ -79,6 +93,7 @@
       "communicationEmailServices": "email-"
     },
     "abbrs": "[variables('$fxv#0')]",
+    "storageTableDataReaderRoleId": "76199698-9eea-4c19-bc75-cec21354c6b6",
     "tags": {
       "azd-env-name": "[parameters('environmentName')]"
     },
@@ -173,6 +188,21 @@
         "supportsHttpsTrafficOnly": true,
         "allowSharedKeyAccess": true
       }
+    },
+    "dataReaderAssignment": {
+      "condition": "[not(empty(parameters('dataReaderPrincipalId')))]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.Storage/storageAccounts/{0}', format('{0}{1}', variables('abbrs').storageStorageAccounts, variables('suffix')))]",
+      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', format('{0}{1}', variables('abbrs').storageStorageAccounts, variables('suffix'))), parameters('dataReaderPrincipalId'), variables('storageTableDataReaderRoleId'))]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageTableDataReaderRoleId'))]",
+        "principalId": "[parameters('dataReaderPrincipalId')]",
+        "principalType": "[parameters('dataReaderPrincipalType')]"
+      },
+      "dependsOn": [
+        "storageAccount"
+      ]
     }
   },
   "outputs": {

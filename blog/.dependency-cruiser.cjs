@@ -2,30 +2,32 @@
 module.exports = {
   forbidden: [
     {
-      name: 'no-circular',
+      name: 'adr-0001-no-circular',
       severity: 'error',
-      comment: 'Circular dependencies make modules hard to reason about and test.',
+      comment: 'design/adr/0001-architecture.md, section "Allowed dependencies": no circular imports anywhere.',
       from: {},
       to: { circular: true },
     },
     {
-      name: 'blog-to-api-shared-only',
+      name: 'adr-0001-blog-to-api-shared-only',
       severity: 'error',
-      comment: 'design/adr/0001-architecture.md: the blog may import only api/src/shared from the api package.',
+      comment:
+        'design/adr/0001-architecture.md, section "Allowed dependencies": the blog may import only api/src/shared from the api package.',
       from: { path: '^(src|scripts)/' },
       to: { path: '^\\.\\./api/', pathNot: '^\\.\\./api/src/shared/' },
     },
     {
-      name: 'blog-not-to-app',
+      name: 'adr-0001-blog-not-to-app',
       severity: 'error',
-      comment: 'design/adr/0001-architecture.md: the blog and the app are separate interfaces; share only api/src/shared.',
+      comment:
+        'design/adr/0001-architecture.md, section "Allowed dependencies": the blog and the app are separate interfaces; share only api/src/shared.',
       from: { path: '^(src|scripts)/' },
       to: { path: '^\\.\\./app/' },
     },
     {
-      name: 'not-to-unresolvable',
+      name: 'adr-0001-not-to-unresolvable',
       severity: 'error',
-      comment: 'Every import must resolve.',
+      comment: 'design/adr/0001-architecture.md, section "Allowed dependencies": every import resolves.',
       from: {},
       to: { couldNotResolve: true },
     },

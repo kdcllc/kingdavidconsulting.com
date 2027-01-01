@@ -5,11 +5,18 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { parse } from 'node-html-parser';
 import sharp from 'sharp';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SERVICE_PATHS } from '../../api/src/shared/blogPost';
 import { verifyDist } from '../scripts/verify-dist';
 import { buildSite, parseBuildArgs } from './build';
+import { imageSize } from './markdown';
 import { HOME_DESCRIPTION, SERVICE_NAMES } from './templates';
+
+// Counts the calls build.ts makes; renderMarkdown's own calls do not go through the export.
+vi.mock('./markdown', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./markdown')>();
+  return { ...actual, imageSize: vi.fn(actual.imageSize) };
+});
 
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), '../content/fixtures');
 let tmp: string;
@@ -326,6 +333,8 @@ describe('published images and Markdown copies', () => {
     `---\ntitle: "Title ${slug}"\ndescription: "${'d'.repeat(60)}"\nslug: "${slug}"\ndatePublished: "2026-01-01"\ntags: ["Azure"]\nrelatedServices: ["/agent-kit"]\n${extra}---\n\n${body}`;
   const fenced = '```sh\n# a shell comment\n```';
   let dist: string;
+  /** The files each `imageSize` call for the cover came from, taken before mocks are cleared. */
+  let coverReads: string[];
 
   /** The lines that start `# ` outside code fences. */
   const h1Lines = (markdown: string) => {
@@ -359,7 +368,33 @@ describe('published images and Markdown copies', () => {
       'pages/extra.md': post('extra', '![p](/images/page.png)\n'),
     };
     for (const [name, text] of Object.entries(files)) await writeFile(path.join(content, name), text);
+    await writeFile(path.join(content, 'images', 'sheet.pdf'), 'not an image');
+    await writeFile(
+      path.join(content, 'posts', 'linking.md'),
+      post(
+        'linking',
+        '[sheet](/images/sheet.pdf?v=1)\n\nLead[^n]\n\n[^n]: Note.\n\n    ## Noted\n\n# Top\n',
+        'cover: "/images/cover.png"\ncoverAlt: "x"\n',
+      ),
+    );
+    vi.mocked(imageSize).mockClear();
     await buildSite({ content, out: dist });
+    const covers = vi.mocked(imageSize).mock.calls.filter(([src]) => src === '/images/cover.png');
+    coverReads = covers.map(([, { file }]) => path.basename(file)).sort();
+  });
+
+  it('measures each cover once per post that has it', () => {
+    expect(coverReads).toEqual(['linking.md', 'shown.md']);
+  });
+
+  it('copies a linked file under /images/ that is not an image', async () => {
+    expect(await readFile(path.join(dist, 'images', 'sheet.pdf'), 'utf8')).toBe('not an image');
+  });
+
+  it('parses the Markdown copy with GFM, so a heading inside a footnote moves down too', async () => {
+    const copy = await readFile(path.join(dist, 'linking.md'), 'utf8');
+    expect(copy).toContain('\n    ### Noted\n');
+    expect(copy).toContain('\n## Top\n');
   });
 
   it('copies exactly the images published posts and pages reference, never a draft-only one', async () => {
@@ -369,6 +404,7 @@ describe('published images and Markdown copies', () => {
       'linked.png',
       'nested/with space.png',
       'page.png',
+      'sheet.pdf',
     ]);
   });
 
@@ -420,6 +456,28 @@ describe('failures', () => {
     await expect(buildWith('link.md', `${frontmatter('link')}[x](/images/gone.png)\n`)).rejects.toThrow(
       /link\.md: image: cannot read \/images\/gone\.png/,
     );
+  });
+
+  it('refuses to copy an existing file from outside /images/', async () => {
+    const content = await mkdtemp(path.join(tmp, 'content-'));
+    await mkdir(path.join(content, 'posts'));
+    await mkdir(path.join(content, 'images'));
+    await writeFile(path.join(content, 'secret.txt'), 'secret');
+    await writeFile(path.join(content, 'posts', 't.md'), `${frontmatter('t')}[x](/images/..%2Fsecret.txt)\n`);
+    await expect(buildSite({ content, out: path.join(tmp, 'traversal') })).rejects.toThrow(/t\.md: image: cannot read/);
+  });
+
+  it.each(['/images/gone.pdf', '/images/'])('fails on a link to the absent file %s', async (href) => {
+    await expect(buildWith('file.md', `${frontmatter('file')}[x](${href})\n`)).rejects.toThrow(/file\.md: image: cannot read/);
+  });
+
+  it('still size-checks a link to a file with an image extension', async () => {
+    const content = await mkdtemp(path.join(tmp, 'content-'));
+    await mkdir(path.join(content, 'posts'));
+    await mkdir(path.join(content, 'images'));
+    await writeFile(path.join(content, 'images', 'broken.PNG'), 'not an image');
+    await writeFile(path.join(content, 'posts', 'b.md'), `${frontmatter('b')}[x](/images/broken.PNG)\n`);
+    await expect(buildSite({ content, out: path.join(tmp, 'broken') })).rejects.toThrow(/b\.md: image: cannot read/);
   });
 
   it('fails on a missing cover', async () => {

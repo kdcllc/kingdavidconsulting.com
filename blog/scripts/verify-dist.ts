@@ -30,9 +30,27 @@ const EMAIL = /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+([a-z]{2,})(?![
 const FILE_EXTENSIONS = new Set(
   'png jpg jpeg webp svg gif avif ico bmp tif tiff js mjs cjs ts tsx css map json md mdx txt xml yml yaml html woff woff2'.split(' '),
 );
-/** Character references decoded before the email checks. As in a browser, a numeric one needs no `;`. */
-const CHAR_REFERENCE = /&(?:#x([0-9a-f]+);?|#([0-9]+);?|(commat|colon|period);)/gi;
-const NAMED_REFERENCES: Record<string, string> = { commat: '@', colon: ':', period: '.' };
+/**
+ * Character references decoded before the email checks, as a browser decodes text content (WHATWG HTML,
+ * "Character reference state" and "Numeric character reference state"). A numeric one consumes every
+ * following digit (hex digits for `&#x`) and needs no `;`, so `&#x40example` is U+040E then `xample`.
+ * Names are case-sensitive, and only legacy names (`amp`, `lt`, ...) decode without `;`.
+ */
+const CHAR_REFERENCE = /&(?:#[xX]([0-9a-fA-F]+);?|#([0-9]+);?|(commat|colon|period);|(amp|AMP|lt|LT|gt|GT|quot|QUOT|nbsp);?)/g;
+const NAMED_REFERENCES: Record<string, string> = {
+  commat: '@',
+  colon: ':',
+  period: '.',
+  amp: '&',
+  AMP: '&',
+  lt: '<',
+  LT: '<',
+  gt: '>',
+  GT: '>',
+  quot: '"',
+  QUOT: '"',
+  nbsp: '\u00a0',
+};
 /** Top-level folders whose `index.html` is not a post page. */
 const NON_POST_DIRS = new Set(['page', 'tag', 'tags', 'archive', 'search']);
 
@@ -186,8 +204,9 @@ function checkItemList(file: string, root: HTMLElement, files: ReadonlyMap<strin
 }
 
 function decodeReferences(content: string): string {
-  return content.replace(CHAR_REFERENCE, (reference, hex?: string, decimal?: string, name?: string) => {
-    if (name !== undefined) return NAMED_REFERENCES[name.toLowerCase()]!;
+  return content.replace(CHAR_REFERENCE, (reference, hex?: string, decimal?: string, name?: string, legacy?: string) => {
+    const named = name ?? legacy;
+    if (named !== undefined) return NAMED_REFERENCES[named]!;
     const code = hex === undefined ? Number(decimal) : parseInt(hex, 16);
     return code <= 0x10ffff ? String.fromCodePoint(code) : reference;
   });

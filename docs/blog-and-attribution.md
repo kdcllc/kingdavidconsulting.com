@@ -45,10 +45,12 @@ Where it shows:
 The page-view counts on the admin's Analytics tab record referrals separately from the contact form:
 
 - A visit from the main site to the blog, or from the blog to the main site, is recorded with the
-  other site's host. Rows stored before this rule have a blank referrer host for those visits.
-- A link's `?ref=` value, else its `?source=` value, is recorded as the referrer when there is no
-  referrer from another site. The value is lowercased and may hold only `a-z`, digits, `.` and `-`
-  (at most 100 characters); any other value is ignored.
+  other site's host. Rows stored before this rule have a blank referrer host for those visits. The report
+  gives the rule's first day (`referrersSince`, 2027-01-01), and for a range that starts earlier the Analytics
+  tab adds a note under the Referrers table.
+- A link's `?ref=` value, else its `?source=` value, is recorded as the referrer only when the browser
+  sent no referrer. The value is cut to 100 characters and lowercased, and may hold only `a-z`, digits,
+  `.` and `-`; any other value is ignored.
 
 ## Package README checklist
 
