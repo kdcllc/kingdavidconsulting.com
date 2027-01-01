@@ -7,7 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SERVICE_PATHS, SITE_ORIGIN } from '../../api/src/shared/blogPost';
+import { canonicalFor, parsePost, SERVICE_PATHS, SITE_ORIGIN, type PostFrontmatter } from '../../api/src/shared/blogPost';
+import { RSS_LIMIT } from '../src/feeds';
 
 const BLOG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -20,6 +21,7 @@ const run = (script: string, args: string[]) =>
 let dist: string;
 let files: Map<string, Buffer>;
 let posts: string[];
+let published: PostFrontmatter[]; // read from the Markdown files: non-draft, newest first, then by slug
 
 const read = (file: string): string => files.get(file)?.toString('utf8') ?? '';
 
@@ -34,6 +36,18 @@ beforeAll(async () => {
     await Promise.all(names.map(async (n) => [path.relative(dist, n).split(path.sep).join('/'), await readFile(n)] as const)),
   );
   posts = [...files.keys()].filter((f) => /^(?!(?:page|tag|tags|archive|search)\/)[^/]+\/index\.html$/.test(f));
+
+  const postDir = path.join(BLOG_DIR, 'content', 'posts');
+  const sources = (await readdir(postDir)).filter((name) => name.endsWith('.md'));
+  const frontmatter = await Promise.all(
+    sources.map(async (name) => {
+      const parsed = parsePost(await readFile(path.join(postDir, name), 'utf8'));
+      if (!parsed.ok) throw new Error(`${name}: ${parsed.error}`);
+      return parsed.data as unknown as PostFrontmatter;
+    }),
+  );
+  const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  published = frontmatter.filter((fm) => !fm.draft).sort((a, b) => order(b.datePublished, a.datePublished) || order(a.slug, b.slug));
 }, 180_000);
 
 afterAll(async () => {
@@ -48,8 +62,9 @@ describe('the real blog content', () => {
     expect(result.stdout).toContain('verify-dist: ok');
   });
 
-  it('has 16 post pages, the sponsor page and no about page', () => {
-    expect(posts).toHaveLength(16);
+  it('has one page for every published post, the sponsor page and no about page', () => {
+    expect(published.length).toBeGreaterThan(0);
+    expect([...posts].sort()).toEqual(published.map((fm) => `${fm.slug}/index.html`).sort());
     expect(files.has('page/about/index.html')).toBe(false);
     expect(files.has('page/sponsor/index.html')).toBe(true);
   });
@@ -60,8 +75,9 @@ describe('the real blog content', () => {
     expect(text.filter((file) => /mailto:/i.test(read(file)))).toEqual([]);
   });
 
-  it('lists 16 items in the RSS feed', () => {
-    expect(read('rss.xml').match(/<item>/g)).toHaveLength(16);
+  it('lists the newest published posts in the RSS feed, up to its limit', () => {
+    const links = [...read('rss.xml').matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g)].map((match) => match[1]);
+    expect(links).toEqual(published.slice(0, RSS_LIMIT).map((fm) => canonicalFor('post', fm.slug)));
   });
 
   it('gives every post a BlogPosting headline equal to its h1 and a service link', () => {
