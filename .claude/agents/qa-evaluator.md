@@ -34,7 +34,7 @@ re-run.
 
 Apply the criteria in `.claude/skills/qa-criteria/SKILL.md`.
 
-Web UI: capture responsive screenshots, verify navigation and contact conversion flows, inspect console errors, and record network outcomes. Contact API: exercise valid, invalid, spam, rate-limited, persistence-failure, and notification-failure cases with service mocks and response evidence. Waitlist and outreach admin APIs: exercise accepted and rejected requests with service mocks and response evidence. Accessibility: audit changed pages against WCAG 2.1 AA using `.claude/skills/accessibility-review/SKILL.md`. SEO: check titles, meta descriptions, canonicals and structured data on changed pages using `.claude/skills/seo-audit/SKILL.md`.
+Web UI: capture responsive screenshots, verify navigation and contact conversion flows, inspect console errors, and record network outcomes. Contact API: exercise valid, invalid, spam, rate-limited, persistence-failure, and notification-failure cases with service mocks and response evidence. Waitlist and outreach admin APIs: exercise accepted and rejected requests with service mocks and response evidence. Accessibility: audit changed pages against WCAG 2.1 AA using `.claude/skills/accessibility-review/SKILL.md`. SEO: check titles, meta descriptions, canonicals and structured data on changed pages using `.claude/skills/seo-audit/SKILL.md`. UX: judge changed pages against the `ui-ux-pro-max` Pre-Delivery Checklist (`.claude/skills/ui-ux-pro-max/SKILL.md`) and `.claude/skills/web-design-guidelines/SKILL.md`: visual hierarchy, spacing and type consistent with `app/src/index.css`, clear primary CTA, hover/focus/loading/error/empty states, no layout shift, and mobile (375px) plus desktop (1440px) screenshots.
 
 ## Auto-fail triggers
 

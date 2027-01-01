@@ -183,6 +183,9 @@ At the same moment the orchestrator saves `git rev-parse HEAD` to
 | SEO | .claude/skills/seo/SKILL.md | Meta tags, structured data and sitemap optimization (`addyosmani/web-quality-skills`) |
 | Docs and ADRs | .claude/skills/documentation-and-adrs/SKILL.md | Architecture decision records and doc-drift detection (`addyosmani/agent-skills`) |
 | Documentation | .claude/skills/documentation/SKILL.md | READMEs, runbooks, API and architecture docs (`anthropics/knowledge-work-plugins`) |
+| UI/UX design | .claude/skills/ui-ux-pro-max/SKILL.md | Primary UX skill: searchable styles, palettes, typography, UX guidelines, landing patterns, React/Tailwind stack rules and a pre-delivery checklist (`python3 .claude/skills/ui-ux-pro-max/scripts/search.py`) |
+| Visual QA (Cursor) | .claude/skills/visual-qa-testing/SKILL.md | Screenshot, console and network QA in Cursor's built-in browser; in Claude Code use webapp-testing or playwright-cli instead |
+| Software design gates | .claude/skills/software-design/SKILL.md | Lint, type, layering (design/layout.txt) and dead-code gates; reviews architecture changes (`kdcllc/skills`) |
 
 > `goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `dispatch-budget`, `align-docs`,
 > and `ship-pr` set `disable-model-invocation: true` — they load via
@@ -998,6 +1001,9 @@ _memory/.index/ · _memory/raw/  # Derived index; capture output, ledgers and dr
 | `.claude/skills/seo/SKILL.md` | SEO |
 | `.claude/skills/documentation-and-adrs/SKILL.md` | Docs and ADRs |
 | `.claude/skills/documentation/SKILL.md` | Documentation |
+| `.claude/skills/ui-ux-pro-max/SKILL.md` | UI/UX design (primary for UX work) |
+| `.claude/skills/visual-qa-testing/SKILL.md` | Visual QA (Cursor browser) |
+| `.claude/skills/software-design/SKILL.md` | Software design gates |
 
 On Codex-only installs, which ship no kit skills tree, the `skills/` branch above is absent, including the feature skill's `templates/progress.md` and `reference/resume.md` named on the `progress.md` line; write and resume `progress.md` per § Workflow State Tracking.
 

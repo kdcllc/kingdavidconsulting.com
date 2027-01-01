@@ -72,13 +72,18 @@ Decision gate: multiple approaches → present tradeoffs and **wait**.
 
 `test-ladder` every implement/test package — rungs 1–2; rung 3 via spawned `terminal` (never `npm --prefix app test -- --run` inline).
 
+| Layer touched | Skills |
+|---------------|--------|
 | Domain/content | `.claude/skills/research/SKILL.md`, `.claude/skills/seo/SKILL.md`, `.claude/skills/seo-audit/SKILL.md` |
-| Web UI | `.claude/skills/web-design-guidelines/SKILL.md`, `.claude/skills/vercel-react-best-practices/SKILL.md`, `.claude/skills/typescript-advanced-types/SKILL.md`, `.claude/skills/vercel-react-view-transitions/SKILL.md`, `.claude/skills/accessibility/SKILL.md`, `.claude/skills/seo/SKILL.md` |
+| Web UI | `.claude/skills/ui-ux-pro-max/SKILL.md`, `.claude/skills/web-design-guidelines/SKILL.md`, `.claude/skills/accessibility/SKILL.md`, `.claude/skills/vercel-react-best-practices/SKILL.md`, `.claude/skills/vercel-react-view-transitions/SKILL.md`, `.claude/skills/typescript-advanced-types/SKILL.md`, `.claude/skills/seo/SKILL.md` |
 | Web UI tests | `.claude/skills/vitest/SKILL.md`, `.claude/skills/webapp-testing/SKILL.md`, `.claude/skills/playwright-best-practices/SKILL.md`, `.claude/skills/playwright-cli/SKILL.md`, `.claude/skills/accessibility-review/SKILL.md` |
-| Azure Functions API | `.claude/skills/typescript-advanced-types/SKILL.md` |
+| Azure Functions API | `.claude/skills/typescript-advanced-types/SKILL.md`, `.claude/skills/software-design/SKILL.md` |
 | Storage and email integrations | `.claude/skills/azure-storage/SKILL.md` |
 | Static Web App deployment | `.claude/skills/azure-deploy/SKILL.md`, `.claude/skills/azure-diagnostics/SKILL.md`, `.claude/skills/azure-static-web-apps/SKILL.md`, `.claude/skills/update-avm-modules-in-bicep/SKILL.md`, `.claude/skills/github-actions-hardening/SKILL.md` |
+| Layering / architecture changes | `.claude/skills/software-design/SKILL.md` (`design/layout.txt`, `design/adr/`) |
 | Docs (Phase 6 align-docs) | `.claude/skills/documentation/SKILL.md`, `.claude/skills/documentation-and-adrs/SKILL.md` |
+
+**UX work rule.** Any task that changes what a user sees or does (pages, components, layout, styling, copy placement, forms, navigation, motion, in `app/` or `blog/`, site or admin UI) is UX work. Its implementer package must carry `ui-ux-pro-max` first, then `web-design-guidelines` and `accessibility`; its evaluator package must carry `web-design-guidelines` and `accessibility-review`, and the task's Acceptance Criteria must include the `ui-ux-pro-max` Pre-Delivery Checklist and WCAG 2.1 AA (contrast, keyboard, focus, touch targets, reduced motion). Keep the existing look: the live styles in `app/src/index.css` and `app/src/App.css` are the design system. Use `ui-ux-pro-max` `--domain ux|style|typography|landing` and `--stack react` searches for guidance, and run `--design-system --persist` only when the goal explicitly asks for a redesign. Add `vercel-react-view-transitions` for animated route or state changes and `vercel-react-best-practices` for React rendering changes. A goal with UX work runs the QA gate.
 
 ## Phase 3 — Goal evaluation (loop until PASS)
 
