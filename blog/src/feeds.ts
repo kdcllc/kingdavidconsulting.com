@@ -5,7 +5,8 @@ import { BLOG_NAME, toAbsolute } from './jsonld';
 import { absolute } from './site';
 import { HOME_DESCRIPTION } from './templates';
 
-const RSS_LIMIT = 20;
+/** The most posts the RSS feed lists. */
+export const RSS_LIMIT = 20;
 
 const rfc822 = (date: string) => new Date(`${date}T00:00:00Z`).toUTCString();
 
