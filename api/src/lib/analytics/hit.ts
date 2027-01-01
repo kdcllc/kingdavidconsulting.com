@@ -56,15 +56,18 @@ const isPrefetch = (headers: Record<string, string>): boolean =>
 const REF_PARAM = /^[a-z0-9.-]{1,100}$/;
 
 /**
- * Blank for a referrer on the hit's own site; our other site is kept under its canonical host. Without a
- * referrer from elsewhere, a valid `rf` link value stands in.
+ * The referrer's host: blank on the hit's own site, and our other site under its canonical host. A valid `rf`
+ * link value stands in only when the browser sent no referrer.
  */
-function refHostFor(site: Site, referrer: string, rf = ''): string {
-  const from = siteForHost(referrer);
-  if (from !== null && from !== site) return SITE_HOSTS[from][0] ?? referrer;
-  if (from === null && referrer) return referrer;
-  const value = rf.trim().toLowerCase();
-  return REF_PARAM.test(value) ? value : '';
+function refHostFor(site: Site, referrer: string | undefined, rf = ''): string {
+  if (referrer === undefined) {
+    const value = rf.trim().toLowerCase();
+    return REF_PARAM.test(value) ? value : '';
+  }
+  const host = hostname(referrer);
+  const from = siteForHost(host);
+  if (from === null) return host;
+  return from === site ? '' : (SITE_HOSTS[from][0] ?? host);
 }
 
 async function record(req: Req, deps: HitDeps): Promise<void> {
@@ -86,13 +89,12 @@ async function record(req: Req, deps: HitDeps): Promise<void> {
     deps.log('hit limiter failed', code(err));
   }
 
-  const referrer = hostname(payload.r);
   const { country, region, city, lat, lon } = deps.geo(ip);
   const entity: HitEntity = {
     partitionKey: `${site}-${day}`,
     rowKey: `${String(NEWEST_FIRST - time).padStart(13, '0')}-${randomBytes(4).toString('hex')}`,
     path: payload.p,
-    refHost: refHostFor(site, referrer, payload.rf),
+    refHost: refHostFor(site, payload.r, payload.rf),
     utmSource: payload.us ?? '',
     utmMedium: payload.um ?? '',
     utmCampaign: payload.uc ?? '',

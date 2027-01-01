@@ -71,7 +71,7 @@ function start(form: HTMLElement, input: HTMLInputElement, status: HTMLElement, 
       const hits = search(docs, query);
       show({ kind: 'done', query, count: hits.length }, hits);
     } catch {
-      if (run === latest) show({ kind: 'error' });
+      if (run === latest) show({ kind: 'error', retry: loader.canRetry() });
     }
   };
 

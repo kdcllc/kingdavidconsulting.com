@@ -127,12 +127,16 @@ describe('handleHit', () => {
     ['blog from www', BLOG, { r: 'https://www.kingdavidconsulting.com/' }, 'kingdavidconsulting.com'],
     ['main from the blog', MAIN, { r: `${BLOG}/post` }, 'tech.kingdavidconsulting.com'],
     ['rf without a referrer', MAIN, { rf: ' News.Example-1 ' }, 'news.example-1'],
-    ['rf with a same-site referrer', MAIN, { r: `${MAIN}/x`, rf: 'news' }, 'news'],
+    ['rf with a same-site referrer', MAIN, { r: `${MAIN}/x`, rf: 'news' }, ''],
+    ['rf with an unreadable referrer', MAIN, { r: 'not a url', rf: 'news' }, ''],
     ['an external referrer over rf', MAIN, { r: 'https://example.com/', rf: 'news' }, 'example.com'],
     ['our other site over rf', BLOG, { r: `${MAIN}/`, rf: 'news' }, 'kingdavidconsulting.com'],
     ['an rf with a space', MAIN, { rf: 'two words' }, ''],
     ['an rf with a slash', MAIN, { rf: 'https://example.com' }, ''],
-    ['an oversized rf', MAIN, { rf: 'a'.repeat(101) }, ''],
+    ['an oversized rf', MAIN, { rf: `${'a'.repeat(100)}b` }, 'a'.repeat(100)],
+    ['an oversized rf with a bad character past the cut', MAIN, { rf: `${'a'.repeat(100)} ` }, 'a'.repeat(100)],
+    ['an oversized rf with a bad character inside the cut', MAIN, { rf: `${'a'.repeat(99)} a` }, 'a'.repeat(99)],
+    ['an oversized rf with a slash inside the cut', MAIN, { rf: `${'a'.repeat(99)}/a` }, ''],
   ])('stores the referrer host for %s', async (_name, origin, body, refHost) => {
     const { deps, written } = setup();
     await handleHit(request({ origin }, { p: '/a', ...body }), deps);

@@ -6,6 +6,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dirArg = process.argv.indexOf('--dir');
+if (dirArg > -1 && (!process.argv[dirArg + 1] || process.argv[dirArg + 1].startsWith('-'))) {
+  console.error('Usage: node scripts/serve-dist.mjs [--dir <path>] [--port <number>]');
+  process.exit(1);
+}
 const dist =
   dirArg > -1 ? path.resolve(process.argv[dirArg + 1]) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const portArg = process.argv.indexOf('--port');

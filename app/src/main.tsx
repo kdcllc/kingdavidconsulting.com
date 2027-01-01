@@ -13,7 +13,8 @@ import { captureAttribution, readAttribution, sessionStore } from './utils/attri
 
 // This runs once per full page load, so the admin guard relies on /admin being opened directly
 // (no public page links to it).
-if (!isAdminPath(location.pathname)) {
+const admin = isAdminPath(location.pathname);
+if (!admin) {
   // Remember where this visit came from (first touch), for the contact form and Clarity filters.
   const store = sessionStore();
   captureAttribution(location, document.referrer, store);
@@ -59,7 +60,7 @@ window.addEventListener('vite:preloadError', () => {
 
 // The admin shell is prerendered with an empty root, so it is always mounted fresh.
 const renderFresh = () => createRoot(container).render(app);
-if (!isAdminPath(location.pathname) && container.hasChildNodes()) {
+if (!admin && container.hasChildNodes()) {
   // This page's chunk loads first so hydration matches the server markup.
   await startRoute(
     () => preloadRoute(location.pathname),

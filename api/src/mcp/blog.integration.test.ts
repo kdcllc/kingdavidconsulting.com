@@ -72,13 +72,14 @@ function fakeGitHub() {
         number: 7,
         html_url: 'https://github.com/octo/site/pull/7',
         head: { ref: body?.head, sha: 'head-sha', repo: { full_name: `${OWNER}/${REPO}` } },
-        base: { sha: BASE_SHA },
+        base: { ref: 'master', sha: BASE_SHA },
       };
       return Promise.resolve(reply(201, pr));
     }
     if (route === 'GET /pulls/7') return Promise.resolve(reply(200, pr));
-    if (route === `GET /compare/${BASE_SHA}...head-sha`)
-      return Promise.resolve(reply(200, { files: [{ filename: PATH, status: 'added' }] }));
+    if (route === 'GET /git/trees/head-sha')
+      return Promise.resolve(reply(200, { tree: [{ path: PATH, mode: '100644', type: 'blob' }], truncated: false }));
+    if (route === 'GET /compare/master...head-sha') return Promise.resolve(reply(200, { files: [{ filename: PATH, status: 'added' }] }));
     if (route === 'GET /commits/head-sha/status') return Promise.resolve(reply(200, { state: 'pending', statuses: [] }));
     if (route === 'GET /commits/head-sha/check-runs') {
       return Promise.resolve(reply(200, { total_count: 1, check_runs: [{ name: 'verify', ...state.check }] }));

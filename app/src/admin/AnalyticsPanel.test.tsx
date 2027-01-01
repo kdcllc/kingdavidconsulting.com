@@ -182,19 +182,35 @@ describe('AnalyticsPanel', () => {
     expect(ring()).toHaveAttribute('x', '10');
   });
 
-  it('mirrors the chart in a visually hidden table', async () => {
+  it('gives screen readers the day data once, from the labelled bars', async () => {
     setup(async () => makeReport({ days: daysOf(1500, 12) }));
-    const mirror = await screen.findByRole('table', { name: 'Views per day' });
-    expect(mirror.parentElement).toHaveClass('admin-sr-only');
+    const chart = await screen.findByRole('group', { name: /^Page views per day/ });
+    expect(chart).toHaveAccessibleName(/from 2026-12-11 to 2026-12-12: .*Use the arrow keys to move between days\.$/);
     expect(
-      within(mirror)
-        .getAllByRole('row')
-        .map((r) => [...r.children].map((c) => c.textContent)),
-    ).toEqual([
-      ['Date', 'Views'],
-      ['2026-12-01', '1,500'],
-      ['2026-12-02', '12'],
-    ]);
+      within(chart)
+        .getAllByRole('img')
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['2026-12-01: 1,500 views', '2026-12-02: 12 views']);
+    expect(screen.queryByRole('table', { name: 'Views per day' })).toBeNull();
+  });
+
+  const NOTE = 'Visits between kingdavidconsulting.com and the blog are shown as referrers from 1 January 2027.';
+
+  it('notes under Referrers that the range starts before cross-site referrers were recorded', async () => {
+    setup(async () => makeReport({ from: '2026-12-31', referrersSince: '2027-01-01' }));
+    await screen.findByRole('table', { name: 'Referrers' });
+    expect(table('Referrers')).toHaveAccessibleDescription(NOTE);
+    expect(screen.getAllByText(NOTE)).toHaveLength(1);
+  });
+
+  it.each([
+    ['on the first recorded day', { from: '2027-01-01', referrersSince: '2027-01-01' }],
+    ['after it', { from: '2027-01-02', referrersSince: '2027-01-01' }],
+    ['when the report has no date', { from: '2026-12-11' }],
+  ])('shows no referrers note %s', async (_, overrides) => {
+    setup(async () => makeReport(overrides));
+    await screen.findByRole('table', { name: 'Referrers' });
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('shows the empty state when there are no views', async () => {
@@ -209,7 +225,9 @@ describe('AnalyticsPanel', () => {
   it('renders cards, the chart, the tables with fallbacks, Show all and the footnote', async () => {
     setup(async () => makeReport());
     const chart = await screen.findByRole('group', { name: /^Page views per day/ });
-    expect(chart).toHaveAccessibleName('Page views per day from 2026-12-11 to 2026-12-12: 42 views in total');
+    expect(chart).toHaveAccessibleName(
+      'Page views per day from 2026-12-11 to 2026-12-12: 42 views in total. Use the arrow keys to move between days.',
+    );
     expect([...chart.querySelectorAll('.admin-analytics__bar')].map((b) => b.getAttribute('aria-label'))).toEqual([
       '2026-12-11: 30 views, 10 imported from Hashnode',
       '2026-12-12: 12 views',
@@ -224,7 +242,6 @@ describe('AnalyticsPanel', () => {
     ).toEqual(['1,234Views, last 7 days', '2,345Views, last 30 days', '3,456All-time views', '17Unique visitors, last 30 days']);
     expect(screen.getByText(/^Includes/)).toHaveTextContent('Includes 1,883 views imported from Hashnode (through Dec 31, 2026).');
     expect(screen.getAllByRole('table').map((t) => t.querySelector('caption')?.textContent)).toEqual([
-      'Views per day',
       'Articles',
       'Top countries',
       'Top cities',

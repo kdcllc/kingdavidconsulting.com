@@ -168,6 +168,17 @@ const clarityInitIsGuarded = (source: string) => {
   return total > 0 && outside === 0;
 };
 
+/** One `isAdminPath` call, held in `admin`, and every attribution capture inside an `if (!admin) { ... }` block. */
+const captureIsGuarded = (source: string) => {
+  const guarded = /if\s*\(\s*!admin\s*\)\s*\{[^{}]*?sessionStore\(\)[^{}]*?captureAttribution\(/;
+  return (
+    (source.match(/isAdminPath\(/g)?.length ?? 0) === 1 &&
+    /const admin = isAdminPath\(\s*location\.pathname\s*\)/.test(source) &&
+    (source.match(/captureAttribution\(/g)?.length ?? 0) === 1 &&
+    guarded.test(source)
+  );
+};
+
 describe('main.tsx analytics guard', () => {
   it('calls Clarity.init exactly once, only inside a shouldTrack(location.pathname, location.hostname) guard', () => {
     expect(mainSource.match(/Clarity\.init\(/g)).toHaveLength(1);
@@ -179,9 +190,17 @@ describe('main.tsx analytics guard', () => {
     const outside = mainSource.replace(GUARDED_BLOCK, '');
     expect(outside).not.toBe(mainSource);
     expect(outside).not.toMatch(/Clarity\.\w+\(/);
-    expect(outside).toMatch(
-      /if\s*\(\s*!isAdminPath\(\s*location\.pathname\s*\)\s*\)\s*\{[^{}]*?sessionStore\(\)[^{}]*?captureAttribution\(/,
-    );
+    expect(captureIsGuarded(outside)).toBe(true);
+  });
+
+  it('accepts one admin check guarding the capture, and rejects other shapes (capture check bites)', () => {
+    const check = 'const admin = isAdminPath(location.pathname);\n';
+    const block = 'if (!admin) {\n  const s = sessionStore();\n  captureAttribution(s);\n}\n';
+    expect(captureIsGuarded(`${check}${block}`)).toBe(true);
+    expect(captureIsGuarded(`${check}${block.replace('!admin', 'admin')}`)).toBe(false);
+    expect(captureIsGuarded(`${check}${block}if (!isAdminPath(location.pathname)) {}\n`)).toBe(false);
+    expect(captureIsGuarded(`${check}${block}captureAttribution(s);\n`)).toBe(false);
+    expect(captureIsGuarded(block)).toBe(false);
   });
 
   it('accepts a guarded Clarity.init (guard check passes a correct source)', () => {

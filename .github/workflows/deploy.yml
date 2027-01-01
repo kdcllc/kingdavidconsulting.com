@@ -121,6 +121,27 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      # One lookup for the connector and blog steps. It continues on error; each consumer fails on an
+      # empty result, so the existing failure reports still fire.
+      - name: Find the resource group
+        id: resource_group
+        if: steps.azure_login.outcome == 'success'
+        continue-on-error: true
+        env:
+          SWA: swa-kdcllc-prod
+          RG_VAR: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          set -euo pipefail
+          rg="$RG_VAR"
+          if [ -z "$rg" ]; then
+            rg=$(az resource list --name "$SWA" --resource-type Microsoft.Web/staticSites --query "[0].resourceGroup" --output tsv)
+          fi
+          if [ -z "$rg" ]; then
+            echo "::error::Could not find the resource group of $SWA. Set the AZURE_RESOURCE_GROUP repository variable."
+            exit 1
+          fi
+          echo "rg=$rg" >> "$GITHUB_OUTPUT"
+
       # Creates or updates the Function App and sets the site's MCP_RESOURCE_URL *before* the site
       # upload: Static Web Apps managed functions pick up app settings when the site is deployed,
       # so a setting changed after the upload can stay invisible to the sign-in pages.
@@ -130,19 +151,16 @@ jobs:
         continue-on-error: true
         env:
           SWA: swa-kdcllc-prod
-          RG_VAR: ${{ vars.AZURE_RESOURCE_GROUP }}
+          RG: ${{ steps.resource_group.outputs.rg }}
           LOCATION_VAR: ${{ vars.MCP_LOCATION }}
           BLOG_APP_ID: ${{ vars.BLOG_GITHUB_APP_ID }}
           BLOG_INSTALLATION_ID: ${{ vars.BLOG_GITHUB_APP_INSTALLATION_ID }}
           KEY: ${{ secrets.BLOG_GITHUB_APP_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          rg="$RG_VAR"
+          rg="$RG"
           if [ -z "$rg" ]; then
-            rg=$(az resource list --name "$SWA" --resource-type Microsoft.Web/staticSites --query "[0].resourceGroup" --output tsv)
-          fi
-          if [ -z "$rg" ]; then
-            echo "::error::Could not find the resource group of $SWA. Set the AZURE_RESOURCE_GROUP repository variable."
+            echo "::error::No resource group (see the Find the resource group step)."
             exit 1
           fi
           location="$LOCATION_VAR"
@@ -168,7 +186,6 @@ jobs:
             --setting-names "MCP_RESOURCE_URL=$url" --output none
 
           {
-            echo "rg=$rg"
             echo "app=$app"
             echo "url=$url"
             echo "location=$location"
@@ -203,17 +220,12 @@ jobs:
         if: steps.azure_login.outcome == 'success' && steps.blog_config.outcome == 'success'
         continue-on-error: true
         env:
-          SWA: swa-kdcllc-prod
-          RG_VAR: ${{ vars.AZURE_RESOURCE_GROUP }}
+          RG: ${{ steps.resource_group.outputs.rg }}
           NAME_VAR: ${{ vars.BLOG_SWA_NAME }}
         run: |
           set -euo pipefail
-          RG="$RG_VAR"
           if [ -z "$RG" ]; then
-            RG=$(az resource list --name "$SWA" --resource-type Microsoft.Web/staticSites --query "[0].resourceGroup" --output tsv)
-          fi
-          if [ -z "$RG" ]; then
-            echo "::error::Could not find the resource group of $SWA. Set the AZURE_RESOURCE_GROUP repository variable."
+            echo "::error::No resource group (see the Find the resource group step)."
             exit 1
           fi
           BLOG="$NAME_VAR"
@@ -246,7 +258,7 @@ jobs:
       - name: Deploy the lead connector's code
         if: steps.connector_infra.outcome == 'success'
         env:
-          RG: ${{ steps.connector_infra.outputs.rg }}
+          RG: ${{ steps.resource_group.outputs.rg }}
           APP: ${{ steps.connector_infra.outputs.app }}
           URL: ${{ steps.connector_infra.outputs.url }}
           LOCATION: ${{ steps.connector_infra.outputs.location }}

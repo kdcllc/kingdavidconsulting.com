@@ -148,8 +148,13 @@ const WorldMap = ({ countries, cities, countryName, label }: WorldMapProps) => {
         </span>
         <span>
           Fewer
+          <span className="admin-sr-only"> to </span>
           {Array.from({ length: SHADES }, (_, i) => (
-            <span key={i} className={`admin-legend__swatch admin-map__shade-${i + 1}`} aria-hidden="true" />
+            <span
+              key={i}
+              className={`admin-legend__swatch admin-map__shade-${i + 1}${i === SHADES - 1 ? ' admin-legend__swatch--last' : ''}`}
+              aria-hidden="true"
+            />
           ))}
           More views per country (log scale)
         </span>

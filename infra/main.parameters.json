@@ -10,6 +10,9 @@
     },
     "linkEmailDomain": {
       "value": "${AZURE_LINK_EMAIL_DOMAIN=true}"
+    },
+    "dataReaderPrincipalId": {
+      "value": "${AZURE_DATA_READER_PRINCIPAL_ID=}"
     }
   }
 }
