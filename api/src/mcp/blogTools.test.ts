@@ -38,9 +38,11 @@ function fakeRepo(files: Record<string, string> = {}, prs: PullRequest[] = []) {
     listOpenPrs: vi.fn<RepoClient['listOpenPrs']>(() => Promise.resolve(prs)),
     createPr: vi.fn<RepoClient['createPr']>(() => Promise.resolve(openPr)),
     updatePr: vi.fn<RepoClient['updatePr']>(() => Promise.resolve()),
-    getPr: vi.fn<RepoClient['getPr']>(() => Promise.resolve({ ...openPr, sha: 'head-sha' })),
+    getPr: vi.fn<RepoClient['getPr']>(() => Promise.resolve({ ...openPr, sha: 'head-sha', baseSha: 'base-sha' })),
     checksOk: vi.fn<RepoClient['checksOk']>(() => Promise.resolve(true)),
     pendingChecks: vi.fn<RepoClient['pendingChecks']>(() => Promise.resolve([])),
+    compareFiles: vi.fn<RepoClient['compareFiles']>(() => Promise.resolve([{ filename: 'blog/content/posts/hello.md', status: 'added' }])),
+    updateBranch: vi.fn<RepoClient['updateBranch']>(() => Promise.resolve()),
     mergePr: vi.fn<RepoClient['mergePr']>(() => Promise.resolve({ sha: 'merge-sha' })),
     deleteBranch: vi.fn<RepoClient['deleteBranch']>(() => Promise.resolve()),
   };
@@ -282,5 +284,123 @@ describe('publish_post', () => {
     const r = await run('publish_post', { slug: 'hello' }, deps);
     expect(r.isError).toBe(false);
     expect(r.text).toContain('could not be removed');
+  });
+
+  it('refuses a pull request that changes a file outside blog/content/, naming it', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue([
+      { filename: 'blog/content/posts/x.md', status: 'added' },
+      { filename: '.github/workflows/deploy.yml', status: 'modified' },
+    ]);
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(repo.compareFiles).toHaveBeenCalledWith('base-sha', 'head-sha');
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain('nothing was merged');
+    expect(r.text).toContain('.github/workflows/deploy.yml');
+    expect(r.text).not.toContain('blog/content/posts/x.md');
+    expect(repo.checksOk).not.toHaveBeenCalled();
+    expect(repo.mergePr).not.toHaveBeenCalled();
+    expect(repo.updateBranch).not.toHaveBeenCalled();
+    expect(repo.deleteBranch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a rename from outside', { filename: 'blog/content/posts/x.md', previous_filename: 'api/src/x.ts' }, 'api/src/x.ts'],
+    ['a rename to outside', { filename: 'api/src/y.ts', previous_filename: 'blog/content/posts/y.md' }, 'api/src/y.ts'],
+    ['a .. segment', { filename: 'blog/content/../api/x.ts' }, 'blog/content/../api/x.ts'],
+    ['a look-alike folder', { filename: 'blog/content-old/a.md' }, 'blog/content-old/a.md'],
+  ])('refuses %s', async (_label, file, named) => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue([{ status: 'modified', ...file }]);
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain(named);
+    expect(repo.mergePr).not.toHaveBeenCalled();
+  });
+
+  it('names at most 10 outside paths', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue(Array.from({ length: 12 }, (_, i) => ({ filename: `out/f${i + 10}`, status: 'added' })));
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.text).toContain('out/f19');
+    expect(r.text).not.toContain('out/f20');
+    expect(r.text).toContain('and 2 more');
+  });
+
+  const images = (length: number) => Array.from({ length }, (_, i) => ({ filename: `blog/content/images/${i}.png`, status: 'added' }));
+
+  it.each([300, 301])('refuses a list of %i files, which may have been cut off', async (length) => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue(images(length));
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.text).toContain('too many files');
+    expect(repo.mergePr).not.toHaveBeenCalled();
+  });
+
+  it('checks a list of 299 files normally', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue(images(299));
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.isError).toBeFalsy();
+    expect(repo.mergePr).toHaveBeenCalledWith(5, 'head-sha');
+  });
+
+  // The head goes S1 -> S2 -> S1: a list read by PR number would show S2's files, the compare of S1 never does.
+  it.each([
+    ['merges S1 when only S2 has an outside file', 'blog/content/posts/hello.md', 'api/src/x.ts', true],
+    ['refuses S1 for its outside file when S2 has none', 'api/src/x.ts', 'blog/content/posts/hello.md', false],
+  ])('%s', async (_label, inS1, inS2, merges) => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.getPr.mockResolvedValue({ ...openPr, sha: 's1', baseSha: 'base-sha' });
+    repo.compareFiles.mockImplementation((_base, head) => Promise.resolve([{ filename: head === 's1' ? inS1 : inS2, status: 'modified' }]));
+    const listPrFiles = vi.fn(() => Promise.resolve([{ filename: inS2, status: 'modified' }]));
+    Object.assign(repo, { listPrFiles });
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(repo.compareFiles).toHaveBeenCalledWith('base-sha', 's1');
+    expect(listPrFiles).not.toHaveBeenCalled();
+    expect(r.isError ?? false).toBe(!merges);
+    expect(repo.mergePr.mock.calls).toEqual(merges ? [[5, 's1']] : []);
+  });
+
+  it('updates the branch instead of publishing when GitHub answers the merge with 405', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.mergePr.mockRejectedValue(Object.assign(new Error('behind'), { statusCode: 405 }));
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(repo.updateBranch).toHaveBeenCalledWith(5, 'head-sha');
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/updated from master and checks are re-running.*publish_post again/);
+    expect(repo.mergePr).toHaveBeenCalledTimes(1);
+    expect(repo.deleteBranch).not.toHaveBeenCalled();
+  });
+
+  it('updates without trying to merge when the pull request is behind', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.getPr.mockResolvedValue({ ...openPr, sha: 'head-sha', baseSha: 'base-sha', mergeableState: 'behind' });
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(repo.updateBranch).toHaveBeenCalledWith(5, 'head-sha');
+    expect(r.text).toContain('checks are re-running');
+    expect(repo.mergePr).not.toHaveBeenCalled();
+  });
+
+  it('says the branch conflicts when it cannot be updated', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.mergePr.mockRejectedValue(Object.assign(new Error('behind'), { statusCode: 405 }));
+    repo.updateBranch.mockRejectedValue(Object.assign(new Error('conflict'), { statusCode: 422 }));
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain('behind master');
+    expect(r.text).toContain('conflict');
+    expect(r.text).toContain('on the pull request');
+    expect(repo.deleteBranch).not.toHaveBeenCalled();
+  });
+
+  it('reports the status when the update fails for another reason', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.getPr.mockResolvedValue({ ...openPr, sha: 'head-sha', baseSha: 'base-sha', mergeableState: 'behind' });
+    repo.updateBranch.mockRejectedValue(Object.assign(new Error('boom'), { statusCode: 500 }));
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.isError).toBe(true);
+    expect(r.text).toBe('Could not update the branch from master (HTTP 500); update it on the pull request, then publish again.');
+    expect(repo.mergePr).not.toHaveBeenCalled();
   });
 });

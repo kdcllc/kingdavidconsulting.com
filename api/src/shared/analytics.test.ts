@@ -163,6 +163,23 @@ describe('sendPageView', () => {
     expect(view('/', '', undefined, '', NaN).send).toHaveBeenCalledWith(HIT_ENDPOINT, '{"p":"/"}');
   });
 
+  it.each([
+    ['ref', '?ref=News.Example', 'News.Example'],
+    ['source', '?source=partner', 'partner'],
+    ['ref over source', '?source=partner&ref=news', 'news'],
+    ['source when ref is empty', '?ref=&source=partner', 'partner'],
+  ])('sends the link referral from %s as rf', (_name, search, rf) => {
+    const { send } = view('/', search, undefined, '', NaN);
+    const body = send.mock.calls[0]?.[1] ?? '';
+    expect(JSON.parse(body)).toEqual({ p: '/', rf });
+    expect(parseHitPayload(body)).toEqual({ ok: true, value: { p: '/', rf } });
+  });
+
+  it('sends no rf without ref or source, and the parser drops an oversized one', () => {
+    expect(view('/', '?utm_source=a', undefined, '', NaN).send).toHaveBeenCalledWith(HIT_ENDPOINT, '{"p":"/","us":"a"}');
+    expect(parse({ p: '/', rf: 'a'.repeat(101) })).toEqual({ ok: true, value: { p: '/' } });
+  });
+
   it('returns what send returns', () => {
     const location = { pathname: '/', search: '', hostname: 'kingdavidconsulting.com' };
     expect(sendPageView({ endpoint: HIT_PATH, location, referrer: '', width: 1, send: () => false })).toBe(false);

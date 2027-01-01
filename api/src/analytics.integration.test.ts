@@ -190,7 +190,8 @@ describe('page view round trip', () => {
       { key: '/some-post', views: 1 },
     ]);
     expect(all.referrers).toEqual([
-      { key: '', views: 4 },
+      { key: '', views: 3 },
+      { key: 'tech.kingdavidconsulting.com', views: 1 },
       { key: 'www.google.com', views: 1 },
     ]);
     expect(all.countries).toEqual([{ key: 'US', views: 5 }]);
@@ -208,9 +209,10 @@ describe('page view round trip', () => {
       { key: '/', views: 3 },
       { key: '/contact', views: 1 },
     ]);
-    // The tech.* referrer counts as same-site, together with the two hits that had none.
+    // The blog is another site, so its host is kept.
     expect(main.referrers).toEqual([
-      { key: '', views: 3 },
+      { key: '', views: 2 },
+      { key: 'tech.kingdavidconsulting.com', views: 1 },
       { key: 'www.google.com', views: 1 },
     ]);
 
@@ -226,6 +228,11 @@ describe('page view round trip', () => {
     expect(main).toMatchObject({ posts: [], baseline: null });
     expect(log.mock.calls.filter(([message]) => message === 'blog post manifest not loaded')).toHaveLength(1);
     expect(log).not.toHaveBeenCalledWith(expect.stringContaining('failed'), expect.anything());
+  });
+
+  it('reports the main site as the referrer of a blog page view', async () => {
+    await hit(IP_A, 'https://tech.kingdavidconsulting.com/some-post', 'https://www.kingdavidconsulting.com/');
+    expect((await report('blog')).referrers).toEqual([{ key: 'kingdavidconsulting.com', views: 1 }]);
   });
 
   it('keeps the salt of day D through D+1 and deletes it on D+2', async () => {

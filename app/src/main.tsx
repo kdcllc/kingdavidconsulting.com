@@ -11,17 +11,21 @@ import { registerSW } from 'virtual:pwa-register';
 import { isAdminPath, shouldTrack } from './site/routes';
 import { captureAttribution, readAttribution, sessionStore } from './utils/attribution';
 
-// Initialize Microsoft Clarity, never on the private admin area. This runs once per full page load,
-// so the guard relies on /admin being opened directly (no public page links to it).
-if (shouldTrack(location.pathname)) {
-  Clarity.init('uewdm8zk19');
-
+// This runs once per full page load, so the admin guard relies on /admin being opened directly
+// (no public page links to it).
+if (!isAdminPath(location.pathname)) {
   // Remember where this visit came from (first touch), for the contact form and Clarity filters.
   const store = sessionStore();
   captureAttribution(location, document.referrer, store);
-  const attribution = readAttribution(store);
-  if (attribution?.source) Clarity.setTag('utm_source', attribution.source);
-  if (attribution?.campaign) Clarity.setTag('utm_campaign', attribution.campaign);
+
+  // Initialize Microsoft Clarity, on production hosts only.
+  if (shouldTrack(location.pathname, location.hostname)) {
+    Clarity.init('uewdm8zk19');
+
+    const attribution = readAttribution(store);
+    if (attribution?.source) Clarity.setTag('utm_source', attribution.source);
+    if (attribution?.campaign) Clarity.setTag('utm_campaign', attribution.campaign);
+  }
 }
 
 // Register service worker for PWA functionality

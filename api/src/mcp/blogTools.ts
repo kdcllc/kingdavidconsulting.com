@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
+import { posix } from 'node:path';
 import {
   BLOG_ORIGIN,
   BODY_MAX_BYTES,
@@ -17,7 +18,7 @@ import {
   SLUG_RE,
   validateFrontmatter,
 } from '../shared/blogPost.js';
-import type { PullRequest, RepoClient } from '../lib/github/repo.js';
+import { COMPARE_FILES_MAX, type ChangedFile, type PullRequest, type RepoClient } from '../lib/github/repo.js';
 
 export interface BlogDeps {
   repo: RepoClient;
@@ -33,6 +34,9 @@ const ok = (value: unknown): ToolResult => ({ content: [{ type: 'text', text: JS
 const toolError = (text: string): ToolResult => ({ content: [{ type: 'text', text }], isError: true });
 
 const BRANCH_PREFIX = 'blog/';
+/** A post's pull request may change only files under this folder. */
+const CONTENT_PREFIX = 'blog/content/';
+const OUTSIDE_SHOWN = 10;
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const IMAGE_TIMEOUT_MS = 10_000;
 const ALT_MAX = 300;
@@ -317,18 +321,62 @@ async function addPostImage(args: Record<string, unknown>, deps: BlogDeps): Prom
 // Publish
 // ---------------------------------------------------------------------------
 
+const isContentPath = (path: string): boolean => !path.split('/').includes('..') && posix.normalize(path).startsWith(CONTENT_PREFIX);
+
+/** Why the pull request's files keep it from being merged, or `null` when all are blog content. */
+function fileScopeError(files: ChangedFile[]): string | null {
+  // A full list may have been cut off, so the files past it were never checked.
+  if (files.length >= COMPARE_FILES_MAX) return 'Not published, nothing was merged. The pull request changes too many files to check.';
+  const outside = files
+    .flatMap((f) => (f.previous_filename === undefined ? [f.filename] : [f.filename, f.previous_filename]))
+    .filter((path) => !isContentPath(path));
+  if (outside.length === 0) return null;
+  const more = outside.length > OUTSIDE_SHOWN ? ` and ${outside.length - OUTSIDE_SHOWN} more` : '';
+  return `Not published, nothing was merged. The pull request changes files outside ${CONTENT_PREFIX}: ${outside.slice(0, OUTSIDE_SHOWN).join(', ')}${more}.`;
+}
+
+/** For a branch that is behind the base: brings it up to date. Never merges. */
+async function updateBehindBranch(repo: RepoClient, number: number, sha: string): Promise<ToolResult> {
+  try {
+    await repo.updateBranch(number, sha);
+  } catch (error) {
+    const status = (error as { statusCode?: number }).statusCode;
+    if (status !== 422) {
+      return toolError(
+        `Could not update the branch from ${repo.base} (HTTP ${status ?? 'unknown'}); update it on the pull request, then publish again.`,
+      );
+    }
+    return toolError(
+      `Not published. The branch is behind ${repo.base} and could not be updated (conflict). Update it on the pull request, then call publish_post again.`,
+    );
+  }
+  return toolError(
+    `Not published yet. The branch was updated from ${repo.base} and checks are re-running. Call publish_post again once they pass.`,
+  );
+}
+
 async function publishPost(args: Record<string, unknown>, { repo }: BlogDeps): Promise<ToolResult> {
   const { slug } = args;
   if (!isSlug(slug)) return toolError(BAD_SLUG);
   const branch = `${BRANCH_PREFIX}${slug}`;
   const open = await repo.findOpenPr(branch);
   if (!open) return toolError('There is no open pull request for that post. Call draft_post first.');
-  const { number, sha } = await repo.getPr(open.number);
+  const { number, sha, baseSha, mergeableState } = await repo.getPr(open.number);
+  // The files are read for `sha` itself, the commit the merge is pinned to, however the head moves.
+  const refused = fileScopeError(await repo.compareFiles(baseSha, sha));
+  if (refused) return toolError(refused);
   if (!(await repo.checksOk(sha))) {
     const names = await repo.pendingChecks(sha);
     return toolError(`Not published. Checks pending or failed: ${names.join(', ') || 'they changed while being read; try again'}.`);
   }
-  const merged = await repo.mergePr(number, sha);
+  if (mergeableState === 'behind') return updateBehindBranch(repo, number, sha);
+  let merged: { sha: string };
+  try {
+    merged = await repo.mergePr(number, sha);
+  } catch (error) {
+    if ((error as { statusCode?: number }).statusCode !== 405) throw error;
+    return updateBehindBranch(repo, number, sha);
+  }
   // The post is published by now: a branch that stays behind must not read as a failed publish.
   const branchDeleted = await repo.deleteBranch(branch).then(
     () => true,

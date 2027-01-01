@@ -189,21 +189,33 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
 
-      # The blog steps sit ahead of the connector's code deploy and checks, so a failure there
-      # does not skip the blog.
+      # The blog and the lead connector are independent: a failure in one never skips the other,
+      # and each is reported at the end so the job still fails. The blog steps need only the
+      # Azure sign-in and their own config check.
       - name: Check the blog config is in dist
+        id: blog_config
+        continue-on-error: true
         run: |
           test -f blog/dist/staticwebapp.config.json || { echo '::error::blog/dist/staticwebapp.config.json is missing'; exit 1; }
 
       - name: Get the blog deployment token
         id: blog_token
-        if: steps.connector_infra.outcome == 'success'
+        if: steps.azure_login.outcome == 'success' && steps.blog_config.outcome == 'success'
         continue-on-error: true
         env:
-          RG: ${{ steps.connector_infra.outputs.rg }}
+          SWA: swa-kdcllc-prod
+          RG_VAR: ${{ vars.AZURE_RESOURCE_GROUP }}
           NAME_VAR: ${{ vars.BLOG_SWA_NAME }}
         run: |
           set -euo pipefail
+          RG="$RG_VAR"
+          if [ -z "$RG" ]; then
+            RG=$(az resource list --name "$SWA" --resource-type Microsoft.Web/staticSites --query "[0].resourceGroup" --output tsv)
+          fi
+          if [ -z "$RG" ]; then
+            echo "::error::Could not find the resource group of $SWA. Set the AZURE_RESOURCE_GROUP repository variable."
+            exit 1
+          fi
           BLOG="$NAME_VAR"
           if [ -z "$BLOG" ]; then
             BLOG=$(az staticwebapp list --resource-group "$RG" --query "[?starts_with(name,'swa-blog-')].name | [0]" --output tsv)
@@ -281,7 +293,7 @@ jobs:
 
       # Same pattern for the blog; runs even when the connector report above failed the job.
       - name: Report a blog deploy failure
-        if: ${{ !cancelled() && (steps.blog_token.outcome == 'failure' || steps.blog_deploy.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.blog_config.outcome == 'failure' || steps.blog_token.outcome == 'failure' || steps.blog_deploy.outcome == 'failure') }}
         run: |
           echo "::error::The blog was not deployed (see the steps above); the site is deployed."
           exit 1

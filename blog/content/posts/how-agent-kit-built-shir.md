@@ -90,7 +90,7 @@ A parallel QA list fails a build if a chord sits over the wrong letter, a symbol
 
 Each unit of work in Shir is a *goal*, started with `/feature` and run through seven phases. Its state lives on disk in `_memory/work/goals/<name>/` (`goal.md`, task files, `progress.md`, an orchestration log), so a long session can be compacted or resumed without losing the plan.
 
-![Figure 1: How agent-kit Built Shir](/images/d18a8c103b11.webp)
+![The seven /feature phases from alignment to PR, with evaluator loops that send work back up to 3 times before escalating](/images/d18a8c103b11.webp)
 
 The evaluator gates three points: the plan before any code, each task after it is written, and the whole diff at the end. Tasks show up in commit messages as `T01`, `T02`, and so on, with corrective tasks such as `T04a` added when a finding lands outside a finished task's files.
 

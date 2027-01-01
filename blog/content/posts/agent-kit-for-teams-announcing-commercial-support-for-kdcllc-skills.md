@@ -43,7 +43,7 @@ What you can now pay for is time and judgment:
 - **Workshops.** Half-day or full-day hands-on sessions on agentic delivery, run remotely or on site.
 - **Sponsors.** If the free pack saves you time, GitHub Sponsors keeps it maintained.
 
-![Figure 2: Agent Kit for teams: announcing commercial support for kdcllc/skills](/images/e0433bd31b6b.webp)
+![Open-core model: kdcllc/skills stay free under MIT; teams pay for sprints, support and workshops; ministries get discounts](/images/e0433bd31b6b.webp)
 
 Built with it, in public Everything below was shipped with agent-kit, and all of it is public on GitHub. • fin-app is a local-first, double-entry finance desktop app (Tauri, React, SQLite). It reached v0.45 with signed auto-updates in about three weeks. • moedim-book-platform is a personalized children’s book platform on Azure, with accounts, Stripe orders, an image pipeline and Terraform-gated deploys. • shir and shoresh are an offline Hebrew and English chord manager and a Hebrew word-roots PWA. • data-broker-removal is a Microsoft Agent Framework reference on Azure Container Apps. The same method gets tuned to your stack, your CI and your team’s review habits. How to work with us There are five steps, and the first one is free.
 

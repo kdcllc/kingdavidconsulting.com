@@ -1,3 +1,4 @@
+import { siteForHost } from '../../../api/src/shared/analytics.ts';
 import { STATUS } from './contactContract.ts';
 import { CONTENT_DATES } from './contentDates.ts';
 import type { SiteRoute } from './types';
@@ -266,8 +267,8 @@ export const ADMIN_ROUTE: SiteRoute = route({
 /** True for `/admin`, `/admin/` and `/admin/...`; false for look-alikes such as `/administrator`. */
 export const isAdminPath = (pathname: string): boolean => pathname === ADMIN_ROUTE.path || pathname.startsWith(`${ADMIN_ROUTE.path}/`);
 
-/** Whether analytics (Microsoft Clarity) may run on `pathname`: never on the admin area. */
-export const shouldTrack = (pathname: string): boolean => !isAdminPath(pathname);
+/** Whether analytics (Microsoft Clarity) may run: only on a main-site production host, never on the admin area. */
+export const shouldTrack = (pathname: string, hostname: string): boolean => !isAdminPath(pathname) && siteForHost(hostname) === 'main';
 
 export const getRoute = (path: string): SiteRoute | undefined => {
   const normalized = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;

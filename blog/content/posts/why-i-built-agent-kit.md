@@ -27,7 +27,7 @@ I wanted a setup where the grading was done by a different agent with a differen
 
 agent-kit is a skill you install into a project. You run `/agent-kit` once, it inspects the repo and asks a handful of questions it can't answer on its own, and then it generates a set of agents and skills tuned to that codebase. After that, you kick off work with `/feature`.
 
-![Figure 1: Why I Built agent-kit](/images/f9073c47e2fa.svg)
+![agent-kit flow: an orchestrator delegates to fresh-context subagents, and a separate evaluator verdict gates every phase](/images/f9073c47e2fa.svg)
 
 The orchestrator plans and delegates from the main session. Every worker and evaluator gets a fresh context, and no phase moves forward without an evaluator verdict.
 

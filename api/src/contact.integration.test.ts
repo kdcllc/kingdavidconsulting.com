@@ -152,7 +152,11 @@ describe('contact function wiring', () => {
     expect(res.status).toBe(200);
     expect(sends).toHaveLength(1);
     const { plainText } = sends[0]?.content as { plainText: string };
-    expect(plainText).not.toMatch(/Source:|Referrer:|Landing page:|<script>/);
+    expect(plainText).not.toContain('Source:');
+    expect(plainText).not.toContain('Referrer:');
+    expect(plainText).not.toContain('Landing page:');
+    expect(plainText).not.toContain('<script>');
+    expect(plainText.toLowerCase()).not.toContain('<script');
   });
 
   it('serves a challenge, accepts its solution once, and rejects a replay as expired', async () => {

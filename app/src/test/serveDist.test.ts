@@ -14,7 +14,7 @@ const freePort = (): Promise<number> =>
     });
   });
 
-describe('serve-dist.mjs /api requests', () => {
+describe('serve-dist.mjs', () => {
   let root: string;
   let server: ChildProcess;
   let origin: string;
@@ -24,6 +24,7 @@ describe('serve-dist.mjs /api requests', () => {
     for (const dir of ['scripts', 'dist']) mkdirSync(path.join(root, dir));
     copyFileSync(path.resolve(import.meta.dirname, '../../scripts/serve-dist.mjs'), path.join(root, 'scripts/serve-dist.mjs'));
     writeFileSync(path.join(root, 'dist/404.html'), 'site 404 page');
+    writeFileSync(path.join(root, 'dist/index.html'), 'default dist home');
     const port = await freePort();
     origin = `http://localhost:${port}`;
     server = spawn(process.execPath, [path.join(root, 'scripts/serve-dist.mjs'), '--port', String(port)]);
@@ -43,6 +44,29 @@ describe('serve-dist.mjs /api requests', () => {
     expect(res.status).toBe(404);
     expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8');
     expect(await res.text()).toBe('No API on the static server');
+  });
+
+  it('serves the dist folder next to the script when --dir is not given', async () => {
+    const res = await fetch(`${origin}/`);
+    expect(await res.text()).toBe('default dist home');
+  });
+
+  it('serves the folder given with --dir instead', async () => {
+    const other = path.join(root, 'other');
+    mkdirSync(other);
+    writeFileSync(path.join(other, 'index.html'), 'other folder home');
+    const port = await freePort();
+    const child = spawn(process.execPath, [path.join(root, 'scripts/serve-dist.mjs'), '--dir', other, '--port', String(port)]);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        child.stdout!.once('data', () => resolve());
+        child.once('exit', (code) => reject(new Error(`server exited: ${code}`)));
+      });
+      const res = await fetch(`http://localhost:${port}/`);
+      expect(await res.text()).toBe('other folder home');
+    } finally {
+      child.kill();
+    }
   });
 
   it('still serves the 404 page for a path that only starts with the letters "api"', async () => {

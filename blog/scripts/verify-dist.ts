@@ -30,8 +30,9 @@ const EMAIL = /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+([a-z]{2,})(?![
 const FILE_EXTENSIONS = new Set(
   'png jpg jpeg webp svg gif avif ico bmp tif tiff js mjs cjs ts tsx css map json md mdx txt xml yml yaml html woff woff2'.split(' '),
 );
-/** The HTML spellings of `@`, decoded before addresses are matched. */
-const AT_ENTITY = /&(?:#0*64|#x0*40|commat);/gi;
+/** Character references decoded before the email checks. As in a browser, a numeric one needs no `;`. */
+const CHAR_REFERENCE = /&(?:#x([0-9a-f]+);?|#([0-9]+);?|(commat|colon|period);)/gi;
+const NAMED_REFERENCES: Record<string, string> = { commat: '@', colon: ':', period: '.' };
 /** Top-level folders whose `index.html` is not a post page. */
 const NON_POST_DIRS = new Set(['page', 'tag', 'tags', 'archive', 'search']);
 
@@ -155,11 +156,18 @@ function visibleList(file: string, root: HTMLElement): string[] {
   return root.querySelectorAll(selector).map((a) => new URL(a.getAttribute('href') ?? '', pageUrl(file)).href);
 }
 
-/** The ItemList of a CollectionPage must be well numbered, reach dist and match the page. */
+function checkBannedHosts(content: string, report: Report): void {
+  for (const host of BANNED_HOSTS) if (content.includes(host)) report(`contains ${host}`);
+}
+
+/** A CollectionPage must have an ItemList, which must be well numbered, reach dist and match the page. */
 function checkItemList(file: string, root: HTMLElement, files: ReadonlyMap<string, Buffer>, report: Report): void {
   for (const page of nodesOfType(jsonLd(root), 'CollectionPage')) {
     const list = page.mainEntity as Record<string, unknown> | undefined;
-    if (list?.['@type'] !== 'ItemList') continue;
+    if (list?.['@type'] !== 'ItemList') {
+      report('CollectionPage has no mainEntity ItemList');
+      continue;
+    }
     const items = [list.itemListElement ?? []].flat() as { position?: unknown; url?: unknown }[];
     if (list.numberOfItems !== items.length) {
       report(`ItemList numberOfItems is ${String(list.numberOfItems)}, but it has ${items.length} items`);
@@ -177,8 +185,17 @@ function checkItemList(file: string, root: HTMLElement, files: ReadonlyMap<strin
   }
 }
 
-function checkEmails(content: string, report: Report): void {
-  const addresses = [...content.replace(AT_ENTITY, '@').matchAll(EMAIL)].filter(
+function decodeReferences(content: string): string {
+  return content.replace(CHAR_REFERENCE, (reference, hex?: string, decimal?: string, name?: string) => {
+    if (name !== undefined) return NAMED_REFERENCES[name.toLowerCase()]!;
+    const code = hex === undefined ? Number(decimal) : parseInt(hex, 16);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : reference;
+  });
+}
+
+function checkEmails(raw: string, report: Report): void {
+  const content = decodeReferences(raw);
+  const addresses = [...content.matchAll(EMAIL)].filter(
     // `git@host` is an SSH remote, not a mailbox.
     (match) => !FILE_EXTENSIONS.has(match[1]!.toLowerCase()) && !/^git@/i.test(match[0]),
   );
@@ -229,7 +246,9 @@ function checkPage(file: string, root: HTMLElement, files: ReadonlyMap<string, B
 
   const image = root.querySelector('meta[property="og:image"]')?.getAttribute('content');
   if (!image) report('missing og:image');
-  else if (!files.has(distPath(image, file) ?? '')) report(`og:image "${image}" is not a file in dist`);
+  else if (URL.canParse(image, pageUrl(file)) && new URL(image, pageUrl(file)).origin !== BLOG_ORIGIN) {
+    report(`og:image "${image}" is not on ${BLOG_ORIGIN}`);
+  } else if (!files.has(distPath(image, file) ?? '')) report(`og:image "${image}" is not a file in dist`);
 
   if (postSlug(file)) checkPost(root, report);
   checkInlineScripts(root, report);
@@ -398,15 +417,13 @@ export async function verifyDist(dist: string): Promise<VerifyResult> {
       checkInlineScripts(root, reportFile);
       checkPersons(root, reportFile);
       checkLinks(root, files, reportFile);
+      checkBannedHosts(data.toString('utf8'), reportFile);
       continue;
     }
     if (file.endsWith('.html')) {
       heads.push(checkPage(file, parseHtml(data.toString('utf8')), files, reportFile));
     }
-    if (/\.(html|md|xml)$/.test(file)) {
-      const content = data.toString('utf8');
-      for (const host of BANNED_HOSTS) if (content.includes(host)) reportFile(`contains ${host}`);
-    }
+    if (/\.(html|md|xml)$/.test(file)) checkBannedHosts(data.toString('utf8'), reportFile);
   }
   // An empty or wrong directory must not pass.
   if (heads.length === 0) report(dist, 'no HTML pages');

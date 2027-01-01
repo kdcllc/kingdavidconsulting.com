@@ -35,7 +35,6 @@ describe('createGeoLookup', () => {
   });
 
   it.each([
-    ['0.255.255.255', ''],
     ['1.0.0.0', 'AU'],
     ['1.0.0.255', 'AU'],
     ['1.0.1.0', ''],
@@ -48,6 +47,12 @@ describe('createGeoLookup', () => {
     ['2001:201::', ''],
   ])('looks up the range edge %s', (ip, country) => {
     expect(lookup(ip).country).toBe(country);
+  });
+
+  it('returns nothing for a public address one below the first range', () => {
+    const above = createGeoLookup(gzipSync(buildGeoDb(['2.0.0.0,2.0.0.255,EU,FR,Region,City,48.1372,-11.5755'])));
+    expect(above('2.0.0.0').country).toBe('FR');
+    expect(above('1.255.255.255')).toEqual(EMPTY_GEO);
   });
 
   it.each([

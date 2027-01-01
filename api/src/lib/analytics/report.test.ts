@@ -161,9 +161,9 @@ describe('handleReport', () => {
     expect(store.getDaily).not.toHaveBeenCalled();
     expect(report.posts.find((p) => p.slug === slug)).toEqual({ slug, title: 'Why', minutes: 4, views: 1, allTime: 21, imported: 15 });
     expect(report.posts.find((p) => p.slug === 'new-post')).toMatchObject({ allTime: 0, minutes: 2 });
-    expect(report.posts.find((p) => p.slug === 'unlisted')).toMatchObject({ title: 'unlisted', minutes: null, allTime: 1 });
+    expect(report.posts.map((p) => p.slug)).not.toContain('unlisted');
     expect(report.posts.map((p) => p.slug)).not.toContain('archive');
-    expect(report.posts).toHaveLength(18);
+    expect(report.posts).toHaveLength(17);
   });
 
   it('gives the main site no baseline, imported views or posts', async () => {
@@ -180,5 +180,15 @@ describe('handleReport', () => {
     store.listHits.mockResolvedValue(Array.from({ length: 201 }, (_, i) => ({ ...hit('a', '/'), region: '', city: `c${i}` })));
     const report = (await handleReport(admin('site=main&from=2026-11-10&to=2026-11-10'), deps)).jsonBody as AnalyticsReport;
     expect(report.cities).toHaveLength(200);
+  });
+
+  it.each<[string, BlogPostMeta[], string[]]>([
+    ['a manifest', ['a', 'b'].map((slug) => ({ slug, title: slug, minutes: 1, date: '' })), ['a', 'b']],
+    ['no manifest', [], ['a', 'sponsor']],
+  ])('lists as articles, with %s, only the expected slugs plus the baseline', async (_name, posts, slugs) => {
+    const { deps, hits } = setup('2026-11-10', posts);
+    hits['blog-20261109'] = [hit('a', '/a'), hit('a', '/sponsor'), hit('a', '/search')];
+    const report = (await handleReport(admin(`site=blog&${RANGE}`), deps)).jsonBody as AnalyticsReport;
+    expect(report.posts.map((p) => p.slug).sort()).toEqual([...slugs, ...Object.keys(HASHNODE_BASELINE.posts)].sort());
   });
 });

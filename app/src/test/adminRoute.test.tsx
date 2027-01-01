@@ -135,38 +135,65 @@ describe('isAdminPath', () => {
 });
 
 describe('shouldTrack', () => {
-  it('is false on the admin area', () => {
-    expect(shouldTrack('/admin')).toBe(false);
-    expect(shouldTrack('/admin/')).toBe(false);
-    expect(shouldTrack('/admin/x')).toBe(false);
+  it.each(['/admin', '/admin/', '/admin/x'])('is false on the admin path %s of a production host', (path) => {
+    expect(shouldTrack(path, 'kingdavidconsulting.com')).toBe(false);
   });
 
-  it('is true on public pages, including admin look-alikes', () => {
-    expect(shouldTrack('/services')).toBe(true);
-    expect(shouldTrack('/')).toBe(true);
-    expect(shouldTrack('/administrator')).toBe(true);
+  it.each(['/services', '/', '/administrator'])('is true on the public path %s of a production host', (path) => {
+    expect(shouldTrack(path, 'kingdavidconsulting.com')).toBe(true);
   });
+
+  it.each(['www.kingdavidconsulting.com', 'KingDavidConsulting.com', 'kingdavidconsulting.com:443'])(
+    'is true on the main host %s',
+    (host) => {
+      expect(shouldTrack('/services', host)).toBe(true);
+    },
+  );
+
+  it.each(['localhost', 'localhost:4173', '127.0.0.1', 'ashy-hill-06411aa0f.8.azurestaticapps.net', 'tech.kingdavidconsulting.com'])(
+    'is false on the non-main host %s',
+    (host) => {
+      expect(shouldTrack('/services', host)).toBe(false);
+    },
+  );
 });
 
-/** Every Clarity.init call in `source` sits inside an `if (shouldTrack(...)) { ... }` block. */
+/** Every Clarity call in `source` sits inside an `if (shouldTrack(location.pathname, location.hostname)) { ... }` block. */
+const GUARDED_BLOCK =
+  /if\s*\(\s*shouldTrack\(\s*location\.pathname\s*,\s*location\.hostname\s*\)\s*\)\s*\{[^{}]*?Clarity\.init\([^)]*\)[^{}]*\}/g;
+
 const clarityInitIsGuarded = (source: string) => {
-  const guarded = /if\s*\(\s*shouldTrack\(\s*location\.pathname\s*\)\s*\)\s*\{[^{}]*?Clarity\.init\([^)]*\)[^{}]*\}/g;
   const total = source.match(/Clarity\.init\(/g)?.length ?? 0;
-  const outside = source.replace(guarded, '').match(/Clarity\.init\(/g)?.length ?? 0;
+  const outside = source.replace(GUARDED_BLOCK, '').match(/Clarity\.init\(/g)?.length ?? 0;
   return total > 0 && outside === 0;
 };
 
 describe('main.tsx analytics guard', () => {
-  it('calls Clarity.init exactly once, only inside a shouldTrack(location.pathname) guard', () => {
+  it('calls Clarity.init exactly once, only inside a shouldTrack(location.pathname, location.hostname) guard', () => {
     expect(mainSource.match(/Clarity\.init\(/g)).toHaveLength(1);
     expect(clarityInitIsGuarded(mainSource)).toBe(true);
     expect(mainSource).toMatch(/import\s*\{[^}]*\bshouldTrack\b[^}]*\}\s*from\s*['"]\.\/site\/routes['"]/);
   });
 
+  it('keeps every Clarity call inside the guard and attribution capture outside it, off the admin area only', () => {
+    const outside = mainSource.replace(GUARDED_BLOCK, '');
+    expect(outside).not.toBe(mainSource);
+    expect(outside).not.toMatch(/Clarity\.\w+\(/);
+    expect(outside).toMatch(
+      /if\s*\(\s*!isAdminPath\(\s*location\.pathname\s*\)\s*\)\s*\{[^{}]*?sessionStore\(\)[^{}]*?captureAttribution\(/,
+    );
+  });
+
+  it('accepts a guarded Clarity.init (guard check passes a correct source)', () => {
+    expect(clarityInitIsGuarded("if (shouldTrack(location.pathname, location.hostname)) {\n  Clarity.init('id')\n}\n")).toBe(true);
+  });
+
   it('rejects an unguarded or wrongly guarded Clarity.init (guard check bites)', () => {
+    const guarded = "if (shouldTrack(location.pathname, location.hostname)) {\n  Clarity.init('id')\n}\n";
     expect(clarityInitIsGuarded("Clarity.init('id')\n")).toBe(false);
-    expect(clarityInitIsGuarded("if (shouldTrack(location.pathname)) {\n  Clarity.init('id')\n}\nClarity.init('id')\n")).toBe(false);
-    expect(clarityInitIsGuarded("if (!shouldTrack(location.pathname)) {\n  Clarity.init('id')\n}\n")).toBe(false);
+    expect(clarityInitIsGuarded(`${guarded}Clarity.init('id')\n`)).toBe(false);
+    expect(clarityInitIsGuarded(guarded.replace('if (', 'if (!'))).toBe(false);
+    expect(clarityInitIsGuarded("if (shouldTrack(location.pathname)) {\n  Clarity.init('id')\n}\n")).toBe(false);
     expect(clarityInitIsGuarded("if (true) {\n  Clarity.init('id')\n}\n")).toBe(false);
     expect(clarityInitIsGuarded('const x = 1\n')).toBe(false);
   });
