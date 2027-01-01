@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 
@@ -5,7 +6,14 @@ import type { Page, Route } from '@playwright/test';
 // servers. Nothing leaves the machine: /api/hit is answered here and other hosts are aborted.
 const MAIN = 'kingdavidconsulting.com';
 const BLOG = 'tech.kingdavidconsulting.com';
-const ARTICLE = '/why-i-built-agent-kit';
+const SEARCH_INDEX = new URL('../../blog/dist/search-index.json', import.meta.url);
+
+// Read inside each test: the web server builds the blog after this file is first loaded.
+function articlePath(): string {
+  const [first] = JSON.parse(readFileSync(SEARCH_INDEX, 'utf8')) as { url: string }[];
+  if (!first) throw new Error('The built blog has no published post.');
+  return first.url;
+}
 
 test.use({
   launchOptions: {
@@ -59,10 +67,11 @@ async function expectHits(page: Page, hits: Hit[], count: number): Promise<void>
 
 test('a blog article landing sends one beacon with its path', async ({ page }) => {
   const hits = await mockNetwork(page);
-  await page.goto(`http://${BLOG}${ARTICLE}`);
+  const article = articlePath();
+  await page.goto(`http://${BLOG}${article}`);
   await expectHits(page, hits, 1);
   expect(hits[0]?.url).toBe(`https://${MAIN}/api/hit`);
-  expect(hits[0]?.body.p).toBe(ARTICLE);
+  expect(hits[0]?.body.p).toBe(article);
 });
 
 test('a main-site page sends one beacon with its path', async ({ page }) => {
@@ -85,9 +94,19 @@ test('an in-app navigation sends a second beacon for the new path', async ({ pag
 
 test('a ?ref= link sends it as rf', async ({ page }) => {
   const hits = await mockNetwork(page);
-  await page.goto(`http://${MAIN}/services?ref=newsletter`);
+  await page.goto(`http://${BLOG}${articlePath()}`);
   await expectHits(page, hits, 1);
-  expect(hits[0]?.body).toMatchObject({ p: '/services', rf: 'newsletter' });
+  // No published page carries a ?ref= link, so one is added to the blog page and clicked.
+  await page.evaluate((href) => {
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = 'Newsletter link';
+    document.querySelector('main')!.prepend(link);
+  }, `https://${MAIN}/services?ref=newsletter`);
+  await page.getByRole('link', { name: 'Newsletter link' }).click();
+  await expect(page).toHaveURL(`https://${MAIN}/services?ref=newsletter`);
+  await expectHits(page, hits, 2);
+  expect(hits[1]?.body).toMatchObject({ p: '/services', rf: 'newsletter' });
 });
 
 test('the admin area sends no beacon', async ({ page }) => {
@@ -110,7 +129,7 @@ test('localhost sends no beacon', async ({ page }) => {
 
 test('a link from a blog article to the main site carries the blog as referrer', async ({ page }) => {
   const hits = await mockNetwork(page);
-  await page.goto(`http://${BLOG}${ARTICLE}`);
+  await page.goto(`http://${BLOG}${articlePath()}`);
   await expectHits(page, hits, 1);
   await page.locator(`a[href^="https://${MAIN}"]:visible`).first().click();
   await expect(page).toHaveURL(new RegExp(`^https://${MAIN.replaceAll('.', '\\.')}`));

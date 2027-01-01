@@ -32,7 +32,15 @@ param outreachSenderUsername string = ''
 @description('Display name recipients see for the outreach sender. Set from the OUTREACH_SENDER_DISPLAY_NAME production secret, never committed.')
 param outreachSenderDisplayName string = ''
 
+@description('Object id of the principal granted read-only access to the storage tables (analytics data). Empty creates no role assignment.')
+param dataReaderPrincipalId string = ''
+
+@description('Principal type of dataReaderPrincipalId (User, Group or ServicePrincipal).')
+param dataReaderPrincipalType string = 'User'
+
 var abbrs = loadJsonContent('./abbreviations.json')
+// Built-in role: Storage Table Data Reader.
+var storageTableDataReaderRoleId = '76199698-9eea-4c19-bc75-cec21354c6b6'
 var tags = {
   'azd-env-name': environmentName
 }
@@ -119,6 +127,17 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' = {
     supportsHttpsTrafficOnly: true
     // Required: the Functions app reads the storage connection string (shared key).
     allowSharedKeyAccess: true
+  }
+}
+
+// Optional read-only access to the analytics tables, scoped to this storage account only.
+resource dataReaderAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(dataReaderPrincipalId)) {
+  scope: storageAccount
+  name: guid(storageAccount.id, dataReaderPrincipalId, storageTableDataReaderRoleId)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageTableDataReaderRoleId)
+    principalId: dataReaderPrincipalId
+    principalType: dataReaderPrincipalType
   }
 }
 

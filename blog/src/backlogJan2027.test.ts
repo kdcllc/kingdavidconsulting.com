@@ -9,9 +9,12 @@ type Rule = { name: string; severity: string };
 const { forbidden } = createRequire(import.meta.url)(path('../.dependency-cruiser.cjs')) as { forbidden: Rule[] };
 
 describe('blog dependency rules', () => {
-  it.each(['no-circular', 'blog-to-api-shared-only', 'blog-not-to-app', 'not-to-unresolvable'])('has %s as an error', (name) => {
-    expect(forbidden.find((r) => r.name === name)?.severity).toBe('error');
-  });
+  it.each(['adr-0001-no-circular', 'adr-0001-blog-to-api-shared-only', 'adr-0001-blog-not-to-app', 'adr-0001-not-to-unresolvable'])(
+    'has %s as an error',
+    (name) => {
+      expect(forbidden.find((r) => r.name === name)?.severity).toBe('error');
+    },
+  );
   it('runs in the shared verify action', () => {
     const action = readFileSync(path('../../.github/actions/verify/action.yml'), 'utf8');
     expect(action).toMatch(/working-directory: blog\s+run: npm run arch|run: npm run arch\s+working-directory: blog/);

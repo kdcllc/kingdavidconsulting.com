@@ -125,7 +125,8 @@ export function search(docs: SearchDoc[], query: string, limit = 50): Hit[] {
     .map(({ doc, score }) => ({ doc, score, snippet: snippetOf(doc.text, tokens) ?? snippetOf(doc.description, tokens) }));
 }
 
-export type SearchState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'done'; query: string; count: number };
+export type SearchState =
+  { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; retry?: boolean } | { kind: 'done'; query: string; count: number };
 
 export type StatusPart = string | { href: string; text: string };
 
@@ -136,7 +137,10 @@ const ARCHIVE: StatusPart = { href: ARCHIVE_PATH, text: 'Archive' };
 export function statusParts(state: SearchState): StatusPart[] {
   if (state.kind === 'idle') return ['Type to search all posts.'];
   if (state.kind === 'loading') return ['Loading the search index…'];
-  if (state.kind === 'error') return ['Search is unavailable right now. Browse ', TOPICS, ' or the ', ARCHIVE, ' instead.'];
+  if (state.kind === 'error') {
+    const next = state.retry === false ? 'Reload the page' : 'Press Search';
+    return [`Search is unavailable right now. ${next} to try again, or browse `, TOPICS, ' or the ', ARCHIVE, '.'];
+  }
   const { query, count } = state;
   if (count === 0) return [`No posts match “${query}”. Try fewer words, or browse `, TOPICS, ' or the ', ARCHIVE, '.'];
   return [`${count} ${count === 1 ? 'result' : 'results'} for “${query}”`];
@@ -189,6 +193,8 @@ export function createLoader(fetchDocs: () => Promise<SearchDoc[]>) {
   return {
     load,
     isLoaded: (): boolean => loaded,
+    /** Whether another `load` after a failure fetches again. */
+    canRetry: (): boolean => attempts < 2,
     /** Starts one fetch ahead of a search, never spending the first load or its retry. */
     prefetch: (): void => {
       if (prefetched || attempts > 0) return;

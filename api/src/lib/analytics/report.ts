@@ -1,5 +1,6 @@
 // GET /api/outreach/analytics/report: admin-only totals over daily rollups (today is computed live).
 import {
+  CROSS_SITE_REFERRERS_SINCE,
   dayKey,
   parseReportQuery,
   REPORT_CITY_TOP_N,
@@ -146,6 +147,7 @@ async function buildReport(
     },
     ...(top as Record<Dimension, CountRow[]>),
     posts: blog ? postRows(manifest(), blog, range) : [],
+    referrersSince: CROSS_SITE_REFERRERS_SINCE,
     baseline: withBlog ? { source, through, allTime } : null,
   };
 }

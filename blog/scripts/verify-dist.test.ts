@@ -378,6 +378,25 @@ describe('verifyDist on a fixture build', () => {
     },
   );
 
+  it('email: consumes every hex digit of an unterminated reference, as a browser does (U+040E)', async () => {
+    expect(await failuresAfter(post, ...inBody('<p>info&#x40example.com</p>'))).toEqual([]);
+    expect(await failuresAfter(post, ...inBody('<p>info&#x40;example.com</p>'))).toEqual([
+      fail(post, 'contains an email address "info@example.com"'),
+    ]);
+  });
+
+  it.each(['amp', 'lt', 'gt', 'quot', 'nbsp'])('email: decodes the legacy reference &%s with and without ";"', async (name) => {
+    for (const reference of [`&${name}`, `&${name};`]) {
+      expect(await failuresAfter(post, ...inBody(`<p>${reference}info&#64;example.com</p>`))).toEqual([
+        fail(post, 'contains an email address "info@example.com"'),
+      ]);
+    }
+  });
+
+  it.each(['info&commatexample.com', 'info&COMMAT;example.com'])('email: leaves %s literal, as a browser does', async (text) => {
+    expect(await failuresAfter(post, ...inBody(`<p>${text}</p>`))).toEqual([]);
+  });
+
   it('email: allows decoded false-positive escapes and harmless references', async () => {
     const text = '<pre>git&#64github.com logo&#x40;2x.png &amp;#64; mailto&#59; &#99999999; &#x110000</pre>';
     expect(await failuresAfter(post, ...inBody(text))).toEqual([]);

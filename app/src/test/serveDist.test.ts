@@ -1,5 +1,5 @@
 // scripts/serve-dist.mjs serves ../dist, so a copy in a temp directory gets its own tiny site.
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -73,5 +73,19 @@ describe('serve-dist.mjs', () => {
     const res = await fetch(`${origin}/apix`);
     expect(res.status).toBe(404);
     expect(await res.text()).toBe('site 404 page');
+  });
+
+  it.each([
+    ['no value', ['--dir']],
+    ['a flag as the value', ['--dir', '--port', '0']],
+    ['an empty value', ['--dir', '']],
+  ])('exits with a usage message when --dir has %s', (_label, args) => {
+    // The timeout ends a server that started anyway; status is then null.
+    const run = spawnSync(process.execPath, [path.join(root, 'scripts/serve-dist.mjs'), ...args], {
+      encoding: 'utf8',
+      timeout: 5_000,
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('Usage: node scripts/serve-dist.mjs [--dir <path>]');
   });
 });

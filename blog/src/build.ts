@@ -1,10 +1,11 @@
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { build as esbuild } from 'esbuild';
 import { parse as parseHtml } from 'node-html-parser';
+import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { BLOG_ORIGIN } from '../../api/src/shared/blogPost';
@@ -71,15 +72,18 @@ function assertImageNames(posts: Entry[], pages: Entry[]): void {
   if (clash) throw new BuildError(`${clash.file}: slug: is reserved by another page's share image`);
 }
 
+/** Extensions under `/images/` that are read as images; any other linked file only has to exist. */
+const IMAGE_EXTENSIONS = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.tif', '.tiff', '.webp']);
+
 /** The `/images/…` files a rendered body shows (`img src`) or links to on this blog (`a href`). */
-function imageReferences(html: string): string[] {
+function imageReferences(html: string): { shown: string[]; linked: string[] } {
   const root = parseHtml(html);
   const shown = root.querySelectorAll('img').flatMap((img) => img.getAttribute('src') ?? []);
   const linked = root.querySelectorAll('a').flatMap((a) => {
     const url = URL.parse(a.getAttribute('href') ?? '', BLOG_ORIGIN);
     return url?.origin === BLOG_ORIGIN && url.pathname.startsWith('/images/') ? [url.pathname] : [];
   });
-  return [...shown, ...linked];
+  return { shown, linked };
 }
 
 interface MdNode {
@@ -99,7 +103,7 @@ function markdownCopy(title: string, body: string): string {
     if (node.type === 'heading') headings.push(node);
     node.children?.forEach(walk);
   };
-  walk(unified().use(remarkParse).parse(body));
+  walk(unified().use(remarkParse).use(remarkGfm).parse(body));
 
   let text = body;
   if (headings.some((heading) => heading.depth === 1)) {
@@ -179,9 +183,32 @@ export async function buildSite(options: BuildOptions): Promise<void> {
 
   // Only what published posts and pages reference is copied, so draft-only images are never public.
   const images = new Set<string>();
+  const imageName = (src: string) => decodeURIComponent(src.slice('/images/'.length).split(/[?#]/)[0]!);
   const useImage = async (src: string, context: ImageContext) => {
     await imageSize(src, context); // Fails the build, naming the file and `src`, unless it is a readable image.
-    images.add(decodeURIComponent(src.slice('/images/'.length).split(/[?#]/)[0]!));
+    images.add(imageName(src));
+  };
+  /** A linked file that is not an image is published as it is; only a missing one fails the build. */
+  const useFile = async (src: string, { imagesDir: dir, file }: ImageContext) => {
+    const fail = () => new BuildError(`${file}: image: cannot read ${src} (no such file under /images/)`);
+    let name: string;
+    try {
+      name = imageName(src);
+    } catch {
+      throw fail();
+    }
+    if (name.split('/').includes('..')) throw fail();
+    const found = await stat(path.join(dir, name)).catch(() => undefined);
+    if (!found?.isFile()) throw fail();
+    images.add(name);
+  };
+  const useReferences = async (html: string, context: ImageContext) => {
+    const { shown, linked } = imageReferences(html);
+    for (const src of shown) await useImage(src, context);
+    for (const src of linked) {
+      const isImage = IMAGE_EXTENSIONS.has(path.posix.extname(src).toLowerCase());
+      await (isImage ? useImage : useFile)(src, context);
+    }
   };
 
   // Each body is rendered once; the cards need every word count before any post page is written.
@@ -192,8 +219,9 @@ export async function buildSite(options: BuildOptions): Promise<void> {
     const cover: Cover | undefined = fm.cover
       ? { src: fm.cover, alt: fm.coverAlt ?? '', ...(await imageSize(fm.cover, context)) }
       : undefined;
+    if (cover) images.add(imageName(cover.src)); // Already measured above.
     const html = await renderMarkdown(body, context);
-    for (const src of [...(fm.cover ? [fm.cover] : []), ...imageReferences(html.html)]) await useImage(src, context);
+    await useReferences(html.html, context);
     rendered.push({ post, html, cover, card: postCard(post, html.words, cover) });
   }
   const cards = rendered.map(({ card }) => card);
@@ -217,7 +245,8 @@ export async function buildSite(options: BuildOptions): Promise<void> {
     const { fm, body, file } = page;
     const context = { imagesDir, file };
     const html = await renderMarkdown(body, context);
-    for (const src of [...(fm.cover ? [fm.cover] : []), ...imageReferences(html.html)]) await useImage(src, context);
+    if (fm.cover) await useImage(fm.cover, context);
+    await useReferences(html.html, context);
     await write(outFile(routes.staticPage(fm.slug)), staticPage(page, html));
     await write(ogPath.page(fm.slug), await ogImage(fm.title));
   }
