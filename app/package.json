@@ -63,6 +63,6 @@
     "serialize-javascript": "7.1.4",
     "ejs": "7.0.2",
     "glob": "15.0.21",
-    "minimatch": "11.0.28"
+    "minimatch": "11.0.33"
   }
 }

@@ -34,6 +34,14 @@ describe('WorldMap', () => {
     expect(shape('United States — 1,000 views')).toHaveAttribute('tabindex', '0');
   });
 
+  it('separates the legend ends for screen readers and spaces the last swatch from its text', () => {
+    const { container } = renderMap();
+    const last = container.querySelector('.admin-legend__swatch--last')!;
+    expect(last).toHaveClass('admin-map__shade-5');
+    expect(last.nextSibling).toHaveTextContent('More views per country');
+    expect(last.parentElement).toHaveTextContent('Fewer to More views per country (log scale)');
+  });
+
   it('shades countries on a log scale', () => {
     renderMap();
     expect(shape('United States — 1,000 views')).toHaveClass('admin-map__shade-5');

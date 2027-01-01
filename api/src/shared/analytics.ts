@@ -19,6 +19,9 @@ export function siteForHost(host: string): Site | null {
 export const HIT_ENDPOINT = 'https://kingdavidconsulting.com/api/hit';
 export const HIT_PATH = '/api/hit';
 
+/** First day (`YYYY-MM-DD`) on which referrals between our two sites were recorded. */
+export const CROSS_SITE_REFERRERS_SINCE = '2027-01-01';
+
 export const HIT_LIMITS = { path: 200, referrer: 300, utm: 100, bodyBytes: 2048 } as const;
 
 /** One page view as sent by the beacon. */
@@ -62,7 +65,9 @@ export function parseHitPayload(text: string): { ok: true; value: HitPayload } |
   if (isText(us, HIT_LIMITS.utm)) value.us = us;
   if (isText(um, HIT_LIMITS.utm)) value.um = um;
   if (isText(uc, HIT_LIMITS.utm)) value.uc = uc;
-  if (isText(rf, HIT_LIMITS.utm)) value.rf = rf;
+  // An over-long link value is cut, not dropped.
+  const ref = typeof rf === 'string' ? rf.slice(0, HIT_LIMITS.utm) : rf;
+  if (isText(ref, HIT_LIMITS.utm)) value.rf = ref;
   if (isWidth(w)) value.w = w;
   return { ok: true, value };
 }
@@ -85,7 +90,7 @@ export interface HitEntity {
   partitionKey: string;
   rowKey: string;
   path: string;
-  /** Lowercased referrer host, else the link's `ref`/`source` value; '' for none or same-site. */
+  /** Lowercased referrer host; without a referrer, the link's `ref`/`source` value. '' for none or same-site. */
   refHost: string;
   /** The utm values are '' when absent. */
   utmSource: string;
@@ -212,6 +217,8 @@ export interface AnalyticsReport {
   aiReferrers: CountRow[];
   /** Blog articles; empty for site `main`. */
   posts: PostRow[];
+  /** `CROSS_SITE_REFERRERS_SINCE`: earlier days lack referrals between our two sites. */
+  referrersSince?: string;
   /** Imported history; null for site `main`. */
   baseline: { source: 'hashnode'; through: string; allTime: number } | null;
 }

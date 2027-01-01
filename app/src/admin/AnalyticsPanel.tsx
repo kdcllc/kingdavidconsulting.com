@@ -69,15 +69,18 @@ interface DataTableProps {
   columns: string[];
   rows: Row[];
   empty?: string;
+  /** Shown under the table and announced as its description. */
+  note?: string | undefined;
 }
 
-const DataTable = ({ caption, columns, rows, empty = 'No data' }: DataTableProps) => {
+const DataTable = ({ caption, columns, rows, empty = 'No data', note }: DataTableProps) => {
+  const noteId = useId();
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? rows : rows.slice(0, TOP_ROWS);
   return (
     <div className="admin-analytics__card">
       <div className="admin-table-wrap" role="group" aria-label={`${caption} table`} tabIndex={0}>
-        <table className="admin-table">
+        <table className="admin-table" aria-describedby={note ? noteId : undefined}>
           <caption>{caption}</caption>
           <thead>
             <tr>
@@ -110,6 +113,11 @@ const DataTable = ({ caption, columns, rows, empty = 'No data' }: DataTableProps
           </tbody>
         </table>
       </div>
+      {note ? (
+        <p id={noteId} className="admin-hint">
+          {note}
+        </p>
+      ) : null}
       {rows.length > TOP_ROWS ? (
         <button type="button" className="admin-button admin-button--quiet" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
           {showAll ? 'Show fewer' : 'Show all'} <span className="admin-sr-only">{caption}</span>
@@ -179,7 +187,7 @@ const DayChart = ({ report }: { report: AnalyticsReport }) => {
         <svg
           className="admin-analytics__chart"
           role="group"
-          aria-label={`Page views per day from ${report.from} to ${report.to}: ${report.totals.views} views in total`}
+          aria-label={`Page views per day from ${report.from} to ${report.to}: ${report.totals.views} views in total. Use the arrow keys to move between days.`}
           viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
           preserveAspectRatio="none"
           onMouseLeave={() => setHovered(null)}
@@ -251,27 +259,6 @@ const DayChart = ({ report }: { report: AnalyticsReport }) => {
           )}
         </svg>
       </div>
-      <div className="admin-sr-only">
-        <table>
-          <caption>Views per day</caption>
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Views</th>
-              {hasImported ? <th scope="col">Imported from Hashnode</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {report.days.map((d) => (
-              <tr key={d.date}>
-                <th scope="row">{d.date}</th>
-                <td>{num(d.views)}</td>
-                {hasImported ? <td>{num(d.imported)}</td> : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
       <figcaption className="admin-hint admin-legend">
         <span>
           {report.from} to {report.to}
@@ -342,6 +329,10 @@ const Report = ({ report, rangeDays }: { report: AnalyticsReport; rangeDays: num
   const { windows, baseline } = report;
   const inRange = report.totals.views > 0;
   const aiTotal = report.aiReferrers.reduce((sum, r) => sum + r.views, 0);
+  const referrersNote =
+    report.referrersSince && report.from < report.referrersSince
+      ? 'Visits between kingdavidconsulting.com and the blog are shown as referrers from 1 January 2027.'
+      : undefined;
   return (
     <>
       {inRange || windows.allTime > 0 ? (
@@ -391,7 +382,13 @@ const Report = ({ report, rangeDays }: { report: AnalyticsReport; rangeDays: num
           </div>
           <div className="admin-analytics__tables">
             {TABLES.map((t) => (
-              <DataTable key={t.field} caption={t.caption} columns={['Name', 'Views']} rows={countRows(report[t.field], t.blank)} />
+              <DataTable
+                key={t.field}
+                caption={t.caption}
+                columns={['Name', 'Views']}
+                rows={countRows(report[t.field], t.blank)}
+                note={t.field === 'referrers' ? referrersNote : undefined}
+              />
             ))}
           </div>
         </>

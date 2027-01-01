@@ -707,6 +707,10 @@
   vertical-align: -0.1rem;
 }
 
+.admin-page .admin-legend__swatch--last {
+  margin-right: 0.5rem;
+}
+
 .admin-page .admin-legend__swatch--views {
   background: var(--primary-color, #3c2f2a);
 }

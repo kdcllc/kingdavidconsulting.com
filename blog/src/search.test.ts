@@ -213,7 +213,12 @@ describe('page helpers', () => {
   it('words every status', () => {
     expect(statusText({ kind: 'idle' })).toBe('Type to search all posts.');
     expect(statusText({ kind: 'loading' })).toBe('Loading the search index…');
-    expect(statusText({ kind: 'error' })).toBe('Search is unavailable right now. Browse Topics or the Archive instead.');
+    expect(statusText({ kind: 'error' })).toBe(
+      'Search is unavailable right now. Press Search to try again, or browse Topics or the Archive.',
+    );
+    expect(statusText({ kind: 'error', retry: false })).toBe(
+      'Search is unavailable right now. Reload the page to try again, or browse Topics or the Archive.',
+    );
     expect(statusText({ kind: 'done', query: 'x', count: 1 })).toBe('1 result for “x”');
     expect(statusText({ kind: 'done', query: 'x', count: 2 })).toBe('2 results for “x”');
     expect(statusText({ kind: 'done', query: 'x', count: 0 })).toBe(
@@ -223,7 +228,7 @@ describe('page helpers', () => {
 
   it('links Topics and Archive to the site routes', () => {
     expect([TOPICS_PATH, ARCHIVE_PATH]).toEqual([routes.tags, routes.archive]);
-    for (const state of [{ kind: 'error' }, { kind: 'done', query: 'Topics', count: 0 }] as const) {
+    for (const state of [{ kind: 'error' }, { kind: 'error', retry: false }, { kind: 'done', query: 'Topics', count: 0 }] as const) {
       expect(statusParts(state).filter((part) => typeof part !== 'string')).toEqual([
         { href: routes.tags, text: 'Topics' },
         { href: routes.archive, text: 'Archive' },
@@ -246,9 +251,14 @@ describe('page helpers', () => {
     await new Promise((resolve) => setTimeout(resolve));
     loader.prefetch();
     expect(fetchDocs).toHaveBeenCalledTimes(1);
-    for (const calls of [2, 3, 3]) {
+    for (const [calls, retry] of [
+      [2, true],
+      [3, false],
+      [3, false],
+    ] as const) {
       await expect(loader.load()).rejects.toThrow('down');
       expect(fetchDocs).toHaveBeenCalledTimes(calls);
+      expect(loader.canRetry()).toBe(retry);
     }
   });
 
@@ -391,7 +401,7 @@ describe('search page script', () => {
 
   it.each([
     ['no results', 'No posts match “<b>Topics</b>”. Try fewer words, or browse Topics or the Archive.'],
-    ['error', 'Search is unavailable right now. Browse Topics or the Archive instead.'],
+    ['error', 'Search is unavailable right now. Press Search to try again, or browse Topics or the Archive.'],
   ])('renders two links in the %s status, with the query as text', async (kind, message) => {
     if (kind === 'error') fetchMock.mockResolvedValue({ ok: false, status: 500 });
     await load();
@@ -426,11 +436,11 @@ describe('search page script', () => {
     fetchMock.mockRejectedValue(new Error('down'));
     await failingPrefetch();
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(status()).toContain('Search is unavailable');
+    expect(status()).toContain('Press Search to try again');
     await type('ze');
     await type('z');
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(status()).toContain('Search is unavailable');
+    expect(status()).toContain('Reload the page to try again');
   });
 
   const unsafe = [

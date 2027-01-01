@@ -25,7 +25,7 @@ const pr = (number: number, ref: string, fullName: string | null = 'o/r') => ({
   number,
   html_url: `https://github.test/pull/${number}`,
   head: { ref, sha: `sha${number}`, repo: fullName ? { full_name: fullName } : null },
-  base: { sha: 'base-sha' },
+  base: { ref: 'master', sha: 'base-sha' },
 });
 
 describe('checksOk', () => {
@@ -145,7 +145,7 @@ describe('reads', () => {
     expect(await repo.findOpenPr('blog/a')).toEqual(one);
     expect(await repo.findOpenPr('blog/zz')).toBeNull();
     expect(await repo.listOpenPrs()).toEqual([one]);
-    expect(await repo.getPr(1)).toEqual({ ...one, baseSha: 'base-sha' });
+    expect(await repo.getPr(1)).toEqual({ ...one, baseRef: 'master' });
     expect((await repo.createPr('blog/n', 't', 'b')).number).toBe(9);
     await repo.updatePr(1, 't2', 'b2');
     expect(calls()[0]?.path).toBe('/pulls?state=open&base=master&per_page=100&head=o%3Ablog%2Fa');
@@ -161,11 +161,31 @@ describe('reads', () => {
         ],
       }),
     );
-    expect(await repo.compareFiles('base-sha', 'head-sha')).toEqual([
+    expect(await repo.compareFiles('master', 'head-sha')).toEqual([
       { filename: 'a', status: 'added' },
       { filename: 'new', previous_filename: 'old', status: 'renamed' },
     ]);
-    expect(calls()).toEqual([{ method: 'GET', path: '/compare/base-sha...head-sha' }]);
+    expect(calls()).toEqual([{ method: 'GET', path: '/compare/master...head-sha' }]);
+  });
+
+  it('reports a compare answer without a file list as null', async () => {
+    const { repo } = client(() => Response.json({ status: 'ahead' }));
+    expect(await repo.compareFiles('master', 'head-sha')).toBeNull();
+  });
+
+  it('reads the whole tree of a commit', async () => {
+    const entry = { path: 'blog/content/posts/a.md', mode: '100644', type: 'blob' };
+    const { repo, calls } = client(() => Response.json({ tree: [{ ...entry, sha: 'x' }], truncated: false }));
+    expect(await repo.getTree('head-sha')).toEqual([entry]);
+    expect(calls()).toEqual([{ method: 'GET', path: '/git/trees/head-sha?recursive=1' }]);
+  });
+
+  it.each([
+    ['truncated', { tree: [], truncated: true }],
+    ['missing', {}],
+  ])('reports a %s tree as null', async (_label, answer) => {
+    const { repo } = client(() => Response.json(answer));
+    expect(await repo.getTree('head-sha')).toBeNull();
   });
 
   it('updates a branch pinned to its head, and reports the mergeable state', async () => {

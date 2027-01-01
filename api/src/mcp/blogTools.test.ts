@@ -38,10 +38,20 @@ function fakeRepo(files: Record<string, string> = {}, prs: PullRequest[] = []) {
     listOpenPrs: vi.fn<RepoClient['listOpenPrs']>(() => Promise.resolve(prs)),
     createPr: vi.fn<RepoClient['createPr']>(() => Promise.resolve(openPr)),
     updatePr: vi.fn<RepoClient['updatePr']>(() => Promise.resolve()),
-    getPr: vi.fn<RepoClient['getPr']>(() => Promise.resolve({ ...openPr, sha: 'head-sha', baseSha: 'base-sha' })),
+    getPr: vi.fn<RepoClient['getPr']>(() => Promise.resolve({ ...openPr, sha: 'head-sha', baseRef: 'master' })),
     checksOk: vi.fn<RepoClient['checksOk']>(() => Promise.resolve(true)),
     pendingChecks: vi.fn<RepoClient['pendingChecks']>(() => Promise.resolve([])),
     compareFiles: vi.fn<RepoClient['compareFiles']>(() => Promise.resolve([{ filename: 'blog/content/posts/hello.md', status: 'added' }])),
+    // By default every path the compare lists is a regular file.
+    getTree: vi.fn<RepoClient['getTree']>(() =>
+      Promise.resolve(
+        [
+          'blog/content/posts/hello.md',
+          'blog/content/posts/x.md',
+          ...Array.from({ length: 299 }, (_, i) => `blog/content/images/${i}.png`),
+        ].map((path) => ({ path, mode: '100644', type: 'blob' })),
+      ),
+    ),
     updateBranch: vi.fn<RepoClient['updateBranch']>(() => Promise.resolve()),
     mergePr: vi.fn<RepoClient['mergePr']>(() => Promise.resolve({ sha: 'merge-sha' })),
     deleteBranch: vi.fn<RepoClient['deleteBranch']>(() => Promise.resolve()),
@@ -293,7 +303,7 @@ describe('publish_post', () => {
       { filename: '.github/workflows/deploy.yml', status: 'modified' },
     ]);
     const r = await run('publish_post', { slug: 'hello' }, deps);
-    expect(repo.compareFiles).toHaveBeenCalledWith('base-sha', 'head-sha');
+    expect(repo.compareFiles).toHaveBeenCalledWith('master', 'head-sha');
     expect(r.isError).toBe(true);
     expect(r.text).toContain('nothing was merged');
     expect(r.text).toContain('.github/workflows/deploy.yml');
@@ -351,15 +361,76 @@ describe('publish_post', () => {
     ['refuses S1 for its outside file when S2 has none', 'api/src/x.ts', 'blog/content/posts/hello.md', false],
   ])('%s', async (_label, inS1, inS2, merges) => {
     const { deps, repo } = setup(fakeRepo({}, [openPr]));
-    repo.getPr.mockResolvedValue({ ...openPr, sha: 's1', baseSha: 'base-sha' });
+    repo.getPr.mockResolvedValue({ ...openPr, sha: 's1', baseRef: 'master' });
     repo.compareFiles.mockImplementation((_base, head) => Promise.resolve([{ filename: head === 's1' ? inS1 : inS2, status: 'modified' }]));
     const listPrFiles = vi.fn(() => Promise.resolve([{ filename: inS2, status: 'modified' }]));
     Object.assign(repo, { listPrFiles });
     const r = await run('publish_post', { slug: 'hello' }, deps);
-    expect(repo.compareFiles).toHaveBeenCalledWith('base-sha', 's1');
+    expect(repo.compareFiles).toHaveBeenCalledWith('master', 's1');
     expect(listPrFiles).not.toHaveBeenCalled();
     expect(r.isError ?? false).toBe(!merges);
     expect(repo.mergePr.mock.calls).toEqual(merges ? [[5, 's1']] : []);
+  });
+
+  const entry = (path: string, mode = '100644', type = 'blob') => ({ path, mode, type });
+  const LINK = 'blog/content/posts/link.md';
+
+  it.each([
+    ['a symlink', entry(LINK, '120000'), `${LINK} (symlink)`],
+    ['a submodule', entry(LINK, '160000', 'commit'), `${LINK} (submodule)`],
+    ['a folder', entry(LINK, '040000', 'tree'), `${LINK} (tree)`],
+    ['a file missing from the tree', entry('blog/content/posts/other.md'), `${LINK} (not found)`],
+  ])('refuses %s, naming it', async (_label, found, named) => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue([{ filename: LINK, status: 'added' }]);
+    repo.getTree.mockResolvedValue([found]);
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(repo.getTree).toHaveBeenCalledWith('head-sha');
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain('nothing was merged');
+    expect(r.text).toContain(named);
+    expect(repo.mergePr).not.toHaveBeenCalled();
+    expect(repo.updateBranch).not.toHaveBeenCalled();
+    expect(repo.deleteBranch).not.toHaveBeenCalled();
+  });
+
+  it('refuses a rename whose old path is now a symlink', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue([{ filename: 'blog/content/posts/hello.md', previous_filename: LINK, status: 'renamed' }]);
+    repo.getTree.mockResolvedValue([entry('blog/content/posts/hello.md'), entry(LINK, '120000')]);
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.text).toContain(`${LINK} (symlink)`);
+    expect(repo.mergePr).not.toHaveBeenCalled();
+  });
+
+  it('publishes removals, renames and executable files, whose old paths are gone', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue([
+      { filename: 'blog/content/posts/gone.md', status: 'removed' },
+      { filename: 'blog/content/posts/new.md', previous_filename: 'blog/content/posts/old.md', status: 'renamed' },
+    ]);
+    repo.getTree.mockResolvedValue([entry('blog/content/posts/new.md', '100755')]);
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.isError).toBe(false);
+    expect(repo.mergePr).toHaveBeenCalledWith(5, 'head-sha');
+  });
+
+  it('refuses when the tree cannot be listed in full', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.getTree.mockResolvedValue(null);
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain('too large to check');
+    expect(repo.mergePr).not.toHaveBeenCalled();
+  });
+
+  it('refuses when GitHub returns no file list', async () => {
+    const { deps, repo } = setup(fakeRepo({}, [openPr]));
+    repo.compareFiles.mockResolvedValue(null);
+    const r = await run('publish_post', { slug: 'hello' }, deps);
+    expect(r.isError).toBe(true);
+    expect(r.text).toBe('GitHub returned no file list for this pull request; nothing was merged.');
+    expect(repo.mergePr).not.toHaveBeenCalled();
   });
 
   it('updates the branch instead of publishing when GitHub answers the merge with 405', async () => {
@@ -375,7 +446,7 @@ describe('publish_post', () => {
 
   it('updates without trying to merge when the pull request is behind', async () => {
     const { deps, repo } = setup(fakeRepo({}, [openPr]));
-    repo.getPr.mockResolvedValue({ ...openPr, sha: 'head-sha', baseSha: 'base-sha', mergeableState: 'behind' });
+    repo.getPr.mockResolvedValue({ ...openPr, sha: 'head-sha', baseRef: 'master', mergeableState: 'behind' });
     const r = await run('publish_post', { slug: 'hello' }, deps);
     expect(repo.updateBranch).toHaveBeenCalledWith(5, 'head-sha');
     expect(r.text).toContain('checks are re-running');
@@ -396,7 +467,7 @@ describe('publish_post', () => {
 
   it('reports the status when the update fails for another reason', async () => {
     const { deps, repo } = setup(fakeRepo({}, [openPr]));
-    repo.getPr.mockResolvedValue({ ...openPr, sha: 'head-sha', baseSha: 'base-sha', mergeableState: 'behind' });
+    repo.getPr.mockResolvedValue({ ...openPr, sha: 'head-sha', baseRef: 'master', mergeableState: 'behind' });
     repo.updateBranch.mockRejectedValue(Object.assign(new Error('boom'), { statusCode: 500 }));
     const r = await run('publish_post', { slug: 'hello' }, deps);
     expect(r.isError).toBe(true);

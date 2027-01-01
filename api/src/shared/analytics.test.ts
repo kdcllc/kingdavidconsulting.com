@@ -175,9 +175,12 @@ describe('sendPageView', () => {
     expect(parseHitPayload(body)).toEqual({ ok: true, value: { p: '/', rf } });
   });
 
-  it('sends no rf without ref or source, and the parser drops an oversized one', () => {
+  it('sends no rf without ref or source, and the parser cuts an oversized one to 100 characters', () => {
     expect(view('/', '?utm_source=a', undefined, '', NaN).send).toHaveBeenCalledWith(HIT_ENDPOINT, '{"p":"/","us":"a"}');
-    expect(parse({ p: '/', rf: 'a'.repeat(101) })).toEqual({ ok: true, value: { p: '/' } });
+    const cut = 'a'.repeat(100);
+    expect(parse({ p: '/', rf: cut })).toEqual({ ok: true, value: { p: '/', rf: cut } });
+    expect(parse({ p: '/', rf: `${cut}b` })).toEqual({ ok: true, value: { p: '/', rf: cut } });
+    expect(parse({ p: '/', rf: 7 })).toEqual({ ok: true, value: { p: '/' } });
   });
 
   it('returns what send returns', () => {

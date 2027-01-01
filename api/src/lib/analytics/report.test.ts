@@ -171,6 +171,7 @@ describe('handleReport', () => {
     for (const key of Object.keys(hits)) delete hits[key];
     const report = (await handleReport(admin('site=main'), deps)).jsonBody as AnalyticsReport;
     expect(report).toMatchObject({ baseline: null, posts: [], windows: { last7: 0, last30: 0, allTime: 0 } });
+    expect(report.referrersSince).toBe('2027-01-01');
     expect(report.totals.views).toBe(0);
     expect(report.days.every((d) => d.imported === 0 && d.views === 0)).toBe(true);
   });

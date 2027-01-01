@@ -101,16 +101,15 @@ test('the analytics view is structured for assistive technology', async ({ page 
 
   await expect(panel.getByRole('group', { name: /^Page views per day/ })).toHaveAttribute(
     'aria-label',
-    'Page views per day from 2026-12-01 to 2026-12-02: 12 views in total',
+    'Page views per day from 2026-12-01 to 2026-12-02: 12 views in total. Use the arrow keys to move between days.',
   );
   await expect(panel.getByRole('group', { name: /^World map/ })).toBeVisible();
   // No horizontal page scroll, including on the narrow mobile project.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
   const tables = panel.getByRole('table');
-  await expect(tables).toHaveCount(11);
+  await expect(tables).toHaveCount(10);
   await expect(tables.locator('caption')).toHaveText([
-    'Views per day',
     'Articles',
     'Top countries',
     'Top cities',
